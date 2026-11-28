@@ -14,7 +14,7 @@ import (
 
 // A nonliteral word keeps its position so it cannot turn an argument into a
 // command or an option value into a package.
-type dockerRunWord struct {
+type shellWord struct {
 	value   string
 	literal bool
 }
@@ -50,11 +50,11 @@ func dockerShellAcceptsScript(node *parser.Node) bool {
 
 func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference, []string) {
 	if !cmd.PrependShell {
-		words := make([]dockerRunWord, len(cmd.CmdLine))
+		words := make([]shellWord, len(cmd.CmdLine))
 		for i, word := range cmd.CmdLine {
-			words[i] = dockerRunWord{word, true}
+			words[i] = shellWord{word, true}
 		}
-		return dockerInstallDependencies(words), nil
+		return installCommandDependencies(words, "RUN"), nil
 	}
 	script := strings.Join(cmd.CmdLine, " ")
 	if len(cmd.Files) == 1 && parser.MustParseHeredoc(script) != nil {
@@ -77,9 +77,17 @@ func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference,
 		}
 		script = command.String()
 	}
-	tree, err := syntax.NewParser().Parse(strings.NewReader(script), "")
+	deps, err := shellInstallDependencies(script, "RUN")
 	if err != nil {
 		return nil, []string{fmt.Sprintf("Dockerfile RUN shell could not be parsed: %v", err)}
+	}
+	return deps, nil
+}
+
+func shellInstallDependencies(script, group string) ([]DependencyReference, error) {
+	tree, err := syntax.NewParser().Parse(strings.NewReader(script), "")
+	if err != nil {
+		return nil, err
 	}
 	var dependencies []DependencyReference
 	functions := make(map[string]bool)
@@ -91,12 +99,12 @@ func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference,
 		case *syntax.CmdSubst, *syntax.ProcSubst, *syntax.Redirect:
 			return false
 		case *syntax.CallExpr:
-			words := make([]dockerRunWord, len(node.Args))
+			words := make([]shellWord, len(node.Args))
 			for i, word := range node.Args {
-				words[i].value, words[i].literal = dockerLiteralParts(word.Parts, false)
+				words[i].value, words[i].literal = shellLiteralParts(word.Parts, false)
 			}
 			if len(words) > 0 && !functions[words[0].value] {
-				dependencies = append(dependencies, dockerInstallDependencies(words)...)
+				dependencies = append(dependencies, installCommandDependencies(words, group)...)
 			}
 			return false
 
@@ -106,7 +114,7 @@ func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference,
 	return dependencies, nil
 }
 
-func dockerLiteralParts(parts []syntax.WordPart, quoted bool) (string, bool) {
+func shellLiteralParts(parts []syntax.WordPart, quoted bool) (string, bool) {
 	var value strings.Builder
 	for _, part := range parts {
 		switch part := part.(type) {
@@ -137,7 +145,7 @@ func dockerLiteralParts(parts []syntax.WordPart, quoted bool) (string, bool) {
 			if part.Dollar {
 				return "", false
 			}
-			text, ok := dockerLiteralParts(part.Parts, true)
+			text, ok := shellLiteralParts(part.Parts, true)
 			if !ok {
 				return "", false
 			}
@@ -217,7 +225,7 @@ var dockerInstallOptions = map[string]dockerOptions{
 	},
 }
 
-func dockerInstallDependencies(words []dockerRunWord) []DependencyReference {
+func installCommandDependencies(words []shellWord, group string) []DependencyReference {
 	if len(words) == 0 || !words[0].literal {
 		return nil
 	}
@@ -278,7 +286,7 @@ func dockerInstallDependencies(words []dockerRunWord) []DependencyReference {
 		}
 		dep, ok := dockerRunPackage(packageType, value)
 		if ok {
-			dep.SourceGroup = "RUN"
+			dep.SourceGroup = group
 			dep.Relationship = RelationshipDirect
 			dep.Scope = ScopeBuild
 			dependencies = append(dependencies, dep)

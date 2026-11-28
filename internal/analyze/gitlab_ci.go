@@ -47,6 +47,16 @@ func (gitlabCIParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 		dependencies = append(dependencies, dep)
 	}
 	addFields := func(fields map[string]any, prefix string) {
+		for _, field := range []string{"before_script", "script", "after_script"} {
+			if field == "script" && (prefix == "" || prefix == "default.") {
+				continue
+			}
+			deps := gitlabScriptPackages(fields[field], prefix+field)
+			if len(deps) > 0 {
+				recognized = true
+				dependencies = append(dependencies, deps...)
+			}
+		}
 		if image, exists := fields["image"]; exists {
 			recognized = true
 			if image != nil {
@@ -67,11 +77,33 @@ func (gitlabCIParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	}
 	decoder := yaml.NewDecoder(bytes.NewReader(content))
 	for {
-		var root map[string]any
-		if err := decoder.Decode(&root); err != nil {
+		var document yaml.Node
+		if err := decoder.Decode(&document); err != nil {
 			if err == io.EOF {
 				break
 			}
+			return sourceAnalyzerResult{}, fmt.Errorf("parse GitLab CI file %q: %w", path, err)
+		}
+		rootNode := document.Content[0]
+		if rootNode.Kind == yaml.MappingNode {
+			// A pipeline may reuse a hidden job name for distinct YAML anchors.
+			// Keep its last declaration. Aliases still point to their original nodes.
+			last := make(map[string]int)
+			for i := 0; i < len(rootNode.Content); i += 2 {
+				if key := rootNode.Content[i]; key.ShortTag() == "!!str" {
+					last[key.Value] = i
+				}
+			}
+			fields := rootNode.Content[:0]
+			for i := 0; i < len(rootNode.Content); i += 2 {
+				if key := rootNode.Content[i]; key.ShortTag() != "!!str" || last[key.Value] == i {
+					fields = append(fields, rootNode.Content[i:i+2]...)
+				}
+			}
+			rootNode.Content = fields
+		}
+		var root map[string]any
+		if err := rootNode.Decode(&root); err != nil {
 			return sourceAnalyzerResult{}, fmt.Errorf("parse GitLab CI file %q: %w", path, err)
 		}
 		addFields(root, "")
@@ -90,4 +122,29 @@ func (gitlabCIParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
+}
+
+// GitLab accepts a command, a block scalar, or nested arrays of commands.
+func gitlabScriptPackages(value any, group string) []DependencyReference {
+	var packages []DependencyReference
+	switch script := value.(type) {
+	case string:
+		if !strings.Contains(script, "pip") {
+			return nil
+		}
+		deps, err := shellInstallDependencies(script, group)
+		if err != nil {
+			return nil
+		}
+		for _, dep := range deps {
+			if dep.PackageType == "pypi" {
+				packages = append(packages, dep)
+			}
+		}
+	case []any:
+		for i, command := range script {
+			packages = append(packages, gitlabScriptPackages(command, fmt.Sprintf("%s[%d]", group, i))...)
+		}
+	}
+	return packages
 }
