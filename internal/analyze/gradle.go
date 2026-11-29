@@ -17,6 +17,7 @@ type gradleLockParser struct{}
 type gradleVersionCatalogParser struct{}
 
 var (
+	validGradlePluginID    = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
 	gradleDoubleQuotedCall = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(\s*)?"([^"\n]+)"`)
 	gradleSingleQuotedCall = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(\s*)?'([^'\n]+)'`)
 	gradlePlatformCall     = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(\s*)?(?:enforcedPlatform|platform)\s*\(\s*["']([^"'\n]+)["']`)
@@ -521,6 +522,7 @@ func (gradleLockParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 type gradleVersionCatalogFile struct {
 	Versions  map[string]any `toml:"versions"`
 	Libraries map[string]any `toml:"libraries"`
+	Plugins   map[string]any `toml:"plugins"`
 }
 
 func (gradleVersionCatalogParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
@@ -529,107 +531,128 @@ func (gradleVersionCatalogParser) Analyze(path string, content []byte) (sourceAn
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle version catalog %q: %w", path, err)
 	}
 
-	dependencies := make([]DependencyReference, 0, len(catalog.Libraries))
-	incomplete := make([]string, 0)
-	for _, alias := range slices.Sorted(maps.Keys(catalog.Libraries)) {
-		raw := catalog.Libraries[alias]
-		module, version, versionRef, ok := gradleCatalogLibrary(raw, catalog.Versions)
-		if !ok {
-			incomplete = append(incomplete, fmt.Sprintf("Gradle version-catalog alias %s could not be statically extracted", alias))
-			continue
-		}
-		parts := strings.Split(module, ":")
-		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-			incomplete = append(incomplete, fmt.Sprintf("Gradle version-catalog alias %s has invalid module %q", alias, module))
-			continue
-		}
-		dependency := DependencyReference{
-			Raw:          module,
-			Name:         module,
-			SourceGroup:  "libraries",
-			Relationship: RelationshipInconclusive,
-			Attributes:   map[string]string{"alias": alias},
-		}
-		switch value := version.(type) {
-		case string:
-			if value != "" {
-				dependency.Raw += ":" + value
-				dependency.VersionConstraint = normalizeGradleMavenConstraint(value)
-			}
-		case map[string]any:
-			declaration := gradleVersionCatalogFile{Libraries: map[string]any{alias: raw}}
-			if versionRef != "" {
-				declaration.Versions = map[string]any{versionRef: catalog.Versions[versionRef]}
-			}
-			assembled, err := toml.Marshal(declaration)
+	dependencies := make([]DependencyReference, 0, len(catalog.Libraries)+len(catalog.Plugins))
+	var incomplete []string
+	for _, section := range []struct {
+		group   string
+		entries map[string]any
+	}{{"libraries", catalog.Libraries}, {"plugins", catalog.Plugins}} {
+		for _, alias := range slices.Sorted(maps.Keys(section.entries)) {
+			dep, message, err := catalog.reference(section.group, alias, section.entries[alias])
 			if err != nil {
 				return sourceAnalyzerResult{}, fmt.Errorf("assemble Gradle version-catalog alias %s in %q: %w", alias, path, err)
 			}
-			dependency.Raw = strings.TrimSpace(string(assembled))
-			gradleCatalogRichVersionAttributes(dependency.Attributes, value)
-			incomplete = append(incomplete, fmt.Sprintf("Gradle version-catalog alias %s has rich version semantics that cannot be represented as a shared version constraint", alias))
+			if message != "" {
+				incomplete = append(incomplete, message)
+			}
+			if dep.Name != "" {
+				dependencies = append(dependencies, dep)
+			}
 		}
-		if versionRef != "" {
-			dependency.Attributes["version_ref"] = versionRef
-		}
-		dependencies = append(dependencies, dependency)
 	}
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
-func gradleCatalogLibrary(raw any, versions map[string]any) (module string, version any, versionRef string, ok bool) {
+func (catalog gradleVersionCatalogFile) reference(group, alias string, raw any) (DependencyReference, string, error) {
+	name, version, ok := gradleCatalogCoordinates(group, raw)
+	if !ok {
+		return DependencyReference{}, fmt.Sprintf("Gradle version-catalog %s alias %s could not be statically extracted", group, alias), nil
+	}
+	dep := DependencyReference{
+		Raw:          name,
+		Name:         name,
+		SourceGroup:  group,
+		Relationship: RelationshipInconclusive,
+		Attributes:   map[string]string{"alias": alias},
+	}
+	if group == "plugins" {
+		dep.PackageType = "generic"
+		dep.Scope = ScopeBuild
+	}
+	var versionRef string
+	if table, ok := version.(map[string]any); ok {
+		if ref, ok := table["ref"].(string); ok {
+			versionRef = ref
+			dep.Attributes["version_ref"] = ref
+			resolved := catalog.Versions[ref]
+			literal, _ := resolved.(string)
+			_, rich := resolved.(map[string]any)
+			if literal == "" && !rich {
+				if group == "libraries" {
+					dep = DependencyReference{}
+				}
+				return dep, fmt.Sprintf("Gradle version-catalog %s alias %s has invalid version reference %q", group, alias, ref), nil
+			}
+			if len(table) == 1 {
+				version = resolved
+			}
+		}
+	}
+	switch value := version.(type) {
+	case nil:
+	case string:
+		if value != "" {
+			dep.Raw += ":" + value
+			dep.VersionConstraint = value
+			if group == "libraries" {
+				dep.VersionConstraint = normalizeGradleMavenConstraint(value)
+			}
+		}
+	case map[string]any:
+		declaration := map[string]any{group: map[string]any{alias: raw}}
+		if versionRef != "" {
+			declaration["versions"] = map[string]any{versionRef: catalog.Versions[versionRef]}
+		}
+		assembled, err := toml.Marshal(declaration)
+		if err != nil {
+			return DependencyReference{}, "", err
+		}
+		dep.Raw = strings.TrimSpace(string(assembled))
+		gradleCatalogRichVersionAttributes(dep.Attributes, value)
+		return dep, fmt.Sprintf("Gradle version-catalog alias %s has rich version semantics that cannot be represented as a shared version constraint", alias), nil
+	default:
+		if group == "libraries" {
+			dep = DependencyReference{}
+		}
+		return dep, fmt.Sprintf("Gradle version-catalog %s alias %s has an invalid version", group, alias), nil
+	}
+	return dep, "", nil
+}
+
+func gradleCatalogCoordinates(group string, raw any) (name string, version any, ok bool) {
+	if group == "plugins" {
+		switch value := raw.(type) {
+		case string:
+			id, version, found := strings.Cut(value, ":")
+			id, version = strings.TrimSpace(id), strings.TrimSpace(version)
+			return id, version, found && validGradlePluginID.MatchString(id) && version != "" && !strings.Contains(version, ":")
+		case map[string]any:
+			id, _ := value["id"].(string)
+			return id, value["version"], validGradlePluginID.MatchString(id)
+		}
+		return "", nil, false
+	}
 	switch value := raw.(type) {
 	case string:
-		parts := strings.Split(value, ":")
-		if len(parts) < 2 {
-			return "", "", "", false
+		parts := strings.SplitN(value, ":", 3)
+		if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
+			return "", nil, false
 		}
-		module = parts[0] + ":" + parts[1]
-		if len(parts) > 2 {
-			version = strings.Join(parts[2:], ":")
+		if len(parts) == 3 {
+			version = parts[2]
 		}
-		return module, version, "", true
+		return parts[0] + ":" + parts[1], version, true
 	case map[string]any:
-		if rawModule, exists := value["module"].(string); exists {
-			module = rawModule
-		} else {
-			group, groupOK := value["group"].(string)
-			name, nameOK := value["name"].(string)
-			if !groupOK || !nameOK {
-				return "", "", "", false
-			}
+		module, ok := value["module"].(string)
+		if !ok {
+			group, _ := value["group"].(string)
+			name, _ := value["name"].(string)
 			module = group + ":" + name
 		}
-		switch rawVersion := value["version"].(type) {
-		case string:
-			version = rawVersion
-		case map[string]any:
-			if ref, exists := rawVersion["ref"].(string); exists {
-				versionRef = ref
-				version = versions[ref]
-				switch value := version.(type) {
-				case string:
-					if value == "" {
-						return "", nil, "", false
-					}
-				case map[string]any:
-				default:
-					return "", nil, "", false
-				}
-				if len(rawVersion) > 1 {
-					version = rawVersion
-				}
-			} else {
-				version = rawVersion
-			}
-		case nil:
-		default:
-			return "", "", "", false
-		}
-		return module, version, versionRef, true
-	default:
-		return "", "", "", false
+		namespace, artifact, found := strings.Cut(module, ":")
+		return module, value["version"], found && namespace != "" && artifact != "" && !strings.Contains(artifact, ":")
 	}
+	return "", nil, false
 }
 
 func gradleCatalogRichVersionAttributes(attributes map[string]string, version map[string]any) {

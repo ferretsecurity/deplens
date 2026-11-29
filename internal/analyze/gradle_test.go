@@ -778,3 +778,69 @@ string = "org.example:string:1.5"
 		}
 	}
 }
+
+func TestGradleCatalogPluginAliases(t *testing.T) {
+	parser, _ := newGradleVersionCatalogParser(gradleVersionCatalogMatcherConfig{})
+	result, err := parser.Analyze("libs.versions.toml", []byte(`
+[versions]
+shared = "2.+"
+[plugins]
+first = { id = "example.tool", version.ref = "shared" }
+second = "example.tool:2.+"
+third = { id = "other.tool", version = "1.0" }
+fourth = { id = "local.tool" }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(result.Dependencies) != 4 {
+		t.Fatalf("unexpected catalog: %+v", result)
+	}
+	want := map[string]string{"first": "example.tool:2.+", "second": "example.tool:2.+", "third": "other.tool:1.0", "fourth": "local.tool"}
+	for _, dep := range result.Dependencies {
+		alias := dep.Attributes["alias"]
+		if dep.Raw != want[alias] || dep.Raw == "" {
+			t.Errorf("unexpected plugin: %+v", dep)
+		}
+		delete(want, alias)
+		if alias == "first" && dep.Attributes["version_ref"] != "shared" {
+			t.Errorf("lost version key: %+v", dep)
+		}
+	}
+}
+
+func TestGradleCatalogPreservesPluginsWithIncompleteVersions(t *testing.T) {
+	parser, _ := newGradleVersionCatalogParser(gradleVersionCatalogMatcherConfig{})
+	result, err := parser.Analyze("libs.versions.toml", []byte(`
+[versions]
+rich = { strictly = "2.1", prefer = "2.1" }
+[plugins]
+broken = "invalid:extra:parts"
+missing = { id = "example.missing", version.ref = "absent" }
+rich = { id = "example.rich", version.ref = "rich" }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis.Extraction != ExtractionPartial || len(result.Diagnostics) != 3 || len(result.Dependencies) != 2 {
+		t.Fatalf("unexpected catalog: %+v", result)
+	}
+	for _, dep := range result.Dependencies {
+		if dep.VersionConstraint != "" || dep.Version != "" {
+			t.Errorf("unexpected version: %+v", dep)
+		}
+		switch dep.Name {
+		case "example.missing":
+			if dep.Attributes["version_ref"] != "absent" {
+				t.Errorf("lost version key: %+v", dep)
+			}
+		case "example.rich":
+			var raw gradleVersionCatalogFile
+			if err := toml.Unmarshal([]byte(dep.Raw), &raw); err != nil || raw.Plugins["rich"] == nil || raw.Versions["rich"] == nil || dep.Attributes["version_strictly"] != "2.1" {
+				t.Errorf("lost rich declaration: %+v", dep)
+			}
+		default:
+			t.Errorf("unexpected plugin: %+v", dep)
+		}
+	}
+}

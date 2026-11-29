@@ -174,3 +174,31 @@ func TestScanGradleVersionCatalogDoesNotNormalizeRichVersions(t *testing.T) {
 		}
 	}
 }
+
+func TestScanGradleCatalogIncludesPluginsAndLibraries(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "java", "gradle-version-catalog"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 {
+		t.Fatalf("unexpected sources: %+v", result.Sources)
+	}
+	source := result.Sources[0]
+	if source.Analysis.Extraction != ExtractionComplete || len(source.Dependencies) != 2 {
+		t.Fatalf("unexpected catalog: %+v", source)
+	}
+	for _, dep := range source.Dependencies {
+		switch dep.SourceGroup {
+		case "libraries":
+			if dep.PackageType != "maven" || dep.VERS != "vers:maven/6.1.0" {
+				t.Errorf("unexpected library: %+v", dep)
+			}
+		case "plugins":
+			if dep.PackageType != "generic" || dep.Scope != ScopeBuild || dep.Relationship != RelationshipInconclusive || dep.Name != "org.springframework.boot" || dep.VersionConstraint != "3.2.0" || dep.VERS != "" || dep.Version != "" || dep.OriginKind != "" {
+				t.Errorf("unexpected plugin: %+v", dep)
+			}
+		default:
+			t.Errorf("unexpected section: %+v", dep)
+		}
+	}
+}
