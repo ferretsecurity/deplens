@@ -214,6 +214,51 @@ func TestMissingLockfileChecksUseUVAndCargoWorkspaceOwners(t *testing.T) {
 	}
 }
 
+func TestCargoLockfileCheckUsesSameWorkspaceOwnersAsMapping(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "Cargo.toml"), "[workspace]\nmembers = ['./crates/*/']\nexclude = ['./crates/excluded/']\n")
+	mustWriteFile(t, filepath.Join(root, "Cargo.lock"), "version = 3\n")
+	projects := []struct {
+		dir       string
+		workspace string
+		lockfiles []string
+	}{
+		{dir: "crates/member", lockfiles: []string{"Cargo.lock"}},
+		{dir: "crates/excluded"},
+		{dir: "crates/nested", workspace: "\n[workspace]\n"},
+	}
+	for _, project := range projects {
+		manifest := "[package]\nname = 'app'\nversion = '1.0.0'\n[dependencies]\nserde = '1'\n" + project.workspace
+		mustWriteFile(t, filepath.Join(root, project.dir, "Cargo.toml"), manifest)
+		mustWriteFile(t, filepath.Join(root, project.dir, "src", "main.rs"), "fn main() {}\n")
+	}
+
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatalf("Scan failed: %v", err)
+	}
+	for _, project := range projects {
+		manifest := project.dir + "/Cargo.toml"
+		index := slices.IndexFunc(result.Sources, func(source DependencySourceResult) bool {
+			return source.Path == manifest
+		})
+		if index < 0 {
+			t.Fatalf("manifest not scanned: %s", manifest)
+		}
+		if got := result.Sources[index].Lockfiles; !slices.Equal(got, project.lockfiles) {
+			t.Errorf("%s lockfiles = %v, want %v", manifest, got, project.lockfiles)
+		}
+	}
+	findings := findingsForCheck(result.Findings, "rust-cargo-lockfile-missing-for-application")
+	var roots []string
+	for _, finding := range findings {
+		roots = append(roots, finding.Subject.ProjectRoot)
+	}
+	if want := []string{"crates/excluded", "crates/nested"}; !slices.Equal(roots, want) {
+		t.Fatalf("missing Cargo.lock findings at %v, want %v", roots, want)
+	}
+}
+
 func TestUnrelatedAncestorLockfileDoesNotSatisfyNestedProject(t *testing.T) {
 	result, err := Scan(filepath.Join("..", "..", "testdata", "findings", "unrelated-ancestor-lock"), nil, mustLoadDefaultRules(t))
 	if err != nil {
