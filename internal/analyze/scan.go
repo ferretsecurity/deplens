@@ -274,9 +274,10 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	if len(result.Sources) > 0 && ruleset.hasEvaluator("dependency-source-codeowners") {
 		codeownersInputs = collectCodeownersPolicyInputs(absRoot)
 	}
-	resolveJavaScriptCatalogs(result.Sources)
-	ctx := buildEvaluationContext(result.Sources, policyInputs, discoveredPaths)
-	mapLockfiles(result.Sources, ctx, discoveredPaths)
+	javascript := readJavaScriptProjects(result.Sources)
+	resolveJavaScriptCatalogs(result.Sources, javascript)
+	ctx := buildEvaluationContext(result.Sources, policyInputs, discoveredPaths, javascript)
+	mapCandidateLockfiles(result.Sources, ctx, discoveredPaths)
 	result.CheckRuns, result.Findings = evaluateChecks(ctx, result.Sources, codeownersInputs, ruleset.checks, ruleset.disabledDetectors...)
 	for index := range result.Sources {
 		result.Sources[index].content = nil
