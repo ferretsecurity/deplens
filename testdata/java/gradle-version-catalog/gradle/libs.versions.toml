@@ -3,3 +3,6 @@ spring = "6.1.0"
 
 [libraries]
 spring-core = { module = "org.springframework:spring-core", version.ref = "spring" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version = "3.2.0" }
