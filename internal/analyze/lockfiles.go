@@ -4,8 +4,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-
-	"github.com/BurntSushi/toml"
 )
 
 // Relationships describe candidate resolutions, not which package manager a build uses.
@@ -35,7 +33,6 @@ func mapLockfiles(sources []DependencySourceResult, ctx evaluationContext, disco
 			javascriptSpaces = append(javascriptSpaces, workspaceDefinition{root: repositoryParent(source.Path)})
 		}
 	}
-	cargo := lockfileCargoWorkspaces(sources)
 	for i := range sources {
 		source := &sources[i]
 		if source.Form != FormManifest && source.Form != FormBuildDefinition {
@@ -57,7 +54,11 @@ func mapLockfiles(sources []DependencySourceResult, ctx evaluationContext, disco
 		case "Pipfile":
 			owners["Pipfile.lock"] = root
 		case "Cargo.toml":
-			owners["Cargo.lock"] = lockfileTOMLOwner(root, cargo)
+			owner := root
+			if manifest, ok := ctx.cargo[source.Path]; ok {
+				owner = manifest.ownerRoot
+			}
+			owners["Cargo.lock"] = owner
 		case "composer.json":
 			disabled := false
 			for _, manifest := range ctx.composer {
@@ -141,23 +142,8 @@ type lockfileTOMLProject struct {
 }
 
 type lockfileTOMLWorkspace struct {
-	Members []string `toml:"members"`
-	Exclude []string `toml:"exclude"`
-}
-
-func lockfileCargoWorkspaces(sources []DependencySourceResult) map[string]lockfileTOMLProject {
-	cargo := make(map[string]lockfileTOMLProject)
-	for _, source := range sources {
-		if path.Base(source.Path) != "Cargo.toml" {
-			continue
-		}
-		var document struct {
-			Workspace *lockfileTOMLWorkspace `toml:"workspace"`
-		}
-		_, err := toml.Decode(string(source.content), &document)
-		cargo[repositoryParent(source.Path)] = lockfileTOMLProject{workspace: document.Workspace, independent: err != nil}
-	}
-	return cargo
+	Members []string
+	Exclude []string
 }
 
 func lockfileTOMLOwner(root string, projects map[string]lockfileTOMLProject) string {

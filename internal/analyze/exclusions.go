@@ -88,7 +88,9 @@ func detectorDisabledRuns(ctx evaluationContext, sources []DependencySourceResul
 		}
 	case "cargo-application-lockfile-missing":
 		for _, m := range ctx.cargo {
-			add(m.root)
+			if m.detector == "rust-cargo" {
+				add(m.root)
+			}
 		}
 	case "go-sum-missing":
 		for _, m := range ctx.goModules {

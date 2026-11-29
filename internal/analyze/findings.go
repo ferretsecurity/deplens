@@ -4,11 +4,11 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
 
-	"github.com/BurntSushi/toml"
 	"go.yaml.in/yaml/v3"
 	"golang.org/x/mod/modfile"
 )
@@ -30,15 +30,6 @@ type workspaceDefinition struct {
 	root     string
 	patterns []string
 	manager  string
-}
-
-type cargoManifest struct {
-	path        string
-	root        string
-	hasDeps     bool
-	hasPackage  bool
-	application bool
-	workspaces  []string
 }
 
 type goModule struct {
@@ -81,7 +72,7 @@ type evaluationContext struct {
 	javascript       []javascriptManifest
 	javascriptSpaces []workspaceDefinition
 	uv               map[string]uvProject
-	cargo            []cargoManifest
+	cargo            map[string]cargoManifest
 	goModules        []goModule
 	composer         []composerManifest
 	ruby             []rubyGemfile
@@ -133,10 +124,12 @@ func evaluateChecks(ctx evaluationContext, sources []DependencySourceResult, cod
 
 func buildEvaluationContext(sources []DependencySourceResult, policyInputs []policyInput, discoveredPaths map[string]struct{}) evaluationContext {
 	uv, uvErrors := readUVProjects(policyInputs)
+	cargo, cargoErrors := readCargoProjects(sources, discoveredPaths)
 	ctx := evaluationContext{
 		sourceByPath: make(map[string]DependencySourceResult, len(sources)),
 		uv:           uv,
-		parseErrors:  uvErrors,
+		cargo:        cargo,
+		parseErrors:  append(uvErrors, cargoErrors...),
 	}
 	for _, source := range sources {
 		ctx.sourceByPath[source.Path] = source
@@ -159,12 +152,6 @@ func buildEvaluationContext(sources []DependencySourceResult, policyInputs []pol
 				root = ""
 			}
 			ctx.javascriptSpaces = append(ctx.javascriptSpaces, workspaceDefinition{root: root, manager: "yarn"})
-		case "rust-cargo":
-			if manifest, err := readCargoManifest(source.content, source, discoveredPaths); err == nil {
-				ctx.cargo = append(ctx.cargo, manifest)
-			} else {
-				ctx.parseErrors = append(ctx.parseErrors, policyParseError{detector: source.Detector, path: source.Path, detail: err.Error()})
-			}
 		case "go-mod":
 			if module, err := readGoModule(source.content, source); err == nil {
 				ctx.goModules = append(ctx.goModules, module)
@@ -188,7 +175,6 @@ func buildEvaluationContext(sources []DependencySourceResult, policyInputs []pol
 	}
 	slices.SortFunc(ctx.javascript, func(a, b javascriptManifest) int { return strings.Compare(a.path, b.path) })
 	slices.SortFunc(ctx.javascriptSpaces, func(a, b workspaceDefinition) int { return strings.Compare(a.root, b.root) })
-	slices.SortFunc(ctx.cargo, func(a, b cargoManifest) int { return strings.Compare(a.path, b.path) })
 	slices.SortFunc(ctx.goModules, func(a, b goModule) int { return strings.Compare(a.path, b.path) })
 	slices.SortFunc(ctx.composer, func(a, b composerManifest) int { return strings.Compare(a.path, b.path) })
 	slices.SortFunc(ctx.ruby, func(a, b rubyGemfile) int { return strings.Compare(a.path, b.path) })
@@ -261,35 +247,6 @@ func readPNPMWorkspace(data []byte, sourcePath string) (workspaceDefinition, err
 		root = ""
 	}
 	return workspaceDefinition{root: root, patterns: cleanPatterns(raw.Packages), manager: "pnpm"}, nil
-}
-
-func readCargoManifest(data []byte, source DependencySourceResult, discovered map[string]struct{}) (cargoManifest, error) {
-	var raw map[string]any
-	if err := toml.Unmarshal(data, &raw); err != nil {
-		return cargoManifest{}, err
-	}
-	root := path.Dir(source.Path)
-	if root == "." {
-		root = ""
-	}
-	manifest := cargoManifest{path: source.Path, root: root}
-	for _, key := range []string{"dependencies", "dev-dependencies", "build-dependencies"} {
-		manifest.hasDeps = manifest.hasDeps || nonEmptyValue(raw[key])
-	}
-	manifest.application = nonEmptyValue(raw["bin"])
-	if packageTable, ok := raw["package"].(map[string]any); ok {
-		manifest.hasPackage = true
-		manifest.application = manifest.application || nonEmptyValue(packageTable["default-run"])
-	}
-	mainPath := path.Join(root, "src/main.rs")
-	if _, ok := discovered[mainPath]; ok {
-		manifest.application = true
-	}
-	if workspace, ok := raw["workspace"].(map[string]any); ok {
-		manifest.workspaces = stringsFromAny(workspace["members"])
-		manifest.hasDeps = manifest.hasDeps || nonEmptyValue(workspace["dependencies"])
-	}
-	return manifest, nil
 }
 
 func readGoModule(data []byte, source DependencySourceResult) (goModule, error) {
@@ -543,15 +500,15 @@ func evaluateCargoLockfile(ctx evaluationContext, configured check) ([]CheckRun,
 	runs := failedRunsForDetector(ctx, configured.ID, "rust-cargo")
 	findings := make([]Finding, 0)
 	seen := make(map[string]struct{})
-	workspaces := cargoWorkspaces(ctx.cargo)
-	for _, manifest := range ctx.cargo {
-		if !manifest.hasDeps {
+	for _, manifestPath := range slices.Sorted(maps.Keys(ctx.cargo)) {
+		manifest := ctx.cargo[manifestPath]
+		if manifest.detector != "rust-cargo" || !manifest.hasDeps {
 			continue
 		}
-		if !manifest.hasPackage && len(manifest.workspaces) > 0 {
+		if manifest.virtualWorkspaceWithMembers {
 			continue
 		}
-		ownerRoot := tomlWorkspaceOwner(manifest.root, workspaces)
+		ownerRoot := manifest.ownerRoot
 		if !manifest.application {
 			subject := projectSubject(manifest.root)
 			runs = append(runs, skippedRun(configured.ID, subject, "project-role-unknown", "Cargo application role could not be established"))
@@ -561,7 +518,7 @@ func evaluateCargoLockfile(ctx evaluationContext, configured check) ([]CheckRun,
 			continue
 		}
 		seen[ownerRoot] = struct{}{}
-		ownerManifest := manifest.path
+		ownerManifest := manifestPath
 		if candidate := joinRoot(ownerRoot, "Cargo.toml"); ctx.sourceByPath[candidate].Path != "" {
 			ownerManifest = candidate
 		}
@@ -656,20 +613,6 @@ func javascriptWorkspaceOwner(projectRoot string, workspaces []workspaceDefiniti
 		}
 	}
 	return owner
-}
-
-func tomlWorkspaceOwner(projectRoot string, workspaces []workspaceDefinition) string {
-	return javascriptWorkspaceOwner(projectRoot, workspaces)
-}
-
-func cargoWorkspaces(manifests []cargoManifest) []workspaceDefinition {
-	result := make([]workspaceDefinition, 0)
-	for _, manifest := range manifests {
-		if len(manifest.workspaces) > 0 {
-			result = append(result, workspaceDefinition{root: manifest.root, patterns: manifest.workspaces, manager: "cargo"})
-		}
-	}
-	return result
 }
 
 func javascriptLockManagers(root string, sources map[string]DependencySourceResult) map[string]struct{} {
@@ -841,32 +784,6 @@ func cleanPatterns(values []string) []string {
 		}
 	}
 	return result
-}
-
-func stringsFromAny(value any) []string {
-	list, ok := value.([]map[string]any)
-	if ok {
-		result := make([]string, 0, len(list))
-		for _, item := range list {
-			for _, nested := range item {
-				if text, ok := nested.(string); ok {
-					result = append(result, text)
-				}
-			}
-		}
-		return cleanPatterns(result)
-	}
-	values, ok := value.([]any)
-	if !ok {
-		return nil
-	}
-	result := make([]string, 0, len(values))
-	for _, item := range values {
-		if text, ok := item.(string); ok {
-			result = append(result, text)
-		}
-	}
-	return cleanPatterns(result)
 }
 
 func nonEmptyValue(value any) bool {
