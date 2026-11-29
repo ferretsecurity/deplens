@@ -6,33 +6,7 @@ import (
 	"strings"
 )
 
-// Relationships describe candidate resolutions, not which package manager a build uses.
-func mapLockfiles(sources []DependencySourceResult, ctx evaluationContext, discovered map[string]struct{}) {
-	javascript := make(map[string]javascriptManifest, len(ctx.javascript))
-	javascriptSpaces := []workspaceDefinition{}
-	for _, manifest := range ctx.javascript {
-		javascript[manifest.root] = manifest
-		if len(manifest.workspaces) > 0 {
-			javascriptSpaces = append(javascriptSpaces, workspaceDefinition{root: manifest.root, patterns: manifest.workspaces})
-		}
-	}
-	for _, source := range sources {
-		switch source.Detector {
-		case "js":
-			root := repositoryParent(source.Path)
-			if _, exists := javascript[root]; !exists {
-				javascript[root] = javascriptManifest{root: root, managerInvalid: true}
-			}
-		case "js-pnpm-workspace":
-			space, err := readPNPMWorkspace(source.content, source.Path)
-			if err != nil {
-				space = workspaceDefinition{root: repositoryParent(source.Path), manager: "pnpm"}
-			}
-			javascriptSpaces = append(javascriptSpaces, space)
-		case "js-yarnrc":
-			javascriptSpaces = append(javascriptSpaces, workspaceDefinition{root: repositoryParent(source.Path)})
-		}
-	}
+func mapCandidateLockfiles(sources []DependencySourceResult, ctx evaluationContext, discovered map[string]struct{}) {
 	for i := range sources {
 		source := &sources[i]
 		if source.Form != FormManifest && source.Form != FormBuildDefinition {
@@ -42,8 +16,11 @@ func mapLockfiles(sources []DependencySourceResult, ctx evaluationContext, disco
 		owners := map[string]string{}
 		switch path.Base(source.Path) {
 		case "package.json":
-			for _, name := range []string{"package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"} {
-				owners[name] = lockfileJavaScriptOwner(root, name, javascript, javascriptSpaces)
+			for manager, filenames := range javascriptLockfiles {
+				owner := ctx.javascript.owner(root, manager)
+				for _, filename := range filenames {
+					owners[filename] = owner
+				}
 			}
 		case "pyproject.toml":
 			uvOwner := root
@@ -94,48 +71,6 @@ func mapLockfiles(sources []DependencySourceResult, ctx evaluationContext, disco
 	}
 }
 
-func lockfileJavaScriptOwner(root, lockfile string, manifests map[string]javascriptManifest, spaces []workspaceDefinition) string {
-	manifest, exists := manifests[root]
-	if !exists || len(manifest.workspaces) > 0 || manifest.managerInvalid {
-		return root
-	}
-	for ancestor := root; ; ancestor = repositoryParent(ancestor) {
-		var patterns []string
-		configured := false
-		for _, space := range spaces {
-			if space.root != ancestor {
-				continue
-			}
-			// pnpm membership comes from pnpm-workspace.yaml. Other managers use package.json.
-			if (lockfile == "pnpm-lock.yaml") != (space.manager == "pnpm") {
-				continue
-			}
-			configured = true
-			patterns = append(patterns, space.patterns...)
-		}
-		if configured {
-			if ancestor == root || !lockfileWorkspaceMatches(javascriptCatalogRelative(ancestor, root), patterns) {
-				return root
-			}
-			for intermediate := repositoryParent(root); intermediate != ancestor; intermediate = repositoryParent(intermediate) {
-				if nested, exists := manifests[intermediate]; exists && (len(nested.workspaces) > 0 || nested.managerInvalid ||
-					!lockfileWorkspaceMatches(javascriptCatalogRelative(ancestor, intermediate), patterns)) {
-					return root
-				}
-			}
-			return ancestor
-		}
-		if ancestor != root {
-			if nested, exists := manifests[ancestor]; exists && (len(nested.workspaces) > 0 || nested.managerInvalid) {
-				return root
-			}
-		}
-		if ancestor == "" {
-			return root
-		}
-	}
-}
-
 type lockfileTOMLProject struct {
 	workspace   *lockfileTOMLWorkspace
 	independent bool
@@ -153,8 +88,8 @@ func lockfileTOMLOwner(root string, projects map[string]lockfileTOMLProject) str
 			return root
 		}
 		if workspace := project.workspace; workspace != nil {
-			relative := javascriptCatalogRelative(ancestor, root)
-			if !lockfileWorkspaceMatches(relative, workspace.Members) {
+			relative := workspaceRelativePath(ancestor, root)
+			if !workspaceMatches(relative, workspace.Members) {
 				return root
 			}
 			for member := root; member != ancestor; member = repositoryParent(member) {
@@ -162,7 +97,7 @@ func lockfileTOMLOwner(root string, projects map[string]lockfileTOMLProject) str
 					continue
 				}
 				for _, excluded := range workspace.Exclude {
-					if pathGlobMatches(strings.TrimPrefix(excluded, "!"), javascriptCatalogRelative(ancestor, member)) {
+					if pathGlobMatches(strings.TrimPrefix(excluded, "!"), workspaceRelativePath(ancestor, member)) {
 						return root
 					}
 				}
@@ -173,18 +108,4 @@ func lockfileTOMLOwner(root string, projects map[string]lockfileTOMLProject) str
 			return root
 		}
 	}
-}
-
-func lockfileWorkspaceMatches(relative string, patterns []string) bool {
-	included := false
-	for _, pattern := range patterns {
-		if strings.HasPrefix(pattern, "!") {
-			if pathGlobMatches(strings.TrimPrefix(pattern, "!"), relative) {
-				return false
-			}
-		} else if pathGlobMatches(pattern, relative) {
-			included = true
-		}
-	}
-	return included
 }

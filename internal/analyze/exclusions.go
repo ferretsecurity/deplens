@@ -76,11 +76,14 @@ func detectorDisabledRuns(ctx evaluationContext, sources []DependencySourceResul
 	add := func(root string) { roots[projectSubject(root).ProjectRoot] = true }
 	switch configured.EvaluatorType {
 	case "npm-lockfile-missing", "pnpm-lockfile-missing", "yarn-lockfile-missing", "javascript-conflicting-lockfiles":
-		for _, m := range ctx.javascript {
-			add(m.root)
+		for root := range ctx.javascript.manifests {
+			add(root)
 		}
-		for _, w := range ctx.javascriptSpaces {
-			add(w.root)
+		for root := range ctx.javascript.pnpm {
+			add(root)
+		}
+		for root := range ctx.javascript.yarn {
+			add(root)
 		}
 	case "uv-lockfile-missing":
 		for root := range ctx.uv {

@@ -9,28 +9,10 @@ import (
 	"slices"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
 	"golang.org/x/mod/modfile"
 )
 
 const findingFingerprintVersion = "1"
-
-type javascriptManifest struct {
-	path           string
-	root           string
-	hasDeps        bool
-	manager        string
-	managerInvalid bool
-	workspaces     []string
-	hasWorkspaces  bool
-	hasCatalogs    bool
-}
-
-type workspaceDefinition struct {
-	root     string
-	patterns []string
-	manager  string
-}
 
 type goModule struct {
 	path                   string
@@ -68,15 +50,14 @@ type policyInput struct {
 }
 
 type evaluationContext struct {
-	sourceByPath     map[string]DependencySourceResult
-	javascript       []javascriptManifest
-	javascriptSpaces []workspaceDefinition
-	uv               map[string]uvProject
-	cargo            map[string]cargoManifest
-	goModules        []goModule
-	composer         []composerManifest
-	ruby             []rubyGemfile
-	parseErrors      []policyParseError
+	sourceByPath map[string]DependencySourceResult
+	javascript   javascriptProjects
+	uv           map[string]uvProject
+	cargo        map[string]cargoManifest
+	goModules    []goModule
+	composer     []composerManifest
+	ruby         []rubyGemfile
+	parseErrors  []policyParseError
 }
 
 func evaluateChecks(ctx evaluationContext, sources []DependencySourceResult, codeownersInputs map[string]policyInput, checks []check, disabled ...DetectorID) ([]CheckRun, []Finding) {
@@ -122,36 +103,19 @@ func evaluateChecks(ctx evaluationContext, sources []DependencySourceResult, cod
 	return runs, findings
 }
 
-func buildEvaluationContext(sources []DependencySourceResult, policyInputs []policyInput, discoveredPaths map[string]struct{}) evaluationContext {
+func buildEvaluationContext(sources []DependencySourceResult, policyInputs []policyInput, discoveredPaths map[string]struct{}, javascript javascriptProjects) evaluationContext {
 	uv, uvErrors := readUVProjects(policyInputs)
 	cargo, cargoErrors := readCargoProjects(sources, discoveredPaths)
 	ctx := evaluationContext{
 		sourceByPath: make(map[string]DependencySourceResult, len(sources)),
+		javascript:   javascript,
 		uv:           uv,
 		cargo:        cargo,
-		parseErrors:  append(uvErrors, cargoErrors...),
+		parseErrors:  slices.Concat(uvErrors, cargoErrors, javascript.parseErrors),
 	}
 	for _, source := range sources {
 		ctx.sourceByPath[source.Path] = source
 		switch source.Detector {
-		case "js":
-			if manifest, err := readJavaScriptManifest(source.content, source); err == nil {
-				ctx.javascript = append(ctx.javascript, manifest)
-			} else {
-				ctx.parseErrors = append(ctx.parseErrors, policyParseError{detector: source.Detector, path: source.Path, detail: err.Error()})
-			}
-		case "js-pnpm-workspace":
-			if workspace, err := readPNPMWorkspace(source.content, source.Path); err == nil {
-				ctx.javascriptSpaces = append(ctx.javascriptSpaces, workspace)
-			} else {
-				ctx.parseErrors = append(ctx.parseErrors, policyParseError{detector: source.Detector, path: source.Path, detail: err.Error()})
-			}
-		case "js-yarnrc":
-			root := path.Dir(source.Path)
-			if root == "." {
-				root = ""
-			}
-			ctx.javascriptSpaces = append(ctx.javascriptSpaces, workspaceDefinition{root: root, manager: "yarn"})
 		case "go-mod":
 			if module, err := readGoModule(source.content, source); err == nil {
 				ctx.goModules = append(ctx.goModules, module)
@@ -168,85 +132,10 @@ func buildEvaluationContext(sources []DependencySourceResult, policyInputs []pol
 			ctx.ruby = append(ctx.ruby, readRubyGemfile(source.content, source.Path))
 		}
 	}
-	for _, manifest := range ctx.javascript {
-		if len(manifest.workspaces) > 0 {
-			ctx.javascriptSpaces = append(ctx.javascriptSpaces, workspaceDefinition{root: manifest.root, patterns: manifest.workspaces, manager: manifest.manager})
-		}
-	}
-	slices.SortFunc(ctx.javascript, func(a, b javascriptManifest) int { return strings.Compare(a.path, b.path) })
-	slices.SortFunc(ctx.javascriptSpaces, func(a, b workspaceDefinition) int { return strings.Compare(a.root, b.root) })
 	slices.SortFunc(ctx.goModules, func(a, b goModule) int { return strings.Compare(a.path, b.path) })
 	slices.SortFunc(ctx.composer, func(a, b composerManifest) int { return strings.Compare(a.path, b.path) })
 	slices.SortFunc(ctx.ruby, func(a, b rubyGemfile) int { return strings.Compare(a.path, b.path) })
 	return ctx
-}
-
-func readJavaScriptManifest(data []byte, source DependencySourceResult) (javascriptManifest, error) {
-	var raw map[string]json.RawMessage
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return javascriptManifest{}, err
-	}
-	manifest := javascriptManifest{path: source.Path, root: path.Dir(source.Path), hasDeps: source.Analysis.Presence == PresencePresent && !source.constraintsOnly}
-	if manifest.root == "." {
-		manifest.root = ""
-	}
-	var packageManager string
-	if value, ok := raw["packageManager"]; ok {
-		if err := json.Unmarshal(value, &packageManager); err != nil {
-			manifest.managerInvalid = true
-		} else if packageManager != "" {
-			manifest.manager = normalizeJavaScriptManager(packageManager)
-			manifest.managerInvalid = manifest.manager == ""
-		}
-	}
-	manifest.hasCatalogs = hasBunCatalogs(raw)
-	_, manifest.hasWorkspaces = raw["workspaces"]
-	manifest.workspaces = decodeJavaScriptWorkspaces(raw["workspaces"])
-	return manifest, nil
-}
-
-func normalizeJavaScriptManager(value string) string {
-	name := value
-	if index := strings.Index(value, "@"); index >= 0 {
-		name = value[:index]
-	}
-	switch strings.ToLower(name) {
-	case "npm", "pnpm", "yarn", "bun":
-		return strings.ToLower(name)
-	default:
-		return ""
-	}
-}
-
-func decodeJavaScriptWorkspaces(raw json.RawMessage) []string {
-	if len(raw) == 0 {
-		return nil
-	}
-	var list []string
-	if json.Unmarshal(raw, &list) == nil {
-		return cleanPatterns(list)
-	}
-	var object struct {
-		Packages []string `json:"packages"`
-	}
-	if json.Unmarshal(raw, &object) == nil {
-		return cleanPatterns(object.Packages)
-	}
-	return nil
-}
-
-func readPNPMWorkspace(data []byte, sourcePath string) (workspaceDefinition, error) {
-	var raw struct {
-		Packages []string `yaml:"packages"`
-	}
-	if err := yaml.Unmarshal(data, &raw); err != nil {
-		return workspaceDefinition{}, err
-	}
-	root := path.Dir(sourcePath)
-	if root == "." {
-		root = ""
-	}
-	return workspaceDefinition{root: root, patterns: cleanPatterns(raw.Packages), manager: "pnpm"}, nil
 }
 
 func readGoModule(data []byte, source DependencySourceResult) (goModule, error) {
@@ -353,74 +242,67 @@ func readRubyGemfile(data []byte, sourcePath string) rubyGemfile {
 
 func evaluateJavaScriptLockfile(ctx evaluationContext, configured check, manager string, accepted []string) ([]CheckRun, []Finding) {
 	type project struct {
-		root     string
 		manifest string
 		hasDeps  bool
 		managers map[string]struct{}
 		invalid  bool
 	}
 	projects := make(map[string]*project)
-	for _, manifest := range ctx.javascript {
-		ownerRoot := javascriptWorkspaceOwner(manifest.root, ctx.javascriptSpaces)
+	for _, manifest := range ctx.javascript.manifests {
+		if manifest.parseFailed {
+			continue
+		}
+		ownerRoot := ctx.javascript.owner(manifest.root, manager)
 		ownerManifest := manifest.path
-		if candidate := path.Join(ownerRoot, "package.json"); ownerRoot == "" {
-			candidate = "package.json"
-			if _, ok := ctx.sourceByPath[candidate]; ok {
-				ownerManifest = candidate
-			}
-		} else if _, ok := ctx.sourceByPath[candidate]; ok {
+		if candidate := joinRoot(ownerRoot, "package.json"); ctx.sourceByPath[candidate].Path != "" {
 			ownerManifest = candidate
 		}
 		current := projects[ownerRoot]
 		if current == nil {
-			current = &project{root: ownerRoot, manifest: ownerManifest, managers: make(map[string]struct{})}
+			current = &project{manifest: ownerManifest, managers: make(map[string]struct{})}
 			projects[ownerRoot] = current
 		}
+		current.manifest = min(current.manifest, ownerManifest)
 		current.hasDeps = current.hasDeps || manifest.hasDeps
 		current.invalid = current.invalid || manifest.managerInvalid
 		if manifest.manager != "" {
 			current.managers[manifest.manager] = struct{}{}
 		}
 	}
-	for _, workspace := range ctx.javascriptSpaces {
-		if workspace.manager == "" {
-			continue
+	for root, project := range projects {
+		if workspace, ok := ctx.javascript.pnpm[root]; ok && workspace.err == nil {
+			project.managers["pnpm"] = struct{}{}
 		}
-		if project := projects[workspace.root]; project != nil {
-			project.managers[workspace.manager] = struct{}{}
+		if ctx.javascript.yarn[root] {
+			project.managers["yarn"] = struct{}{}
 		}
 	}
 
-	keys := make([]string, 0, len(projects))
-	for key := range projects {
-		keys = append(keys, key)
-	}
-	slices.Sort(keys)
 	runs := failedRunsForDetector(ctx, configured.ID, "js")
 	if manager == "pnpm" {
 		runs = append(runs, failedRunsForDetector(ctx, configured.ID, "js-pnpm-workspace")...)
 	}
 	findings := make([]Finding, 0)
-	for _, key := range keys {
-		project := projects[key]
+	for _, root := range slices.Sorted(maps.Keys(projects)) {
+		project := projects[root]
 		if !project.hasDeps {
 			continue
 		}
-		lockManagers := javascriptLockManagers(project.root, ctx.sourceByPath)
+		lockManagers := javascriptLockManagers(root, ctx.sourceByPath)
 		for value := range lockManagers {
 			project.managers[value] = struct{}{}
 		}
 		if _, selected := project.managers[manager]; !selected {
 			continue
 		}
-		subject := projectSubject(project.root)
+		subject := projectSubject(root)
 		if project.invalid || len(project.managers) != 1 {
 			runs = append(runs, skippedRun(configured.ID, subject, "ambiguous-package-manager", "conflicting or unsupported JavaScript package-manager evidence"))
 			continue
 		}
 		missing := true
 		for _, filename := range accepted {
-			if _, ok := ctx.sourceByPath[joinRoot(project.root, filename)]; ok {
+			if _, ok := ctx.sourceByPath[joinRoot(root, filename)]; ok {
 				missing = false
 				break
 			}
@@ -435,40 +317,41 @@ func evaluateJavaScriptLockfile(ctx evaluationContext, configured check, manager
 }
 
 func evaluateConflictingJavaScriptLockfiles(ctx evaluationContext, configured check) ([]CheckRun, []Finding) {
-	type project struct {
-		root     string
-		manifest string
-	}
-	projects := make(map[string]project)
-	for _, manifest := range ctx.javascript {
-		ownerRoot := javascriptWorkspaceOwner(manifest.root, ctx.javascriptSpaces)
-		current, exists := projects[ownerRoot]
-		if !exists {
-			current = project{root: ownerRoot, manifest: manifest.path}
-		}
+	projects := make(map[string]string)
+	addProject := func(ownerRoot, manifestPath string) {
 		if candidate := joinRoot(ownerRoot, "package.json"); ctx.sourceByPath[candidate].Path != "" {
-			current.manifest = candidate
+			manifestPath = candidate
 		}
-		projects[ownerRoot] = current
+		if current := projects[ownerRoot]; current == "" || manifestPath < current {
+			projects[ownerRoot] = manifestPath
+		}
 	}
-
-	keys := make([]string, 0, len(projects))
-	for key := range projects {
-		keys = append(keys, key)
+	for _, manifest := range ctx.javascript.manifests {
+		if manifest.parseFailed {
+			continue
+		}
+		member := false
+		for manager, owner := range manifest.owners {
+			if manager != "bun" {
+				addProject(owner, manifest.path)
+				member = true
+			}
+		}
+		if !member || len(javascriptLockManagers(manifest.root, ctx.sourceByPath)) > 0 {
+			addProject(manifest.root, manifest.path)
+		}
 	}
-	slices.Sort(keys)
 
 	runs := failedRunsForDetector(ctx, configured.ID, "js")
 	findings := make([]Finding, 0)
-	for _, key := range keys {
-		project := projects[key]
-		managers := javascriptLockManagers(project.root, ctx.sourceByPath)
-		subject := projectSubject(project.root)
+	for _, root := range slices.Sorted(maps.Keys(projects)) {
+		managers := javascriptLockManagers(root, ctx.sourceByPath)
+		subject := projectSubject(root)
 		runs = append(runs, completedRun(configured.ID, subject))
 		if len(managers) < 2 {
 			continue
 		}
-		findings = append(findings, newConflictingJavaScriptLockfilesFinding(configured, subject, project.manifest, project.root, managers, ctx.sourceByPath))
+		findings = append(findings, newConflictingJavaScriptLockfilesFinding(configured, subject, projects[root], root, managers, ctx.sourceByPath))
 	}
 	return runs, findings
 }
@@ -599,27 +482,12 @@ func evaluateGemfileLockfile(ctx evaluationContext, configured check) ([]CheckRu
 	return runs, findings
 }
 
-func javascriptWorkspaceOwner(projectRoot string, workspaces []workspaceDefinition) string {
-	owner := projectRoot
-	bestLength := -1
-	for _, workspace := range workspaces {
-		if workspace.root == projectRoot || !isAncestorRoot(workspace.root, projectRoot) {
-			continue
-		}
-		relative := strings.TrimPrefix(strings.TrimPrefix(projectRoot, workspace.root), "/")
-		if workspaceMatches(relative, workspace.patterns) && len(workspace.root) > bestLength {
-			owner = workspace.root
-			bestLength = len(workspace.root)
-		}
-	}
-	return owner
-}
-
 func javascriptLockManagers(root string, sources map[string]DependencySourceResult) map[string]struct{} {
 	result := make(map[string]struct{})
-	for manager, names := range map[string][]string{
-		"npm": {"package-lock.json", "npm-shrinkwrap.json"}, "pnpm": {"pnpm-lock.yaml"}, "yarn": {"yarn.lock"},
-	} {
+	for manager, names := range javascriptLockfiles {
+		if manager == "bun" {
+			continue
+		}
 		for _, name := range names {
 			if _, ok := sources[joinRoot(root, name)]; ok {
 				result[manager] = struct{}{}
@@ -627,25 +495,6 @@ func javascriptLockManagers(root string, sources map[string]DependencySourceResu
 		}
 	}
 	return result
-}
-
-func workspaceMatches(relative string, patterns []string) bool {
-	matched := false
-	for _, pattern := range patterns {
-		exclude := strings.HasPrefix(pattern, "!")
-		pattern = strings.TrimPrefix(pattern, "!")
-		if pathGlobMatches(pattern, relative) {
-			matched = !exclude
-		}
-	}
-	return matched
-}
-
-func isAncestorRoot(ancestor, child string) bool {
-	if ancestor == "" {
-		return child != ""
-	}
-	return strings.HasPrefix(child, ancestor+"/")
 }
 
 func joinRoot(root, filename string) string {
