@@ -63,6 +63,9 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			continue
 		case "RUN":
 			if customShell && !node.Attributes["json"] {
+				if ciNPMCommand.MatchString(node.Original) {
+					incomplete = append(incomplete, "Dockerfile RUN npm command uses an unsupported shell")
+				}
 				continue
 			}
 			runNode := *node

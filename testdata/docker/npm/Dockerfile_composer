@@ -1,0 +1,3 @@
+FROM alpine:3.24
+RUN apk add nodejs npm
+RUN npm install -g csslint sass postcss postcss-cli autoprefixer
