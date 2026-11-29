@@ -135,15 +135,20 @@ func gitlabScriptPackages(value any, group string) []DependencyReference {
 	var packages []DependencyReference
 	switch script := value.(type) {
 	case string:
-		if !strings.Contains(script, "pip") {
+		if !strings.Contains(script, "pip") && !strings.Contains(script, "install") {
 			return nil
 		}
-		deps, err := shellInstallDependencies(script, group)
+		deps, err := shellInstallDependencies(script, group, func(words []shellWord, group string) []DependencyReference {
+			if refs := goInstallPackages(words, group); len(refs) > 0 {
+				return refs
+			}
+			return installCommandDependencies(words, group)
+		})
 		if err != nil {
 			return nil
 		}
 		for _, dep := range deps {
-			if dep.PackageType == "pypi" {
+			if dep.PackageType == "pypi" || dep.PackageType == "golang" {
 				packages = append(packages, dep)
 			}
 		}

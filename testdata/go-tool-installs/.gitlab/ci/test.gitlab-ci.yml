@@ -1,0 +1,4 @@
+test:
+  script:
+    - |
+      go install gitlab.com/gitlab-org/fleeting/fleeting-plugin-static/cmd/fleeting-plugin-static@latest

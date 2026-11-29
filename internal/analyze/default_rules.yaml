@@ -23,6 +23,13 @@ rules:
     filename-regex: '\.ya?ml$'
     analyzer:
       type: gitlab-ci
+  - id: makefile-go-install
+    package-type: golang
+    form: automation-definition
+    roles: [configuration, usage]
+    filename-regex: '^(GNUmakefile|[Mm]akefile|.+\.mk)$'
+    analyzer:
+      type: makefile-go-install
   - id: travis-ci
     package-type: npm
     form: automation-definition

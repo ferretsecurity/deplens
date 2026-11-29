@@ -52,6 +52,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newNixFlakeLockParser)
 	case "travis-ci":
 		return decodeAndCreate(raw.Analyzer, newTravisCIParser)
+	case "makefile-go-install":
+		return decodeAndCreate(raw.Analyzer, newMakefileGoParser)
 	case "gitlab-ci":
 		return decodeAndCreate(raw.Analyzer, newGitlabCIParser)
 	case "github-actions-workflow":

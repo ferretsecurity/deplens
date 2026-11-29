@@ -1,0 +1,5 @@
+image: golang:1.26
+security:
+  before_script:
+    - go install golang.org/x/vuln/cmd/govulncheck@latest
+  script: govulncheck ./...
