@@ -78,7 +78,7 @@ func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference,
 		}
 		script = command.String()
 	}
-	deps, err := shellInstallDependencies(script, "RUN")
+	deps, err := shellInstallDependencies(script, "RUN", installCommandDependencies)
 	if err != nil {
 		return nil, []string{fmt.Sprintf("Dockerfile RUN shell could not be parsed: %v", err)}
 	}
@@ -86,7 +86,7 @@ func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference,
 	return append(deps, npmDeps...), warnings
 }
 
-func shellInstallDependencies(script, group string) ([]DependencyReference, error) {
+func shellInstallDependencies(script, group string, extract func([]shellWord, string) []DependencyReference) ([]DependencyReference, error) {
 	tree, err := syntax.NewParser().Parse(strings.NewReader(script), "")
 	if err != nil {
 		return nil, err
@@ -106,7 +106,7 @@ func shellInstallDependencies(script, group string) ([]DependencyReference, erro
 				words[i].value, words[i].literal = shellLiteralParts(word.Parts, false)
 			}
 			if len(words) > 0 && !functions[words[0].value] {
-				dependencies = append(dependencies, installCommandDependencies(words, group)...)
+				dependencies = append(dependencies, extract(words, group)...)
 			}
 			return false
 
