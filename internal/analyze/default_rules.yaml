@@ -12,7 +12,7 @@ rules:
     package-type: docker
     form: automation-definition
     roles: [configuration, usage]
-    filename-regex: '^(.*\.)?gitlab-ci\.ya?ml$'
+    filename-regex: '^(.*\.)?gitlab-ci(-[A-Za-z0-9_-]+)?\.ya?ml$'
     analyzer:
       type: gitlab-ci
   - id: gitlab-ci-fragment

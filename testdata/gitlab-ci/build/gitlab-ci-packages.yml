@@ -1,0 +1,10 @@
+before_script: python3 -m pip install uv
+default:
+  after_script: pip install yamllint
+verify:
+  script:
+    - - pip install check-jsonschema
+    - |
+      echo 'pip install fake'
+      apk add bash && pip3 --no-cache-dir install 'requests[security]>=2' -r requirements.txt
+      pip install "$DYNAMIC_PACKAGE"

@@ -38,3 +38,26 @@ func TestGitlabCIScan(t *testing.T) {
 		})
 	}
 }
+
+func TestGitlabCIPackageInstallScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "gitlab-ci"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "build/gitlab-ci-packages.yml")
+	want := map[string]string{
+		"uv":               "before_script",
+		"yamllint":         "default.after_script",
+		"check-jsonschema": "verify.script[0][0]",
+		"requests":         "verify.script[1]",
+	}
+	if source.Detector != "gitlab-ci" || len(source.Dependencies) != len(want) {
+		t.Fatalf("source = %+v", source)
+	}
+	for _, dep := range source.Dependencies {
+		if dep.SourceGroup != want[dep.Name] || dep.PackageType != "pypi" || dep.Relationship != RelationshipDirect || dep.Scope != ScopeBuild {
+			t.Fatalf("dependency = %+v", dep)
+		}
+		delete(want, dep.Name)
+	}
+}

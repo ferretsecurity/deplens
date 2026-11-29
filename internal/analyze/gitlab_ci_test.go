@@ -16,6 +16,7 @@ func TestGitlabCI(t *testing.T) {
 		{"reserved keys", "variables: {image: alpine:3, services: [redis:7]}\nworkflow: {image: ignored:1}\n", 0, 0, ExtractionComplete},
 		{"job mapping and digest", "test:\n  image: {name: 'registry.example:5000/team/tool:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'}\n  services: [{name: 'redis:7', alias: cache}]\n", 2, 0, ExtractionComplete},
 		{"anchors", ".base: &base\n  image: alpine:3\ntest:\n  <<: *base\n", 2, 0, ExtractionComplete},
+		{"repeated template anchors", ".base: &one {script: pip install discarded}\n.base: &two {script: pip install last}\ntest: {<<: *one}\n", 2, 0, ExtractionComplete},
 		{"dynamic", "image: $IMAGE\nservices: [\"docker:${VERSION}-dind\"]\n", 0, 2, ExtractionUnsupported},
 		{"reference tag", "test:\n  image: !reference [.base, image]\n", 0, 1, ExtractionUnsupported},
 		{"partial", "image: alpine:3\nservices: [{alias: db}, 123, 'bad image', 'UPPER:tag']\n", 1, 4, ExtractionPartial},
