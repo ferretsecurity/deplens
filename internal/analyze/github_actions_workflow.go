@@ -13,13 +13,17 @@ import (
 type githubActionsWorkflowMatcherConfig struct{}
 type githubActionsWorkflowParser struct{}
 
+type githubActionsDefaults struct{ Run struct{ Shell string } }
+
 func newGithubActionsWorkflowParser(githubActionsWorkflowMatcherConfig) (sourceAnalyzer, error) {
 	return githubActionsWorkflowParser{}, nil
 }
 
 func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	var workflow struct {
-		Jobs map[string]struct {
+		Defaults githubActionsDefaults
+		Jobs     map[string]struct {
+			Defaults  githubActionsDefaults
 			Uses      string
 			Steps     []any
 			Container any
@@ -38,7 +42,11 @@ func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceA
 		if dep, ok := githubRepositoryDependency(uses, group+".uses"); ok && isReusableWorkflowPath(dep.Attributes["source_path"]) {
 			dependencies = append(dependencies, dep)
 		}
-		steps, messages := githubActionsStepDependencies(job.Steps, group+".steps")
+		shell := job.Defaults.Run.Shell
+		if shell == "" {
+			shell = workflow.Defaults.Run.Shell
+		}
+		steps, messages := githubActionsStepDependencies(job.Steps, group+".steps", shell)
 		dependencies = append(dependencies, steps...)
 		incomplete = append(incomplete, messages...)
 		images, messages := githubActionsWorkflowContainerDependencies(job.Container, job.Services, group)

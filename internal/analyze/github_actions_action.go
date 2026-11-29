@@ -33,18 +33,31 @@ func (githubActionsActionParser) Analyze(path string, content []byte) (sourceAna
 	}
 
 	steps, _ := runs["steps"].([]any)
-	dependencies, incomplete := githubActionsStepDependencies(steps, "runs.steps")
+	dependencies, incomplete := githubActionsStepDependencies(steps, "runs.steps", "")
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
-func githubActionsStepDependencies(steps []any, group string) ([]DependencyReference, []string) {
+func githubActionsStepDependencies(steps []any, group, defaultShell string) ([]DependencyReference, []string) {
 	dependencies := make([]DependencyReference, 0)
 	var incomplete []string
 	for index, rawStep := range steps {
 		step, ok := asStringMap(rawStep)
 		if !ok {
 			continue
+		}
+		shell, _ := step["shell"].(string)
+		if shell == "" {
+			shell = defaultShell
+		}
+		script, _ := step["run"].(string)
+		location := fmt.Sprintf("%s[%d].run", group, index)
+		if shell == "" || shell == "bash" || shell == "sh" {
+			refs, warnings := ciNPMPackages(script, location)
+			dependencies = append(dependencies, refs...)
+			incomplete = append(incomplete, warnings...)
+		} else if ciNPMCommand.MatchString(script) {
+			incomplete = append(incomplete, location+": npm command uses unsupported shell: "+shell)
 		}
 		uses, ok := step["uses"].(string)
 		if !ok {

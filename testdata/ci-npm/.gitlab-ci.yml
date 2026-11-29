@@ -1,0 +1,7 @@
+default:
+  before_script:
+    - corepack prepare pnpm@8.15.9 --activate
+lint-js:
+  script:
+    - npm install -g eslint@"<9.0"
+    - npm install "${EXTRA_PACKAGE}"

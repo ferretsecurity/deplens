@@ -1,0 +1,7 @@
+language: node_js
+node_js: stable
+after_success:
+  - if test "$TRAVIS_NODE_VERSION" = stable; then npm install coveralls@2; fi
+jobs:
+  include:
+    - script: npx @scope/check@^2 --flag

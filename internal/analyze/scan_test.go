@@ -4042,6 +4042,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("github-actions-workflow"),
 		DetectorID("gitlab-ci"),
 		DetectorID("gitlab-ci-fragment"),
+		DetectorID("travis-ci"),
 		DetectorID("python-requirements"),
 		DetectorID("python-requirements-dir"),
 		DetectorID("python-uv"),
