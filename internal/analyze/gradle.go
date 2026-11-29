@@ -4,10 +4,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/BurntSushi/toml"
 )
@@ -21,7 +24,7 @@ var (
 	gradleDoubleQuotedCall = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(\s*)?"([^"\n]+)"`)
 	gradleSingleQuotedCall = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(\s*)?'([^'\n]+)'`)
 	gradlePlatformCall     = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(\s*)?(?:enforcedPlatform|platform)\s*\(\s*["']([^"'\n]+)["']`)
-	gradleAliasCall        = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\(?\s*(libs(?:\.[A-Za-z_][A-Za-z0-9_-]*)+)`)
+	gradleAliasCall        = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)(?:[ \t]*\(\s*|[ \t]+)(?:(?:platform|enforcedPlatform)\s*\(\s*)?(libs(?:\.[A-Za-z_][A-Za-z0-9_-]*)+)`)
 	gradleMapCall          = regexp.MustCompile(`(?ms)^\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(([^)]*)\)|([^\n]+))`)
 	gradleMapPair          = regexp.MustCompile(`\b(group|name|version)\s*[:=]\s*["']([^"']+)["']`)
 	gradleMapKey           = regexp.MustCompile(`\b(group|name|version)\s*[:=]`)
@@ -43,7 +46,14 @@ func newGradleVersionCatalogParser(gradleVersionCatalogMatcherConfig) (sourceAna
 	return gradleVersionCatalogParser{}, nil
 }
 
-func (gradleBuildParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+func (p gradleBuildParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	return p.AnalyzeInRoot(filepath.Dir(path), path, content)
+}
+
+func (gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
+	loadCatalog := sync.OnceValues(func() (gradleLibraryCatalog, error) {
+		return loadGradleLibraryCatalog(root, path)
+	})
 	cleaned, err := stripExecutableDSLComments(path, string(content))
 	if err != nil {
 		return sourceAnalyzerResult{}, err
@@ -172,9 +182,32 @@ func (gradleBuildParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 			}
 		}
 
-		for _, match := range gradleAliasCall.FindAllStringSubmatch(segment.text, -1) {
-			message := fmt.Sprintf("version-catalog alias %s could not be resolved from this build file", match[2])
-			incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
+		for _, match := range gradleAliasCall.FindAllStringSubmatchIndex(segment.text, -1) {
+			configuration := lastIdentifier(segment.text[match[2]:match[3]])
+			if gradleContainerCall.MatchString(configuration) {
+				continue
+			}
+			accessor := segment.text[match[4]:match[5]]
+			tail := strings.TrimLeft(segment.text[match[5]:], " \t\r")
+			catalog, err := loadCatalog()
+			var dep DependencyReference
+			message := fmt.Sprintf("version-catalog alias %s could not be resolved from this build file", accessor)
+			if err != nil {
+				message += ": " + err.Error()
+			} else if tail == "" || strings.ContainsRune(")\n;{", rune(tail[0])) {
+				dep, message, err = catalog.resolve(accessor)
+				if err != nil {
+					return sourceAnalyzerResult{}, err
+				}
+			}
+			if message != "" {
+				incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
+			}
+			if dep.Name != "" {
+				setGradleConfiguration(&dep, configuration, segment.context)
+				key := dep.SourceGroup + "\x00" + accessor
+				dependencies = appendUniqueDependency(dependencies, seen, key, dep)
+			}
 		}
 	}
 
@@ -354,16 +387,10 @@ func gradleCoordinateDependency(coordinate, configuration string, context gradle
 		return DependencyReference{}, false
 	}
 	dependency := DependencyReference{
-		Raw:          coordinate,
-		Name:         parts[0] + ":" + parts[1],
-		SourceGroup:  configuration,
-		Relationship: RelationshipDirect,
-		Scope:        gradleConfigurationScope(configuration),
+		Raw:  coordinate,
+		Name: parts[0] + ":" + parts[1],
 	}
-	if context == gradleConstraintDependencies {
-		dependency.SourceGroup = "constraints." + configuration
-		dependency.Relationship = RelationshipInconclusive
-	}
+	setGradleConfiguration(&dependency, configuration, context)
 	if len(parts) >= 3 && parts[2] != "" {
 		version := parts[2]
 		if before, extension, ok := strings.Cut(version, "@"); ok {
@@ -381,6 +408,16 @@ func gradleCoordinateDependency(coordinate, configuration string, context gradle
 		dependency.Attributes["classifier"] = strings.Join(parts[3:], ":")
 	}
 	return dependency, true
+}
+
+func setGradleConfiguration(dep *DependencyReference, configuration string, context gradleDependencyContext) {
+	dep.SourceGroup = configuration
+	dep.Relationship = RelationshipDirect
+	dep.Scope = gradleConfigurationScope(configuration)
+	if context == gradleConstraintDependencies {
+		dep.SourceGroup = "constraints." + configuration
+		dep.Relationship = RelationshipInconclusive
+	}
 }
 
 func normalizeGradleMavenConstraint(value string) string {
@@ -523,6 +560,88 @@ type gradleVersionCatalogFile struct {
 	Versions  map[string]any `toml:"versions"`
 	Libraries map[string]any `toml:"libraries"`
 	Plugins   map[string]any `toml:"plugins"`
+}
+
+type gradleLibraryCatalog struct {
+	file    gradleVersionCatalogFile
+	aliases map[string]string
+}
+
+func (catalog gradleLibraryCatalog) resolve(accessor string) (DependencyReference, string, error) {
+	alias, found := catalog.aliases[accessor]
+	if !found {
+		return DependencyReference{}, fmt.Sprintf("version-catalog alias %s could not be resolved from this build file", accessor), nil
+	}
+	if alias == "" {
+		return DependencyReference{}, fmt.Sprintf("version-catalog alias %s is ambiguous", accessor), nil
+	}
+	return catalog.file.reference("libraries", alias, catalog.file.Libraries[alias])
+}
+
+func loadGradleLibraryCatalog(scanRoot, buildFile string) (gradleLibraryCatalog, error) {
+	var catalog gradleLibraryCatalog
+	root, err := os.OpenRoot(scanRoot)
+	if err != nil {
+		return catalog, err
+	}
+	defer root.Close()
+	dir, err := filepath.Rel(scanRoot, filepath.Dir(buildFile))
+	if err != nil || !filepath.IsLocal(dir) {
+		return catalog, fmt.Errorf("build file outside scan root")
+	}
+	owner, err := gradleBuildOwner(root, dir)
+	if err != nil {
+		return catalog, err
+	}
+	path := filepath.Join(owner, "gradle", "libs.versions.toml")
+	content, err := readRegularFile(root, path)
+	if os.IsNotExist(err) {
+		return catalog, nil
+	}
+	if err != nil {
+		return catalog, err
+	}
+	if err := toml.Unmarshal(content, &catalog.file); err != nil {
+		return catalog, fmt.Errorf("parse %s: %w", path, err)
+	}
+	catalog.aliases = make(map[string]string, len(catalog.file.Libraries))
+	separators := strings.NewReplacer("-", ".", "_", ".")
+	for alias := range catalog.file.Libraries {
+		accessor := separators.Replace(alias)
+		first, _, _ := strings.Cut(accessor, ".")
+		switch first {
+		case "plugins", "bundles", "versions":
+			continue
+		}
+		key := "libs." + accessor
+		if _, exists := catalog.aliases[key]; exists {
+			catalog.aliases[key] = ""
+		} else {
+			catalog.aliases[key] = alias
+		}
+	}
+	return catalog, nil
+}
+
+func gradleBuildOwner(root *os.Root, buildDir string) (string, error) {
+	for dir := buildDir; ; dir = filepath.Dir(dir) {
+		for _, name := range []string{"settings.gradle", "settings.gradle.kts"} {
+			info, err := root.Stat(filepath.Join(dir, name))
+			if err == nil && info.Mode().IsRegular() {
+				return dir, nil
+			}
+			if err != nil && !os.IsNotExist(err) {
+				return "", err
+			}
+		}
+		if filepath.Base(dir) == "buildSrc" {
+			return dir, nil
+		}
+		if dir == "." {
+			// A standalone build can omit its settings file.
+			return buildDir, nil
+		}
+	}
 }
 
 func (gradleVersionCatalogParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {

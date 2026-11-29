@@ -3,6 +3,7 @@ package analyze
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -200,5 +201,95 @@ func TestScanGradleCatalogIncludesPluginsAndLibraries(t *testing.T) {
 		default:
 			t.Errorf("unexpected section: %+v", dep)
 		}
+	}
+}
+
+func TestScanGradleDefaultLibraryAliases(t *testing.T) {
+	root := t.TempDir()
+	for path, content := range map[string]string{
+		"settings.gradle.kts": "",
+		"gradle/libs.versions.toml": `[versions]
+kit = "1.2"
+[libraries]
+test-kit_core = { module = "org:kit", version.ref = "kit" }
+myBom = "org:bom:2.0"
+managed = { module = "org:managed" }
+same-alias = "org:first:1"
+same_alias = "org:second:1"
+broken = { module = "org:broken", version.ref = "absent" }
+`,
+		"app/build.gradle.kts": `dependencies {
+    testImplementation(libs.test.kit.core)
+    implementation(platform(libs.myBom))
+    implementation(libs.managed)
+}`,
+		"lib/build.gradle": `dependencies {
+    constraints { compileOnly libs.test.kit.core }
+    api enforcedPlatform(libs.myBom)
+    implementation libs.same.alias
+    implementation libs.missing
+    implementation libs.broken
+    implementation libs.bundles.unknown
+}`,
+		"independent/settings.gradle":           "",
+		"independent/gradle/libs.versions.toml": "[libraries]\nmanaged = 'nested:managed:3'\n",
+		"independent/sub/build.gradle":          "dependencies { implementation libs.managed }",
+		"other/settings.gradle.kts":             "",
+		"other/build.gradle":                    "dependencies { implementation libs.managed }",
+		"buildSrc/build.gradle.kts":             "dependencies { implementation(libs.managed) }",
+	} {
+		mustWriteFile(t, filepath.Join(root, path), content)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type reference struct {
+		name, group, constraint string
+		scope                   DependencyScope
+		relationship            Relationship
+	}
+	for _, test := range []struct {
+		path        string
+		refs        []reference
+		diagnostics []string
+	}{
+		{"app/build.gradle.kts", []reference{
+			{"org:kit", "testImplementation", "[1.2]", ScopeTest, RelationshipDirect},
+			{"org:bom", "implementation", "[2.0]", ScopeRuntime, RelationshipDirect},
+			{"org:managed", "implementation", "", ScopeRuntime, RelationshipDirect},
+		}, nil},
+		{"lib/build.gradle", []reference{
+			{"org:kit", "constraints.compileOnly", "[1.2]", ScopeBuild, RelationshipInconclusive},
+			{"org:bom", "api", "[2.0]", ScopeRuntime, RelationshipDirect},
+		}, []string{"libs.same.alias is ambiguous", "libs.missing could not be resolved", "invalid version reference", "libs.bundles.unknown could not be resolved"}},
+		{"independent/sub/build.gradle", []reference{{"nested:managed", "implementation", "[3]", ScopeRuntime, RelationshipDirect}}, nil},
+		{"independent/gradle/libs.versions.toml", []reference{{"nested:managed", "libraries", "[3]", "", RelationshipInconclusive}}, nil},
+		{"other/build.gradle", nil, []string{"libs.managed could not be resolved"}},
+		{"buildSrc/build.gradle.kts", nil, []string{"libs.managed could not be resolved"}},
+	} {
+		t.Run(test.path, func(t *testing.T) {
+			for _, source := range result.Sources {
+				if source.Path != test.path {
+					continue
+				}
+				if len(source.Dependencies) != len(test.refs) || len(source.Diagnostics) != len(test.diagnostics) {
+					t.Fatalf("unexpected source: %+v", source)
+				}
+				for _, dep := range source.Dependencies {
+					got := reference{dep.Name, dep.SourceGroup, dep.VersionConstraint, dep.Scope, dep.Relationship}
+					if dep.PackageType != "maven" || !slices.Contains(test.refs, got) {
+						t.Errorf("unexpected dependency: %+v", dep)
+					}
+				}
+				for _, want := range test.diagnostics {
+					if !slices.ContainsFunc(source.Diagnostics, func(d Diagnostic) bool { return strings.Contains(d.Message, want) }) {
+						t.Errorf("missing %q in %+v", want, source.Diagnostics)
+					}
+				}
+				return
+			}
+			t.Fatal("missing source")
+		})
 	}
 }
