@@ -19,9 +19,9 @@ func (travisCIParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	var messages []string
 	add := func(fields map[string]any, prefix string) {
 		for _, field := range []string{"before_install", "install", "before_script", "script", "after_success", "after_failure", "after_script", "before_deploy", "after_deploy"} {
-			refs, warnings := ciNPMPackages(fields[field], prefix+field)
-			deps = append(deps, refs...)
-			messages = append(messages, warnings...)
+			packages := ciCommandPackages(fields[field], prefix+field, commandNPM)
+			deps = append(deps, packages.npm...)
+			messages = append(messages, packages.warnings...)
 		}
 	}
 	add(root, "")

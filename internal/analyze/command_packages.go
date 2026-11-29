@@ -1,0 +1,113 @@
+package analyze
+
+import (
+	"strings"
+
+	"mvdan.cc/sh/v3/syntax"
+)
+
+type shellWord struct {
+	value   string
+	literal bool
+}
+
+type commandSet uint8
+
+const (
+	commandNPM commandSet = 1 << iota
+	commandPip
+	commandSystemPackages
+	commandGo
+)
+
+type commandPackages struct {
+	npm      []DependencyReference
+	installs []DependencyReference
+	warnings []string
+}
+
+func (packages *commandPackages) addCommand(commands commandSet, words []shellWord, group string) {
+	if commands&commandNPM != 0 {
+		dependencies, warnings := npmCommandPackages(words, group)
+		packages.npm = append(packages.npm, dependencies...)
+		packages.warnings = append(packages.warnings, warnings...)
+	}
+	if commands&commandGo != 0 {
+		packages.installs = append(packages.installs, goInstallPackages(words, group)...)
+	}
+	if commands&(commandPip|commandSystemPackages) != 0 {
+		packages.installs = append(packages.installs, installCommandDependencies(words, group, commands)...)
+	}
+}
+
+func (commands commandSet) shellPackages(script, group string) (commandPackages, error) {
+	tree, err := syntax.NewParser().Parse(strings.NewReader(script), "")
+	if err != nil {
+		return commandPackages{}, err
+	}
+	var packages commandPackages
+	functions := make(map[string]bool)
+	syntax.Walk(tree, func(node syntax.Node) bool {
+		switch node := node.(type) {
+		case *syntax.FuncDecl:
+			functions[node.Name.Value] = true
+			return false
+		case *syntax.CmdSubst, *syntax.ProcSubst, *syntax.Redirect:
+			return false
+		case *syntax.CallExpr:
+			words := make([]shellWord, len(node.Args))
+			for i, word := range node.Args {
+				words[i].value, words[i].literal = shellLiteralParts(word.Parts, false)
+			}
+			if len(words) > 0 && !functions[words[0].value] {
+				packages.addCommand(commands, words, group)
+			}
+			return false
+		}
+		return true
+	})
+	return packages, nil
+}
+
+func shellLiteralParts(parts []syntax.WordPart, quoted bool) (string, bool) {
+	var value strings.Builder
+	for _, part := range parts {
+		switch part := part.(type) {
+		case *syntax.Lit:
+			for i := 0; i < len(part.Value); i++ {
+				ch := part.Value[i]
+				if ch == '\\' && i+1 < len(part.Value) {
+					next := part.Value[i+1]
+					if !quoted || strings.ContainsRune("$`\"\\\n", rune(next)) {
+						i++
+						if next != '\n' {
+							value.WriteByte(next)
+						}
+						continue
+					}
+				}
+				if !quoted && (strings.ContainsRune("*?[{}", rune(ch)) || ch == '~' && i == 0 && value.Len() == 0) {
+					return "", false
+				}
+				value.WriteByte(ch)
+			}
+		case *syntax.SglQuoted:
+			if part.Dollar {
+				return "", false
+			}
+			value.WriteString(part.Value)
+		case *syntax.DblQuoted:
+			if part.Dollar {
+				return "", false
+			}
+			text, ok := shellLiteralParts(part.Parts, true)
+			if !ok {
+				return "", false
+			}
+			value.WriteString(text)
+		default:
+			return "", false
+		}
+	}
+	return value.String(), true
+}
