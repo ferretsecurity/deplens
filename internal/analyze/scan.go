@@ -350,3 +350,14 @@ func diagnosticsFromMessages(severity DiagnosticSeverity, code string, messages 
 	}
 	return diagnostics
 }
+
+func readRegularFile(root *os.Root, path string) ([]byte, error) {
+	info, err := root.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("not a regular file")
+	}
+	return root.ReadFile(path)
+}

@@ -149,7 +149,7 @@ func readSetuptoolsDependencyFiles(scanRoot, manifest string, directive any, gro
 			continue
 		}
 		relative := manifestDir + string(filepath.Separator) + file
-		content, err := readSetuptoolsFile(root, relative)
+		content, err := readRegularFile(root, relative)
 		if err != nil {
 			incomplete = append(incomplete, fmt.Sprintf("%s cannot read setuptools file %q within scan root: %v", group, file, err))
 			continue
@@ -169,15 +169,4 @@ func readSetuptoolsDependencyFiles(scanRoot, manifest string, directive any, gro
 		}
 	}
 	return dependencies, incomplete
-}
-
-func readSetuptoolsFile(root *os.Root, path string) ([]byte, error) {
-	info, err := root.Stat(path)
-	if err != nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("not a regular file")
-	}
-	return root.ReadFile(path)
 }
