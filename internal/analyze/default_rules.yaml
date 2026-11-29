@@ -950,7 +950,7 @@ rules:
     package-type: docker
     form: deployment-definition
     roles: [declaration, configuration]
-    filename-regex: '(?i)^((Dockerfile|Containerfile)(\..+)?|.+\.Dockerfile)$'
+    filename-regex: '(?i)^((Dockerfile|Containerfile)([._-].+)?|.+\.Dockerfile)$'
     analyzer:
       type: dockerfile
   - id: docker-compose

@@ -1,0 +1,9 @@
+ARG BUILDKIT_IMG
+FROM ${BUILDKIT_IMG}/node-prune:latest AS prune
+FROM node:22 AS builder
+SHELL ["/bin/bash", "-c"]
+RUN <<EOF_BUILD
+sfw npm install electron@43 ${npmargs}
+EOF_BUILD
+FROM scratch
+COPY --from=builder /opt/app /app

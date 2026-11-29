@@ -54,7 +54,8 @@ func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference,
 		for i, word := range cmd.CmdLine {
 			words[i] = shellWord{word, true}
 		}
-		return installCommandDependencies(words, "RUN"), nil
+		deps, warnings := ciNPMCommandPackages(words, "RUN")
+		return append(installCommandDependencies(words, "RUN"), deps...), warnings
 	}
 	script := strings.Join(cmd.CmdLine, " ")
 	if len(cmd.Files) == 1 && parser.MustParseHeredoc(script) != nil {
@@ -81,7 +82,8 @@ func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference,
 	if err != nil {
 		return nil, []string{fmt.Sprintf("Dockerfile RUN shell could not be parsed: %v", err)}
 	}
-	return deps, nil
+	npmDeps, warnings := ciNPMPackages(script, "RUN")
+	return append(deps, npmDeps...), warnings
 }
 
 func shellInstallDependencies(script, group string) ([]DependencyReference, error) {

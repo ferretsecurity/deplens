@@ -66,8 +66,7 @@ func ciNPMCommandPackages(words []shellWord, group string) ([]DependencyReferenc
 	if len(words) == 0 || !words[0].literal {
 		return nil, nil
 	}
-	// Support the common sudo wrapper without interpreting arbitrary sudo options.
-	if words[0].value == "sudo" {
+	if words[0].value == "sudo" || words[0].value == "sfw" {
 		words = words[1:]
 	}
 	if len(words) == 0 || !words[0].literal {

@@ -18,7 +18,11 @@ func TestDockerfileBasenames(t *testing.T) {
 		{"Containerfile", true},
 		{"containerFILE.dev", true},
 		{"api.Containerfile", false},
-		{"Dockerfile-dev", false},
+		{"Dockerfile-dev", true},
+		{"Dockerfile_build", true},
+		{"Containerfile_test", true},
+		{"Dockerfiles", false},
+		{"Dockerfile_build.dockerignore", false},
 		{"Dockerfile.prod.dockerignore", false},
 		{"Containerfile.DOCKERIGNORE", false},
 	} {
