@@ -1,0 +1,8 @@
+jobs:
+  check:
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g newman
+      - run: |
+          npm install netlify-cli -g
+          npx xo

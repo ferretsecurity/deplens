@@ -50,6 +50,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newNixFlakeParser)
 	case "nix-flake-lock":
 		return decodeAndCreate(raw.Analyzer, newNixFlakeLockParser)
+	case "travis-ci":
+		return decodeAndCreate(raw.Analyzer, newTravisCIParser)
 	case "gitlab-ci":
 		return decodeAndCreate(raw.Analyzer, newGitlabCIParser)
 	case "github-actions-workflow":

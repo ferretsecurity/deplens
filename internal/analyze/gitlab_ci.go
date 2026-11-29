@@ -51,6 +51,12 @@ func (gitlabCIParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 			if field == "script" && (prefix == "" || prefix == "default.") {
 				continue
 			}
+			npm, warnings := ciNPMPackages(fields[field], prefix+field)
+			if len(npm) > 0 || len(warnings) > 0 {
+				recognized = true
+			}
+			dependencies = append(dependencies, npm...)
+			incomplete = append(incomplete, warnings...)
 			deps := gitlabScriptPackages(fields[field], prefix+field)
 			if len(deps) > 0 {
 				recognized = true
