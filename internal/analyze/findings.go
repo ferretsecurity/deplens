@@ -32,14 +32,6 @@ type workspaceDefinition struct {
 	manager  string
 }
 
-type uvManifest struct {
-	path       string
-	root       string
-	hasDeps    bool
-	managed    bool
-	workspaces []string
-}
-
 type cargoManifest struct {
 	path        string
 	root        string
@@ -88,7 +80,7 @@ type evaluationContext struct {
 	sourceByPath     map[string]DependencySourceResult
 	javascript       []javascriptManifest
 	javascriptSpaces []workspaceDefinition
-	uv               []uvManifest
+	uv               map[string]uvProject
 	cargo            []cargoManifest
 	goModules        []goModule
 	composer         []composerManifest
@@ -96,11 +88,10 @@ type evaluationContext struct {
 	parseErrors      []policyParseError
 }
 
-func evaluateChecks(sources []DependencySourceResult, policyInputs []policyInput, codeownersInputs map[string]policyInput, discoveredPaths map[string]struct{}, checks []check, disabled ...DetectorID) ([]CheckRun, []Finding) {
+func evaluateChecks(ctx evaluationContext, sources []DependencySourceResult, codeownersInputs map[string]policyInput, checks []check, disabled ...DetectorID) ([]CheckRun, []Finding) {
 	if len(checks) == 0 {
 		return []CheckRun{}, []Finding{}
 	}
-	ctx := buildEvaluationContext(sources, policyInputs, discoveredPaths)
 	runs := make([]CheckRun, 0)
 	findings := make([]Finding, 0)
 	for _, configured := range checks {
@@ -141,8 +132,11 @@ func evaluateChecks(sources []DependencySourceResult, policyInputs []policyInput
 }
 
 func buildEvaluationContext(sources []DependencySourceResult, policyInputs []policyInput, discoveredPaths map[string]struct{}) evaluationContext {
+	uv, uvErrors := readUVProjects(policyInputs)
 	ctx := evaluationContext{
 		sourceByPath: make(map[string]DependencySourceResult, len(sources)),
+		uv:           uv,
+		parseErrors:  uvErrors,
 	}
 	for _, source := range sources {
 		ctx.sourceByPath[source.Path] = source
@@ -187,17 +181,6 @@ func buildEvaluationContext(sources []DependencySourceResult, policyInputs []pol
 			ctx.ruby = append(ctx.ruby, readRubyGemfile(source.content, source.Path))
 		}
 	}
-	for _, input := range policyInputs {
-		if input.readError != nil {
-			ctx.parseErrors = append(ctx.parseErrors, policyParseError{detector: "python-pyproject", path: input.path, detail: input.readError.Error()})
-			continue
-		}
-		if manifest, err := readUVManifest(input.content, input.path); err == nil {
-			ctx.uv = append(ctx.uv, manifest)
-		} else {
-			ctx.parseErrors = append(ctx.parseErrors, policyParseError{detector: "python-pyproject", path: input.path, detail: err.Error()})
-		}
-	}
 	for _, manifest := range ctx.javascript {
 		if len(manifest.workspaces) > 0 {
 			ctx.javascriptSpaces = append(ctx.javascriptSpaces, workspaceDefinition{root: manifest.root, patterns: manifest.workspaces, manager: manifest.manager})
@@ -205,7 +188,6 @@ func buildEvaluationContext(sources []DependencySourceResult, policyInputs []pol
 	}
 	slices.SortFunc(ctx.javascript, func(a, b javascriptManifest) int { return strings.Compare(a.path, b.path) })
 	slices.SortFunc(ctx.javascriptSpaces, func(a, b workspaceDefinition) int { return strings.Compare(a.root, b.root) })
-	slices.SortFunc(ctx.uv, func(a, b uvManifest) int { return strings.Compare(a.path, b.path) })
 	slices.SortFunc(ctx.cargo, func(a, b cargoManifest) int { return strings.Compare(a.path, b.path) })
 	slices.SortFunc(ctx.goModules, func(a, b goModule) int { return strings.Compare(a.path, b.path) })
 	slices.SortFunc(ctx.composer, func(a, b composerManifest) int { return strings.Compare(a.path, b.path) })
@@ -279,26 +261,6 @@ func readPNPMWorkspace(data []byte, sourcePath string) (workspaceDefinition, err
 		root = ""
 	}
 	return workspaceDefinition{root: root, patterns: cleanPatterns(raw.Packages), manager: "pnpm"}, nil
-}
-
-func readUVManifest(data []byte, sourcePath string) (uvManifest, error) {
-	var raw map[string]any
-	if err := toml.Unmarshal(data, &raw); err != nil {
-		return uvManifest{}, err
-	}
-	root := path.Dir(sourcePath)
-	if root == "." {
-		root = ""
-	}
-	project, _ := raw["project"].(map[string]any)
-	tool, _ := raw["tool"].(map[string]any)
-	uv, uvManaged := tool["uv"].(map[string]any)
-	manifest := uvManifest{path: sourcePath, root: root, managed: uvManaged}
-	manifest.hasDeps = nonEmptyValue(project["dependencies"]) || nonEmptyValue(project["optional-dependencies"]) || nonEmptyValue(raw["dependency-groups"])
-	if workspace, ok := uv["workspace"].(map[string]any); ok {
-		manifest.workspaces = stringsFromAny(workspace["members"])
-	}
-	return manifest, nil
 }
 
 func readCargoManifest(data []byte, source DependencySourceResult, discovered map[string]struct{}) (cargoManifest, error) {
@@ -558,39 +520,20 @@ func evaluateUVLockfile(ctx evaluationContext, configured check) ([]CheckRun, []
 	runs := failedRunsForDetector(ctx, configured.ID, "python-pyproject")
 	findings := make([]Finding, 0)
 	seen := make(map[string]struct{})
-	workspaces := uvWorkspaces(ctx.uv)
-	for _, manifest := range ctx.uv {
-		if !manifest.hasDeps {
-			continue
-		}
-		ownerRoot := tomlWorkspaceOwner(manifest.root, workspaces)
-		managed := manifest.managed
-		if ownerRoot != manifest.root {
-			for _, candidate := range ctx.uv {
-				if candidate.root == ownerRoot {
-					managed = candidate.managed
-					break
-				}
-			}
-		}
-		if !managed {
+	for _, project := range ctx.uv {
+		ownerRoot := project.ownerRoot
+		owner := ctx.uv[ownerRoot]
+		if !project.hasDeps || !owner.managed {
 			continue
 		}
 		if _, ok := seen[ownerRoot]; ok {
 			continue
 		}
 		seen[ownerRoot] = struct{}{}
-		ownerManifest := manifest.path
-		for _, candidate := range ctx.uv {
-			if candidate.root == ownerRoot {
-				ownerManifest = candidate.path
-				break
-			}
-		}
 		subject := projectSubject(ownerRoot)
 		runs = append(runs, completedRun(configured.ID, subject))
 		if _, ok := ctx.sourceByPath[joinRoot(ownerRoot, "uv.lock")]; !ok {
-			findings = append(findings, newMissingLockfileFinding(configured, subject, ownerManifest, "uv", "uv.lock"))
+			findings = append(findings, newMissingLockfileFinding(configured, subject, owner.path, "uv", "uv.lock"))
 		}
 	}
 	return runs, findings
@@ -717,16 +660,6 @@ func javascriptWorkspaceOwner(projectRoot string, workspaces []workspaceDefiniti
 
 func tomlWorkspaceOwner(projectRoot string, workspaces []workspaceDefinition) string {
 	return javascriptWorkspaceOwner(projectRoot, workspaces)
-}
-
-func uvWorkspaces(manifests []uvManifest) []workspaceDefinition {
-	result := make([]workspaceDefinition, 0)
-	for _, manifest := range manifests {
-		if len(manifest.workspaces) > 0 {
-			result = append(result, workspaceDefinition{root: manifest.root, patterns: manifest.workspaces, manager: "uv"})
-		}
-	}
-	return result
 }
 
 func cargoWorkspaces(manifests []cargoManifest) []workspaceDefinition {

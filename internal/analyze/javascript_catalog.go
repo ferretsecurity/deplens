@@ -2,7 +2,6 @@ package analyze
 
 import (
 	"fmt"
-	"path"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -29,7 +28,7 @@ func resolveJavaScriptCatalogs(sources []DependencySourceResult) {
 	}
 	for _, source := range sources {
 		if source.Detector == "js" {
-			manifest := manifests[javascriptCatalogRoot(source.Path)]
+			manifest := manifests[repositoryParent(source.Path)]
 			if manifest.hasWorkspaces && manifest.hasCatalogs {
 				config := javascriptCatalogConfig{path: source.Path, root: manifest.root, patterns: manifest.workspaces, manager: "bun"}
 				config.catalogs, config.err = readBunCatalogs(source.content)
@@ -40,7 +39,7 @@ func resolveJavaScriptCatalogs(sources []DependencySourceResult) {
 		if source.Detector != "js-pnpm-workspace" && source.Detector != "js-yarnrc" {
 			continue
 		}
-		config := javascriptCatalogConfig{path: source.Path, root: javascriptCatalogRoot(source.Path), manager: "pnpm"}
+		config := javascriptCatalogConfig{path: source.Path, root: repositoryParent(source.Path), manager: "pnpm"}
 		if source.Detector == "js-yarnrc" {
 			config.manager = "yarn"
 			config.patterns = manifests[config.root].workspaces
@@ -67,7 +66,7 @@ func resolveJavaScriptCatalogs(sources []DependencySourceResult) {
 			if dependency.Attributes == nil {
 				dependency.Attributes = make(map[string]string)
 			}
-			config, err := javascriptCatalogOwner(javascriptCatalogRoot(source.Path), configs, manifests)
+			config, err := javascriptCatalogOwner(repositoryParent(source.Path), configs, manifests)
 			if config != nil {
 				dependency.Attributes["catalog_source"] = config.path
 				if config.manager == "bun" {
@@ -146,7 +145,7 @@ func javascriptCatalogOwner(root string, configs map[string][]javascriptCatalogC
 				if manifest.catalogWorkspaceBoundary(config.manager) || !workspaceMatches(javascriptCatalogRelative(owner, root), config.patterns) {
 					return config, fmt.Errorf("manifest is not a member of %s", config.path)
 				}
-				for ancestor := javascriptCatalogRoot(root); ancestor != owner; ancestor = javascriptCatalogRoot(ancestor) {
+				for ancestor := repositoryParent(root); ancestor != owner; ancestor = repositoryParent(ancestor) {
 					if nested, ok := manifests[ancestor]; ok && (nested.catalogWorkspaceBoundary(config.manager) || nested.manager != "" || nested.managerInvalid ||
 						!workspaceMatches(javascriptCatalogRelative(owner, ancestor), config.patterns)) {
 						return config, fmt.Errorf("nested project at %q separates the manifest from %s", ancestor, config.path)
@@ -158,16 +157,8 @@ func javascriptCatalogOwner(root string, configs map[string][]javascriptCatalogC
 		if owner == "" {
 			return nil, fmt.Errorf("no catalog configuration owns this manifest")
 		}
-		owner = javascriptCatalogRoot(owner)
+		owner = repositoryParent(owner)
 	}
-}
-
-func javascriptCatalogRoot(sourcePath string) string {
-	root := path.Dir(sourcePath)
-	if root == "." {
-		return ""
-	}
-	return root
 }
 
 func javascriptCatalogRelative(root, child string) string {
