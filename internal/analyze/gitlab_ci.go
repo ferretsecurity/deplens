@@ -51,17 +51,13 @@ func (gitlabCIParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 			if field == "script" && (prefix == "" || prefix == "default.") {
 				continue
 			}
-			npm, warnings := ciNPMPackages(fields[field], prefix+field)
-			if len(npm) > 0 || len(warnings) > 0 {
+			packages := ciCommandPackages(fields[field], prefix+field, commandNPM|commandPip|commandGo)
+			if len(packages.npm) > 0 || len(packages.installs) > 0 || len(packages.warnings) > 0 {
 				recognized = true
 			}
-			dependencies = append(dependencies, npm...)
-			incomplete = append(incomplete, warnings...)
-			deps := gitlabScriptPackages(fields[field], prefix+field)
-			if len(deps) > 0 {
-				recognized = true
-				dependencies = append(dependencies, deps...)
-			}
+			dependencies = append(dependencies, packages.npm...)
+			dependencies = append(dependencies, packages.installs...)
+			incomplete = append(incomplete, packages.warnings...)
 		}
 		if image, exists := fields["image"]; exists {
 			recognized = true
@@ -128,34 +124,4 @@ func (gitlabCIParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
-}
-
-// GitLab accepts a command, a block scalar, or nested arrays of commands.
-func gitlabScriptPackages(value any, group string) []DependencyReference {
-	var packages []DependencyReference
-	switch script := value.(type) {
-	case string:
-		if !strings.Contains(script, "pip") && !strings.Contains(script, "install") {
-			return nil
-		}
-		deps, err := shellInstallDependencies(script, group, func(words []shellWord, group string) []DependencyReference {
-			if refs := goInstallPackages(words, group); len(refs) > 0 {
-				return refs
-			}
-			return installCommandDependencies(words, group)
-		})
-		if err != nil {
-			return nil
-		}
-		for _, dep := range deps {
-			if dep.PackageType == "pypi" || dep.PackageType == "golang" {
-				packages = append(packages, dep)
-			}
-		}
-	case []any:
-		for i, command := range script {
-			packages = append(packages, gitlabScriptPackages(command, fmt.Sprintf("%s[%d]", group, i))...)
-		}
-	}
-	return packages
 }

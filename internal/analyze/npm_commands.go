@@ -1,68 +1,19 @@
 package analyze
 
 import (
-	"fmt"
 	"path"
 	"regexp"
 	"strings"
-
-	"mvdan.cc/sh/v3/syntax"
 )
 
-// CI scripts produce references and warnings separately so literal packages
-// survive alongside commands whose arguments cannot be resolved offline.
-func ciNPMPackages(value any, group string) ([]DependencyReference, []string) {
-	var deps []DependencyReference
-	var messages []string
-	switch script := value.(type) {
-	case []any:
-		for i, entry := range script {
-			refs, warnings := ciNPMPackages(entry, fmt.Sprintf("%s[%d]", group, i))
-			deps = append(deps, refs...)
-			messages = append(messages, warnings...)
-		}
-	case string:
-		if !ciNPMCommand.MatchString(script) {
-			return nil, nil
-		}
-		tree, err := syntax.NewParser().Parse(strings.NewReader(script), "")
-		if err != nil {
-			return nil, []string{fmt.Sprintf("%s: npm command shell could not be parsed: %v", group, err)}
-		}
-		functions := make(map[string]bool)
-		syntax.Walk(tree, func(node syntax.Node) bool {
-			switch node := node.(type) {
-			case *syntax.FuncDecl:
-				functions[node.Name.Value] = true
-				return false
-			case *syntax.CmdSubst, *syntax.ProcSubst, *syntax.Redirect:
-				return false
-			case *syntax.CallExpr:
-				words := make([]shellWord, len(node.Args))
-				for i, word := range node.Args {
-					words[i].value, words[i].literal = shellLiteralParts(word.Parts, false)
-				}
-				if len(words) > 0 && !functions[words[0].value] {
-					refs, warnings := ciNPMCommandPackages(words, group)
-					deps = append(deps, refs...)
-					messages = append(messages, warnings...)
-				}
-				return false
-			}
-			return true
-		})
-	}
-	return deps, messages
-}
+var npmCommandPattern = regexp.MustCompile(`\b(npm|npx|corepack)\b`)
 
-var ciNPMCommand = regexp.MustCompile(`\b(npm|npx|corepack)\b`)
-
-var ciNPMOptions = dockerOptions{
+var npmCommandOptions = commandOptions{
 	flags:  strings.Fields(`-g --global -D --save-dev -S --save -E --save-exact --no-save --save-prod --save-optional --no-audit --no-fund --silent -s --quiet -q --verbose --legacy-peer-deps --force -f --ignore-scripts --activate -y --yes --no-install`),
 	valued: strings.Fields(`--registry --prefix --cache --userconfig --workspace -w --loglevel --tag --omit --include`),
 }
 
-func ciNPMCommandPackages(words []shellWord, group string) ([]DependencyReference, []string) {
+func npmCommandPackages(words []shellWord, group string) ([]DependencyReference, []string) {
 	if len(words) == 0 || !words[0].literal {
 		return nil, nil
 	}
@@ -108,14 +59,14 @@ func ciNPMCommandPackages(words []shellWord, group string) ([]DependencyReferenc
 					}
 					spec = words[i].value
 				}
-				dep, ok := ciNPMPackage(spec, group)
+				dep, ok := npmCommandPackage(spec, group)
 				if !ok {
 					return warning("unsupported npm package specifier: " + spec)
 				}
 				deps = append(deps, dep)
 				continue
 			}
-			n := ciNPMOptions.consumed(value)
+			n := npmCommandOptions.consumed(value)
 			if n == 0 || i+n > len(words) {
 				return warning("unsupported npm command option: " + value)
 			}
@@ -135,7 +86,7 @@ func ciNPMCommandPackages(words []shellWord, group string) ([]DependencyReferenc
 		if executable == "npx" && len(deps) > 0 {
 			return deps, nil
 		}
-		dep, ok := ciNPMPackage(value, group)
+		dep, ok := npmCommandPackage(value, group)
 		if !ok {
 			return warning("unsupported npm package specifier: " + value)
 		}
@@ -150,7 +101,7 @@ func ciNPMCommandPackages(words []shellWord, group string) ([]DependencyReferenc
 	return deps, nil
 }
 
-func ciNPMPackage(raw, group string) (DependencyReference, bool) {
+func npmCommandPackage(raw, group string) (DependencyReference, bool) {
 	if raw == "" {
 		return DependencyReference{}, false
 	}

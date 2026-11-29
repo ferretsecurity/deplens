@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -56,6 +57,39 @@ func TestGitlabCIPackageInstallScan(t *testing.T) {
 	}
 	for _, dep := range source.Dependencies {
 		if dep.SourceGroup != want[dep.Name] || dep.PackageType != "pypi" || dep.Relationship != RelationshipDirect || dep.Scope != ScopeBuild {
+			t.Fatalf("dependency = %+v", dep)
+		}
+		delete(want, dep.Name)
+	}
+}
+
+func TestGitlabCIMixedInstallCommands(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, ".gitlab-ci.yml"), `build:
+  script:
+    - - npm install eslint@9 && pip install requests==2.32.4 && go install example.com/tool@v1.2.3 && apk add curl
+    - pip install broken &&
+    - npm install broken &&
+`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, ".gitlab-ci.yml")
+	if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
+		t.Fatalf("source = %+v", source)
+	}
+	diagnostic := source.Diagnostics[0]
+	if diagnostic.Code != incompleteExtractionCode || !strings.HasPrefix(diagnostic.Message, "build.script[2]: npm command shell could not be parsed") {
+		t.Fatalf("diagnostic = %+v", diagnostic)
+	}
+
+	want := map[string]PackageType{"eslint": "npm", "requests": "pypi", "example.com/tool": "golang"}
+	if len(source.Dependencies) != len(want) {
+		t.Fatalf("dependencies = %+v", source.Dependencies)
+	}
+	for _, dep := range source.Dependencies {
+		if dep.PackageType != want[dep.Name] || dep.SourceGroup != "build.script[0][0]" {
 			t.Fatalf("dependency = %+v", dep)
 		}
 		delete(want, dep.Name)

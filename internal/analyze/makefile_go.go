@@ -3,8 +3,6 @@ package analyze
 import (
 	"fmt"
 	"strings"
-
-	"golang.org/x/mod/module"
 )
 
 type makefileGoConfig struct{}
@@ -49,49 +47,13 @@ func (makefileGoParser) Analyze(_ string, content []byte) (sourceAnalyzerResult,
 		if !strings.Contains(script, "install") {
 			continue
 		}
-		refs, err := shellInstallDependencies(script, fmt.Sprintf("recipe line %d", start+1), goInstallPackages)
+		packages, err := commandGo.shellPackages(script, fmt.Sprintf("recipe line %d", start+1))
 		if err == nil {
-			deps = append(deps, refs...)
+			deps = append(deps, packages.installs...)
 		}
 	}
 	if len(deps) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
 	return semanticAnalyzerResult(deps, nil), nil
-}
-
-func goInstallPackages(words []shellWord, group string) []DependencyReference {
-	if len(words) < 3 || !words[0].literal || words[0].value != "go" || !words[1].literal || words[1].value != "install" {
-		return nil
-	}
-	var deps []DependencyReference
-	for i := 2; i < len(words); i++ {
-		word := words[i]
-		if !word.literal {
-			break
-		}
-		if flag, _, attached := strings.Cut(word.value, "="); strings.HasPrefix(flag, "-") {
-			switch flag {
-			case "-v", "-x", "-race", "-trimpath", "--":
-			case "-tags", "-ldflags", "-gcflags", "-mod", "-modfile", "-buildmode":
-				if !attached {
-					i++
-				}
-			default:
-				return deps
-			}
-			continue
-		}
-		name, version, pinned := strings.Cut(word.value, "@")
-		host, _, _ := strings.Cut(name, "/")
-		if !strings.Contains(host, ".") || strings.Contains(name, "...") || module.CheckImportPath(name) != nil {
-			continue
-		}
-		if pinned && (version == "" || module.CheckFilePath(version) != nil || strings.ContainsAny(version, "/$@ ")) {
-			continue
-		}
-		deps = append(deps, DependencyReference{PackageType: "golang", Raw: word.value, Name: name, VersionConstraint: version,
-			SourceGroup: group, Scope: ScopeBuild, Relationship: RelationshipDirect})
-	}
-	return deps
 }

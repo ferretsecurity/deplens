@@ -1,0 +1,207 @@
+package analyze
+
+import (
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+
+	"golang.org/x/mod/module"
+)
+
+var pythonInstallExecutable = regexp.MustCompile(`^(?:python|pip)(?:[0-9]+(?:\.[0-9]+)*)?$`)
+var debInstallPackage = regexp.MustCompile(`^([a-z0-9][a-z0-9+.-]*(?::[a-z0-9][a-z0-9-]*)?)(=[A-Za-z0-9.+:~_-]+)?$`)
+var apkInstallPackage = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9+_.-]*)((?:=|~=|>=|<=|>|<|~)[A-Za-z0-9.+:_-]+)?$`)
+
+type commandOptions struct {
+	flags, valued []string
+}
+
+func (spec commandOptions) consumed(value string) int {
+	if strings.HasPrefix(value, "--") {
+		option, _, attached := strings.Cut(value, "=")
+		switch {
+		case slices.Contains(spec.valued, option):
+			if !attached {
+				return 2
+			}
+			return 1
+		case !attached && slices.Contains(spec.flags, option):
+			return 1
+		}
+		return 0
+	}
+	if len(value) < 2 {
+		return 0
+	}
+	for i := 1; i < len(value); i++ {
+		option := "-" + value[i:i+1]
+		if slices.Contains(spec.valued, option) {
+			if i+1 == len(value) {
+				return 2
+			}
+			return 1
+		}
+		if !slices.Contains(spec.flags, option) {
+			return 0
+		}
+	}
+	return 1
+}
+
+var installOptions = map[string]commandOptions{
+	"deb": {
+		flags: strings.Fields(`-y --yes --assume-yes -q --quiet --no-install-recommends --no-install-suggests
+			--allow-downgrades --allow-change-held-packages --allow-unauthenticated --reinstall
+			--download-only -d --fix-broken -f --no-remove --only-upgrade --no-upgrade
+			--ignore-missing --fix-missing --update`),
+		valued: strings.Fields(`-o --option -c --config-file -t --target-release --snapshot`),
+	},
+	"apk": {
+		flags: strings.Fields(`--no-cache --update-cache -U --upgrade -u --latest -l --quiet -q --verbose -v
+			--allow-untrusted --no-progress --initdb --no-scripts --simulate -s --update`),
+		valued: strings.Fields(`--virtual -t --repository -X --root -p --arch --keys-dir --repositories-file --cache-dir`),
+	},
+	"pypi": {
+		flags: strings.Fields(`--upgrade -U --no-cache-dir --break-system-packages --no-index --no-deps --user --pre
+			--force-reinstall --ignore-installed -I --quiet -q --verbose -v
+			--disable-pip-version-check --no-build-isolation --prefer-binary --require-hashes
+			--isolated --no-cache --no-compile --no-warn-script-location`),
+		valued: strings.Fields(`-r --requirement -c --constraint -e --editable -f --find-links -i --index-url
+			--extra-index-url --trusted-host --target -t --prefix --root --proxy --timeout --retries
+			--cert --client-cert --cache-dir --log --global-option --install-option --config-settings
+			-C --only-binary --no-binary --upgrade-strategy --root-user-action --progress-bar
+			--platform --python-version --implementation --abi --report --python`),
+	},
+}
+
+func installCommandDependencies(words []shellWord, group string, commands commandSet) []DependencyReference {
+	if len(words) == 0 || !words[0].literal {
+		return nil
+	}
+	executable := words[0].value
+	if strings.Contains(executable, "/") && !strings.HasPrefix(executable, "/") {
+		return nil
+	}
+	executable = path.Base(executable)
+	packageType, verb := "", "install"
+	switch {
+	case commands&commandSystemPackages != 0 && (executable == "apt" || executable == "apt-get"):
+		packageType = "deb"
+	case commands&commandSystemPackages != 0 && executable == "apk":
+		packageType = "apk"
+		verb = "add"
+	case commands&commandPip != 0 && pythonInstallExecutable.MatchString(executable):
+		packageType = "pypi"
+		if strings.HasPrefix(executable, "python") {
+			if len(words) < 4 || !words[1].literal || words[1].value != "-m" || !words[2].literal || words[2].value != "pip" {
+				return nil
+			}
+			words = words[2:]
+		}
+	default:
+		return nil
+	}
+	installed := false
+	options := true
+	var dependencies []DependencyReference
+	for i := 1; i < len(words); i++ {
+		word := words[i]
+		if !word.literal {
+			// An expansion can supply a flag that consumes the next operand.
+			if options {
+				return dependencies
+			}
+			continue
+		}
+		value := word.value
+		if options && value == "--" {
+			options = false
+			continue
+		}
+		if options && strings.HasPrefix(value, "-") {
+			n := installOptions[packageType].consumed(value)
+			if n == 0 || i+n > len(words) {
+				return dependencies
+			}
+			i += n - 1
+			continue
+		}
+		if !installed {
+			if value != verb {
+				return nil
+			}
+			installed = true
+			continue
+		}
+		dep, ok := installPackage(packageType, value)
+		if ok {
+			dep.SourceGroup = group
+			dep.Relationship = RelationshipDirect
+			dep.Scope = ScopeBuild
+			dependencies = append(dependencies, dep)
+		}
+	}
+	return dependencies
+}
+
+func installPackage(packageType, raw string) (DependencyReference, bool) {
+	if packageType == "pypi" {
+		if strings.ContainsAny(raw, "$`\\") {
+			return DependencyReference{}, false
+		}
+		lower := strings.ToLower(raw)
+		for _, suffix := range []string{".zip", ".whl", ".tar.bz2", ".tbz", ".tar.gz", ".tgz", ".tar", ".tar.xz", ".txz", ".tlz", ".tar.lz", ".tar.lzma"} {
+			if strings.HasSuffix(lower, suffix) {
+				return DependencyReference{}, false
+			}
+		}
+		dep, err := parsePythonRequirement(raw)
+		return dep, err == nil
+	}
+	pattern := debInstallPackage
+	if packageType == "apk" {
+		pattern = apkInstallPackage
+	}
+	match := pattern.FindStringSubmatch(raw)
+	if match == nil {
+		return DependencyReference{}, false
+	}
+	return DependencyReference{PackageType: PackageType(packageType), Raw: raw, Name: match[1], VersionConstraint: match[2], OriginKind: OriginRegistry}, true
+}
+
+func goInstallPackages(words []shellWord, group string) []DependencyReference {
+	if len(words) < 3 || !words[0].literal || words[0].value != "go" || !words[1].literal || words[1].value != "install" {
+		return nil
+	}
+	var deps []DependencyReference
+	for i := 2; i < len(words); i++ {
+		word := words[i]
+		if !word.literal {
+			break
+		}
+		if flag, _, attached := strings.Cut(word.value, "="); strings.HasPrefix(flag, "-") {
+			switch flag {
+			case "-v", "-x", "-race", "-trimpath", "--":
+			case "-tags", "-ldflags", "-gcflags", "-mod", "-modfile", "-buildmode":
+				if !attached {
+					i++
+				}
+			default:
+				return deps
+			}
+			continue
+		}
+		name, version, pinned := strings.Cut(word.value, "@")
+		host, _, _ := strings.Cut(name, "/")
+		if !strings.Contains(host, ".") || strings.Contains(name, "...") || module.CheckImportPath(name) != nil {
+			continue
+		}
+		if pinned && (version == "" || module.CheckFilePath(version) != nil || strings.ContainsAny(version, "/$@ ")) {
+			continue
+		}
+		deps = append(deps, DependencyReference{PackageType: "golang", Raw: word.value, Name: name, VersionConstraint: version,
+			SourceGroup: group, Scope: ScopeBuild, Relationship: RelationshipDirect})
+	}
+	return deps
+}
