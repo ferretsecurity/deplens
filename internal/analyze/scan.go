@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -274,8 +275,9 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		codeownersInputs = collectCodeownersPolicyInputs(absRoot)
 	}
 	resolveJavaScriptCatalogs(result.Sources)
-	mapLockfiles(result.Sources, policyInputs, discoveredPaths)
-	result.CheckRuns, result.Findings = evaluateChecks(result.Sources, policyInputs, codeownersInputs, discoveredPaths, ruleset.checks, ruleset.disabledDetectors...)
+	ctx := buildEvaluationContext(result.Sources, policyInputs, discoveredPaths)
+	mapLockfiles(result.Sources, ctx, discoveredPaths)
+	result.CheckRuns, result.Findings = evaluateChecks(ctx, result.Sources, codeownersInputs, ruleset.checks, ruleset.disabledDetectors...)
 	for index := range result.Sources {
 		result.Sources[index].content = nil
 	}
@@ -300,6 +302,14 @@ func compareDetectorID(a, b DetectorID) int {
 		return -1
 	}
 	return 1
+}
+
+func repositoryParent(sourcePath string) string {
+	root := path.Dir(sourcePath)
+	if root == "." {
+		return ""
+	}
+	return root
 }
 
 func normalizeRelativePath(relPath string) string {

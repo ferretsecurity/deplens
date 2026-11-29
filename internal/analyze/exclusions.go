@@ -83,8 +83,8 @@ func detectorDisabledRuns(ctx evaluationContext, sources []DependencySourceResul
 			add(w.root)
 		}
 	case "uv-lockfile-missing":
-		for _, m := range ctx.uv {
-			add(m.root)
+		for root := range ctx.uv {
+			add(root)
 		}
 	case "cargo-application-lockfile-missing":
 		for _, m := range ctx.cargo {

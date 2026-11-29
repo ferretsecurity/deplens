@@ -225,6 +225,106 @@ func TestUnrelatedAncestorLockfileDoesNotSatisfyNestedProject(t *testing.T) {
 	}
 }
 
+func TestUVCheckReportsMissingLockfileForExcludedProject(t *testing.T) {
+	root := t.TempDir()
+	const manifest = "libs/demo/pyproject.toml"
+	const unmanaged = "libs/unmanaged/pyproject.toml"
+	mustWriteFile(t, filepath.Join(root, "pyproject.toml"), "[tool.uv.workspace]\nmembers = ['libs/**']\nexclude = ['./libs/demo/']\n")
+	mustWriteFile(t, filepath.Join(root, "uv.lock"), "version = 1\n")
+	mustWriteFile(t, filepath.Join(root, manifest), "[project]\ndependencies = ['widget>=1']\n[tool.uv]\nmanaged = true\n")
+	mustWriteFile(t, filepath.Join(root, unmanaged), "[project]\ndependencies = ['widget>=1']\n[tool.uv]\nmanaged = false\n")
+
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{manifest, unmanaged} {
+		index := slices.IndexFunc(result.Sources, func(source DependencySourceResult) bool { return source.Path == path })
+		if index < 0 || result.Sources[index].Lockfiles == nil || len(result.Sources[index].Lockfiles) != 0 {
+			t.Fatalf("expected %s without a candidate lockfile, got %+v", path, result.Sources)
+		}
+	}
+	const checkID = "python-uv-lockfile-missing"
+	for _, run := range result.CheckRuns {
+		if run.CheckID == checkID && run.Subject.ProjectRoot != "libs/demo" {
+			t.Errorf("unexpected uv check run: %+v", run)
+		}
+	}
+	findings := findingsForCheck(result.Findings, checkID)
+	if len(findings) != 1 || findings[0].Subject.ProjectRoot != "libs/demo" || !slices.Equal(findings[0].Locations, []FindingLocation{{Path: manifest}}) {
+		t.Fatalf("expected a missing-lockfile finding for libs/demo, got %+v (check runs: %+v)", findings, result.CheckRuns)
+	}
+}
+
+func TestUVCheckNormalizesWorkspaceMemberPatterns(t *testing.T) {
+	for _, pattern := range []string{"./libs/*", "libs/demo/"} {
+		t.Run(pattern, func(t *testing.T) {
+			root := t.TempDir()
+			const manifest = "libs/demo/pyproject.toml"
+			const checkID = "python-uv-lockfile-missing"
+			mustWriteFile(t, filepath.Join(root, "pyproject.toml"), "[tool.uv.workspace]\nmembers = ['"+pattern+"']\n")
+			mustWriteFile(t, filepath.Join(root, "uv.lock"), "version = 1\n")
+			mustWriteFile(t, filepath.Join(root, manifest), "[project]\ndependencies = ['widget>=1']\n[tool.uv]\nmanaged = true\n")
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			index := slices.IndexFunc(result.Sources, func(source DependencySourceResult) bool { return source.Path == manifest })
+			if index < 0 || !slices.Equal(result.Sources[index].Lockfiles, []string{"uv.lock"}) {
+				t.Errorf("expected the root uv.lock for %s, got %+v", manifest, result.Sources)
+			}
+			if findings := findingsForCheck(result.Findings, checkID); len(findings) != 0 {
+				t.Errorf("unexpected missing-lockfile findings: %+v", findings)
+			}
+			wantRun := CheckRun{CheckID: checkID, Subject: FindingSubject{ProjectRoot: "."}, Status: CheckCompleted}
+			if !slices.Contains(result.CheckRuns, wantRun) {
+				t.Errorf("expected completed uv check at the root, got %+v", result.CheckRuns)
+			}
+		})
+	}
+}
+
+func TestUVCheckUsesExactTOMLKeys(t *testing.T) {
+	const checkID = "python-uv-lockfile-missing"
+	tests := []struct {
+		name         string
+		config       string
+		wantFindings int
+		wantStatus   CheckRunStatus
+	}{
+		{name: "uppercase table", config: "[tool.UV]\nmanaged = true\n"},
+		{name: "distinct tables", config: "[tool.uv]\nmanaged = true\n[tool.UV]\nmanaged = false\n", wantFindings: 1, wantStatus: CheckCompleted},
+		{name: "uppercase managed key", config: "[tool.uv]\nManaged = false\n", wantFindings: 1, wantStatus: CheckCompleted},
+		{name: "malformed workspace pattern", config: "[tool.uv.workspace]\nmembers = [42]\n", wantStatus: CheckFailed},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "pyproject.toml"), "[project]\ndependencies = ['widget>=1']\n"+test.config)
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if findings := findingsForCheck(result.Findings, checkID); len(findings) != test.wantFindings {
+				t.Fatalf("expected %d uv findings, got %+v", test.wantFindings, findings)
+			}
+			var statuses []CheckRunStatus
+			for _, run := range result.CheckRuns {
+				if run.CheckID == checkID {
+					statuses = append(statuses, run.Status)
+				}
+			}
+			var wantStatuses []CheckRunStatus
+			if test.wantStatus != "" {
+				wantStatuses = []CheckRunStatus{test.wantStatus}
+			}
+			if !slices.Equal(statuses, wantStatuses) {
+				t.Errorf("expected uv check statuses %v, got %v", wantStatuses, statuses)
+			}
+		})
+	}
+}
+
 func TestFindingFingerprintDoesNotDependOnSummary(t *testing.T) {
 	subject := projectSubject("apps/web")
 	first := newMissingLockfileFinding(check{ID: "check", Summary: "first", Severity: SeverityMedium}, subject, "apps/web/package.json", "npm", "package-lock.json")
