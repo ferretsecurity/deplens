@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var npmCommandPattern = regexp.MustCompile(`\b(npm|npx|corepack)\b`)
+var npmCommandWarningHint = regexp.MustCompile(`\b(npm|npx|corepack)\b`)
 
 var npmCommandOptions = commandOptions{
 	flags:  strings.Fields(`-g --global -D --save-dev -S --save -E --save-exact --no-save --save-prod --save-optional --no-audit --no-fund --silent -s --quiet -q --verbose --legacy-peer-deps --force -f --ignore-scripts --activate -y --yes --no-install`),

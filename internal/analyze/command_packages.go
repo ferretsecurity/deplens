@@ -21,23 +21,32 @@ const (
 )
 
 type commandPackages struct {
-	npm      []DependencyReference
-	installs []DependencyReference
-	warnings []string
+	dependencies []DependencyReference
+	warnings     []string
 }
 
 func (packages *commandPackages) addCommand(commands commandSet, words []shellWord, group string) {
 	if commands&commandNPM != 0 {
 		dependencies, warnings := npmCommandPackages(words, group)
-		packages.npm = append(packages.npm, dependencies...)
+		packages.dependencies = append(packages.dependencies, dependencies...)
 		packages.warnings = append(packages.warnings, warnings...)
 	}
 	if commands&commandGo != 0 {
-		packages.installs = append(packages.installs, goInstallPackages(words, group)...)
+		packages.dependencies = append(packages.dependencies, goInstallPackages(words, group)...)
 	}
 	if commands&(commandPip|commandSystemPackages) != 0 {
-		packages.installs = append(packages.installs, installCommandDependencies(words, group, commands)...)
+		packages.dependencies = append(packages.dependencies, installCommandDependencies(words, group, commands)...)
 	}
+}
+
+func (commands commandSet) argvPackages(argv []string, group string) commandPackages {
+	words := make([]shellWord, len(argv))
+	for i, word := range argv {
+		words[i] = shellWord{word, true}
+	}
+	var packages commandPackages
+	packages.addCommand(commands, words, group)
+	return packages
 }
 
 func (commands commandSet) shellPackages(script, group string) (commandPackages, error) {

@@ -44,12 +44,9 @@ func (makefileGoParser) Analyze(_ string, content []byte) (sourceAnalyzerResult,
 		}
 		command.WriteString(line)
 		script := strings.TrimLeft(command.String(), "\t @+-")
-		if !strings.Contains(script, "install") {
-			continue
-		}
 		packages, err := commandGo.shellPackages(script, fmt.Sprintf("recipe line %d", start+1))
 		if err == nil {
-			deps = append(deps, packages.installs...)
+			deps = append(deps, packages.dependencies...)
 		}
 	}
 	if len(deps) == 0 {

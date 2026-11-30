@@ -39,15 +39,10 @@ func dockerShellAcceptsScript(node *parser.Node) bool {
 }
 
 func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference, []string) {
-	const installCommands = commandPip | commandSystemPackages
+	const commands = commandPip | commandSystemPackages | commandNPM
 	if !cmd.PrependShell {
-		words := make([]shellWord, len(cmd.CmdLine))
-		for i, word := range cmd.CmdLine {
-			words[i] = shellWord{word, true}
-		}
-		var packages commandPackages
-		packages.addCommand(installCommands|commandNPM, words, "RUN")
-		return append(packages.installs, packages.npm...), packages.warnings
+		packages := commands.argvPackages(cmd.CmdLine, "RUN")
+		return packages.dependencies, packages.warnings
 	}
 	script := strings.Join(cmd.CmdLine, " ")
 	if len(cmd.Files) == 1 && parser.MustParseHeredoc(script) != nil {
@@ -70,13 +65,9 @@ func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference,
 		}
 		script = command.String()
 	}
-	commands := installCommands
-	if npmCommandPattern.MatchString(script) {
-		commands |= commandNPM
-	}
 	packages, err := commands.shellPackages(script, "RUN")
 	if err != nil {
 		return nil, []string{fmt.Sprintf("Dockerfile RUN shell could not be parsed: %v", err)}
 	}
-	return append(packages.installs, packages.npm...), packages.warnings
+	return packages.dependencies, packages.warnings
 }
