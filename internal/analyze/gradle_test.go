@@ -38,6 +38,20 @@ dependencies {
 	}
 }
 
+func TestGradleBuildParserPreservesClassifierWhenMapAndCoordinateOverlap(t *testing.T) {
+	parser, _ := newGradleBuildParser(gradleBuildMatcherConfig{})
+	result, err := parser.Analyze("build.gradle", []byte(`dependencies {
+    implementation group: 'org.example', name: 'core', version: '1.0'
+    implementation "org.example:core:1.0:fixtures"
+}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Dependencies) != 1 || result.Dependencies[0].Attributes["classifier"] != "fixtures" {
+		t.Fatalf("expected a single reference with the fixtures classifier, got %+v", result.Dependencies)
+	}
+}
+
 func TestGradleBuildParserKeepsConstraintsSeparateFromDirectDependencies(t *testing.T) {
 	tests := []struct {
 		name    string

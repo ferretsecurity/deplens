@@ -7,6 +7,32 @@ import (
 	"testing"
 )
 
+func TestScanGradleCoordinatesWithMapKeyNames(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "build.gradle.kts"), `dependencies {
+    implementation("group:artifact:1.0") {
+        because("metadata:must-not-be-a-dependency")
+    }
+    runtimeOnly(platform("name:bom:2.0"))
+    testImplementation("org.example:tests:3.0")
+}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 {
+		t.Fatalf("expected one Gradle source, got %+v", result.Sources)
+	}
+	source := result.Sources[0]
+	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 {
+		t.Fatalf("expected complete extraction without diagnostics, got %+v and %+v", source.Analysis, source.Diagnostics)
+	}
+	want := []string{"group:artifact:1.0", "name:bom:2.0", "org.example:tests:3.0"}
+	if got := dependencyNames(source.Dependencies); !slices.Equal(got, want) {
+		t.Fatalf("dependencies: got %v want %v", got, want)
+	}
+}
+
 func TestScanGradleVersionlessAndRichVersions(t *testing.T) {
 	tests := []struct {
 		fixture      string
