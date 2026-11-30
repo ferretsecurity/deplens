@@ -319,3 +319,45 @@ broken = { module = "org:broken", version.ref = "absent" }
 		})
 	}
 }
+
+func TestScanGradleIgnoresQuotedDeclarations(t *testing.T) {
+	for _, test := range []struct {
+		name, path, quote, phantom, real string
+	}{
+		{"groovy-single", "build.gradle", "'''", "implementation 'org:phantom:1'", "implementation 'org:real:2'"},
+		{"groovy-double", "build.gradle", `"""`, "implementation 'org:phantom:1'", "implementation 'org:real:2'"},
+		{"kotlin", "build.gradle.kts", `"""`, `implementation("org:phantom:1")`, `implementation("org:real:2")`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			for _, quotedOnly := range []bool{false, true} {
+				root := t.TempDir()
+				content := "dependencies {\n    def example = " + test.quote + "\n" + test.phantom + "\n" + test.quote + "\n"
+				if !quotedOnly {
+					content += test.real + "\n"
+				}
+				content += "}\n"
+				mustWriteFile(t, filepath.Join(root, test.path), content)
+				result, err := Scan(root, nil, mustLoadDefaultRules(t))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(result.Sources) != 1 {
+					t.Fatalf("sources: %+v", result.Sources)
+				}
+				source := result.Sources[0]
+				want := []string{"org:real:2"}
+				presence := PresencePresent
+				if quotedOnly {
+					want = nil
+					presence = PresenceAbsent
+				}
+				if got := dependencyNames(source.Dependencies); !slices.Equal(got, want) {
+					t.Fatalf("quotedOnly=%v dependencies: got %v want %v", quotedOnly, got, want)
+				}
+				if source.Analysis != (SourceAnalysis{Presence: presence, Extraction: ExtractionComplete}) || len(source.Diagnostics) != 0 {
+					t.Fatalf("unexpected result: %+v", source)
+				}
+			}
+		})
+	}
+}
