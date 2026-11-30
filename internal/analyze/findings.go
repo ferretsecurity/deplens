@@ -60,49 +60,6 @@ type evaluationContext struct {
 	parseErrors  []policyParseError
 }
 
-func evaluateChecks(ctx evaluationContext, sources []DependencySourceResult, codeownersInputs map[string]policyInput, checks []check, disabled ...DetectorID) ([]CheckRun, []Finding) {
-	if len(checks) == 0 {
-		return []CheckRun{}, []Finding{}
-	}
-	runs := make([]CheckRun, 0)
-	findings := make([]Finding, 0)
-	for _, configured := range checks {
-		if skipped := detectorDisabledRuns(ctx, sources, configured, disabled); len(skipped) > 0 {
-			runs = append(runs, skipped...)
-			continue
-		}
-		var checkRuns []CheckRun
-		var checkFindings []Finding
-		switch configured.EvaluatorType {
-		case "npm-lockfile-missing":
-			checkRuns, checkFindings = evaluateJavaScriptLockfile(ctx, configured, "npm")
-		case "pnpm-lockfile-missing":
-			checkRuns, checkFindings = evaluateJavaScriptLockfile(ctx, configured, "pnpm")
-		case "yarn-lockfile-missing":
-			checkRuns, checkFindings = evaluateJavaScriptLockfile(ctx, configured, "yarn")
-		case "javascript-conflicting-lockfiles":
-			checkRuns, checkFindings = evaluateConflictingJavaScriptLockfiles(ctx, configured)
-		case "uv-lockfile-missing":
-			checkRuns, checkFindings = evaluateUVLockfile(ctx, configured)
-		case "cargo-application-lockfile-missing":
-			checkRuns, checkFindings = evaluateCargoLockfile(ctx, configured)
-		case "go-sum-missing":
-			checkRuns, checkFindings = evaluateGoSum(ctx, configured)
-		case "composer-application-lockfile-missing":
-			checkRuns, checkFindings = evaluateComposerLockfile(ctx, configured)
-		case "gemfile-application-lockfile-missing":
-			checkRuns, checkFindings = evaluateGemfileLockfile(ctx, configured)
-		case "dependency-source-codeowners":
-			checkRuns, checkFindings = evaluateDependencySourceCodeowners(sources, codeownersInputs, configured)
-		}
-		runs = append(runs, checkRuns...)
-		findings = append(findings, checkFindings...)
-	}
-	slices.SortFunc(runs, compareCheckRun)
-	slices.SortFunc(findings, compareFinding)
-	return runs, findings
-}
-
 func buildEvaluationContext(sources []DependencySourceResult, policyInputs []policyInput, discoveredPaths map[string]struct{}, javascript javascriptProjects) evaluationContext {
 	uv, uvErrors := readUVProjects(policyInputs)
 	cargo, cargoErrors := readCargoProjects(sources, discoveredPaths)

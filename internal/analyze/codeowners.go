@@ -61,6 +61,27 @@ func (e codeownersResolutionError) Error() string {
 	return e.detail
 }
 
+func compileCodeownersEvaluator(config evaluatorConfig) (checkEvaluator, error) {
+	platform, err := compileCodeownersEvaluatorConfig(config.config)
+	if err != nil {
+		return checkEvaluator{}, err
+	}
+	return checkEvaluator{
+		run: func(ctx *checkContext, configured check) ([]CheckRun, []Finding) {
+			if len(ctx.sources) > 0 && ctx.codeownersInputs == nil {
+				ctx.codeownersInputs = collectCodeownersPolicyInputs(ctx.root)
+			}
+			return evaluateDependencySourceCodeowners(ctx.sources, ctx.codeownersInputs, configured, platform)
+		},
+		disabledRuns: func(ctx *checkContext, configured check, disabled []DetectorID) []CheckRun {
+			if len(ctx.sources) > 0 || len(disabled) == 0 {
+				return nil
+			}
+			return disabledCheckRuns(configured.ID, disabled, nil)
+		},
+	}, nil
+}
+
 func compileCodeownersEvaluatorConfig(node yaml.Node) (codeownersPlatform, error) {
 	for index := 0; index < len(node.Content); index += 2 {
 		if node.Content[index].Value != "platform" {
@@ -107,12 +128,12 @@ func collectCodeownersPolicyInputs(root string) map[string]policyInput {
 	return result
 }
 
-func evaluateDependencySourceCodeowners(sources []DependencySourceResult, inputs map[string]policyInput, configured check) ([]CheckRun, []Finding) {
+func evaluateDependencySourceCodeowners(sources []DependencySourceResult, inputs map[string]policyInput, configured check, platform codeownersPlatform) ([]CheckRun, []Finding) {
 	subject := projectSubject("")
 	if len(sources) == 0 {
 		return []CheckRun{completedRun(configured.ID, subject)}, []Finding{}
 	}
-	resolved, err := resolveCodeowners(inputs, sources, configured.CodeownersPlatform)
+	resolved, err := resolveCodeowners(inputs, sources, platform)
 	if err != nil {
 		var resolutionErr codeownersResolutionError
 		if value, ok := err.(codeownersResolutionError); ok {

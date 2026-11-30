@@ -22,6 +22,7 @@ internal/analyze/rules.go           strict rule schema, validation, and dispatch
 internal/analyze/parser_factory.go  nested analyzer configuration factory
 internal/analyze/default_rules.yaml embedded built-in detectors
 internal/analyze/findings.go        project ownership and check evaluators
+internal/analyze/checks.go          evaluator registration and check execution
 internal/analyze/generate.go        generation planning, preflight, and writes
 internal/analyze/*.go               analyzer implementations
 internal/render/render.go            human and JSON renderers
@@ -169,6 +170,8 @@ checks:
 Nine dependency-policy evaluator types have empty configurations. The CODEOWNERS evaluator additionally accepts `platform: auto|github|gitlab`. Manager evidence, dependency gating, workspace ownership, application-role requirements, conflicting JavaScript lockfile families, local Go replacements, ownership matching, and ambiguity handling are evaluator invariants implemented in Go. JavaScript package publishability does not affect missing-lockfile eligibility. Ambiguous inputs produce skipped or failed check runs as appropriate; parsing failures produce failed runs; neither produces a policy finding.
 
 ## Repository relationships and checks
+
+Each evaluator registration connects configuration, prerequisite detectors, affected project roots, and check execution. The compiled evaluator handles disabled-detector skips before it evaluates repository evidence. The runner collects and sorts the results.
 
 Missing-file and ownership checks run after traversal because a file-local analyzer cannot observe repository-wide policy. JavaScript package workspaces, pnpm workspaces, uv workspaces, and Cargo workspaces attach member manifests to explicit owners. A lockfile only satisfies the compatible owning project; directory ancestry by itself is insufficient. Generic source recognition remains separate from policy input collection: when the uv evaluator is configured, `pyproject.toml` content is retained from the scanner's single read and parsed into uv facts even if dependency queries did not recognize it as a dependency source. When dependency sources exist, regular-file CODEOWNERS candidates are read directly from their standard root-relative locations so directory-ignore settings affect source discovery without disabling repository ownership policy.
 

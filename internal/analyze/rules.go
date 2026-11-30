@@ -72,12 +72,11 @@ type rulesFile struct {
 type CheckID string
 
 type check struct {
-	ID                 CheckID
-	Summary            string
-	Severity           FindingSeverity
-	EvaluatorType      string
-	CodeownersPlatform codeownersPlatform
-	Remediation        string
+	ID          CheckID
+	Summary     string
+	Severity    FindingSeverity
+	Remediation string
+	evaluator   checkEvaluator
 }
 
 type checkConfig struct {
@@ -412,38 +411,23 @@ func compileChecks(source string, configs []checkConfig) ([]check, error) {
 		if raw.Evaluator == nil {
 			return nil, fmt.Errorf("%s: %s.evaluator: required", source, fieldPath)
 		}
-		if !validEvaluatorType(raw.Evaluator.Type) {
+		compile, ok := checkEvaluators[raw.Evaluator.Type]
+		if !ok {
 			return nil, fmt.Errorf("%s: %s.evaluator.type: unsupported value %q", source, fieldPath, raw.Evaluator.Type)
 		}
-		codeownersPlatform := codeownersPlatform("")
-		if raw.Evaluator.Type == "dependency-source-codeowners" {
-			platform, err := compileCodeownersEvaluatorConfig(raw.Evaluator.config)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %s.evaluator: %w", source, fieldPath, err)
-			}
-			codeownersPlatform = platform
-		} else if len(raw.Evaluator.config.Content) != 0 {
-			return nil, fmt.Errorf("%s: %s.evaluator: %s configuration: unknown fields are not supported", source, fieldPath, raw.Evaluator.Type)
+		evaluator, err := compile(*raw.Evaluator)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %s.evaluator: %w", source, fieldPath, err)
 		}
 		if strings.TrimSpace(raw.Remediation) == "" {
 			return nil, fmt.Errorf("%s: %s.remediation: required", source, fieldPath)
 		}
 		checks = append(checks, check{
-			ID: id, Summary: raw.Summary, Severity: severity, EvaluatorType: raw.Evaluator.Type,
-			CodeownersPlatform: codeownersPlatform, Remediation: raw.Remediation,
+			ID: id, Summary: raw.Summary, Severity: severity, Remediation: raw.Remediation, evaluator: evaluator,
 		})
 	}
 	slices.SortFunc(checks, func(a, b check) int { return strings.Compare(string(a.ID), string(b.ID)) })
 	return checks, nil
-}
-
-func validEvaluatorType(value string) bool {
-	switch value {
-	case "npm-lockfile-missing", "pnpm-lockfile-missing", "yarn-lockfile-missing", "javascript-conflicting-lockfiles", "uv-lockfile-missing", "cargo-application-lockfile-missing", "go-sum-missing", "composer-application-lockfile-missing", "gemfile-application-lockfile-missing", "dependency-source-codeowners":
-		return true
-	default:
-		return false
-	}
 }
 
 func (r Ruleset) DetectorIDs() []DetectorID {
@@ -547,15 +531,6 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 		}
 	}
 	return DependencySourceResult{}, false, content, nil
-}
-
-func (r Ruleset) hasEvaluator(evaluatorType string) bool {
-	for _, configured := range r.checks {
-		if configured.EvaluatorType == evaluatorType {
-			return true
-		}
-	}
-	return false
 }
 
 func needsPolicyContent(id DetectorID) bool {

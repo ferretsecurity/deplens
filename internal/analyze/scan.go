@@ -203,7 +203,6 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	result := ScanResult{SchemaVersion: 1, Root: absRoot, Sources: make([]DependencySourceResult, 0), CheckRuns: make([]CheckRun, 0), Findings: make([]Finding, 0)}
 	discoveredPaths := make(map[string]struct{})
 	policyInputs := make([]policyInput, 0)
-	codeownersInputs := make(map[string]policyInput)
 	err = filepath.WalkDir(absRoot, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -271,14 +270,11 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		return 1
 	})
 
-	if len(result.Sources) > 0 && ruleset.hasEvaluator("dependency-source-codeowners") {
-		codeownersInputs = collectCodeownersPolicyInputs(absRoot)
-	}
 	javascript := readJavaScriptProjects(result.Sources)
 	resolveJavaScriptCatalogs(result.Sources, javascript)
 	ctx := buildEvaluationContext(result.Sources, policyInputs, discoveredPaths, javascript)
 	mapCandidateLockfiles(result.Sources, ctx, discoveredPaths)
-	result.CheckRuns, result.Findings = evaluateChecks(ctx, result.Sources, codeownersInputs, ruleset.checks, ruleset.disabledDetectors...)
+	result.CheckRuns, result.Findings = evaluateChecks(absRoot, ctx, result.Sources, ruleset.checks, ruleset.disabledDetectors)
 	for index := range result.Sources {
 		result.Sources[index].content = nil
 	}

@@ -338,8 +338,16 @@ checks:
 	if err != nil {
 		t.Fatalf("expected configuration to load: %v", err)
 	}
-	if len(ruleset.checks) != 1 || ruleset.checks[0].CodeownersPlatform != codeownersPlatformGitLab {
-		t.Fatalf("unexpected checks: %#v", ruleset.checks)
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "package.json"), "{}")
+	mustWriteFile(t, filepath.Join(root, ".github", "CODEOWNERS"), "* @owner\n")
+	result, err := Scan(root, nil, ruleset)
+	if err != nil {
+		t.Fatal(err)
+	}
+	findings := findingsForCheck(result.Findings, "dependency-source-codeowners-missing")
+	if len(findings) != 1 || findings[0].Evidence["reason"] != "codeowners-file-missing" || findings[0].Evidence["codeowners_platform"] != "gitlab" {
+		t.Fatalf("expected GitLab lookup to ignore the GitHub file, got %#v", findings)
 	}
 	for _, replacement := range []string{"platform: bitbucket", "platform: gitlab\n      unknown: value"} {
 		_, err := loadRules("invalid.yaml", []byte(strings.Replace(base, "platform: gitlab", replacement, 1)))
@@ -353,10 +361,10 @@ func TestCodeownersFindingFingerprintIgnoresPresentationFields(t *testing.T) {
 	sources := []DependencySourceResult{{Path: "package.json"}}
 	_, first := evaluateDependencySourceCodeowners(sources, nil, check{
 		ID: "dependency-source-codeowners-missing", Summary: "First summary", Severity: SeverityLow,
-	})
+	}, codeownersPlatformAuto)
 	_, second := evaluateDependencySourceCodeowners(sources, nil, check{
 		ID: "dependency-source-codeowners-missing", Summary: "Changed summary", Severity: SeverityHigh,
-	})
+	}, codeownersPlatformAuto)
 	if len(first) != 1 || len(second) != 1 || first[0].Fingerprint != second[0].Fingerprint {
 		t.Fatalf("fingerprint changed with presentation fields: %#v %#v", first, second)
 	}
