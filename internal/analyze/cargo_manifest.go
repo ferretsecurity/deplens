@@ -10,12 +10,32 @@ import (
 
 type cargoManifestParser struct{}
 
+type cargoManifestDocument struct {
+	root   map[string]any
+	groups []cargoManifestGroup
+}
+
+func decodeCargoManifest(content []byte) (cargoManifestDocument, error) {
+	var root map[string]any
+	if err := toml.Unmarshal(content, &root); err != nil {
+		return cargoManifestDocument{}, err
+	}
+	return cargoManifestDocument{root: root, groups: cargoManifestGroups(root)}, nil
+}
+
+func (document cargoManifestDocument) hasDependencies() bool {
+	return slices.ContainsFunc(document.groups, func(group cargoManifestGroup) bool {
+		return group.hasDeclarations
+	})
+}
+
 type cargoManifestGroup struct {
-	name         string
-	scope        DependencyScope
-	relationship Relationship
-	target       string
-	values       map[string]any
+	name            string
+	scope           DependencyScope
+	relationship    Relationship
+	target          string
+	values          map[string]any
+	hasDeclarations bool
 }
 
 func newCargoManifestParser(cargoManifestMatcherConfig) (sourceAnalyzer, error) {
@@ -23,15 +43,13 @@ func newCargoManifestParser(cargoManifestMatcherConfig) (sourceAnalyzer, error) 
 }
 
 func (cargoManifestParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	var root map[string]any
-	if err := toml.Unmarshal(content, &root); err != nil {
+	document, err := decodeCargoManifest(content)
+	if err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Cargo manifest %q: %w", path, err)
 	}
-
-	groups := cargoManifestGroups(root)
 	dependencies := make([]DependencyReference, 0)
 	incomplete := make([]string, 0)
-	for _, group := range groups {
+	for _, group := range document.groups {
 		names := sortedAnyMapKeys(group.values)
 		for _, declaredName := range names {
 			dependency, ok, message := cargoManifestDependency(declaredName, group.values[declaredName], group)
@@ -49,12 +67,16 @@ func (cargoManifestParser) Analyze(path string, content []byte) (sourceAnalyzerR
 func cargoManifestGroups(root map[string]any) []cargoManifestGroup {
 	groups := make([]cargoManifestGroup, 0)
 	appendGroup := func(name string, scope DependencyScope, relationship Relationship, target string, parent map[string]any) {
-		if values, ok := anyStringMap(parent[name]); ok {
+		if raw, exists := parent[name]; exists {
+			values, _ := anyStringMap(raw)
 			sourceGroup := name
 			if target != "" {
 				sourceGroup = "target." + target + "." + name
 			}
-			groups = append(groups, cargoManifestGroup{name: sourceGroup, scope: scope, relationship: relationship, target: target, values: values})
+			groups = append(groups, cargoManifestGroup{
+				name: sourceGroup, scope: scope, relationship: relationship,
+				target: target, values: values, hasDeclarations: nonEmptyValue(raw),
+			})
 		}
 	}
 
@@ -74,10 +96,11 @@ func cargoManifestGroups(root map[string]any) []cargoManifestGroup {
 		}
 	}
 	if workspace, ok := anyStringMap(root["workspace"]); ok {
-		if values, ok := anyStringMap(workspace["dependencies"]); ok {
+		if raw, exists := workspace["dependencies"]; exists {
+			values, _ := anyStringMap(raw)
 			groups = append(groups, cargoManifestGroup{
 				name: "workspace.dependencies", scope: ScopeRuntime,
-				relationship: RelationshipInconclusive, values: values,
+				relationship: RelationshipInconclusive, values: values, hasDeclarations: nonEmptyValue(raw),
 			})
 		}
 	}
