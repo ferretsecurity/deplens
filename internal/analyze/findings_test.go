@@ -61,6 +61,29 @@ func TestMissingLockfileChecksDoNotFlagSatisfiedOrDependencyFreeProjects(t *test
 	}
 }
 
+func TestCargoMissingLockfileCheckIncludesTargetDependencies(t *testing.T) {
+	for _, group := range []string{"dependencies", "dev-dependencies", "build-dependencies"} {
+		t.Run(group, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "Cargo.toml"), "[package]\nname = 'target-app'\nversion = '0.1.0'\n[target.'cfg(unix)'."+group+"]\nlibc = '0.2'\n")
+			mustWriteFile(t, filepath.Join(root, "src", "main.rs"), "fn main() {}\n")
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatalf("Scan: %v", err)
+			}
+			dependencies := dependenciesForSource(t, result, "Cargo.toml")
+			if len(dependencies) != 1 || dependencies[0].Name != "libc" || dependencies[0].VersionConstraint != "0.2" ||
+				dependencies[0].SourceGroup != "target.cfg(unix)."+group || dependencies[0].Attributes["target"] != "cfg(unix)" {
+				t.Fatalf("unexpected target dependency: %+v", dependencies)
+			}
+			findings := findingsForCheck(result.Findings, "rust-cargo-lockfile-missing-for-application")
+			if len(findings) != 1 || len(findings[0].Locations) != 1 || findings[0].Locations[0].Path != "Cargo.toml" {
+				t.Fatalf("expected missing Cargo.lock finding, got %+v", findings)
+			}
+		})
+	}
+}
+
 func TestCargoMissingLockfileCheckSkipsLibrary(t *testing.T) {
 	result, err := Scan(filepath.Join("..", "..", "testdata", "findings", "cargo-library"), nil, mustLoadDefaultRules(t))
 	if err != nil {
@@ -562,4 +585,28 @@ func filterCheckRuns(runs []CheckRun, id CheckID) []CheckRun {
 
 func findingsWithoutCheck(findings []Finding, id CheckID) []Finding {
 	return slices.DeleteFunc(slices.Clone(findings), func(finding Finding) bool { return finding.CheckID == id })
+}
+
+func TestCargoLockfileEligibilityDoesNotRequireExtractedReferences(t *testing.T) {
+	for _, declarations := range []string{
+		"[dependencies]\nlibc = false\n",
+		"dependencies = false\n",
+		"[target.'cfg(unix)'.dependencies]\nlibc = false\n",
+	} {
+		t.Run(declarations, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "Cargo.toml"), declarations+"[package]\nname = 'app'\nversion = '0.1.0'\n")
+			mustWriteFile(t, filepath.Join(root, "src", "main.rs"), "fn main() {}\n")
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatalf("Scan: %v", err)
+			}
+			if dependencies := sourceForPath(t, result, "Cargo.toml").Dependencies; len(dependencies) != 0 {
+				t.Fatalf("unexpected extracted dependencies: %+v", dependencies)
+			}
+			if findings := findingsForCheck(result.Findings, "rust-cargo-lockfile-missing-for-application"); len(findings) != 1 {
+				t.Fatalf("expected missing Cargo.lock finding for unextractable declaration, got %+v", findings)
+			}
+		})
+	}
 }

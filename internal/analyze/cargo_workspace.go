@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"path"
 	"strings"
-
-	"github.com/BurntSushi/toml"
 )
 
 type cargoManifest struct {
@@ -49,16 +47,14 @@ func readCargoProjects(sources []DependencySourceResult, discovered map[string]s
 }
 
 func readCargoProject(source DependencySourceResult, discovered map[string]struct{}) (cargoManifest, lockfileTOMLProject, error) {
-	var document map[string]any
 	var membership lockfileTOMLProject
-	if err := toml.Unmarshal(source.content, &document); err != nil {
+	manifest, err := decodeCargoManifest(source.content)
+	if err != nil {
 		return cargoManifest{}, membership, err
 	}
+	document := manifest.root
 	root := repositoryParent(source.Path)
-	project := cargoManifest{root: root, detector: source.Detector}
-	for _, key := range []string{"dependencies", "dev-dependencies", "build-dependencies"} {
-		project.hasDeps = project.hasDeps || nonEmptyValue(document[key])
-	}
+	project := cargoManifest{root: root, detector: source.Detector, hasDeps: manifest.hasDependencies()}
 	project.application = nonEmptyValue(document["bin"])
 	packageTable, hasPackage := document["package"].(map[string]any)
 	if hasPackage {
@@ -82,7 +78,6 @@ func readCargoProject(source DependencySourceResult, discovered map[string]struc
 		}
 		membership.workspace = &lockfileTOMLWorkspace{Members: members, Exclude: exclude}
 		project.virtualWorkspaceWithMembers = !hasPackage && len(cleanPatterns(members)) > 0
-		project.hasDeps = project.hasDeps || nonEmptyValue(workspace["dependencies"])
 	}
 	return project, membership, nil
 }
