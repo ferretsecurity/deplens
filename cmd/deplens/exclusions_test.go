@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -95,6 +96,53 @@ func TestRunExclusionPrerequisites(t *testing.T) {
 				t.Fatalf("unrelated check suppressed: %+v", result)
 			}
 		})
+	}
+}
+
+func TestRunExclusionJavaScriptWorkspaceRoots(t *testing.T) {
+	dir := t.TempDir()
+	for _, manifest := range []string{"package.json", "packages/app/package.json"} {
+		writeFile(t, filepath.Join(dir, manifest), `{"dependencies":{"a":"1"},"packageManager":"pnpm@9.0.0"}`)
+	}
+	writeFile(t, filepath.Join(dir, "pnpm-workspace.yaml"), "packages:\n  - packages/*\n")
+	writeFile(t, filepath.Join(dir, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n")
+
+	result := runComposedJSON(t, "--disable-rule", "js-yarnrc", dir)
+	var runs []analyze.CheckRun
+	for _, run := range result.CheckRuns {
+		if run.CheckID == "javascript-pnpm-lockfile-missing" || run.CheckID == "javascript-conflicting-lockfiles" {
+			runs = append(runs, run)
+		}
+	}
+	want := []analyze.CheckRun{
+		{CheckID: "javascript-conflicting-lockfiles", Subject: analyze.FindingSubject{ProjectRoot: "."}, Status: analyze.CheckCompleted},
+		{CheckID: "javascript-pnpm-lockfile-missing", Subject: analyze.FindingSubject{ProjectRoot: "."}, Status: analyze.CheckSkipped, ReasonCode: "detector-disabled", Detail: "prerequisite detectors disabled: js-yarnrc"},
+		{CheckID: "javascript-pnpm-lockfile-missing", Subject: analyze.FindingSubject{ProjectRoot: "packages/app"}, Status: analyze.CheckSkipped, ReasonCode: "detector-disabled", Detail: "prerequisite detectors disabled: js-yarnrc"},
+	}
+	if !slices.Equal(runs, want) {
+		t.Fatalf("workspace check runs: got %+v, want %+v", runs, want)
+	}
+	for _, finding := range result.Findings {
+		if finding.CheckID == "javascript-pnpm-lockfile-missing" || finding.CheckID == "javascript-conflicting-lockfiles" {
+			t.Fatalf("unexpected workspace finding: %+v", finding)
+		}
+	}
+
+	result = runComposedJSON(t, "--disable-rule", "js-pnpm-lock", dir)
+	manifests := 0
+	for _, source := range result.Sources {
+		if source.Detector == "js-pnpm-lock" {
+			t.Fatalf("excluded lockfile source: %+v", source)
+		}
+		if source.Path == "package.json" || source.Path == "packages/app/package.json" {
+			manifests++
+			if !slices.Equal(source.Lockfiles, []string{"pnpm-lock.yaml"}) {
+				t.Fatalf("candidate lockfiles for %s: %v", source.Path, source.Lockfiles)
+			}
+		}
+	}
+	if manifests != 2 {
+		t.Fatalf("expected both workspace manifests, got %d: %+v", manifests, result.Sources)
 	}
 }
 

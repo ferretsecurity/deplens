@@ -41,7 +41,7 @@ checks:
 	if err != nil {
 		t.Fatalf("expected check to load: %v", err)
 	}
-	if len(ruleset.checks) != 1 || ruleset.checks[0].EvaluatorType != "npm-lockfile-missing" {
+	if len(ruleset.checks) != 1 || ruleset.checks[0].ID != "javascript-npm-lockfile-missing" {
 		t.Fatalf("unexpected checks: %#v", ruleset.checks)
 	}
 }
