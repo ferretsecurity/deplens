@@ -52,12 +52,12 @@ func (gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourc
 	loadCatalog := sync.OnceValues(func() (gradleLibraryCatalog, error) {
 		return loadGradleLibraryCatalog(root, path)
 	})
-	cleaned, err := stripExecutableDSLComments(path, string(content))
+	cleaned, code, err := gradleLexicalContent(path, string(content))
 	if err != nil {
 		return sourceAnalyzerResult{}, err
 	}
 
-	segments, err := gradleDependencySegments(path, cleaned)
+	segments, err := gradleDependencySegments(path, cleaned, code)
 	if err != nil {
 		return sourceAnalyzerResult{}, err
 	}
@@ -68,24 +68,26 @@ func (gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourc
 
 	for _, segment := range segments {
 		masked := []byte(segment.text)
-		for _, location := range gradleRichVersionToken.FindAllStringIndex(segment.text, -1) {
+		maskedCode := []byte(segment.code)
+		for _, location := range gradleRichVersionToken.FindAllStringIndex(segment.code, -1) {
 			if masked[location[0]] != 'v' {
 				continue
 			}
-			end, ok := executableDSLMatchingBrace(segment.text, location[1])
+			end, ok := executableDSLMatchingBrace(segment.code, location[1])
 			if !ok {
 				return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle build %q: unterminated rich version block", path)
 			}
 			for index := location[0]; index <= end; index++ {
 				if masked[index] != '\n' {
 					masked[index] = ' '
+					maskedCode[index] = ' '
 				}
 			}
 			incomplete = appendUniqueMessage(incomplete, dynamicSeen, "Gradle rich version declarations could not be extracted")
 		}
 		segment.text = string(masked)
 
-		declarations, err := gradleDeclarationsInExtractionOrder(segment.text)
+		declarations, err := gradleDeclarationsInExtractionOrder(segment.text, string(maskedCode))
 		if err != nil {
 			return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle build %q: %w", path, err)
 		}
@@ -171,10 +173,10 @@ type gradleDeclaration struct {
 	aliasComplete bool
 }
 
-func gradleDeclarationsInExtractionOrder(content string) ([]gradleDeclaration, error) {
+func gradleDeclarationsInExtractionOrder(content, code string) ([]gradleDeclaration, error) {
 	var declarations []gradleDeclaration
 	cursor := 0
-	for _, location := range gradleDeclarationHead.FindAllStringSubmatchIndex(content, -1) {
+	for _, location := range gradleDeclarationHead.FindAllStringSubmatchIndex(code, -1) {
 		if location[2] < cursor {
 			continue
 		}
@@ -182,14 +184,14 @@ func gradleDeclarationsInExtractionOrder(content string) ([]gradleDeclaration, e
 		if gradleContainerCall.MatchString(configuration) {
 			continue
 		}
-		argument, end, closure := gradleDeclarationArgument(content, location[3])
+		argument, end, closure := gradleDeclarationArgument(content, code, location[3])
 		declaration := classifyGradleDeclaration(argument)
 		if declaration.form == gradleUnknownDeclaration {
 			continue
 		}
 		cursor = end
 		if closure >= 0 {
-			end, ok := executableDSLMatchingBrace(content, closure+1)
+			end, ok := executableDSLMatchingBrace(code, closure+1)
 			if !ok {
 				return nil, fmt.Errorf("unterminated dependency configuration block")
 			}
@@ -257,7 +259,7 @@ func classifyGradleDeclaration(argument string) gradleDeclaration {
 	return gradleDeclaration{}
 }
 
-func gradleDeclarationArgument(content string, start int) (argument string, end, closure int) {
+func gradleDeclarationArgument(content, code string, start int) (argument string, end, closure int) {
 	start += len(content[start:]) - len(strings.TrimLeft(content[start:], " \t\r\n"))
 	argumentStart := start
 	parenthesized := start < len(content) && content[start] == '('
@@ -265,24 +267,10 @@ func gradleDeclarationArgument(content string, start int) (argument string, end,
 		argumentStart++
 	}
 	closure = -1
-	var quote byte
-	escaped := false
 	depth := 0
 	for index := start; index < len(content); index++ {
-		current := content[index]
-		if quote != 0 {
-			if escaped {
-				escaped = false
-			} else if current == '\\' {
-				escaped = true
-			} else if current == quote {
-				quote = 0
-			}
-			continue
-		}
+		current := code[index]
 		switch current {
-		case '\'', '"':
-			quote = current
 		case '(':
 			depth++
 		case ')':
@@ -346,6 +334,66 @@ func executableDSLMatchingBrace(content string, start int) (int, bool) {
 	return 0, false
 }
 
+// gradleLexicalContent keeps byte offsets aligned between comment-free source and
+// executable code. Discovery uses code; declaration classification uses source.
+func gradleLexicalContent(path, content string) (string, string, error) {
+	source, code := []byte(content), []byte(content)
+	mask := func(target []byte, start, end int) {
+		for i := start; i < end; i++ {
+			if target[i] != '\n' && target[i] != '\r' {
+				target[i] = ' '
+			}
+		}
+	}
+	for index := 0; index < len(content); {
+		start := index
+		switch {
+		case strings.HasPrefix(content[index:], "/*"):
+			end := strings.Index(content[index+2:], "*/")
+			if end < 0 {
+				return "", "", fmt.Errorf("parse Gradle build %q: unterminated block comment", path)
+			}
+			index += end + 4
+			mask(source, start, index)
+			mask(code, start, index)
+		case strings.HasPrefix(content[index:], "//") || content[index] == '#':
+			for index < len(content) && content[index] != '\n' {
+				index++
+			}
+			mask(source, start, index)
+			mask(code, start, index)
+		case content[index] == '\'' || content[index] == '"':
+			delimiter := content[index : index+1]
+			triple := strings.HasPrefix(content[index:], strings.Repeat(delimiter, 3))
+			if triple {
+				delimiter = strings.Repeat(delimiter, 3)
+			}
+			index += len(delimiter)
+			raw := triple && strings.HasSuffix(path, ".kts")
+			closed := false
+			for index < len(content) {
+				if !raw && content[index] == '\\' {
+					index += 2
+					continue
+				}
+				if strings.HasPrefix(content[index:], delimiter) {
+					index += len(delimiter)
+					mask(code, start, index)
+					closed = true
+					break
+				}
+				index++
+			}
+			if !closed {
+				return "", "", fmt.Errorf("parse Gradle build %q: unterminated quoted string", path)
+			}
+		default:
+			index++
+		}
+	}
+	return string(source), string(code), nil
+}
+
 type gradleDependencyContext uint8
 
 const (
@@ -356,40 +404,25 @@ const (
 
 type gradleDependencySegment struct {
 	text    string
+	code    string
 	context gradleDependencyContext
 }
 
 var gradleContextBlock = regexp.MustCompile(`\b(dependencies|constraints)\s*$`)
 
-func gradleDependencySegments(path, content string) ([]gradleDependencySegment, error) {
+func gradleDependencySegments(path, content, code string) ([]gradleDependencySegment, error) {
 	segments := make([]gradleDependencySegment, 0)
 	stack := []gradleDependencyContext{gradleOutsideDependencies}
 	start := 0
-	var quote byte
-	escaped := false
-	for index := 0; index < len(content); index++ {
-		current := content[index]
-		if quote != 0 {
-			if escaped {
-				escaped = false
-			} else if current == '\\' {
-				escaped = true
-			} else if current == quote {
-				quote = 0
-			}
-			continue
-		}
-		if current == '"' || current == '\'' {
-			quote = current
-			continue
-		}
+	for index := 0; index < len(code); index++ {
+		current := code[index]
 		if current != '{' && current != '}' {
 			continue
 		}
 		context := stack[len(stack)-1]
 		nextContext := context
 		if current == '{' {
-			if match := gradleContextBlock.FindStringSubmatch(content[start:index]); match != nil {
+			if match := gradleContextBlock.FindStringSubmatch(code[start:index]); match != nil {
 				switch match[1] {
 				case "dependencies":
 					if context == gradleOutsideDependencies {
@@ -408,7 +441,7 @@ func gradleDependencySegments(path, content string) ([]gradleDependencySegment, 
 		}
 		if context != nextContext {
 			if context != gradleOutsideDependencies {
-				segments = append(segments, gradleDependencySegment{text: content[start:index], context: context})
+				segments = append(segments, gradleDependencySegment{text: content[start:index], code: code[start:index], context: context})
 			}
 			start = index + 1
 		}

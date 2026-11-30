@@ -319,3 +319,101 @@ broken = { module = "org:broken", version.ref = "absent" }
 		})
 	}
 }
+
+func TestScanGradleIgnoresQuotedDeclarations(t *testing.T) {
+	for _, test := range []struct {
+		name, path, quote, phantom, real string
+	}{
+		{"groovy-single", "build.gradle", "'''", "implementation 'org:phantom:1'", "implementation 'org:real:2'"},
+		{"groovy-double", "build.gradle", `"""`, "implementation 'org:phantom:1'", "implementation 'org:real:2'"},
+		{"kotlin", "build.gradle.kts", `"""`, `implementation("org:phantom:1")`, `implementation("org:real:2")`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			for _, quotedOnly := range []bool{false, true} {
+				root := t.TempDir()
+				keyword := "def"
+				if strings.HasSuffix(test.path, ".kts") {
+					keyword = "val"
+				}
+				content := "dependencies {\n    " + keyword + " example = " + test.quote + "\n" + test.phantom + "\n" + test.quote + "\n"
+				if !quotedOnly {
+					content += test.real + "\n"
+				}
+				content += "}\n"
+				mustWriteFile(t, filepath.Join(root, test.path), content)
+				result, err := Scan(root, nil, mustLoadDefaultRules(t))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(result.Sources) != 1 {
+					t.Fatalf("sources: %+v", result.Sources)
+				}
+				source := result.Sources[0]
+				want := []string{"org:real:2"}
+				presence := PresencePresent
+				if quotedOnly {
+					want = nil
+					presence = PresenceAbsent
+				}
+				if got := dependencyNames(source.Dependencies); !slices.Equal(got, want) {
+					t.Fatalf("quotedOnly=%v dependencies: got %v want %v", quotedOnly, got, want)
+				}
+				if source.Analysis != (SourceAnalysis{Presence: presence, Extraction: ExtractionComplete}) || len(source.Diagnostics) != 0 {
+					t.Fatalf("unexpected result: %+v", source)
+				}
+			}
+		})
+	}
+}
+
+func TestScanGradleQuotedBlocksAndMetadata(t *testing.T) {
+	for _, path := range []string{"build.gradle", "build.gradle.kts"} {
+		t.Run(path, func(t *testing.T) {
+			root := t.TempDir()
+			content := `
+// Quotes in comments don't open strings: " '''
+/* """ dependencies { implementation("org:comment:1") } */
+val example = TRIPLE
+dependencies {
+    implementation("org:outside:1")
+    constraints { api("org:fake-constraint:1") }
+}
+// An unmatched quote ' and comment opener /* stay inside this string.
+TRIPLE
+dependencies {
+    implementation("org:real:2") {
+        because(TRIPLE
+}
+version {
+implementation("org:metadata:1")
+TRIPLE)
+    }
+    constraints { api("org:constraint:3") }
+}
+`
+			if path == "build.gradle" {
+				content = strings.Replace(content, "val example", "def example", 1)
+			}
+			mustWriteFile(t, filepath.Join(root, path), strings.ReplaceAll(content, "TRIPLE", `"""`))
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Sources) != 1 {
+				t.Fatalf("sources: %+v", result.Sources)
+			}
+			source := result.Sources[0]
+			if got, want := dependencyNames(source.Dependencies), []string{"org:constraint:3", "org:real:2"}; !slices.Equal(got, want) {
+				t.Fatalf("dependencies: got %v want %v", got, want)
+			}
+			if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Diagnostics) != 0 {
+				t.Fatalf("unexpected result: %+v", source)
+			}
+			for _, dep := range source.Dependencies {
+				if dep.Name == "org:constraint" && (dep.SourceGroup != "constraints.api" || dep.Relationship != RelationshipInconclusive) {
+					t.Fatalf("constraint lost context: %+v", dep)
+				}
+			}
+		})
+	}
+}
