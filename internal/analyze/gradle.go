@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -21,16 +22,13 @@ type gradleVersionCatalogParser struct{}
 
 var (
 	validGradlePluginID    = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
-	gradleDoubleQuotedCall = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(\s*)?"([^"\n]+)"`)
-	gradleSingleQuotedCall = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(\s*)?'([^'\n]+)'`)
-	gradlePlatformCall     = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(\s*)?(?:enforcedPlatform|platform)\s*\(\s*["']([^"'\n]+)["']`)
-	gradleAliasCall        = regexp.MustCompile(`(?m)(?:^|\n|;)\s*([A-Za-z_][A-Za-z0-9_.]*)(?:[ \t]*\(\s*|[ \t]+)(?:(?:platform|enforcedPlatform)\s*\(\s*)?(libs(?:\.[A-Za-z_][A-Za-z0-9_-]*)+)`)
-	gradleMapCall          = regexp.MustCompile(`(?ms)^\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\(([^)]*)\)|([^\n]+))`)
-	gradleMapPair          = regexp.MustCompile(`\b(group|name|version)\s*[:=]\s*["']([^"']+)["']`)
-	gradleMapKey           = regexp.MustCompile(`\b(group|name|version)\s*[:=]`)
+	gradleQuotedArgument   = regexp.MustCompile(`^("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')`)
+	gradlePlatformArgument = regexp.MustCompile(`^(?:enforcedPlatform|platform)\s*\(\s*`)
+	gradleAliasArgument    = regexp.MustCompile(`^(libs(?:\.[A-Za-z_][A-Za-z0-9_-]*)+)`)
+	gradleMapToken         = regexp.MustCompile(`"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(group|name|version)\s*[:=]\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')?`)
 	gradleRichVersionToken = regexp.MustCompile(`"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\bversion\s*\{`)
 	gradleDeclarationHead  = regexp.MustCompile(`(?m)(?:^|\n|;)[ \t]*([A-Za-z_][A-Za-z0-9_.]*)`)
-	gradleLocalDependency  = regexp.MustCompile(`^\s*\(?\s*(?:project|files|fileTree|testFixtures)\s*\(`)
+	gradleLocalDependency  = regexp.MustCompile(`^(?:project|files|fileTree|testFixtures)\s*\(`)
 	gradleContainerCall    = regexp.MustCompile(`^(?:if|else|for|while|when|switch|catch|synchronized|with|run|let|apply|also|use|listOf|setOf|sequenceOf|arrayOf)$`)
 )
 
@@ -87,127 +85,64 @@ func (gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourc
 		}
 		segment.text = string(masked)
 
-		for _, location := range gradleDeclarationHead.FindAllStringSubmatchIndex(segment.text, -1) {
-			configuration := segment.text[location[2]:location[3]]
-			if gradleContainerCall.MatchString(lastIdentifier(configuration)) {
-				continue
-			}
-			start := gradleAttachedClosure(segment.text, location[3])
-			if start < 0 {
-				continue
-			}
-			head := segment.text[location[0]:start]
-			dependencyCall := gradleMapKey.MatchString(head) || gradleAliasCall.MatchString(head) ||
-				gradleLocalDependency.MatchString(segment.text[location[3]:start])
-			for _, matcher := range []*regexp.Regexp{gradleDoubleQuotedCall, gradleSingleQuotedCall, gradlePlatformCall} {
-				if match := matcher.FindStringSubmatch(head); match != nil {
-					if _, ok := gradleCoordinateDependency(match[2], configuration, segment.context); ok {
-						dependencyCall = true
-					}
-				}
-			}
-			if !dependencyCall {
-				continue
-			}
-			end, ok := executableDSLMatchingBrace(segment.text, start+1)
-			if !ok {
-				return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle build %q: unterminated dependency configuration block", path)
-			}
-			for index := start; index <= end; index++ {
-				if masked[index] != '\n' {
-					masked[index] = ' '
-				}
-			}
+		declarations, err := gradleDeclarationsInExtractionOrder(segment.text)
+		if err != nil {
+			return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle build %q: %w", path, err)
 		}
-		segment.text = string(masked)
+		for _, declaration := range declarations {
+			configuration := declaration.configuration
 
-		for _, matcher := range []*regexp.Regexp{gradleDoubleQuotedCall, gradleSingleQuotedCall, gradlePlatformCall} {
-			for _, match := range matcher.FindAllStringSubmatch(segment.text, -1) {
-				configuration := lastIdentifier(match[1])
-				if gradleContainerCall.MatchString(configuration) {
-					continue
-				}
-				coordinate := strings.TrimSpace(match[2])
-				if strings.Count(coordinate, ":") < 1 {
-					continue
-				}
-				if strings.ContainsAny(coordinate, "$") {
+			var dependency DependencyReference
+			var key string
+			switch declaration.form {
+			case gradleDoubleQuotedDeclaration, gradleSingleQuotedDeclaration, gradlePlatformDeclaration:
+				coordinate := declaration.coordinate
+				if strings.Contains(coordinate, "$") {
 					message := fmt.Sprintf("dynamic Gradle dependency in configuration %s could not be extracted: %s", configuration, coordinate)
 					incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
 					continue
 				}
-				dependency, ok := gradleCoordinateDependency(coordinate, configuration, segment.context)
-				if !ok {
-					continue
-				}
-				key := dependency.SourceGroup + "\x00" + dependency.Name + "\x00" + dependency.VersionConstraint
-				dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
-			}
-		}
-
-		for _, match := range gradleMapCall.FindAllStringSubmatch(segment.text, -1) {
-			configuration := lastIdentifier(match[1])
-			body := match[2]
-			if body == "" {
-				body = match[3]
-			}
-			values := make(map[string]string)
-			for _, pair := range gradleMapPair.FindAllStringSubmatch(body, -1) {
-				values[pair[1]] = pair[2]
-			}
-			mapKeys := make(map[string]struct{})
-			for _, keyMatch := range gradleMapKey.FindAllStringSubmatch(body, -1) {
-				mapKeys[keyMatch[1]] = struct{}{}
-			}
-			if values["group"] == "" || values["name"] == "" {
-				if len(mapKeys) > 0 {
+				dependency, _ = gradleCoordinateDependency(coordinate, configuration, segment.context)
+			case gradleMapDeclaration:
+				values := declaration.mapValues
+				if values["group"] == "" || values["name"] == "" {
 					message := fmt.Sprintf("dynamic Gradle map dependency in configuration %s could not be fully extracted", configuration)
 					incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
+					continue
 				}
-				continue
-			}
-			coordinate := values["group"] + ":" + values["name"]
-			if values["version"] != "" {
-				coordinate += ":" + values["version"]
-			}
-			dependency, ok := gradleCoordinateDependency(coordinate, configuration, segment.context)
-			if !ok {
-				continue
-			}
-			key := dependency.SourceGroup + "\x00" + dependency.Name + "\x00" + dependency.VersionConstraint
-			dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
-			if _, declaresVersion := mapKeys["version"]; declaresVersion && values["version"] == "" {
-				message := fmt.Sprintf("dynamic Gradle version in configuration %s could not be extracted", configuration)
-				incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
-			}
-		}
-
-		for _, match := range gradleAliasCall.FindAllStringSubmatchIndex(segment.text, -1) {
-			configuration := lastIdentifier(segment.text[match[2]:match[3]])
-			if gradleContainerCall.MatchString(configuration) {
-				continue
-			}
-			accessor := segment.text[match[4]:match[5]]
-			tail := strings.TrimLeft(segment.text[match[5]:], " \t\r")
-			catalog, err := loadCatalog()
-			var dep DependencyReference
-			message := fmt.Sprintf("version-catalog alias %s could not be resolved from this build file", accessor)
-			if err != nil {
-				message += ": " + err.Error()
-			} else if tail == "" || strings.ContainsRune(")\n;{", rune(tail[0])) {
-				dep, message, err = catalog.resolve(accessor)
+				coordinate := values["group"] + ":" + values["name"]
+				if values["version"] != "" {
+					coordinate += ":" + values["version"]
+				}
+				dependency, _ = gradleCoordinateDependency(coordinate, configuration, segment.context)
+				if _, declaresVersion := values["version"]; declaresVersion && values["version"] == "" {
+					message := fmt.Sprintf("dynamic Gradle version in configuration %s could not be extracted", configuration)
+					incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
+				}
+			case gradleAliasDeclaration:
+				catalog, err := loadCatalog()
+				message := fmt.Sprintf("version-catalog alias %s could not be resolved from this build file", declaration.alias)
 				if err != nil {
-					return sourceAnalyzerResult{}, err
+					message += ": " + err.Error()
+				} else if declaration.aliasComplete {
+					dependency, message, err = catalog.resolve(declaration.alias)
+					if err != nil {
+						return sourceAnalyzerResult{}, err
+					}
 				}
+				if message != "" {
+					incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
+				}
+				setGradleConfiguration(&dependency, configuration, segment.context)
+				key = dependency.SourceGroup + "\x00" + declaration.alias
 			}
-			if message != "" {
-				incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
+			if dependency.Name == "" {
+				continue
 			}
-			if dep.Name != "" {
-				setGradleConfiguration(&dep, configuration, segment.context)
-				key := dep.SourceGroup + "\x00" + accessor
-				dependencies = appendUniqueDependency(dependencies, seen, key, dep)
+			if key == "" {
+				key = dependency.SourceGroup + "\x00" + dependency.Name + "\x00" + dependency.VersionConstraint
 			}
+			dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 		}
 	}
 
@@ -215,12 +150,121 @@ func (gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourc
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
-func gradleAttachedClosure(content string, start int) int {
-	tail := strings.TrimLeft(content[start:], " \t\r\n")
-	if tail == "" || tail[0] == '{' {
-		return -1
+type gradleDeclarationForm uint8
+
+const (
+	gradleUnknownDeclaration gradleDeclarationForm = iota
+	gradleDoubleQuotedDeclaration
+	gradleSingleQuotedDeclaration
+	gradlePlatformDeclaration
+	gradleMapDeclaration
+	gradleAliasDeclaration
+	gradleLocalDeclaration
+)
+
+type gradleDeclaration struct {
+	configuration string
+	form          gradleDeclarationForm
+	coordinate    string
+	mapValues     map[string]string
+	alias         string
+	aliasComplete bool
+}
+
+func gradleDeclarationsInExtractionOrder(content string) ([]gradleDeclaration, error) {
+	var declarations []gradleDeclaration
+	cursor := 0
+	for _, location := range gradleDeclarationHead.FindAllStringSubmatchIndex(content, -1) {
+		if location[2] < cursor {
+			continue
+		}
+		configuration := lastIdentifier(content[location[2]:location[3]])
+		if gradleContainerCall.MatchString(configuration) {
+			continue
+		}
+		argument, end, closure := gradleDeclarationArgument(content, location[3])
+		declaration := classifyGradleDeclaration(argument)
+		if declaration.form == gradleUnknownDeclaration {
+			continue
+		}
+		cursor = end
+		if closure >= 0 {
+			end, ok := executableDSLMatchingBrace(content, closure+1)
+			if !ok {
+				return nil, fmt.Errorf("unterminated dependency configuration block")
+			}
+			cursor = end + 1
+		}
+		if declaration.form != gradleLocalDeclaration {
+			declaration.configuration = configuration
+			declarations = append(declarations, declaration)
+		}
 	}
-	start = len(content) - len(tail)
+	slices.SortStableFunc(declarations, func(a, b gradleDeclaration) int {
+		return cmp.Compare(a.form, b.form)
+	})
+	return declarations, nil
+}
+
+func classifyGradleDeclaration(argument string) gradleDeclaration {
+	argument = strings.TrimSpace(argument)
+	if gradleLocalDependency.MatchString(argument) {
+		return gradleDeclaration{form: gradleLocalDeclaration}
+	}
+	platform := gradlePlatformArgument.FindStringIndex(argument)
+	if platform != nil {
+		argument = argument[platform[1]:]
+	}
+	if match := gradleQuotedArgument.FindStringSubmatch(argument); match != nil {
+		coordinate := strings.TrimSpace(match[1][1 : len(match[1])-1])
+		if strings.Contains(coordinate, ":") {
+			form := gradleDoubleQuotedDeclaration
+			switch {
+			case platform != nil:
+				form = gradlePlatformDeclaration
+			case match[1][0] == '\'':
+				form = gradleSingleQuotedDeclaration
+			}
+			return gradleDeclaration{form: form, coordinate: coordinate}
+		}
+		return gradleDeclaration{}
+	}
+	if match := gradleAliasArgument.FindStringSubmatchIndex(argument); match != nil {
+		tail := strings.TrimLeft(argument[match[1]:], " \t\r")
+		return gradleDeclaration{
+			form:          gradleAliasDeclaration,
+			alias:         argument[match[2]:match[3]],
+			aliasComplete: tail == "" || strings.ContainsRune(")\n;{", rune(tail[0])),
+		}
+	}
+	var values map[string]string
+	for _, token := range gradleMapToken.FindAllStringSubmatch(argument, -1) {
+		if token[1] == "" {
+			continue
+		}
+		if values == nil {
+			values = make(map[string]string)
+		}
+		value := token[2]
+		if value != "" {
+			value = value[1 : len(value)-1]
+		}
+		values[token[1]] = value
+	}
+	if values != nil {
+		return gradleDeclaration{form: gradleMapDeclaration, mapValues: values}
+	}
+	return gradleDeclaration{}
+}
+
+func gradleDeclarationArgument(content string, start int) (argument string, end, closure int) {
+	start += len(content[start:]) - len(strings.TrimLeft(content[start:], " \t\r\n"))
+	argumentStart := start
+	parenthesized := start < len(content) && content[start] == '('
+	if parenthesized {
+		argumentStart++
+	}
+	closure = -1
 	var quote byte
 	escaped := false
 	depth := 0
@@ -243,34 +287,30 @@ func gradleAttachedClosure(content string, start int) int {
 			depth++
 		case ')':
 			depth--
-			if depth == 0 {
-				tail := content[index+1:]
-				trimmed := strings.TrimLeft(tail, " \t\r\n")
-				if strings.HasPrefix(trimmed, "{") {
-					return index + 1 + len(tail) - len(trimmed)
+			if parenthesized && depth == 0 {
+				end = index + 1
+				tail := strings.TrimLeft(content[end:], " \t\r\n")
+				if strings.HasPrefix(tail, "{") {
+					closure = len(content) - len(tail)
 				}
-				return -1
+				return content[argumentStart:index], end, closure
 			}
-		case '{':
-			if depth == 0 {
-				return index
+		case '{', ';', '}', '\n':
+			if depth != 0 {
+				continue
 			}
-		case ';', '}':
-			if depth == 0 {
-				return -1
-			}
-		case '\n':
-			if depth == 0 {
-				tail := content[index:]
-				trimmed := strings.TrimLeft(tail, " \t\r\n")
-				if strings.HasPrefix(trimmed, "{") {
-					return index + len(tail) - len(trimmed)
+			if current == '{' {
+				closure = index
+			} else if current == '\n' {
+				tail := strings.TrimLeft(content[index:], " \t\r\n")
+				if strings.HasPrefix(tail, "{") {
+					closure = len(content) - len(tail)
 				}
-				return -1
 			}
+			return content[argumentStart:index], index, closure
 		}
 	}
-	return -1
+	return content[argumentStart:], len(content), closure
 }
 
 func executableDSLMatchingBrace(content string, start int) (int, bool) {
