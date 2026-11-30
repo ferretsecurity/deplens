@@ -75,11 +75,11 @@ func evaluateChecks(ctx evaluationContext, sources []DependencySourceResult, cod
 		var checkFindings []Finding
 		switch configured.EvaluatorType {
 		case "npm-lockfile-missing":
-			checkRuns, checkFindings = evaluateJavaScriptLockfile(ctx, configured, "npm", []string{"package-lock.json", "npm-shrinkwrap.json"})
+			checkRuns, checkFindings = evaluateJavaScriptLockfile(ctx, configured, "npm")
 		case "pnpm-lockfile-missing":
-			checkRuns, checkFindings = evaluateJavaScriptLockfile(ctx, configured, "pnpm", []string{"pnpm-lock.yaml"})
+			checkRuns, checkFindings = evaluateJavaScriptLockfile(ctx, configured, "pnpm")
 		case "yarn-lockfile-missing":
-			checkRuns, checkFindings = evaluateJavaScriptLockfile(ctx, configured, "yarn", []string{"yarn.lock"})
+			checkRuns, checkFindings = evaluateJavaScriptLockfile(ctx, configured, "yarn")
 		case "javascript-conflicting-lockfiles":
 			checkRuns, checkFindings = evaluateConflictingJavaScriptLockfiles(ctx, configured)
 		case "uv-lockfile-missing":
@@ -240,7 +240,7 @@ func readRubyGemfile(data []byte, sourcePath string) rubyGemfile {
 	return gemfile
 }
 
-func evaluateJavaScriptLockfile(ctx evaluationContext, configured check, manager string, accepted []string) ([]CheckRun, []Finding) {
+func evaluateJavaScriptLockfile(ctx evaluationContext, configured check, manager string) ([]CheckRun, []Finding) {
 	type project struct {
 		manifest string
 		hasDeps  bool
@@ -288,8 +288,8 @@ func evaluateJavaScriptLockfile(ctx evaluationContext, configured check, manager
 		if !project.hasDeps {
 			continue
 		}
-		lockManagers := javascriptLockManagers(root, ctx.sourceByPath)
-		for value := range lockManagers {
+		lockfiles := recognizedJavaScriptLockfiles(root, ctx.sourceByPath)
+		for value := range lockfiles {
 			project.managers[value] = struct{}{}
 		}
 		if _, selected := project.managers[manager]; !selected {
@@ -300,16 +300,9 @@ func evaluateJavaScriptLockfile(ctx evaluationContext, configured check, manager
 			runs = append(runs, skippedRun(configured.ID, subject, "ambiguous-package-manager", "conflicting or unsupported JavaScript package-manager evidence"))
 			continue
 		}
-		missing := true
-		for _, filename := range accepted {
-			if _, ok := ctx.sourceByPath[joinRoot(root, filename)]; ok {
-				missing = false
-				break
-			}
-		}
 		runs = append(runs, completedRun(configured.ID, subject))
-		if missing {
-			expected := strings.Join(accepted, " or ")
+		if len(lockfiles[manager]) == 0 {
+			expected := strings.Join(javascriptLockfiles[manager], " or ")
 			findings = append(findings, newMissingLockfileFinding(configured, subject, project.manifest, manager, expected))
 		}
 	}
@@ -337,7 +330,7 @@ func evaluateConflictingJavaScriptLockfiles(ctx evaluationContext, configured ch
 				member = true
 			}
 		}
-		if !member || len(javascriptLockManagers(manifest.root, ctx.sourceByPath)) > 0 {
+		if !member || len(recognizedJavaScriptLockfiles(manifest.root, ctx.sourceByPath)) > 0 {
 			addProject(manifest.root, manifest.path)
 		}
 	}
@@ -345,13 +338,13 @@ func evaluateConflictingJavaScriptLockfiles(ctx evaluationContext, configured ch
 	runs := failedRunsForDetector(ctx, configured.ID, "js")
 	findings := make([]Finding, 0)
 	for _, root := range slices.Sorted(maps.Keys(projects)) {
-		managers := javascriptLockManagers(root, ctx.sourceByPath)
+		lockfiles := recognizedJavaScriptLockfiles(root, ctx.sourceByPath)
 		subject := projectSubject(root)
 		runs = append(runs, completedRun(configured.ID, subject))
-		if len(managers) < 2 {
+		if len(lockfiles) < 2 {
 			continue
 		}
-		findings = append(findings, newConflictingJavaScriptLockfilesFinding(configured, subject, projects[root], root, managers, ctx.sourceByPath))
+		findings = append(findings, newConflictingJavaScriptLockfilesFinding(configured, subject, projects[root], lockfiles))
 	}
 	return runs, findings
 }
@@ -482,15 +475,16 @@ func evaluateGemfileLockfile(ctx evaluationContext, configured check) ([]CheckRu
 	return runs, findings
 }
 
-func javascriptLockManagers(root string, sources map[string]DependencySourceResult) map[string]struct{} {
-	result := make(map[string]struct{})
+func recognizedJavaScriptLockfiles(root string, sources map[string]DependencySourceResult) map[string][]string {
+	result := make(map[string][]string)
 	for manager, names := range javascriptLockfiles {
 		if manager == "bun" {
 			continue
 		}
 		for _, name := range names {
-			if _, ok := sources[joinRoot(root, name)]; ok {
-				result[manager] = struct{}{}
+			location := joinRoot(root, name)
+			if _, ok := sources[location]; ok {
+				result[manager] = append(result[manager], location)
 			}
 		}
 	}
@@ -546,21 +540,11 @@ func newMissingLockfileFinding(configured check, subject FindingSubject, locatio
 	}
 }
 
-func newConflictingJavaScriptLockfilesFinding(configured check, subject FindingSubject, manifest, root string, managers map[string]struct{}, sources map[string]DependencySourceResult) Finding {
-	managerNames := make([]string, 0, len(managers))
-	for manager := range managers {
-		managerNames = append(managerNames, manager)
-	}
-	slices.Sort(managerNames)
-
+func newConflictingJavaScriptLockfilesFinding(configured check, subject FindingSubject, manifest string, lockfilesByManager map[string][]string) Finding {
+	managerNames := slices.Sorted(maps.Keys(lockfilesByManager))
 	lockfiles := make([]string, 0)
-	for _, manager := range managerNames {
-		for _, name := range javascriptLockfileNames(manager) {
-			location := joinRoot(root, name)
-			if _, ok := sources[location]; ok {
-				lockfiles = append(lockfiles, location)
-			}
-		}
+	for _, paths := range lockfilesByManager {
+		lockfiles = append(lockfiles, paths...)
 	}
 	slices.Sort(lockfiles)
 
@@ -578,19 +562,6 @@ func newConflictingJavaScriptLockfilesFinding(configured check, subject FindingS
 		},
 		Remediation: configured.Remediation,
 		Fingerprint: findingFingerprint(configured.ID, subject, strings.Join(managerNames, ","), ""),
-	}
-}
-
-func javascriptLockfileNames(manager string) []string {
-	switch manager {
-	case "npm":
-		return []string{"package-lock.json", "npm-shrinkwrap.json"}
-	case "pnpm":
-		return []string{"pnpm-lock.yaml"}
-	case "yarn":
-		return []string{"yarn.lock"}
-	default:
-		return nil
 	}
 }
 
