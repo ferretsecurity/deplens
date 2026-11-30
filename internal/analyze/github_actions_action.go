@@ -54,9 +54,9 @@ func githubActionsStepDependencies(steps []any, group, defaultShell string) ([]D
 		location := fmt.Sprintf("%s[%d].run", group, index)
 		if shell == "" || shell == "bash" || shell == "sh" {
 			packages := ciCommandPackages(script, location, commandNPM)
-			dependencies = append(dependencies, packages.npm...)
+			dependencies = append(dependencies, packages.dependencies...)
 			incomplete = append(incomplete, packages.warnings...)
-		} else if npmCommandPattern.MatchString(script) {
+		} else if npmCommandWarningHint.MatchString(script) {
 			incomplete = append(incomplete, location+": npm command uses unsupported shell: "+shell)
 		}
 		uses, ok := step["uses"].(string)

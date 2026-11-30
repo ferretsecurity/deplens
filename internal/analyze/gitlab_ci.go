@@ -52,11 +52,10 @@ func (gitlabCIParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 				continue
 			}
 			packages := ciCommandPackages(fields[field], prefix+field, commandNPM|commandPip|commandGo)
-			if len(packages.npm) > 0 || len(packages.installs) > 0 || len(packages.warnings) > 0 {
+			if len(packages.dependencies) > 0 || len(packages.warnings) > 0 {
 				recognized = true
 			}
-			dependencies = append(dependencies, packages.npm...)
-			dependencies = append(dependencies, packages.installs...)
+			dependencies = append(dependencies, packages.dependencies...)
 			incomplete = append(incomplete, packages.warnings...)
 		}
 		if image, exists := fields["image"]; exists {

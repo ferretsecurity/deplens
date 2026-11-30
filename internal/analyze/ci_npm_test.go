@@ -35,7 +35,7 @@ DATA`, nil, false},
 	for _, tt := range cases {
 		t.Run(tt.script, func(t *testing.T) {
 			packages := ciCommandPackages(tt.script, "job.script[0]", commandNPM)
-			deps, warnings := packages.npm, packages.warnings
+			deps, warnings := packages.dependencies, packages.warnings
 			if len(deps) != len(tt.names) || (len(warnings) > 0) != tt.partial {
 				t.Fatalf("deps=%+v warnings=%v", deps, warnings)
 			}
