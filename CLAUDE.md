@@ -31,11 +31,11 @@ For architecture, data flow, core types, parser patterns, and testing convention
    d. Add a rule with explicit `id`, `form`, and `roles` to `default_rules.yaml`
 3. Add fixture files under `testdata/<ecosystem>/`
 4. Add unit tests in `<name>_test.go` and scan integration tests in `<name>_scan_test.go`
-5. Update `README.md` with detector info (required per `AGENTS.md`)
+5. Add the detector and its capabilities to [Dependency coverage](DEPENDENCY_COVERAGE.md). Document new or changed dependency fields in the [dependency reference](docs/dependency-reference.md).
 
-## PR requirements (from AGENTS.md)
+## PR requirements
 
-- New detector: update `README.md` with detector info
+- Update `README.md` only when a change affects why someone would use deplens or how they install it or run their first scan.
 - New default rule: add example in `testdata/`
 - User-visible behavior change: include before/after CLI output examples in the PR description
 

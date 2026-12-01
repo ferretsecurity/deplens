@@ -184,7 +184,7 @@ The evaluator layer remains offline and does not invoke package managers. A find
 3. Add the analyzer type to `compileSourceAnalyzer` in `parser_factory.go`.
 4. Add or update a rule in `default_rules.yaml` with explicit form and roles.
 5. Add focused analyzer tests and scan integration fixtures.
-6. Update README and dependency coverage documentation.
+6. Follow the [documentation requirements for new detectors](CLAUDE.md#adding-a-new-detector).
 
 Constructors validate analyzer-specific configuration before scanning starts. Runtime syntax errors identify the selected source and appear as structured diagnostics; they do not abort the entire directory walk.
 
