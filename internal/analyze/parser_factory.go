@@ -58,6 +58,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newGitlabCIParser)
 	case "github-actions-workflow":
 		return decodeAndCreate(raw.Analyzer, newGithubActionsWorkflowParser)
+	case "github-actions-lock":
+		return decodeAndCreate(raw.Analyzer, newGithubActionsLockParser)
 	case "github-actions-action":
 		return decodeAndCreate(raw.Analyzer, newGithubActionsActionParser)
 	case "helm-chart":

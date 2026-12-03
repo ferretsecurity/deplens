@@ -4040,6 +4040,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	want := []DetectorID{
 		DetectorID("github-actions-workflow"),
+		DetectorID("github-actions-lock"),
 		DetectorID("gitlab-ci"),
 		DetectorID("gitlab-ci-fragment"),
 		DetectorID("makefile-go-install"),
