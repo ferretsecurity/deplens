@@ -10,10 +10,10 @@ func TestPresetIntegrity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(coveragePresets) != 2 {
+	if len(coveragePresets) != 4 {
 		t.Fatal(coveragePresets)
 	}
-	for name, count := range map[string]int{"snyk": 43, "socket": 41} {
+	for name, count := range map[string]int{"snyk": 43, "socket": 41, "syft": 31, "trivy": 29} {
 		ids := coveragePresets[name]
 		if len(ids) != count {
 			t.Fatalf("%s: %d IDs", name, len(ids))
