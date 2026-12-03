@@ -8,6 +8,13 @@ rules:
     filename-regex: '\.ya?ml$'
     analyzer:
       type: github-actions-workflow
+  - id: github-actions-lock
+    package-type: github
+    form: lockfile
+    roles: [resolution, integrity]
+    path-glob: '**/.github/workflows/actions.lock'
+    analyzer:
+      type: github-actions-lock
   - id: gitlab-ci
     package-type: docker
     form: automation-definition

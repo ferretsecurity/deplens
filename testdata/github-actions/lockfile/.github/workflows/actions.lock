@@ -1,0 +1,33 @@
+version: 'v0.0.3'
+workflows:
+  '.github/workflows/ci.yml':
+    - 'actions/checkout@v4'
+    - 'actions/setup-node@v4'
+  '.github/workflows/release.yml':
+    - 'actions/checkout@v4'
+    - 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262'
+    - 'acme/tool@release@main'
+dependencies:
+  'actions/checkout@v4':
+    ref: 'v4'
+    commit: 'sha1-11d5960a326750d5838078e36cf38b85af677262'
+    owner_id: 44036562
+    repo_id: 197814629
+  'actions/checkout@11d5960a326750d5838078e36cf38b85af677262':
+    ref: 'v4'
+    commit: 'sha1-11d5960a326750d5838078e36cf38b85af677262'
+    owner_id: 44036562
+    repo_id: 197814629
+  'actions/setup-node@v4':
+    ref: 'v4'
+    commit: 'sha1-49933ea5288caeca8642d1e84afbd3f7d6820020'
+    owner_id: 44036562
+    repo_id: 149267397
+    uses:
+      - 'actions/checkout@v4'
+  'acme/tool@release@main':
+    hostname: 'acme.ghe.com'
+    ref: 'release@main'
+    commit: 'sha256-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+    owner_id: 1
+    repo_id: 2

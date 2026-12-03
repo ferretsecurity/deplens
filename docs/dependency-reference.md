@@ -263,6 +263,22 @@ A profile without an ID uses its one-based position, such as
 `profiles[2].dependencies` and `profile: "[2]"`. A dependency-bearing profile
 without an ID produces a warning and incomplete extraction.
 
+### GitHub Actions workflow lockfiles
+
+Deplens reads `.github/workflows/actions.lock` versions v0.0.1 through v0.0.3
+with [GitHub's Go parser](https://github.com/github/actions-lockfile).
+Each dependency's `raw` is the canonical pin, such as `actions/checkout@v7.0.1`.
+The parser lowercases the owner and repository and removes legacy digest suffixes.
+The `version` is the bare commit hash. The recorded ref appears in
+`attributes.source_ref` and can differ from the ref in the pin.
+
+For v0.0.1 and v0.0.2, the repository host is `github.com`. For v0.0.3,
+deplens sets `attributes.source_url` only when the entry specifies a hostname.
+If GitHub's parser rejects the file, deplens reports the error and emits no pins.
+
+Several workflows can share a pin. Deplens reports it once and leaves its
+relationship to individual workflows unclassified.
+
 ### Gradle version catalogs
 
 Gradle version catalogs preserve rich version fields as `version_require`,
