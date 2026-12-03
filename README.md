@@ -2,7 +2,7 @@
 
 `deplens` finds where a repository declares dependencies, including package manifests, Dockerfiles, and CI workflows. It scans local files, lists the dependencies it can extract, and reports problems such as a missing lockfile.
 
-Use `deplens` alongside your software composition analysis (SCA) scanner to find potential gaps in its coverage. Its Snyk and Socket presets highlight dependency sources outside each scanner's documented coverage. For example, `deplens` can turn Python dependencies declared in AWS Glue jobs into requirements files that your scanner can check for vulnerabilities.
+Use `deplens` alongside your software composition analysis (SCA) scanner to find potential gaps in its coverage. Use a Snyk, Socket, Syft, or Trivy preset to highlight dependency sources outside the tool's documented coverage. For example, `deplens` can turn Python dependencies declared in AWS Glue jobs into requirements files that your scanner can check for vulnerabilities.
 
 ## Example
 

@@ -150,7 +150,7 @@ func parseArgs(args []string) (config, string, error) {
 		return nil
 	})
 
-	fs.Func("exclude-preset", "exclude covered detectors: snyk or socket (exact name, repeatable)", func(name string) error {
+	fs.Func("exclude-preset", "exclude covered detectors: snyk, socket, syft, or trivy (exact name, repeatable)", func(name string) error {
 		cfg.excludePresets = append(cfg.excludePresets, name)
 		return nil
 	})

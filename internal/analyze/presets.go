@@ -5,8 +5,6 @@ import (
 	"slices"
 )
 
-// coveragePresets is the frozen 2026-09-17 source-format research snapshot.
-// Membership and setup evidence: docs/coverage-presets.md.
 var coveragePresets = map[string][]string{
 	"snyk": {
 		"python-requirements",
@@ -96,6 +94,70 @@ var coveragePresets = map[string][]string{
 		"github-actions-action",
 		"github-actions-workflow",
 	},
+	"syft": {
+		"github-actions-workflow",
+		"python-uv",
+		"python-poetry-lock",
+		"python-pipfile-lock",
+		"python-pdm-lock",
+		"python-setup-py",
+		"js-npm-lock",
+		"js-yarn",
+		"js-pnpm-lock",
+		"js-bun-lock",
+		"deno-lock",
+		"java",
+		"java-gradle-lockfile",
+		"ruby-gemfile-lock",
+		"swift-package-resolved",
+		"ios-podfile-lock",
+		"php-composer-lock",
+		"dart-pubspec-lock",
+		"erlang-rebar-lock",
+		"haskell-stack",
+		"haskell-stack-lock",
+		"haskell-cabal-project-freeze",
+		"dotnet-packages-lock",
+		"go-mod",
+		"rust-cargo-lock",
+		"cpp-conanfile",
+		"cpp-conan-lock",
+		"cpp-vcpkg",
+		"elixir-mix-lock",
+		"lua-rockspec",
+		"terraform-lock",
+	},
+	"trivy": {
+		"python-requirements",
+		"python-requirements-dir",
+		"python-constraints",
+		"python-uv",
+		"python-poetry-lock",
+		"python-pipfile-lock",
+		"python-conda-environment",
+		"python-conda-env-alt",
+		"js-npm-lock",
+		"js-npm-shrinkwrap",
+		"js-yarn",
+		"js-pnpm-lock",
+		"js-bun-lock",
+		"java",
+		"java-gradle-lockfile",
+		"ruby-gemfile-lock",
+		"swift-package-resolved",
+		"ios-podfile-lock",
+		"php-composer-lock",
+		"dart-pubspec-lock",
+		"dotnet-packages-config",
+		"dotnet-packages-lock",
+		"dotnet-directory-packages-props",
+		"go-mod",
+		"go-sum",
+		"rust-cargo-lock",
+		"cpp-conan-lock",
+		"elixir-mix-lock",
+		"julia-manifest",
+	},
 }
 
 // Only present preset members are exclusions. Absence from a custom base is
@@ -103,7 +165,7 @@ var coveragePresets = map[string][]string{
 func presetExclusions(names []string, rules Ruleset) ([]string, error) {
 	for _, name := range names {
 		if _, ok := coveragePresets[name]; !ok {
-			return nil, fmt.Errorf("unknown coverage preset %q (expected snyk or socket)", name)
+			return nil, fmt.Errorf("unknown coverage preset %q (expected snyk, socket, syft, or trivy)", name)
 		}
 	}
 	var ids []string
