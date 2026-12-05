@@ -23,6 +23,17 @@ func TestBunLockFixturesExtractResolvedDependencies(t *testing.T) {
 			},
 		},
 		{
+			name:       "version 2",
+			fixtureDir: "bun-lock-v2",
+			want: []DependencyReference{
+				{PackageType: "npm", Raw: "@types/node@26.6.3", Name: "@types/node", Version: "26.6.3"},
+				{PackageType: "npm", Raw: "bun-types@1.4.2", Name: "bun-types", Version: "1.4.2"},
+				{PackageType: "npm", Raw: "undici-types@8.9.0", Name: "undici-types", Version: "8.9.0"},
+				{PackageType: "npm", Raw: "postgres@3.4.9", Name: "postgres", Version: "3.4.9", SourceGroup: "dependencies"},
+				{PackageType: "npm", Raw: "@types/bun@1.4.2", Name: "@types/bun", Version: "1.4.2", SourceGroup: "devDependencies"},
+			},
+		},
+		{
 			name:       "configuration version",
 			fixtureDir: "bun-lock-config-version",
 			want: []DependencyReference{
@@ -76,5 +87,15 @@ func TestBunLockParserReturnsConclusiveEmptyForEmptyPackages(t *testing.T) {
 	}
 	if !result.Recognized || result.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) || len(result.Dependencies) != 0 {
 		t.Fatalf("result = %+v", result)
+	}
+}
+
+func TestBunLockParserIgnoresUnsupportedVersion(t *testing.T) {
+	result, err := (bunLockParser{}).Analyze("bun.lock", []byte(`{"lockfileVersion": 3, "packages": {"foo": ["foo@1.0.0", "", {}]}}`))
+	if err != nil {
+		t.Fatalf("Analyze: %v", err)
+	}
+	if result.Recognized || len(result.Dependencies) != 0 {
+		t.Fatalf("result = %+v, want unrecognized source with no dependencies", result)
 	}
 }
