@@ -48,6 +48,7 @@ func mapCandidateLockfiles(sources []DependencySourceResult, ctx evaluationConte
 			}
 		case "build.gradle", "build.gradle.kts":
 			owners["gradle.lockfile"] = root
+			owners["buildscript-gradle.lockfile"] = root
 		case "Gemfile":
 			owners["Gemfile.lock"] = root
 		default:

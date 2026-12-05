@@ -280,7 +280,7 @@ rules:
     package-type: maven
     form: lockfile
     roles: [resolution, integrity]
-    filename-regex: '^gradle\.lockfile$'
+    filename-regex: '^(buildscript-)?gradle\.lockfile$'
     analyzer:
       type: gradle-lock
   - id: java-gradle

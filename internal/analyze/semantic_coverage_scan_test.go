@@ -47,6 +47,14 @@ func TestDefaultRulesExtractCommonSemanticCoverageFixtures(t *testing.T) {
 			extraction:   ExtractionComplete,
 		},
 		{
+			name:         "Gradle buildscript lockfile",
+			fixture:      filepath.Join("java", "gradle-lock"),
+			path:         "buildscript-gradle.lockfile",
+			detector:     "java-gradle-lockfile",
+			dependencies: 1,
+			extraction:   ExtractionComplete,
+		},
+		{
 			name:         "Gradle version catalog",
 			fixture:      filepath.Join("java", "gradle-version-catalog"),
 			path:         filepath.ToSlash(filepath.Join("gradle", "libs.versions.toml")),
