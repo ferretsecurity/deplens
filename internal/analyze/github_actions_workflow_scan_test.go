@@ -19,9 +19,10 @@ func TestGithubActionsWorkflows(t *testing.T) {
 		"postgres:16": "jobs.build.services.database.image",
 		"node:22":     "jobs.test.container",
 		"actions/checkout@11d5960a326750d5838078e36cf38b85af677262": "jobs.build.steps",
-		"acme/tools/setup@v2":                                      "jobs.build.steps",
-		"docker://ghcr.io/acme/tool:1.0":                           "jobs.build.steps",
-		"acme/shared/.github/workflows/release.yml@release/stable": "jobs.release.uses",
+		"./.github/actions/local":                                   "jobs.build.steps",
+		"acme/tools/setup@v2":                                       "jobs.build.steps",
+		"docker://ghcr.io/acme/tool:1.0":                            "jobs.build.steps",
+		"acme/shared/.github/workflows/release.yml@release/stable":  "jobs.release.uses",
 	}
 	for _, dep := range workflow.Dependencies {
 		if group, ok := want[dep.Raw]; !ok || dep.SourceGroup != group {
@@ -33,7 +34,9 @@ func TestGithubActionsWorkflows(t *testing.T) {
 		t.Fatalf("missing dependencies: %v", want)
 	}
 	local := sourceForPath(t, result, ".github/workflows/local.yml")
-	if local.Detector != "github-actions-workflow" || local.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) || len(local.Dependencies) != 0 {
+	if local.Detector != "github-actions-workflow" || local.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || !equalDependencies(local.Dependencies, []DependencyReference{
+		{PackageType: "github", Raw: "./.github/workflows/check.yml", SourceGroup: "jobs.check.uses", OriginKind: OriginPath, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"source_path": "./.github/workflows/check.yml"}},
+	}) {
 		t.Fatalf("local workflow = %+v", local)
 	}
 }

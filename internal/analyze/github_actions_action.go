@@ -95,8 +95,22 @@ func githubActionsActionDependency(raw, group string) (DependencyReference, bool
 }
 
 func githubRepositoryDependency(raw, group string) (DependencyReference, bool) {
+	if strings.HasPrefix(raw, "./") {
+		if strings.Contains(raw, "${{") {
+			return DependencyReference{}, false
+		}
+		return DependencyReference{
+			Raw:          raw,
+			SourceGroup:  group,
+			OriginKind:   OriginPath,
+			Relationship: RelationshipDirect,
+			Scope:        ScopeRuntime,
+			Attributes:   map[string]string{"source_path": raw},
+		}, true
+	}
+
 	name, ref, hasRef := strings.Cut(raw, "@")
-	if !hasRef || name == "" || ref == "" || strings.HasPrefix(name, "./") {
+	if !hasRef || name == "" || ref == "" {
 		return DependencyReference{}, false
 	}
 

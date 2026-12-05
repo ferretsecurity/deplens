@@ -2,3 +2,7 @@ on: push
 jobs:
   check:
     uses: ./.github/workflows/check.yml
+  nested:
+    uses: ./.github/workflows/sub/nested.yml
+  dynamic:
+    uses: ./.github/workflows/${{ inputs.workflow }}.yaml

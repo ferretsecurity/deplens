@@ -26,10 +26,11 @@ func TestGithubActionsActionFixtures(t *testing.T) {
 			want:     []DependencyReference{},
 		},
 		{
-			name:     "composite action uses a pinned action",
+			name:     "composite action uses local and pinned actions",
 			fixture:  "composite-action-uses",
 			analysis: SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
 			want: []DependencyReference{
+				{PackageType: "github", Raw: "./tools/setup@home", SourceGroup: "runs.steps", OriginKind: OriginPath, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"source_path": "./tools/setup@home"}},
 				{PackageType: "github", Raw: "actions/upload-artifact@0123456789abcdef0123456789abcdef01234567", Name: "actions/upload-artifact", VersionConstraint: "0123456789abcdef0123456789abcdef01234567", SourceGroup: "runs.steps", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"source_url": "https://github.com/actions/upload-artifact", "source_ref": "0123456789abcdef0123456789abcdef01234567"}},
 			},
 		},
