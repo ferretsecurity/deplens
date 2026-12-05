@@ -42,3 +42,19 @@ func TestScanMavenPOMProfileManagementOnly(t *testing.T) {
 		t.Fatalf("dependency = %+v", dependency)
 	}
 }
+
+func TestScanMavenPublishedPOM(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "java", "maven-published-pom"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	source := sourceForPath(t, result, "one-1.0.pom")
+	if source.Detector != "java" || source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Dependencies) != 1 {
+		t.Fatalf("source = %+v", source)
+	}
+	dependency := source.Dependencies[0]
+	assertDependency(t, dependency, "commons-io:commons-io", "[2.19.0]", "dependencies", RelationshipDirect, ScopeRuntime)
+	if dependency.PackageType != "maven" || dependency.VERS != "vers:maven/2.19.0" {
+		t.Fatalf("dependency = %+v", dependency)
+	}
+}
