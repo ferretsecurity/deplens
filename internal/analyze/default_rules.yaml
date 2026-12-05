@@ -967,6 +967,13 @@ rules:
     form: lockfile
     roles: [resolution, integrity]
     path-glob: 'Packages/packages-lock.json'
+  - id: snapcraft
+    package-type: deb
+    form: build-definition
+    roles: [declaration, configuration]
+    filename-regex: '^snapcraft\.yaml$'
+    analyzer:
+      type: snapcraft
   - id: docker-dockerfile
     package-type: docker
     form: deployment-definition
