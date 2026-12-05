@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 191 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 141 have content analyzers and 50 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 192 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 142 have content analyzers and 50 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
@@ -52,6 +52,7 @@ The `python-pyproject` analyzer follows explicit setuptools dynamic dependency f
 | `java-gradle-kts` | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
 | `java-gradle-settings` | `workspace-definition` | `workspace, configuration` | — | select |
 | `java-gradle-settings-kts` | `workspace-definition` | `workspace, configuration` | — | select |
+| `java-gradle-verification-metadata` | `checksum-file` | `integrity, configuration` | `gradle-verification-metadata` | select, recognize, extract, normalize |
 | `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
 | `java-gradle-wrapper` | `tool-config` | `configuration` | — | select |
 | `scala-sbt-build` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
@@ -206,6 +207,8 @@ The `python-pyproject` analyzer follows explicit setuptools dynamic dependency f
 | `python.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `python` | select, recognize, extract, normalize |
 
 Gradle version catalogs normalize simple version strings. Rich version tables retain their fields in `raw` and `attributes` with partial extraction; they do not produce a shared version constraint or VERS.
+
+Deplens reads Maven names and exact versions from the component records in `gradle/verification-metadata.xml`. Each component contributes one reference across its artifacts and checksums. Trust rules apply only to verification configuration.
 
 Gradle builds can have both a project lockfile (`gradle.lockfile`) and a buildscript lockfile (`buildscript-gradle.lockfile`). Deplens extracts dependencies from both and lists each local lockfile on the build definition.
 

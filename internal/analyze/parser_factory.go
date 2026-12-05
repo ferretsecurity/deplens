@@ -148,6 +148,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newGradleBuildParser)
 	case "gradle-lock":
 		return decodeAndCreate(raw.Analyzer, newGradleLockParser)
+	case "gradle-verification-metadata":
+		return decodeAndCreate(raw.Analyzer, newGradleVerificationMetadataParser)
 	case "gradle-version-catalog":
 		return decodeAndCreate(raw.Analyzer, newGradleVersionCatalogParser)
 	case "scala-mill":

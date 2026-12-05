@@ -4081,6 +4081,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("java-gradle-kts"),
 		DetectorID("java-gradle-settings"),
 		DetectorID("java-gradle-settings-kts"),
+		DetectorID("java-gradle-verification-metadata"),
 		DetectorID("java-gradle-version-catalog"),
 		DetectorID("java-gradle-wrapper"),
 		DetectorID("scala-sbt-build"),

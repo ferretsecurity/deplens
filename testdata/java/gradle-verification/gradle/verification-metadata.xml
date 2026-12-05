@@ -1,0 +1,18 @@
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification">
+  <configuration>
+    <trusted-artifacts>
+      <trust group="org.example" name="trusted" version=".*" regex="true"/>
+    </trusted-artifacts>
+  </configuration>
+  <components>
+    <component group="org.vafer" name="jdependency" version="2.11">
+      <artifact name="jdependency-2.11.jar">
+        <sha256 value="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"/>
+        <sha512 value="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"/>
+      </artifact>
+      <artifact name="jdependency-2.11.pom">
+        <sha256 value="cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"/>
+      </artifact>
+    </component>
+  </components>
+</verification-metadata>
