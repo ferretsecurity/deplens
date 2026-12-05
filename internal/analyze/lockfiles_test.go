@@ -169,14 +169,17 @@ func TestScanMapsOnlyExplicitWorkspaceMembersAndLockFamilies(t *testing.T) {
 func TestScanMapsLocalGradleAndNuGetLockfiles(t *testing.T) {
 	root := t.TempDir()
 	files := map[string]string{
-		"java/build.gradle":         `dependencies { implementation 'org:widget:2.3.0' }`,
-		"kotlin/build.gradle.kts":   `dependencies { implementation("org:widget:2.3.0") }`,
-		"java/gradle.lockfile":      "org:widget:2.3.5=runtimeClasspath\n",
-		"kotlin/gradle.lockfile":    "org:widget:2.3.5=runtimeClasspath\n",
-		"dotnet/app.csproj":         `<Project><ItemGroup><PackageReference Include="Widget" Version="2.3.0" /></ItemGroup></Project>`,
-		"dotnet/app.fsproj":         `<Project><ItemGroup><PackageReference Include="Widget" Version="2.3.0" /></ItemGroup></Project>`,
-		"dotnet/app.vbproj":         `<Project><ItemGroup><PackageReference Include="Widget" Version="2.3.0" /></ItemGroup></Project>`,
-		"dotnet/packages.lock.json": `{"version":1,"dependencies":{"net8.0":{"Widget":{"type":"Direct","requested":"[2.3.0, )","resolved":"2.3.5"}}}}`,
+		"java/build.gradle":                    `dependencies { implementation 'org:widget:2.3.0' }`,
+		"kotlin/build.gradle.kts":              `dependencies { implementation("org:widget:2.3.0") }`,
+		"java/buildscript-gradle.lockfile":     "org:plugin:1.0=classpath\n",
+		"java/other-gradle.lockfile":           "org:plugin:1.0=classpath\n",
+		"java/buildscript-gradle.lockfile.bak": "org:plugin:1.0=classpath\n",
+		"java/gradle.lockfile":                 "org:widget:2.3.5=runtimeClasspath\n",
+		"kotlin/gradle.lockfile":               "org:widget:2.3.5=runtimeClasspath\n",
+		"dotnet/app.csproj":                    `<Project><ItemGroup><PackageReference Include="Widget" Version="2.3.0" /></ItemGroup></Project>`,
+		"dotnet/app.fsproj":                    `<Project><ItemGroup><PackageReference Include="Widget" Version="2.3.0" /></ItemGroup></Project>`,
+		"dotnet/app.vbproj":                    `<Project><ItemGroup><PackageReference Include="Widget" Version="2.3.0" /></ItemGroup></Project>`,
+		"dotnet/packages.lock.json":            `{"version":1,"dependencies":{"net8.0":{"Widget":{"type":"Direct","requested":"[2.3.0, )","resolved":"2.3.5"}}}}`,
 	}
 	for name, content := range files {
 		full := filepath.Join(root, name)
@@ -193,17 +196,22 @@ func TestScanMapsLocalGradleAndNuGetLockfiles(t *testing.T) {
 	}
 	seen := 0
 	for _, source := range result.Sources {
-		var want string
-		switch filepath.Ext(source.Path) {
-		case ".gradle", ".kts":
-			want = filepath.ToSlash(filepath.Join(filepath.Dir(source.Path), "gradle.lockfile"))
-		case ".csproj", ".fsproj", ".vbproj":
-			want = "dotnet/packages.lock.json"
+		var want []string
+		switch source.Path {
+		case "java/build.gradle":
+			want = []string{"java/buildscript-gradle.lockfile", "java/gradle.lockfile"}
+		case "kotlin/build.gradle.kts":
+			want = []string{"kotlin/gradle.lockfile"}
+		case "java/other-gradle.lockfile", "java/buildscript-gradle.lockfile.bak":
+			t.Errorf("unexpected source %s", source.Path)
+			continue
+		case "dotnet/app.csproj", "dotnet/app.fsproj", "dotnet/app.vbproj":
+			want = []string{"dotnet/packages.lock.json"}
 		default:
 			continue
 		}
 		seen++
-		if !slices.Equal(source.Lockfiles, []string{want}) {
+		if !slices.Equal(source.Lockfiles, want) {
 			t.Errorf("%s lockfiles: got %v want %s", source.Path, source.Lockfiles, want)
 		}
 	}

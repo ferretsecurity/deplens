@@ -30,9 +30,6 @@ func (p cargoLockParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 	if err := toml.Unmarshal(content, &file); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse toml file %q: %w", path, err)
 	}
-	if file.Version == nil {
-		return sourceAnalyzerResult{}, nil
-	}
 
 	dependencies := make([]DependencyReference, 0, len(file.Packages))
 	for _, pkg := range file.Packages {
@@ -59,6 +56,9 @@ func (p cargoLockParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 	}
 
 	if len(dependencies) == 0 {
+		if file.Version == nil {
+			return sourceAnalyzerResult{}, nil
+		}
 		return sourceAnalyzerResult{
 			Recognized: true,
 			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},

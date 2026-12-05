@@ -146,6 +146,12 @@ func TestCargoLockParserFixtureCoverage(t *testing.T) {
 			wantPresent: boolPtr(true),
 		},
 		{
+			name:        "extracts legacy package versions",
+			fixtureDir:  "cargo-lock-legacy",
+			wantDeps:    []string{"ansi_term@0.11.0"},
+			wantPresent: boolPtr(true),
+		},
+		{
 			name:        "reports conclusive empty",
 			fixtureDir:  "cargo-lock-empty",
 			wantDeps:    nil,
@@ -180,6 +186,15 @@ func TestCargoLockParserFixtureCoverage(t *testing.T) {
 				t.Fatalf("expected no diagnostics, got %+v", diagnosticMessages)
 			}
 		})
+	}
+}
+
+func TestCargoLockRejectsVersionlessFilesWithoutValidPackages(t *testing.T) {
+	for _, content := range []string{`title = "unrelated"`, "[[package]]\nname = 'incomplete'"} {
+		result, err := (cargoLockParser{}).Analyze("Cargo.lock", []byte(content))
+		if err != nil || result.Recognized {
+			t.Errorf("Analyze(%q) = %+v, %v", content, result, err)
+		}
 	}
 }
 
