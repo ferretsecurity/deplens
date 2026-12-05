@@ -10,8 +10,8 @@ func TestDefaultRulesUseCompleteDependencySourceMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadDefaultRules failed: %v", err)
 	}
-	if len(ruleset.detectors) != 192 {
-		t.Fatalf("expected 192 built-in detectors, got %d", len(ruleset.detectors))
+	if len(ruleset.detectors) != 193 {
+		t.Fatalf("expected 193 built-in detectors, got %d", len(ruleset.detectors))
 	}
 	if len(ruleset.checks) != 10 {
 		t.Fatalf("expected 10 built-in checks, got %d", len(ruleset.checks))

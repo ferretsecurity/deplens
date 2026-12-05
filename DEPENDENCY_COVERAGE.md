@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 192 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 142 have content analyzers and 50 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 193 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 143 have content analyzers and 50 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
@@ -13,6 +13,8 @@ The `js-pnpm-lock` analyzer extracts package-store references using lockfile sch
 The `java` analyzer reads `pom.xml` and published `*.pom` files. It inventories root and profile dependencies and dependency management. Profile references retain their ID and activation declarations without evaluating profile activity. See [Maven profiles](docs/dependency-reference.md#maven-profiles) for groups, attributes, and property handling.
 
 The `python-pyproject` analyzer follows explicit setuptools dynamic dependency files within the scan root. Unreadable or unsupported declarations produce incomplete extraction diagnostics. The `python-setup-py` analyzer extracts literal declarations and reports unresolved expressions, including variables, even when literal extras are readable. See [Python declarations](docs/extraction-notes.md#python-declarations) for supported syntax and limits.
+
+The `snapcraft` analyzer reads literal Debian packages in each named part of `snapcraft.yaml`. The source group records the full field path. Entries in `build-packages` have build scope and entries in `stage-packages` have runtime scope. Conditional entries produce an incomplete extraction diagnostic.
 
 | Detector ID | Form | Roles | Analyzer | Capabilities |
 | --- | --- | --- | --- | --- |
@@ -156,6 +158,7 @@ The `python-pyproject` analyzer follows explicit setuptools dynamic dependency f
 | `terraform-lock` | `lockfile` | `resolution, integrity` | `terraform-lock` | select, recognize, extract, normalize, relate |
 | `unity-packages-manifest` | `manifest` | `declaration, constraint` | `json` | select, recognize, assess-presence |
 | `unity-packages-lock` | `lockfile` | `resolution, integrity` | — | select |
+| `snapcraft` | `build-definition` | `declaration, configuration` | `snapcraft` | select, recognize, extract, normalize, relate |
 | `docker-dockerfile` | `deployment-definition` | `declaration, configuration` | `dockerfile` | select, recognize, extract, normalize, relate |
 | `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |
 | `github-actions-action` | `automation-definition` | `configuration, usage` | `github-actions-action` | select, recognize, extract, normalize, relate |

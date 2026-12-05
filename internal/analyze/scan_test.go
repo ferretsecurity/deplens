@@ -4188,6 +4188,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("terraform-lock"),
 		DetectorID("unity-packages-manifest"),
 		DetectorID("unity-packages-lock"),
+		DetectorID("snapcraft"),
 		DetectorID("docker-dockerfile"),
 		DetectorID("docker-compose"),
 		DetectorID("github-actions-action"),

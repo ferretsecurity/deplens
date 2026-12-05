@@ -224,6 +224,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newVcpkgParser)
 	case "vcpkg-configuration":
 		return decodeAndCreate(raw.Analyzer, newVcpkgConfigurationParser)
+	case "snapcraft":
+		return decodeAndCreate(raw.Analyzer, newSnapcraftParser)
 	case "dart-pubspec":
 		return decodeAndCreate(raw.Analyzer, newDartPubspecParser)
 	case "dart-pubspec-lock":

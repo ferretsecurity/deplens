@@ -1,0 +1,11 @@
+name: example
+parts:
+  app:
+    plugin: cmake
+    build-packages: [cmake, g++]
+    stage-packages: [libgomp1]
+    after: [helper]
+  helper:
+    plugin: nil
+    build-packages: [libgomp1]
+    stage-snaps: [another-snap]
