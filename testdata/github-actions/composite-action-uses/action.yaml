@@ -3,3 +3,5 @@ runs:
   using: composite
   steps:
     - uses: actions/upload-artifact@0123456789abcdef0123456789abcdef01234567
+    - uses: ./tools/setup@home
+    - uses: ./tools/${{ inputs.tool }}

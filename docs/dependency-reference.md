@@ -263,6 +263,15 @@ A profile without an ID uses its one-based position, such as
 `profiles[2].dependencies` and `profile: "[2]"`. A dependency-bearing profile
 without an ID produces a warning and incomplete extraction.
 
+### GitHub Actions local references
+
+Local action and reusable workflow references use `origin_kind: path`. Both
+`raw` and `attributes.source_path` preserve the literal `./` target relative
+to the repository root. The enclosing source identifies the caller file.
+`source_group` identifies the workflow job's steps, the composite action's
+`runs.steps`, or the reusable workflow call at `jobs.<id>.uses`. Local
+references have no version or version constraint.
+
 ### GitHub Actions workflow lockfiles
 
 Deplens reads `.github/workflows/actions.lock` versions v0.0.1 through v0.0.3

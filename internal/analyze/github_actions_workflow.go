@@ -39,7 +39,7 @@ func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceA
 		job := workflow.Jobs[id]
 		group := "jobs." + id
 		uses := strings.TrimSpace(job.Uses)
-		if dep, ok := githubRepositoryDependency(uses, group+".uses"); ok && isReusableWorkflowPath(dep.Attributes["source_path"]) {
+		if dep, ok := githubRepositoryDependency(uses, group+".uses"); ok && isReusableWorkflow(dep) {
 			dependencies = append(dependencies, dep)
 		}
 		shell := job.Defaults.Run.Shell
@@ -107,7 +107,11 @@ func githubActionsWorkflowContainerDependencies(container, rawServices any, grou
 	return dependencies, incomplete
 }
 
-func isReusableWorkflowPath(path string) bool {
+func isReusableWorkflow(dep DependencyReference) bool {
+	path := dep.Attributes["source_path"]
+	if dep.OriginKind == OriginPath {
+		path = strings.TrimPrefix(path, "./")
+	}
 	filename, ok := strings.CutPrefix(path, ".github/workflows/")
 	return ok && !strings.Contains(filename, "/") && (strings.HasSuffix(filename, ".yml") || strings.HasSuffix(filename, ".yaml"))
 }
