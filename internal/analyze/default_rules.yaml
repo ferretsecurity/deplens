@@ -305,6 +305,13 @@ rules:
     form: workspace-definition
     roles: [workspace, configuration]
     filename-regex: '^settings\.gradle\.kts$'
+  - id: java-gradle-verification-metadata
+    package-type: maven
+    form: checksum-file
+    roles: [integrity, configuration]
+    path-glob: '**/gradle/verification-metadata.xml'
+    analyzer:
+      type: gradle-verification-metadata
   - id: java-gradle-version-catalog
     package-type: maven
     form: version-catalog
