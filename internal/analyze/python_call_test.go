@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -62,6 +63,35 @@ func TestPythonCallLiteralCompleteness(t *testing.T) {
 			}
 			if err := validateSourceAnalyzerResult(result); err != nil {
 				t.Fatalf("invalid result: %v", err)
+			}
+		})
+	}
+}
+
+func TestSetupPyUnresolvedLocalCollections(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	for _, tc := range []struct{ name, src string }{
+		{"reassignment", "deps=['old']\ndeps=['new']\nsetup(install_requires=deps)"},
+		{"conditional write", "deps=['old']\nif debug:\n    deps=['new']\nsetup(install_requires=deps)"},
+		{"alias mutation", "deps=['old']\nalias=deps\nalias.clear()\nsetup(install_requires=deps)"},
+		{"dictionary mutation", "deps=['old']\nextras={'a':deps}\nextras['a'].clear()\nsetup(install_requires=deps)"},
+		{"forward reference", "extras={'test':dev}\ndev=['pytest']\nsetup(extras_require=extras)"},
+		{"function parameter", "deps=['old']\ndef install(deps):\n    setup(install_requires=deps)"},
+		{"computed list", "deps=get_reqs()\nsetup(install_requires=deps)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "setup.py"), "from setuptools import setup, find_packages\n"+tc.src+"\n")
+			result, err := Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Sources) != 1 {
+				t.Fatalf("sources = %+v", result.Sources)
+			}
+			s := result.Sources[0]
+			if len(s.Dependencies) != 0 || s.Analysis.Extraction != ExtractionFailed {
+				t.Fatalf("unexpected result: %+v", s)
 			}
 		})
 	}

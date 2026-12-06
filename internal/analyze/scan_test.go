@@ -2207,7 +2207,7 @@ func TestScanMatchesSetupPyWithInstallRequiresAndExtrasRequire(t *testing.T) {
 	}
 }
 
-func TestScanMatchesSetupPyWithoutExtractingNonLiteralDependencies(t *testing.T) {
+func TestScanSetupPyLocalCollections(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
 	result, err := Scan(filepath.Join("..", "..", "testdata", "python", "setup-py-nonliteral"), nil, ruleset)
@@ -2217,8 +2217,10 @@ func TestScanMatchesSetupPyWithoutExtractingNonLiteralDependencies(t *testing.T)
 	if len(result.Sources) != 1 {
 		t.Fatalf("expected 1 dependency source, got %d", len(result.Sources))
 	}
-	if got := result.Sources[0].Dependencies; len(got) != 0 {
-		t.Fatalf("unexpected dependencies: got %+v", got)
+	source := result.Sources[0]
+	assertPythonAnalysis(t, source, PresencePresent, ExtractionComplete)
+	if got := dependencyNames(source.Dependencies); !slices.Equal(got, []string{"requests>=2.31", "pytest>=8"}) {
+		t.Fatalf("dependencies = %v", got)
 	}
 }
 
