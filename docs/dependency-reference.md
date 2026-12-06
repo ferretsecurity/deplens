@@ -46,6 +46,14 @@ A resolved Git dependency can instead carry source details in `attributes`:
 }
 ```
 
+Julia manifest references use `package_type: "julia"`, the package table name
+as `name`, and the optional selected `version`. `raw` is `name@version`, or
+just `name` for versionless entries such as standard libraries. `source_group`
+is the table path, for example `JSON` or `deps.JSON`, and `attributes.uuid`
+preserves the package UUID. Manifest metadata and nested extension or weak
+dependency tables are not separate package references. Origin, scope, and
+relationship are omitted because the manifest alone does not establish them.
+
 ## Fields
 
 All field values are strings except `attributes`, which is an object whose keys

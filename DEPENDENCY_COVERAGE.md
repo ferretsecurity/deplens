@@ -130,7 +130,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `elixir-mix` | `manifest` | `declaration, constraint` | `elixir-mix` | select, recognize, extract, normalize, relate |
 | `elixir-mix-lock` | `lockfile` | `resolution, integrity` | — | select |
 | `julia-project` | `manifest` | `declaration, constraint` | `julia-project` | select, recognize, assess-presence, extract, normalize, relate |
-| `julia-manifest` | `lockfile` | `resolution, integrity` | `toml` | select, recognize, assess-presence |
+| `julia-manifest` | `lockfile` | `resolution, integrity` | `julia-manifest` | select, recognize, assess-presence, extract, normalize |
 | `perl-cpanfile` | `manifest` | `declaration, constraint` | `perl-cpanfile` | select, recognize, extract, normalize, relate |
 | `perl-cpanfile-snapshot` | `lockfile` | `resolution, integrity` | `perl-cpanfile-snapshot` | select, recognize, assess-presence, extract, normalize, relate |
 | `perl-makefile-pl` | `build-definition` | `declaration, constraint, configuration` | `perl-makefile-pl` | select, recognize, assess-presence, extract, normalize, relate |
@@ -220,3 +220,9 @@ Deplens reads Maven names and exact versions from the component records in `grad
 Gradle builds can have both a project lockfile (`gradle.lockfile`) and a buildscript lockfile (`buildscript-gradle.lockfile`). Deplens extracts dependencies from both and lists each local lockfile on the build definition.
 
 Deplens recognizes legacy `Cargo.lock` files without a top-level `version` when at least one `[[package]]` entry has a name and a version.
+
+The `julia-manifest` analyzer extracts package names, optional selected versions,
+and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records.
+Scalar manifest metadata, ordinary tables, and array records without a package
+UUID do not produce dependency references. It does not infer origin, scope,
+or direct versus transitive relationships.

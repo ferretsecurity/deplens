@@ -236,6 +236,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newErlangRebarLockParser)
 	case "elixir-mix":
 		return decodeAndCreate(raw.Analyzer, newElixirMixParser)
+	case "julia-manifest":
+		return decodeAndCreate(raw.Analyzer, newJuliaManifestParser)
 	case "julia-project":
 		return decodeAndCreate(raw.Analyzer, newJuliaProjectParser)
 	case "clojure-boot":
