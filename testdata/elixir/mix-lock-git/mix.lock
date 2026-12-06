@@ -1,0 +1,8 @@
+%{
+  # The app name can differ from the Hex package name.
+  "alias": {:hex, :actual_package, "2.1.0", "checksum", [:mix],
+    [{:nested, "~> 9.0", [hex: :nested, optional: false]}], "hexpm"},
+  "elixirkit": {:git,
+    "https://github.com/livebook-dev/elixirkit.git",
+    "6c1b3f25e7efe12305dfe62c56ed07ad55bb9cd3", []},
+}

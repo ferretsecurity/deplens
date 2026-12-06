@@ -746,6 +746,8 @@ rules:
     form: lockfile
     roles: [resolution, integrity]
     filename-regex: '^mix\.lock$'
+    analyzer:
+      type: elixir-mix-lock
   - id: julia-project
     form: manifest
     roles: [declaration, constraint]
