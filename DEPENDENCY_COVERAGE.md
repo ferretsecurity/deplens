@@ -128,7 +128,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `swift-package-resolved` | `lockfile` | `resolution, integrity` | `swift-package-resolved` | select, recognize, assess-presence, extract, normalize, relate |
 | `ios-podfile-lock` | `lockfile` | `resolution, integrity` | `ios-podfile-lock` | select, recognize, assess-presence, extract, normalize, relate |
 | `elixir-mix` | `manifest` | `declaration, constraint` | `elixir-mix` | select, recognize, extract, normalize, relate |
-| `elixir-mix-lock` | `lockfile` | `resolution, integrity` | — | select |
+| `elixir-mix-lock` | `lockfile` | `resolution, integrity` | `elixir-mix-lock` | select, recognize, assess-presence, extract, normalize |
 | `julia-project` | `manifest` | `declaration, constraint` | `julia-project` | select, recognize, assess-presence, extract, normalize, relate |
 | `julia-manifest` | `lockfile` | `resolution, integrity` | `julia-manifest` | select, recognize, assess-presence, extract, normalize |
 | `perl-cpanfile` | `manifest` | `declaration, constraint` | `perl-cpanfile` | select, recognize, extract, normalize, relate |

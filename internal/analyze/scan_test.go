@@ -53,7 +53,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "cabal.project", want: DetectorID("haskell-cabal-project")},
 		{name: "go.sum", want: DetectorID("go-sum")},
 		{name: "go.work", want: DetectorID("go-work")},
-		{name: "mix.lock", want: DetectorID("elixir-mix-lock")},
 		{name: "demo.nimble", want: DetectorID("nim-nimble")},
 		// Group 1b: Build systems and monorepo tools
 		{name: "WORKSPACE", want: DetectorID("bazel-workspace")},

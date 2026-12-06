@@ -308,6 +308,28 @@ assembled TOML containing the alias declaration and its referenced version,
 when present. It preserves unknown fields but does not retain comments or
 original whitespace.
 
+### Elixir Mix lockfiles
+
+`elixir-mix-lock` reads the literal map format written by Mix, with quoted
+keyword keys such as `"plug": {...}`. It never evaluates Elixir code.
+Hex entries use the tuple's package name and locked version, which can differ
+from the application name in the map key. Nested dependency requirements do
+not create additional references. Hex references use `package_type: hex` and
+`origin_kind: registry`.
+
+Git entries use the application name and locked commit as `version`, with
+`origin_kind: git`. They retain `attributes.source_url`,
+`attributes.source_ref`, and `attributes.source_ref_kind: revision`.
+Git references leave `package_type` unset. Both entry types use `name@version`
+for `raw`, leave constraints and scope unset, and report an inconclusive
+relationship because the lockfile does not identify direct dependencies.
+Checksums and Git checkout options are not extracted.
+
+Empty maps report absent dependencies and complete extraction. Unsupported
+entries, expressions, interpolated strings, and escaped identity strings
+produce extraction warnings. Valid references remain available when another
+entry is unsupported. Malformed collection delimiters fail extraction.
+
 ## Stability and consumer guidance
 
 - The enclosing JSON document's `schema_version` governs the dependency object.
