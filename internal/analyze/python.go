@@ -411,7 +411,7 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 			if len(m.extract) == 0 {
 				return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
 			}
-			dependencies, unresolved := m.extractDependencies(args)
+			dependencies, unresolved := m.extractDependencies(args, source[:start])
 			return pythonExtractionResult(dependenciesFromStrings(dependencies), unresolved, "python-call-incomplete"), nil
 		}
 	}
@@ -419,13 +419,24 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 	return sourceAnalyzerResult{}, nil
 }
 
-func (m pythonCallMatcher) extractDependencies(args string) ([]string, []string) {
+func (m pythonCallMatcher) extractDependencies(args, prefix string) ([]string, []string) {
 	dependencies := make([]string, 0)
 	var unresolved []string
 	for _, argument := range splitTopLevel(args, ',') {
 		if strings.HasPrefix(strings.TrimSpace(argument), "**") {
 			unresolved = append(unresolved, "install_requires or extras_require may be supplied by unsupported **kwargs")
 		}
+	}
+	var bindings pythonCollectionBindings
+	resolve := func(value string) string {
+		name := strings.TrimSpace(value)
+		if !pythonIdentifierRegexp.MatchString(name) {
+			return value
+		}
+		if bindings == nil {
+			bindings = readPythonCollectionBindings(prefix)
+		}
+		return bindings.resolve(name)
 	}
 	seen := make(map[string]struct{})
 	for _, extract := range m.extract {
@@ -438,9 +449,9 @@ func (m pythonCallMatcher) extractDependencies(args string) ([]string, []string)
 		var complete bool
 		switch extract.literal {
 		case pythonLiteralStringList:
-			extracted, complete = pythonStringListLiteral(value)
+			extracted, complete = pythonStringListLiteral(resolve(value))
 		case pythonLiteralDictStringList:
-			extracted, complete = pythonDictStringListsLiteral(value)
+			extracted, complete = pythonDictStringListsLiteral(resolve(value), resolve)
 		}
 		if !complete {
 			unresolved = append(unresolved, extract.keyword+" contains an unsupported expression; only literal dependency strings are extracted")
@@ -559,23 +570,23 @@ func collectPythonImports(source string, module string, construct string) python
 				continue
 			}
 			fromModule := strings.TrimSpace(strings.TrimPrefix(parts[0], "from "))
-			importPart := strings.TrimSpace(parts[1])
-			importFields := strings.Fields(importPart)
-			if len(importFields) == 0 {
-				continue
-			}
-
-			name := importFields[0]
-			alias := name
-			if len(importFields) >= 3 && importFields[1] == "as" {
-				alias = importFields[2]
-			}
-
-			if fromModule == module && name == construct {
-				table.named[alias] = struct{}{}
-			}
-			if parentModule != "" && fromModule == parentModule && name == moduleLeaf {
-				table.namespaces[alias] = struct{}{}
+			for _, entry := range strings.Split(parts[1], ",") {
+				fields := strings.Fields(entry)
+				if len(fields) == 0 {
+					continue
+				}
+				name, alias := fields[0], fields[0]
+				if len(fields) == 3 && fields[1] == "as" {
+					alias = fields[2]
+				} else if len(fields) != 1 {
+					continue
+				}
+				if fromModule == module && name == construct {
+					table.named[alias] = struct{}{}
+				}
+				if parentModule != "" && fromModule == parentModule && name == moduleLeaf {
+					table.namespaces[alias] = struct{}{}
+				}
 			}
 		}
 	}
@@ -782,7 +793,7 @@ func pythonStringListLiteral(expr string) ([]string, bool) {
 	return result, complete
 }
 
-func pythonDictStringListsLiteral(expr string) ([]string, bool) {
+func pythonDictStringListsLiteral(expr string, resolve func(string) string) ([]string, bool) {
 	value := strings.TrimSpace(expr)
 	if value == "" || value[0] != '{' {
 		return nil, false
@@ -806,7 +817,7 @@ func pythonDictStringListsLiteral(expr string) ([]string, bool) {
 			complete = false
 			continue
 		}
-		items, readable := pythonStringListLiteral(part[idx+1:])
+		items, readable := pythonStringListLiteral(resolve(part[idx+1:]))
 		if !readable {
 			complete = false
 		}
