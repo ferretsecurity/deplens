@@ -1,0 +1,17 @@
+julia_version = "1.11.0"
+manifest_format = "2.0"
+project_hash = "not-a-package"
+
+[[deps.JSON]]
+deps = ["Dates"]
+uuid = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+version = "0.21.4"
+
+[deps.JSON.extensions]
+JSONExtension = "SomePackage"
+
+[deps.JSON.weakdeps]
+SomePackage = "11111111-1111-1111-1111-111111111111"
+
+[[deps.Dates]]
+uuid = "ade2ca70-3891-5945-98fb-dc099432e06a"

@@ -1423,10 +1423,11 @@ func TestScanDefaultRulesMarkStructuredPriorityOneFixturesWithDependencies(t *te
 			extracted: true,
 		},
 		{
-			name: "julia manifest",
-			root: filepath.Join("..", "..", "testdata", "julia", "manifest"),
-			path: "Manifest.toml",
-			typ:  DetectorID("julia-manifest"),
+			name:      "julia manifest",
+			extracted: true,
+			root:      filepath.Join("..", "..", "testdata", "julia", "manifest"),
+			path:      "Manifest.toml",
+			typ:       DetectorID("julia-manifest"),
 		},
 		{
 			name:      "gleam project",

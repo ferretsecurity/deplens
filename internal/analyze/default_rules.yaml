@@ -756,11 +756,10 @@ rules:
   - id: julia-manifest
     form: lockfile
     roles: [resolution, integrity]
+    package-type: julia
     filename-regex: '^Manifest\.toml$'
     analyzer:
-      type: toml
-      table-exists-any:
-        - deps
+      type: julia-manifest
   - id: perl-cpanfile
     package-type: cpan
     form: manifest
