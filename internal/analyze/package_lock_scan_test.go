@@ -62,3 +62,46 @@ func TestDefaultRulesScanPackageLockAliases(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultRulesScanLegacyShrinkwrap(t *testing.T) {
+	ruleset := mustLoadDefaultRules(t)
+	fixture, err := os.ReadFile(filepath.Join("..", "..", "testdata", "javascript", "npm-shrinkwrap-legacy", "npm-shrinkwrap.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{PackageType: "npm", Raw: "parent@1.0.0", Name: "parent", Version: "1.0.0"},
+		{PackageType: "npm", Raw: "child@3.0.0", Name: "child", Version: "3.0.0"},
+		{PackageType: "npm", Raw: "@acme/nested@4.0.0", Name: "@acme/nested", Version: "4.0.0"},
+		{PackageType: "npm", Raw: "shared@1.0.0", Name: "shared", Version: "1.0.0"},
+		{PackageType: "npm", Raw: "shared@2.0.0", Name: "shared", Version: "2.0.0"},
+	}
+	for _, tc := range []struct {
+		filename string
+		version  string
+		detector DetectorID
+	}{
+		{"npm-shrinkwrap.json", "", "js-npm-shrinkwrap"},
+		{"npm-shrinkwrap.json", `"lockfileVersion": 1,`, "js-npm-shrinkwrap"},
+		{"package-lock.json", `"lockfileVersion": 1,`, "js-npm-lock"},
+	} {
+		t.Run(tc.filename+tc.version, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "nested", tc.filename), strings.Replace(string(fixture), "{", "{"+tc.version, 1))
+			result, err := Scan(root, nil, ruleset)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Sources) != 1 {
+				t.Fatalf("expected one source, got %+v", result.Sources)
+			}
+			source := result.Sources[0]
+			if source.Detector != tc.detector || source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Diagnostics) != 0 {
+				t.Fatalf("unexpected source: %+v", source)
+			}
+			if !reflect.DeepEqual(source.Dependencies, want) {
+				t.Fatalf("dependencies mismatch:\n got: %+v\nwant: %+v", source.Dependencies, want)
+			}
+		})
+	}
+}
