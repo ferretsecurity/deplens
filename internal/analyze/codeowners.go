@@ -281,7 +281,12 @@ func newGitHubCodeownersMatcher(content []byte) gitHubCodeownersMatcher {
 		if err != nil {
 			continue
 		}
-		rules = append(rules, parsed...)
+		for _, rule := range parsed {
+			// A bare slash matches no files, but codeowners v1.2.1 panics on it.
+			if rule.RawPattern() != "/" {
+				rules = append(rules, rule)
+			}
+		}
 	}
 	return gitHubCodeownersMatcher{rules: rules}
 }
