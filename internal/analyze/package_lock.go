@@ -3,6 +3,7 @@ package analyze
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -10,7 +11,7 @@ import (
 type packageLockParser struct{}
 
 type packageLockFile struct {
-	LockfileVersion int                           `json:"lockfileVersion"`
+	LockfileVersion json.RawMessage               `json:"lockfileVersion"`
 	Dependencies    map[string]json.RawMessage    `json:"dependencies"`
 	Packages        map[string]packageLockPackage `json:"packages"`
 }
@@ -45,7 +46,16 @@ func (p packageLockParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		return sourceAnalyzerResult{}, fmt.Errorf("parse json file %q: %w", path, err)
 	}
 
-	switch file.LockfileVersion {
+	if len(file.LockfileVersion) == 0 && filepath.Base(path) == "npm-shrinkwrap.json" {
+		return matchPackageLockV1Dependencies(file.Dependencies), nil
+	}
+	var version int
+	if len(file.LockfileVersion) != 0 {
+		if err := json.Unmarshal(file.LockfileVersion, &version); err != nil {
+			return sourceAnalyzerResult{}, fmt.Errorf("parse json file %q: %w", path, err)
+		}
+	}
+	switch version {
 	case 1:
 		return matchPackageLockV1Dependencies(file.Dependencies), nil
 	case 2, 3:
