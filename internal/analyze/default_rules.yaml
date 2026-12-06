@@ -595,7 +595,10 @@ rules:
   - id: go-sum
     form: checksum-file
     roles: [integrity]
+    package-type: golang
     filename-regex: '^go\.sum$'
+    analyzer:
+      type: go-sum
   - id: go-work
     form: workspace-definition
     roles: [workspace, configuration]

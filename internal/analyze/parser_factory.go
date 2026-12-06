@@ -102,6 +102,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPDMLockParser)
 	case "uv-lock":
 		return decodeAndCreate(raw.Analyzer, newUVLockParser)
+	case "go-sum":
+		return decodeAndCreate(raw.Analyzer, newGoSumParser)
 	case "go-mod":
 		return decodeAndCreate(raw.Analyzer, newGoModMatcher)
 	case "go-gopkg-lock":

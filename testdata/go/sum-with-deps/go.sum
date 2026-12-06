@@ -1,0 +1,4 @@
+example.com/lib v1.0.0 h1:archive
+example.com/lib v1.0.0/go.mod h1:mod
+example.com/lib v1.1.0/go.mod h1:only-mod
+example.com/lib/v2 v2.0.0 h1:archive
