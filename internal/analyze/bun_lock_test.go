@@ -34,6 +34,18 @@ func TestBunLockFixturesExtractResolvedDependencies(t *testing.T) {
 			},
 		},
 		{
+			name:       "version 3 package shapes",
+			fixtureDir: "bun-lock-v3",
+			want: []DependencyReference{
+				{PackageType: "npm", Raw: "@example/ui@workspace:packages/ui", Name: "@example/ui", Version: "workspace:packages/ui"},
+				{PackageType: "npm", Raw: "xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz", Name: "xlsx", Version: "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"},
+				{PackageType: "npm", Raw: "react@19.2.0", Name: "react", Version: "19.2.0", SourceGroup: "dependencies"},
+				{PackageType: "npm", Raw: "react@19.2.4", Name: "react", Version: "19.2.4", SourceGroup: "dependencies"},
+				{PackageType: "npm", Raw: "@types/node@22.14.0", Name: "@types/node", Version: "22.14.0", SourceGroup: "devDependencies"},
+				{PackageType: "npm", Raw: "@types/node@26.6.3", Name: "@types/node", Version: "26.6.3", SourceGroup: "devDependencies"},
+			},
+		},
+		{
 			name:       "configuration version",
 			fixtureDir: "bun-lock-config-version",
 			want: []DependencyReference{
@@ -91,7 +103,7 @@ func TestBunLockParserReturnsConclusiveEmptyForEmptyPackages(t *testing.T) {
 }
 
 func TestBunLockParserIgnoresUnsupportedVersion(t *testing.T) {
-	result, err := (bunLockParser{}).Analyze("bun.lock", []byte(`{"lockfileVersion": 3, "packages": {"foo": ["foo@1.0.0", "", {}]}}`))
+	result, err := (bunLockParser{}).Analyze("bun.lock", []byte(`{"lockfileVersion": 4, "packages": {"foo": ["foo@1.0.0", "", {}]}}`))
 	if err != nil {
 		t.Fatalf("Analyze: %v", err)
 	}
