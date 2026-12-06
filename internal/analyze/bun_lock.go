@@ -36,7 +36,7 @@ func (bunLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 	if err := json.Unmarshal(jsonContent, &lock); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Bun lockfile %q: %w", path, err)
 	}
-	if lock.LockfileVersion != 1 && lock.LockfileVersion != 2 {
+	if lock.LockfileVersion != 1 && lock.LockfileVersion != 2 && lock.LockfileVersion != 3 {
 		return sourceAnalyzerResult{}, nil
 	}
 
