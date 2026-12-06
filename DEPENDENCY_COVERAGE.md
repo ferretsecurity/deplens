@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 193 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 143 have content analyzers and 50 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 193 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 144 have content analyzers and 49 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
@@ -17,6 +17,8 @@ The `js-bun-lock` analyzer extracts package tuples from Bun text lockfile versio
 The `java` analyzer reads `pom.xml` and published `*.pom` files. It inventories root and profile dependencies and dependency management. Profile references retain their ID and activation declarations without evaluating profile activity. See [Maven profiles](docs/dependency-reference.md#maven-profiles) for groups, attributes, and property handling.
 
 The `python-pyproject` analyzer follows explicit setuptools dynamic dependency files within the scan root. Unreadable or unsupported declarations produce incomplete extraction diagnostics. The `python-setup-py` analyzer extracts literal declarations and reports unresolved expressions, including variables, even when literal extras are readable. See [Python declarations](docs/extraction-notes.md#python-declarations) for supported syntax and limits.
+
+The `go-sum` analyzer emits one Go reference per distinct module path and version. Archive and `/go.mod` checksum records collapse into the same reference, including versions with only a `/go.mod` record. Module path suffixes and distinct versions remain intact. These references provide integrity evidence, not the selected build list.
 
 The `snapcraft` analyzer reads literal Debian packages in each named part of `snapcraft.yaml`. The source group records the full field path. Entries in `build-packages` have build scope and entries in `stage-packages` have runtime scope. Conditional entries produce an incomplete extraction diagnostic.
 
@@ -104,7 +106,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `dotnet-paket-references` | `requirements` | `declaration, constraint` | `dotnet-paket-references` | select, recognize, extract, normalize, relate |
 | `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | — | select |
 | `go-mod` | `manifest` | `declaration, constraint, resolution` | `go-mod` | select, recognize, extract, normalize |
-| `go-sum` | `checksum-file` | `integrity` | — | select |
+| `go-sum` | `checksum-file` | `integrity` | `go-sum` | select, recognize, extract, normalize |
 | `go-work` | `workspace-definition` | `workspace, configuration` | — | select |
 | `go-gopkg-toml` | `manifest` | `declaration, constraint` | `go-gopkg-toml` | select, recognize, extract, normalize, relate |
 | `go-glide-yaml` | `manifest` | `declaration, constraint` | `go-glide-yaml` | select, recognize, assess-presence, extract, normalize, relate |

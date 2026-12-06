@@ -106,6 +106,17 @@ mlflow, oci, otp, qpkg, rpm, swid, vscode-extension, yocto
 Consumers must therefore treat `package_type` as an open string, not a closed
 enum.
 
+## Go checksum references
+
+`go.sum` sources retain form `checksum-file` and role `integrity`. Each distinct
+module path and version produces one reference with `package_type: "golang"`,
+`name` set to the module path, and `version` set to the recorded version.
+`raw` contains the module path, a space, and the version. A trailing `/go.mod`
+on the recorded version is removed before deduplication. Module path suffixes
+such as `/v2` remain intact. Checksums are not exported or verified. These
+records may include historical versions and do not describe the selected build
+list or direct versus indirect requirements.
+
 ## VERS normalization
 
 `vers` is derived only from `version_constraint`; it is not derived from

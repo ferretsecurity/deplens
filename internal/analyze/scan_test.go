@@ -51,7 +51,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "settings.gradle", want: DetectorID("java-gradle-settings")},
 		{name: "settings.gradle.kts", want: DetectorID("java-gradle-settings-kts")},
 		{name: "cabal.project", want: DetectorID("haskell-cabal-project")},
-		{name: "go.sum", want: DetectorID("go-sum")},
 		{name: "go.work", want: DetectorID("go-work")},
 		{name: "demo.nimble", want: DetectorID("nim-nimble")},
 		// Group 1b: Build systems and monorepo tools
