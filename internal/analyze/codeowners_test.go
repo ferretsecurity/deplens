@@ -103,6 +103,59 @@ func TestGitHubCodeownersMatcherUsesLastMatchAndSkipsInvalidLines(t *testing.T) 
 	}
 }
 
+func TestCodeownersRootSlashDoesNotAbortScan(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, ".github", "CODEOWNERS"), "/package.json @deps\n/ @wechaty/contributors\n")
+	mustWriteFile(t, filepath.Join(root, "package.json"), `{"dependencies":{"example":"1.0.0"}}`)
+	mustWriteFile(t, filepath.Join(root, "nested", "package.json"), `{"dependencies":{"other":"2.0.0"}}`)
+
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatalf("Scan failed: %v", err)
+	}
+	if len(result.Sources) != 2 || len(result.Sources[0].Dependencies) != 1 || len(result.Sources[1].Dependencies) != 1 {
+		t.Fatalf("expected dependency inventory for both manifests, got %#v", result.Sources)
+	}
+	findings := findingsForCheck(result.Findings, "dependency-source-codeowners-missing")
+	if len(findings) != 1 || findings[0].Locations[0].Path != "nested/package.json" || findings[0].Evidence["reason"] != "no-matching-rule" {
+		t.Fatalf("unexpected ownership findings: %#v", findings)
+	}
+	runs := filterCheckRuns(result.CheckRuns, "dependency-source-codeowners-missing")
+	if len(runs) != 1 {
+		t.Fatalf("expected a repository ownership check, got %#v", runs)
+	}
+	for _, run := range runs {
+		if run.Status != CheckCompleted {
+			t.Fatalf("expected completed ownership check, got %#v", run)
+		}
+	}
+}
+
+func TestGitHubCodeownersMatcherRootSlashMatchesNothing(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+		covered bool
+		reason  string
+	}{
+		{name: "owned slash", content: "/ @root\n", reason: "no-matching-rule"},
+		{name: "unowned slash", content: "/\n", reason: "no-matching-rule"},
+		{name: "preserves earlier owner", content: "* @global\n/ @root # root only\n", covered: true},
+		{name: "preserves earlier unowned rule", content: "* @global\n/package.json\n/ @root\n", reason: "explicitly-unowned"},
+		{name: "does not clear earlier owner", content: "* @global\n/\n", covered: true},
+		{name: "preserves later owner", content: "/ @root\n/package.json @deps\n", covered: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			matcher := newGitHubCodeownersMatcher([]byte(test.content))
+			covered, reason := matcher.ownership("package.json")
+			if covered != test.covered || reason != test.reason {
+				t.Fatalf("got covered=%t reason=%q, want covered=%t reason=%q", covered, reason, test.covered, test.reason)
+			}
+		})
+	}
+}
+
 func TestGitHubCodeownersMatcherRejectsOversizedFile(t *testing.T) {
 	matcher := newGitHubCodeownersMatcher([]byte(strings.Repeat(" ", gitHubCodeownersMaxSize)))
 	covered, reason := matcher.ownership("package.json")
