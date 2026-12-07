@@ -271,10 +271,22 @@ declarations; the store can include packages used by other importers.
 
 ### Maven profiles
 
-Maven POM references use `dependencies` and `dependencyManagement` for root
-sections. Profile sections use `profiles.<id>.dependencies` and
-`profiles.<id>.dependencyManagement`. Profile dependencies have a `direct`
-relationship. Managed references have an `inconclusive` relationship.
+Maven POM references use the following source groups. Profile declarations add
+a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
+
+| Source group | Relationship | Scope |
+| --- | --- | --- |
+| `dependencies` | `direct` | From the dependency declaration |
+| `dependencyManagement` | `inconclusive` | From the dependency declaration |
+| `build.plugins` | `direct` | `build` |
+| `build.pluginManagement` | `inconclusive` | `build` |
+| `reporting.plugins` | `direct` | `build` |
+| `build.extensions` (project only) | `direct` | `build` |
+
+For plugins, an omitted `groupId` defaults to `org.apache.maven.plugins`.
+A plugin without a declared version has no version constraint. Deplens reports
+managed plugin declarations separately, even when the same plugin appears in
+`build.plugins`.
 
 Profile references use these attributes:
 

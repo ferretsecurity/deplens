@@ -16,7 +16,7 @@ The `js-pnpm-lock` analyzer extracts package-store references using lockfile sch
 
 The `js-bun-lock` analyzer extracts package tuples from Bun text lockfile versions 1, 2, and 3. It reads names and selected versions from the first tuple value, including scoped names and nested package keys. Workspace and tarball references retain their locator in the version field. Root workspace declarations supply source groups. Other lockfile versions remain unrecognized; binary `bun.lockb` files are selector-only.
 
-The `java` analyzer reads `pom.xml` and published `*.pom` files. It inventories root and profile dependencies and dependency management. Profile references retain their ID and activation declarations without evaluating profile activity. See [Maven profiles](docs/dependency-reference.md#maven-profiles) for groups, attributes, and property handling.
+The `java` analyzer reads `pom.xml` and published `*.pom` files. It inventories dependencies, managed dependencies, build plugins, managed plugins, and reporting plugins at the project and profile level. It also reads project build extensions. Profile references retain their ID and activation declarations without evaluating profile activity. See [Maven profiles](docs/dependency-reference.md#maven-profiles) for groups, attributes, and property handling.
 
 The `python-pyproject` analyzer follows explicit setuptools dynamic dependency files within the scan root. Unreadable or unsupported declarations produce incomplete extraction diagnostics. The `python-setup-py` analyzer extracts inline and locally assigned literal collections and reports unresolved expressions, even when literal extras are readable. See [Python declarations](docs/extraction-notes.md#python-declarations) for supported syntax and limits.
 

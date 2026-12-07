@@ -132,3 +132,53 @@ func TestMavenPOMProfileMalformedXMLFails(t *testing.T) {
 		t.Fatal("Analyze accepted malformed profile XML")
 	}
 }
+
+func TestMavenPOMProfilePlugins(t *testing.T) {
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(`<project>
+  <properties><plugin.version>1</plugin.version></properties>
+  <profiles><profile><id>docs</id><activation><jdk>17</jdk></activation>
+    <properties><plugin.version>2</plugin.version><plugin.group>org.example</plugin.group></properties>
+    <build>
+      <plugins><plugin><groupId>${plugin.group}</groupId><artifactId>generator</artifactId><version>${plugin.version}</version></plugin></plugins>
+      <pluginManagement><plugins><plugin><artifactId>managed</artifactId></plugin></plugins></pluginManagement>
+    </build>
+    <reporting><plugins><plugin><artifactId>report</artifactId><version>${unknown}</version></plugin></plugins></reporting>
+  </profile></profiles>
+</project>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(result.Dependencies) != 3 || len(result.Diagnostics) != 1 {
+		t.Fatalf("result = %+v", result)
+	}
+	generator := dependencyByName(t, result.Dependencies, "org.example:generator")
+	assertDependency(t, generator, "org.example:generator", "[2]", "profiles.docs.build.plugins", RelationshipDirect, ScopeBuild)
+	if generator.Raw != "${plugin.group}:generator:${plugin.version}" {
+		t.Fatalf("raw = %q", generator.Raw)
+	}
+	managed := dependencyByName(t, result.Dependencies, "org.apache.maven.plugins:managed")
+	assertDependency(t, managed, managed.Name, "", "profiles.docs.build.pluginManagement", RelationshipInconclusive, ScopeBuild)
+	report := dependencyByName(t, result.Dependencies, "org.apache.maven.plugins:report")
+	assertDependency(t, report, report.Name, "${unknown}", "profiles.docs.reporting.plugins", RelationshipDirect, ScopeBuild)
+	for _, dep := range result.Dependencies {
+		if dep.Attributes["profile"] != "docs" || dep.Attributes["conditional"] != "true" || dep.Attributes["maven_activation"] != "<jdk>17</jdk>" {
+			t.Fatalf("attributes = %+v", dep.Attributes)
+		}
+	}
+}
+
+func TestMavenPOMBuildExtensionRequiresGroup(t *testing.T) {
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(`<project><build>
+  <plugins><plugin><artifactId>maven-compiler-plugin</artifactId></plugin></plugins>
+  <extensions><extension><artifactId>custom-extension</artifactId></extension></extensions>
+</build></project>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 1 || len(result.Diagnostics) != 1 {
+		t.Fatalf("result = %+v", result)
+	}
+	if result.Dependencies[0].Name != "org.apache.maven.plugins:maven-compiler-plugin" || !strings.Contains(result.Diagnostics[0].Message, "build.extensions") {
+		t.Fatalf("result = %+v", result)
+	}
+}
