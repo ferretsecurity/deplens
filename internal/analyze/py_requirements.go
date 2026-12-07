@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/git-pkgs/vers"
+	"golang.org/x/text/encoding/unicode"
 )
 
 type pyRequirementsMatcherConfig struct{}
@@ -66,6 +68,13 @@ func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnaly
 }
 
 func (m pyRequirementsMatcher) collectDependencies(path string, content []byte, active map[string]bool) ([]DependencyReference, []string) {
+	if bytes.HasPrefix(content, []byte{0xff, 0xfe}) || bytes.HasPrefix(content, []byte{0xfe, 0xff}) {
+		decoded, err := unicode.UTF16(unicode.LittleEndian, unicode.ExpectBOM).NewDecoder().Bytes(content)
+		if err != nil {
+			return nil, []string{fmt.Sprintf("could not decode requirements file %q: %v", path, err)}
+		}
+		content = decoded
+	}
 	logicalLines := joinPyRequirementsContinuations(string(content))
 	dependencies := make([]DependencyReference, 0, len(logicalLines))
 	diagnosticMessages := make([]string, 0)
