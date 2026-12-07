@@ -4052,6 +4052,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-poetry-lock"),
 		DetectorID("python-pipfile-lock"),
 		DetectorID("python-pdm-lock"),
+		DetectorID("python-pylock"),
 		DetectorID("python-conda-lock"),
 		DetectorID("python-conda-env-alt"),
 		DetectorID("python-pyproject"),
