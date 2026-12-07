@@ -11,24 +11,31 @@ import (
 type mavenPOMParser struct{}
 
 type mavenPOM struct {
-	XMLName              xml.Name                  `xml:"project"`
-	ModelVersion         string                    `xml:"modelVersion"`
-	GroupID              string                    `xml:"groupId"`
-	ArtifactID           string                    `xml:"artifactId"`
-	Version              string                    `xml:"version"`
-	Parent               mavenParent               `xml:"parent"`
-	Properties           mavenProperties           `xml:"properties"`
-	Dependencies         []mavenDependency         `xml:"dependencies>dependency"`
-	DependencyManagement mavenDependencyManagement `xml:"dependencyManagement"`
-	Profiles             []mavenProfile            `xml:"profiles>profile"`
+	XMLName         xml.Name          `xml:"project"`
+	ModelVersion    string            `xml:"modelVersion"`
+	GroupID         string            `xml:"groupId"`
+	ArtifactID      string            `xml:"artifactId"`
+	Version         string            `xml:"version"`
+	Parent          mavenParent       `xml:"parent"`
+	Properties      mavenProperties   `xml:"properties"`
+	BuildExtensions []mavenCoordinate `xml:"build>extensions>extension"`
+	Profiles        []mavenProfile    `xml:"profiles>profile"`
+	mavenDeclarations
 }
 
 type mavenProfile struct {
-	ID                   string                    `xml:"id"`
-	Properties           mavenProperties           `xml:"properties"`
-	Activation           *mavenActivation          `xml:"activation"`
+	ID         string           `xml:"id"`
+	Properties mavenProperties  `xml:"properties"`
+	Activation *mavenActivation `xml:"activation"`
+	mavenDeclarations
+}
+
+type mavenDeclarations struct {
 	Dependencies         []mavenDependency         `xml:"dependencies>dependency"`
 	DependencyManagement mavenDependencyManagement `xml:"dependencyManagement"`
+	BuildPlugins         []mavenCoordinate         `xml:"build>plugins>plugin"`
+	ManagedPlugins       []mavenCoordinate         `xml:"build>pluginManagement>plugins>plugin"`
+	ReportingPlugins     []mavenCoordinate         `xml:"reporting>plugins>plugin"`
 }
 
 type mavenActivation struct {
@@ -44,10 +51,14 @@ type mavenDependencyManagement struct {
 	Dependencies []mavenDependency `xml:"dependencies>dependency"`
 }
 
-type mavenDependency struct {
+type mavenCoordinate struct {
 	GroupID    string `xml:"groupId"`
 	ArtifactID string `xml:"artifactId"`
 	Version    string `xml:"version"`
+}
+
+type mavenDependency struct {
+	mavenCoordinate
 	Scope      string `xml:"scope"`
 	Type       string `xml:"type"`
 	Classifier string `xml:"classifier"`
@@ -95,12 +106,12 @@ func (mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	}
 
 	properties := mavenPOMProperties(pom, nil)
-	dependencies := make([]DependencyReference, 0, len(pom.Dependencies)+len(pom.DependencyManagement.Dependencies))
+	dependencies := make([]DependencyReference, 0, pom.referenceCount()+len(pom.BuildExtensions))
 	incomplete := make([]string, 0)
-	dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, pom.Dependencies, "dependencies", RelationshipDirect, properties)
-	dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, pom.DependencyManagement.Dependencies, "dependencyManagement", RelationshipInconclusive, properties)
+	dependencies, incomplete = pom.appendReferences(dependencies, incomplete, "", properties)
+	dependencies, incomplete = appendMavenBuildReferences(dependencies, incomplete, pom.BuildExtensions, "build.extensions", RelationshipDirect, "", properties)
 	for index, profile := range pom.Profiles {
-		if len(profile.Dependencies)+len(profile.DependencyManagement.Dependencies) == 0 {
+		if profile.referenceCount() == 0 {
 			continue
 		}
 		id := strings.TrimSpace(profile.ID)
@@ -112,8 +123,7 @@ func (mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 		}
 		start := len(dependencies)
 		profileProperties := mavenPOMProperties(pom, profile.Properties)
-		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, profile.Dependencies, group+".dependencies", RelationshipDirect, profileProperties)
-		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, profile.DependencyManagement.Dependencies, group+".dependencyManagement", RelationshipInconclusive, profileProperties)
+		dependencies, incomplete = profile.appendReferences(dependencies, incomplete, group+".", profileProperties)
 		for index := start; index < len(dependencies); index++ {
 			dependency := &dependencies[index]
 			if dependency.Attributes == nil {
@@ -127,6 +137,18 @@ func (mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 		}
 	}
 	return semanticAnalyzerResult(dependencies, incomplete), nil
+}
+
+func (declarations mavenDeclarations) referenceCount() int {
+	return len(declarations.Dependencies) + len(declarations.DependencyManagement.Dependencies) + len(declarations.BuildPlugins) + len(declarations.ManagedPlugins) + len(declarations.ReportingPlugins)
+}
+
+func (declarations mavenDeclarations) appendReferences(dependencies []DependencyReference, incomplete []string, prefix string, properties map[string]string) ([]DependencyReference, []string) {
+	dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, declarations.Dependencies, prefix+"dependencies", RelationshipDirect, properties)
+	dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, declarations.DependencyManagement.Dependencies, prefix+"dependencyManagement", RelationshipInconclusive, properties)
+	dependencies, incomplete = appendMavenBuildReferences(dependencies, incomplete, declarations.BuildPlugins, prefix+"build.plugins", RelationshipDirect, "org.apache.maven.plugins", properties)
+	dependencies, incomplete = appendMavenBuildReferences(dependencies, incomplete, declarations.ManagedPlugins, prefix+"build.pluginManagement", RelationshipInconclusive, "org.apache.maven.plugins", properties)
+	return appendMavenBuildReferences(dependencies, incomplete, declarations.ReportingPlugins, prefix+"reporting.plugins", RelationshipDirect, "org.apache.maven.plugins", properties)
 }
 
 func mavenPOMProperties(pom mavenPOM, overrides mavenProperties) map[string]string {
@@ -163,36 +185,10 @@ func appendMavenDependencies(dependencies []DependencyReference, incomplete []st
 		return strings.Compare(strings.TrimSpace(a.GroupID)+":"+strings.TrimSpace(a.ArtifactID), strings.TrimSpace(b.GroupID)+":"+strings.TrimSpace(b.ArtifactID))
 	})
 	for _, value := range ordered {
-		rawGroup := strings.TrimSpace(value.GroupID)
-		rawArtifact := strings.TrimSpace(value.ArtifactID)
-		rawVersion := strings.TrimSpace(value.Version)
-		if rawGroup == "" || rawArtifact == "" {
-			incomplete = append(incomplete, fmt.Sprintf("%s contains a dependency without both groupId and artifactId", group))
-			continue
-		}
-		resolvedGroup, groupOK := resolveMavenValue(rawGroup, properties)
-		resolvedArtifact, artifactOK := resolveMavenValue(rawArtifact, properties)
-		name := resolvedGroup + ":" + resolvedArtifact
-		if !groupOK || !artifactOK {
-			name = rawGroup + ":" + rawArtifact
-			incomplete = append(incomplete, fmt.Sprintf("%s %s uses an unresolved coordinate expression", group, name))
-		}
 		dependency := DependencyReference{
-			Raw:          rawGroup + ":" + rawArtifact,
-			Name:         name,
 			SourceGroup:  group,
 			Relationship: relationship,
 			Scope:        mavenDependencyScope(value),
-		}
-		if rawVersion != "" {
-			dependency.Raw += ":" + rawVersion
-			resolvedVersion, ok := resolveMavenValue(rawVersion, properties)
-			if ok {
-				dependency.VersionConstraint = normalizeMavenManifestConstraint(resolvedVersion)
-			} else {
-				dependency.VersionConstraint = rawVersion
-				incomplete = append(incomplete, fmt.Sprintf("%s %s uses unresolved version expression %q", group, name, rawVersion))
-			}
 		}
 		attributes := make(map[string]string)
 		if scope := strings.TrimSpace(value.Scope); scope != "" && scope != "compile" {
@@ -207,9 +203,60 @@ func appendMavenDependencies(dependencies []DependencyReference, incomplete []st
 		if len(attributes) > 0 {
 			dependency.Attributes = attributes
 		}
-		dependencies = append(dependencies, dependency)
+		dependencies, incomplete = appendMavenReference(dependencies, incomplete, value.mavenCoordinate, dependency, properties)
 	}
 	return dependencies, incomplete
+}
+
+func appendMavenBuildReferences(dependencies []DependencyReference, incomplete []string, values []mavenCoordinate, group string, relationship Relationship, defaultGroup string, properties map[string]string) ([]DependencyReference, []string) {
+	ordered := slices.Clone(values)
+	for index := range ordered {
+		if strings.TrimSpace(ordered[index].GroupID) == "" {
+			ordered[index].GroupID = defaultGroup
+		}
+	}
+	slices.SortFunc(ordered, func(a, b mavenCoordinate) int {
+		return strings.Compare(strings.TrimSpace(a.GroupID)+":"+strings.TrimSpace(a.ArtifactID), strings.TrimSpace(b.GroupID)+":"+strings.TrimSpace(b.ArtifactID))
+	})
+	for _, value := range ordered {
+		dependency := DependencyReference{
+			SourceGroup:  group,
+			Relationship: relationship,
+			Scope:        ScopeBuild,
+		}
+		dependencies, incomplete = appendMavenReference(dependencies, incomplete, value, dependency, properties)
+	}
+	return dependencies, incomplete
+}
+
+func appendMavenReference(dependencies []DependencyReference, incomplete []string, value mavenCoordinate, dependency DependencyReference, properties map[string]string) ([]DependencyReference, []string) {
+	rawGroup := strings.TrimSpace(value.GroupID)
+	rawArtifact := strings.TrimSpace(value.ArtifactID)
+	rawVersion := strings.TrimSpace(value.Version)
+	group := dependency.SourceGroup
+	if rawGroup == "" || rawArtifact == "" {
+		incomplete = append(incomplete, fmt.Sprintf("%s contains a dependency without both groupId and artifactId", group))
+		return dependencies, incomplete
+	}
+	resolvedGroup, groupOK := resolveMavenValue(rawGroup, properties)
+	resolvedArtifact, artifactOK := resolveMavenValue(rawArtifact, properties)
+	dependency.Name = resolvedGroup + ":" + resolvedArtifact
+	if !groupOK || !artifactOK {
+		dependency.Name = rawGroup + ":" + rawArtifact
+		incomplete = append(incomplete, fmt.Sprintf("%s %s uses an unresolved coordinate expression", group, dependency.Name))
+	}
+	dependency.Raw = rawGroup + ":" + rawArtifact
+	if rawVersion != "" {
+		dependency.Raw += ":" + rawVersion
+		resolvedVersion, ok := resolveMavenValue(rawVersion, properties)
+		if ok {
+			dependency.VersionConstraint = normalizeMavenManifestConstraint(resolvedVersion)
+		} else {
+			dependency.VersionConstraint = rawVersion
+			incomplete = append(incomplete, fmt.Sprintf("%s %s uses unresolved version expression %q", group, dependency.Name, rawVersion))
+		}
+	}
+	return append(dependencies, dependency), incomplete
 }
 
 func resolveMavenValue(value string, properties map[string]string) (string, bool) {

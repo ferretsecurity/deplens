@@ -1,0 +1,25 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.example</groupId>
+  <artifactId>plugin-consumer</artifactId>
+  <version>1.0</version>
+  <build>
+    <plugins>
+      <plugin>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <dependencies>
+          <dependency><groupId>org.example</groupId><artifactId>compiler-helper</artifactId><version>1</version></dependency>
+        </dependencies>
+      </plugin>
+    </plugins>
+    <pluginManagement>
+      <plugins><plugin><artifactId>maven-compiler-plugin</artifactId><version>3.14.0</version></plugin></plugins>
+    </pluginManagement>
+    <extensions>
+      <extension><groupId>org.example</groupId><artifactId>build-extension</artifactId><version>2</version></extension>
+    </extensions>
+  </build>
+  <reporting>
+    <plugins><plugin><artifactId>maven-javadoc-plugin</artifactId></plugin></plugins>
+  </reporting>
+</project>
