@@ -144,7 +144,8 @@ func TestScanMavenPOMParentLookup(t *testing.T) {
 	const version = "<version>1</version>"
 	const gav = group + artifact + version
 	const properties = "<properties><suffix>2.12</suffix></properties>"
-	const parent = "<project>" + gav + properties + "</project>"
+	const management = "<dependencyManagement><dependencies><dependency>" + group + "<artifactId>probe</artifactId><version>7</version></dependency></dependencies></dependencyManagement>"
+	const parent = "<project>" + gav + properties + management + "</project>"
 	rules := mustLoadDefaultRules(t)
 	for _, tc := range []struct {
 		name, relativePath, parentPath, content string
@@ -153,9 +154,9 @@ func TestScanMavenPOMParentLookup(t *testing.T) {
 		{"directory", "<relativePath>../base</relativePath>", "base/pom.xml", parent, true},
 		{"disabled", "<relativePath/>", "pom.xml", parent, false},
 		{"missing", "", "", "", false},
-		{"wrong group", "", "pom.xml", "<project><groupId>other</groupId>" + artifact + version + properties + "</project>", false},
-		{"wrong artifact", "", "pom.xml", "<project>" + group + "<artifactId>other</artifactId>" + version + properties + "</project>", false},
-		{"wrong version", "", "pom.xml", "<project>" + group + artifact + "<version>2</version>" + properties + "</project>", false},
+		{"wrong group", "", "pom.xml", "<project><groupId>other</groupId>" + artifact + version + properties + management + "</project>", false},
+		{"wrong artifact", "", "pom.xml", "<project>" + group + "<artifactId>other</artifactId>" + version + properties + management + "</project>", false},
+		{"wrong version", "", "pom.xml", "<project>" + group + artifact + "<version>2</version>" + properties + management + "</project>", false},
 		{"malformed", "", "pom.xml", parent[:len(parent)-1], false},
 		{"outside", "<relativePath>../../external.xml</relativePath>", "../external.xml", parent, false},
 		{"excluded", "<relativePath>../excluded/parent.xml</relativePath>", "excluded/parent.xml", parent, false},
@@ -166,13 +167,22 @@ func TestScanMavenPOMParentLookup(t *testing.T) {
 				mustWriteFile(t, filepath.Join(root, tc.parentPath), tc.content)
 			}
 			child := "<project><parent>" + gav + tc.relativePath + "</parent><artifactId>child</artifactId>" +
-				"<dependencies><dependency>" + group + "<artifactId>lib_${suffix}</artifactId></dependency></dependencies></project>"
+				"<dependencies><dependency>" + group + "<artifactId>lib_${suffix}</artifactId></dependency>" +
+				"<dependency>" + group + "<artifactId>probe</artifactId></dependency></dependencies></project>"
 			mustWriteFile(t, filepath.Join(root, "child", "pom.xml"), child)
 			result, err := Scan(root, []string{"excluded"}, rules)
 			if err != nil {
 				t.Fatal(err)
 			}
 			source := sourceForPath(t, result, "child/pom.xml")
+			probe := dependencyByName(t, source.Dependencies, "example:probe")
+			wantConstraint := ""
+			if tc.resolved {
+				wantConstraint = "[7]"
+			}
+			if probe.VersionConstraint != wantConstraint {
+				t.Fatalf("managed version = %q, want %q", probe.VersionConstraint, wantConstraint)
+			}
 			if tc.resolved {
 				dependencyByName(t, source.Dependencies, "example:lib_2.12")
 				if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 {
@@ -258,5 +268,33 @@ func TestScanMavenPOMParentDepth(t *testing.T) {
 		if dep := dependencyByName(t, source.Dependencies, "example:lib"); dep.VersionConstraint != want {
 			t.Fatalf("depth %d: got %q, want %q", depth, dep.VersionConstraint, want)
 		}
+	}
+}
+
+func TestScanMavenManagedVersionWithParentRevision(t *testing.T) {
+	const ga = "<groupId>example</groupId><artifactId>base</artifactId>"
+	const dep = "<groupId>example</groupId><artifactId>lib</artifactId>"
+	const revision = "<version>${revision}</version>"
+	rules := mustLoadDefaultRules(t)
+	for _, tc := range []struct{ name, parent, child, want string }{
+		{"from parent", "<revision>1</revision>", "", "[2]"},
+		{"conflicting revision", "<revision>1</revision>", "<revision>3</revision>", ""},
+		{"unresolved revision", "", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "pom.xml"), "<project>"+ga+revision+"<properties>"+tc.parent+"</properties>"+
+				"<dependencyManagement><dependencies><dependency>"+dep+"<version>2</version></dependency></dependencies></dependencyManagement></project>")
+			mustWriteFile(t, filepath.Join(root, "child/pom.xml"), "<project><parent>"+ga+revision+"</parent><artifactId>child</artifactId><properties>"+tc.child+"</properties>"+
+				"<dependencies><dependency>"+dep+"</dependency></dependencies></project>")
+			result, err := Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ref := dependencyByName(t, sourceForPath(t, result, "child/pom.xml").Dependencies, "example:lib")
+			if ref.VersionConstraint != tc.want {
+				t.Fatalf("managed dependency = %+v, want constraint %q", ref, tc.want)
+			}
+		})
 	}
 }

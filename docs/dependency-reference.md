@@ -285,6 +285,22 @@ a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
 | `reporting.plugins` | `direct` | `build` |
 | `build.extensions` (project only) | `direct` | `build` |
 
+When a direct dependency omits its version, Deplens looks for a matching
+`dependencyManagement` entry. The key consists of group, artifact, type
+(default `jar`), and classifier (default empty). A profile's own management
+takes precedence over project management for dependencies in that profile.
+The project takes precedence over its nearest local parent, then more distant
+parents. Version expressions use the consuming project's or profile's properties.
+
+When lookup succeeds, `version_constraint` and `vers` use the same normalization
+as a declared version. The `raw` field keeps the versionless declaration.
+`attributes.maven_managed_by` identifies the management entry's POM path
+relative to the scan root and its source group, for example
+`parent/pom.xml#dependencyManagement` or `pom.xml#profiles.docs.dependencyManagement`.
+An explicit version takes precedence even if its expression cannot be resolved.
+Imported BOMs remain declarations, and application dependency management applies
+only to project and profile dependencies.
+
 A dependency declared inside a build plugin carries the owning plugin's
 `groupId:artifactId` in `attributes.maven_plugin`. Its normalized scope is
 `build` even when the dependency declares a Maven scope such as `test`.
@@ -312,7 +328,9 @@ POM. An omitted `parent.relativePath` defaults to `../pom.xml`. An empty
 `<relativePath/>` disables lookup. An explicit path can name a POM file or a
 directory containing `pom.xml`. The candidate must be inside the scan, outside
 excluded directories, and match the declared parent group, artifact, and version.
-Lookup skips symbolic links and follows up to 32 parent POMs.
+Lookup skips symbolic links and follows up to 32 parent POMs. A shared parent
+version expression such as `${revision}` can use a value declared in the local
+parent, as in Maven multi-module builds.
 
 A child overrides properties from its parent chain. Each profile can override
 properties for its own references. Parent profile properties are excluded.
