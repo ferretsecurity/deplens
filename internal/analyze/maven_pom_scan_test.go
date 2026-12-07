@@ -108,7 +108,7 @@ func TestScanMavenPOMInheritedProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := sourceForPath(t, result, "modules/child/pom.xml")
-	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 || len(source.Dependencies) != 2 {
+	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 || len(source.Dependencies) != 5 {
 		t.Fatalf("source = %+v", source)
 	}
 	dep := dependencyByName(t, source.Dependencies, "example:child_2.12")
@@ -118,6 +118,23 @@ func TestScanMavenPOMInheritedProperties(t *testing.T) {
 	profile := dependencyByName(t, source.Dependencies, "example:profile")
 	if profile.VersionConstraint != "[3.0]" || profile.Attributes["conditional"] != "true" {
 		t.Fatalf("profile reference = %+v", profile)
+	}
+	for _, ref := range source.Dependencies {
+		var version, origin string
+		switch ref.Name {
+		case "example:managed":
+			version, origin = "2.0", "company/parent.pom"
+			if ref.SourceGroup == "profiles.alternative.dependencies" {
+				version = "3.0"
+			}
+		case "example:nearest":
+			version, origin = "5", "modules/pom.xml"
+		default:
+			continue
+		}
+		if ref.Raw != ref.Name || ref.VersionConstraint != "["+version+"]" || ref.VERS != "vers:maven/"+version || ref.Attributes["maven_managed_by"] != origin+"#dependencyManagement" {
+			t.Fatalf("inherited management = %+v", ref)
+		}
 	}
 }
 

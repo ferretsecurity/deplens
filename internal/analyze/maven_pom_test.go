@@ -265,3 +265,70 @@ func TestMavenPOMParentCoordinateAliases(t *testing.T) {
 		})
 	}
 }
+
+func TestMavenPOMManagedVersion(t *testing.T) {
+	const ga = "<groupId>example</groupId><artifactId>lib</artifactId>"
+	for _, tc := range []struct {
+		name, managed, direct, constraint string
+		applied                           bool
+	}{
+		{"default jar", "<type>jar</type><version>1</version>", "", "[1]", true},
+		{"resolved key and range", "<type>${kind}</type><classifier>tests</classifier><version>[1,2)</version>", "<type>test-jar</type><classifier>tests</classifier>", "[1,2)", true},
+		{"different type", "<type>pom</type><version>2</version>", "", "", false},
+		{"different classifier", "<classifier>tests</classifier><version>2</version>", "", "", false},
+		{"unresolved classifier", "<classifier>${unknown}</classifier><version>1</version>", "<classifier>${unknown}</classifier>", "", false},
+		{"explicit version", "<version>1</version>", "<version>2</version>", "[2]", false},
+		{"explicit expression", "<version>1</version>", "<version>${missing}</version>", "${missing}", false},
+		{"unresolved management", "<version>${missing}</version>", "", "", false},
+		{"imported BOM", "<type>pom</type><scope>import</scope><version>2</version>", "<type>pom</type>", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pom := "<project><properties><kind>test-jar</kind></properties>" +
+				"<dependencies><dependency>" + ga + tc.direct + "</dependency></dependencies>" +
+				"<dependencyManagement><dependencies><dependency>" + ga + tc.managed + "</dependency></dependencies></dependencyManagement></project>"
+			result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Dependencies) != 2 {
+				t.Fatalf("references = %+v", result.Dependencies)
+			}
+			direct, managed := result.Dependencies[0], result.Dependencies[1]
+			assertDependency(t, direct, "example:lib", tc.constraint, "dependencies", RelationshipDirect, ScopeRuntime)
+			origin := direct.Attributes["maven_managed_by"]
+			if tc.applied && (direct.Raw != "example:lib" || origin != "pom.xml#dependencyManagement") || !tc.applied && origin != "" {
+				t.Fatalf("direct declaration = %+v", direct)
+			}
+			if managed.Relationship != RelationshipInconclusive || managed.SourceGroup != "dependencyManagement" {
+				t.Fatalf("management declaration = %+v", managed)
+			}
+		})
+	}
+}
+
+func TestMavenPOMManagedVersionProfileBoundaries(t *testing.T) {
+	const ga = "<groupId>example</groupId><artifactId>lib</artifactId>"
+	const deps = "<dependencies><dependency>" + ga + "</dependency></dependencies>"
+	const manager = "<dependencyManagement><dependencies><dependency>" + ga + "<version>2</version></dependency></dependencies></dependencyManagement>"
+	rootManager := strings.ReplaceAll(manager, "<artifactId>lib</artifactId>", "<artifactId>tool</artifactId>")
+	pluginDeps := strings.ReplaceAll(deps, "<artifactId>lib</artifactId>", "<artifactId>tool</artifactId>")
+	pom := "<project>" + deps + rootManager + "<profiles><profile><id>one</id>" + deps + manager +
+		"</profile><profile><id>two</id>" + deps + "</profile></profiles>" +
+		"<build><plugins><plugin><artifactId>plugin</artifactId>" + pluginDeps + "</plugin></plugins></build></project>"
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ref := range result.Dependencies {
+		switch ref.SourceGroup {
+		case "profiles.one.dependencies":
+			if ref.VersionConstraint != "[2]" || ref.Attributes["maven_managed_by"] != "pom.xml#profiles.one.dependencyManagement" || ref.Attributes["conditional"] != "true" {
+				t.Fatalf("profile dependency = %+v", ref)
+			}
+		case "dependencies", "profiles.two.dependencies", "build.plugins.dependencies":
+			if ref.VersionConstraint != "" {
+				t.Fatalf("unexpected managed version = %+v", ref)
+			}
+		}
+	}
+}

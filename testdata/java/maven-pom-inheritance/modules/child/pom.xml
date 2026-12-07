@@ -6,12 +6,17 @@
   <properties><release>2.0</release></properties>
   <dependencies><dependency>
     <groupId>${project.groupId}</groupId><artifactId>${consumer}_${scala.version}</artifactId><version>${lib.version}</version>
-  </dependency></dependencies>
+  </dependency>
+    <dependency><groupId>example</groupId><artifactId>managed</artifactId></dependency>
+    <dependency><groupId>example</groupId><artifactId>nearest</artifactId></dependency>
+  </dependencies>
   <profiles><profile>
     <id>alternative</id>
     <properties><release>3.0</release></properties>
     <dependencies><dependency>
       <groupId>example</groupId><artifactId>profile</artifactId><version>${lib.version}</version>
-    </dependency></dependencies>
+    </dependency>
+      <dependency><groupId>example</groupId><artifactId>managed</artifactId></dependency>
+    </dependencies>
   </profile></profiles>
 </project>
