@@ -1,0 +1,6 @@
+<project>
+  <parent>
+    <groupId>example</groupId><artifactId>modules</artifactId><version>1</version>
+  </parent>
+  <artifactId>empty</artifactId>
+</project>

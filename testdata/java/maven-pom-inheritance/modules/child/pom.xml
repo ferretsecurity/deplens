@@ -9,7 +9,11 @@
   </dependency>
     <dependency><groupId>example</groupId><artifactId>managed</artifactId></dependency>
     <dependency><groupId>example</groupId><artifactId>nearest</artifactId></dependency>
+    <dependency><groupId>example</groupId><artifactId>shared</artifactId><version>7</version></dependency>
   </dependencies>
+  <dependencyManagement><dependencies><dependency>
+    <groupId>example</groupId><artifactId>base-only</artifactId><version>8</version>
+  </dependency></dependencies></dependencyManagement>
   <profiles><profile>
     <id>alternative</id>
     <properties><release>3.0</release></properties>

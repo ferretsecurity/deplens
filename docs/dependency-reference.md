@@ -277,6 +277,7 @@ a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
 | Source group | Relationship | Scope |
 | --- | --- | --- |
 | `dependencies` | `direct` | From the dependency declaration |
+| `inherited.dependencies` | `direct` | From the parent dependency declaration |
 | `dependencyManagement` | `inconclusive` | From the dependency declaration |
 | `build.plugins` | `direct` | `build` |
 | `build.pluginManagement` | `inconclusive` | `build` |
@@ -339,7 +340,19 @@ property overrides. For example, `${project.artifactId}` names the child and
 `${project.parent.artifactId}` names its declared parent. The `pom.*` aliases
 work the same way. The `raw` field keeps the original declaration. An unresolved
 coordinate or version keeps its source expression and produces an extraction
-warning. Each POM reports only its own declarations.
+warning.
+
+During a directory scan, each child also reports dependencies declared in its
+local ancestors' project-level `dependencies`. The nearest declaration wins
+for the same group, artifact, type, and classifier. Inherited references use
+the child's properties and dependency management. Their
+`attributes.maven_declared_in` gives the declaring POM's path relative to the
+scan root. Parent profiles, plugins, and management entries stay in the
+declaring POM's inventory.
+
+If a declared parent is unavailable, the scan warns and keeps references from
+the child and any validated parents. With known references the extraction is
+partial. With no evidence of any declarations, dependency presence is unknown.
 
 A profile without an ID uses its one-based position, such as
 `profiles[2].dependencies` and `profile: "[2]"`. A dependency-bearing profile

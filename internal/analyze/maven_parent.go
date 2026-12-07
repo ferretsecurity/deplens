@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"encoding/xml"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -18,14 +19,17 @@ type mavenParentResolver struct {
 }
 
 type mavenParentModelResult struct {
-	model      mavenPOMModel
-	management mavenDependencyManagement
-	valid      bool
+	model        mavenPOMModel
+	dependencies []mavenDependency
+	management   mavenDependencyManagement
+	valid        bool
 }
 
 type mavenInheritedModel struct {
-	properties mavenProperties
-	management []mavenManagementSource
+	properties   mavenProperties
+	management   []mavenDependencySource
+	dependencies []mavenDependencySource
+	warning      string
 }
 
 func (resolver *mavenParentResolver) inheritance(relative string, model mavenPOMModel) mavenInheritedModel {
@@ -38,38 +42,42 @@ func (resolver *mavenParentResolver) inheritance(relative string, model mavenPOM
 }
 
 func (resolver *mavenParentResolver) inheritedModel(path string, model mavenPOMModel, visiting map[string]bool, depth int) (mavenInheritedModel, bool) {
+	unavailable := mavenInheritedModel{warning: fmt.Sprintf("%s has an unavailable local parent; inherited dependency declarations may be incomplete", filepath.ToSlash(path))}
 	if visiting[path] {
-		return mavenInheritedModel{}, false
+		return unavailable, false
 	}
 	visiting[path] = true
-	if strings.TrimSpace(model.Parent.GroupID) == "" || strings.TrimSpace(model.Parent.ArtifactID) == "" || strings.TrimSpace(model.Parent.Version) == "" {
+	if model.Parent == (mavenParent{}) {
 		return mavenInheritedModel{}, true
+	}
+	if strings.TrimSpace(model.Parent.GroupID) == "" || strings.TrimSpace(model.Parent.ArtifactID) == "" || strings.TrimSpace(model.Parent.Version) == "" {
+		return unavailable, true
 	}
 	relative := "../pom.xml"
 	if model.Parent.RelativePath != nil {
 		relative = filepath.FromSlash(strings.TrimSpace(*model.Parent.RelativePath))
 		if relative == "" {
-			return mavenInheritedModel{}, true
+			return unavailable, true
 		}
 	}
 	if filepath.IsAbs(relative) || filepath.VolumeName(relative) != "" {
-		return mavenInheritedModel{}, true
+		return unavailable, true
 	}
 	parentPath, info, ok := resolver.localPath(filepath.Dir(path) + string(filepath.Separator) + relative)
 	if !ok {
-		return mavenInheritedModel{}, true
+		return unavailable, true
 	}
 	if info.IsDir() {
 		parentPath, info, ok = resolver.localPath(parentPath + string(filepath.Separator) + "pom.xml")
 		if !ok {
-			return mavenInheritedModel{}, true
+			return unavailable, true
 		}
 	}
 	if !info.Mode().IsRegular() {
-		return mavenInheritedModel{}, true
+		return unavailable, true
 	}
 	if depth >= maxMavenParentDepth {
-		return mavenInheritedModel{}, false
+		return unavailable, false
 	}
 	parent, exists := resolver.models[parentPath]
 	if !exists {
@@ -77,6 +85,7 @@ func (resolver *mavenParentResolver) inheritedModel(path string, model mavenPOMM
 		var parsed struct {
 			XMLName              xml.Name                  `xml:"project"`
 			DependencyManagement mavenDependencyManagement `xml:"dependencyManagement"`
+			Dependencies         []mavenDependency         `xml:"dependencies>dependency"`
 			mavenPOMModel
 		}
 		if err == nil {
@@ -84,15 +93,16 @@ func (resolver *mavenParentResolver) inheritedModel(path string, model mavenPOMM
 		}
 		parent.model = parsed.mavenPOMModel
 		parent.management = parsed.DependencyManagement
+		parent.dependencies = parsed.Dependencies
 		parent.valid = err == nil && parsed.XMLName.Local == "project"
 		resolver.models[parentPath] = parent
 	}
 	if !parent.valid {
-		return mavenInheritedModel{}, true
+		return unavailable, true
 	}
 	inherited, valid := resolver.inheritedModel(parentPath, parent.model, visiting, depth+1)
 	if !valid {
-		return mavenInheritedModel{}, false
+		return inherited, false
 	}
 	parentProperties := mavenPOMProperties(parent.model, inherited.properties, nil)
 	childProperties := mavenPOMProperties(model, nil, nil)
@@ -114,14 +124,20 @@ func (resolver *mavenParentResolver) inheritedModel(path string, model mavenPOMM
 		wanted, wantedOK := resolveMavenValue(coordinate.requested, childProperties)
 		actual, actualOK := resolveMavenValue(candidate, parentProperties)
 		if !wantedOK || !actualOK || wanted == "" || wanted != actual {
-			return mavenInheritedModel{}, true
+			return unavailable, true
 		}
 	}
 	properties := make(mavenProperties, len(inherited.properties)+len(parent.model.Properties))
 	maps.Copy(properties, inherited.properties)
 	maps.Copy(properties, parent.model.Properties)
-	management := append(inherited.management, mavenManagementSource{parent.management.Dependencies, filepath.ToSlash(parentPath) + "#dependencyManagement"})
-	return mavenInheritedModel{properties: properties, management: management}, true
+	inherited.properties = properties
+	if len(parent.management.Dependencies) > 0 {
+		inherited.management = append(inherited.management, mavenDependencySource{parent.management.Dependencies, filepath.ToSlash(parentPath) + "#dependencyManagement"})
+	}
+	if len(parent.dependencies) > 0 {
+		inherited.dependencies = append(inherited.dependencies, mavenDependencySource{parent.dependencies, filepath.ToSlash(parentPath)})
+	}
+	return inherited, true
 }
 
 func (resolver *mavenParentResolver) localPath(name string) (string, fs.FileInfo, bool) {

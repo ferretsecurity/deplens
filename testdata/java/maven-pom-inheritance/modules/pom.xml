@@ -4,6 +4,9 @@
     <relativePath>../company/parent.pom</relativePath>
   </parent>
   <artifactId>modules</artifactId>
+  <dependencies><dependency>
+    <groupId>example</groupId><artifactId>shared</artifactId><type>jar</type><version>4</version>
+  </dependency></dependencies>
   <dependencyManagement><dependencies>
     <dependency><groupId>example</groupId><artifactId>nearest</artifactId><version>5</version></dependency>
   </dependencies></dependencyManagement>
