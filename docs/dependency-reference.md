@@ -280,8 +280,14 @@ a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
 | `dependencyManagement` | `inconclusive` | From the dependency declaration |
 | `build.plugins` | `direct` | `build` |
 | `build.pluginManagement` | `inconclusive` | `build` |
+| `build.plugins.dependencies` | `direct` | `build` |
+| `build.pluginManagement.dependencies` | `inconclusive` | `build` |
 | `reporting.plugins` | `direct` | `build` |
 | `build.extensions` (project only) | `direct` | `build` |
+
+A dependency declared inside a build plugin carries the owning plugin's
+`groupId:artifactId` in `attributes.maven_plugin`. Its normalized scope is
+`build` even when the dependency declares a Maven scope such as `test`.
 
 For plugins, an omitted `groupId` defaults to `org.apache.maven.plugins`.
 A plugin without a declared version has no version constraint. Deplens reports
