@@ -15,4 +15,8 @@
   <dependencies><dependency>
     <groupId>example</groupId><artifactId>base-only</artifactId>
   </dependency></dependencies>
+  <dependencyManagement><dependencies>
+    <dependency><groupId>example</groupId><artifactId>managed</artifactId><version>${lib.version}</version></dependency>
+    <dependency><groupId>example</groupId><artifactId>nearest</artifactId><version>4</version></dependency>
+  </dependencies></dependencyManagement>
 </project>
