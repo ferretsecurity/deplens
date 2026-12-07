@@ -11,9 +11,16 @@
   <profiles><profile>
     <id>alternative</id>
     <properties><scala.version>3</scala.version></properties>
+    <dependencies><dependency><groupId>example</groupId><artifactId>parent-profile</artifactId></dependency></dependencies>
   </profile></profiles>
   <dependencies><dependency>
-    <groupId>example</groupId><artifactId>base-only</artifactId>
+    <groupId>example</groupId><artifactId>base-only</artifactId><scope>test</scope>
+  </dependency><dependency>
+    <groupId>example</groupId><artifactId>shared</artifactId><version>1</version>
+  </dependency><dependency>
+    <groupId>example</groupId><artifactId>shared</artifactId><classifier>tests</classifier><version>${release}</version>
+  </dependency><dependency>
+    <groupId>example</groupId><artifactId>shared</artifactId><type>pom</type><version>1</version>
   </dependency></dependencies>
   <dependencyManagement><dependencies>
     <dependency><groupId>example</groupId><artifactId>managed</artifactId><version>${lib.version}</version></dependency>

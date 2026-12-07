@@ -240,6 +240,11 @@ func TestMavenPOMStandaloneDoesNotLoadLocalParent(t *testing.T) {
 	if dep.VersionConstraint != "${lib.version}" || result.Analysis.Extraction != ExtractionPartial {
 		t.Fatalf("standalone reference = %+v, analysis = %+v", dep, result.Analysis)
 	}
+	for _, ref := range result.Dependencies {
+		if ref.SourceGroup == "inherited.dependencies" || ref.Attributes["maven_declared_in"] != "" {
+			t.Fatalf("standalone parser followed a parent: %+v", ref)
+		}
+	}
 }
 
 func TestMavenPOMParentCoordinateAliases(t *testing.T) {

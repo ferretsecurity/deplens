@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -108,7 +109,7 @@ func TestScanMavenPOMInheritedProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := sourceForPath(t, result, "modules/child/pom.xml")
-	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 || len(source.Dependencies) != 5 {
+	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 || len(source.Dependencies) != 10 {
 		t.Fatalf("source = %+v", source)
 	}
 	dep := dependencyByName(t, source.Dependencies, "example:child_2.12")
@@ -138,6 +139,58 @@ func TestScanMavenPOMInheritedProperties(t *testing.T) {
 	}
 }
 
+func TestScanMavenInheritedDependencies(t *testing.T) {
+	root := filepath.Join("..", "..", "testdata", "java", "maven-pom-inheritance")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		path, release, sharedVersion, sharedOrigin, baseVersion, managedBy string
+	}{
+		{"modules/empty/pom.xml", "[1.0]", "[4]", "modules/pom.xml", "", ""},
+		{"modules/child/pom.xml", "[2.0]", "[7]", "", "[8]", "modules/child/pom.xml#dependencyManagement"},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			source := sourceForPath(t, result, tc.path)
+			if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) {
+				t.Fatalf("analysis = %+v, diagnostics = %+v", source.Analysis, source.Diagnostics)
+			}
+			const base = "company/parent.pom"
+			type declaration struct {
+				raw, version, origin, managedBy string
+				scope                           DependencyScope
+			}
+			want := map[string]declaration{
+				"example:base-only":    {"example:base-only", tc.baseVersion, base, tc.managedBy, ScopeTest},
+				"example:shared:tests": {"example:shared:${release}", tc.release, base, "", ScopeRuntime},
+				"example:shared:pom":   {"example:shared:1", "[1]", base, "", ScopeRuntime},
+				"example:shared":       {"example:shared:" + strings.Trim(tc.sharedVersion, "[]"), tc.sharedVersion, tc.sharedOrigin, "", ScopeRuntime},
+			}
+			for _, ref := range source.Dependencies {
+				if ref.SourceGroup != "inherited.dependencies" && !(ref.SourceGroup == "dependencies" && ref.Name == "example:shared") {
+					continue
+				}
+				key := ref.Name
+				if classifier := ref.Attributes["classifier"]; classifier != "" {
+					key += ":" + classifier
+				}
+				if typ := ref.Attributes["type"]; typ != "" {
+					key += ":" + typ
+				}
+				got := declaration{ref.Raw, ref.VersionConstraint, ref.Attributes["maven_declared_in"], ref.Attributes["maven_managed_by"], ref.Scope}
+				if expected, ok := want[key]; !ok || got != expected || ref.Relationship != RelationshipDirect || (ref.SourceGroup == "inherited.dependencies") != (got.origin != "") {
+					t.Fatalf("effective %s = %+v, want %+v", key, ref, expected)
+				}
+				delete(want, key)
+			}
+			if len(want) > 0 {
+				t.Fatalf("missing dependencies = %+v", want)
+			}
+		})
+	}
+}
+
 func TestScanMavenPOMParentLookup(t *testing.T) {
 	const group = "<groupId>example</groupId>"
 	const artifact = "<artifactId>base</artifactId>"
@@ -145,7 +198,8 @@ func TestScanMavenPOMParentLookup(t *testing.T) {
 	const gav = group + artifact + version
 	const properties = "<properties><suffix>2.12</suffix></properties>"
 	const management = "<dependencyManagement><dependencies><dependency>" + group + "<artifactId>probe</artifactId><version>7</version></dependency></dependencies></dependencyManagement>"
-	const parent = "<project>" + gav + properties + management + "</project>"
+	const declared = "<dependencies><dependency>" + group + "<artifactId>base-only</artifactId></dependency></dependencies>"
+	const parent = "<project>" + gav + properties + management + declared + "</project>"
 	rules := mustLoadDefaultRules(t)
 	for _, tc := range []struct {
 		name, relativePath, parentPath, content string
@@ -154,9 +208,9 @@ func TestScanMavenPOMParentLookup(t *testing.T) {
 		{"directory", "<relativePath>../base</relativePath>", "base/pom.xml", parent, true},
 		{"disabled", "<relativePath/>", "pom.xml", parent, false},
 		{"missing", "", "", "", false},
-		{"wrong group", "", "pom.xml", "<project><groupId>other</groupId>" + artifact + version + properties + management + "</project>", false},
-		{"wrong artifact", "", "pom.xml", "<project>" + group + "<artifactId>other</artifactId>" + version + properties + management + "</project>", false},
-		{"wrong version", "", "pom.xml", "<project>" + group + artifact + "<version>2</version>" + properties + management + "</project>", false},
+		{"wrong group", "", "pom.xml", "<project><groupId>other</groupId>" + artifact + version + properties + management + declared + "</project>", false},
+		{"wrong artifact", "", "pom.xml", "<project>" + group + "<artifactId>other</artifactId>" + version + properties + management + declared + "</project>", false},
+		{"wrong version", "", "pom.xml", "<project>" + group + artifact + "<version>2</version>" + properties + management + declared + "</project>", false},
 		{"malformed", "", "pom.xml", parent[:len(parent)-1], false},
 		{"outside", "<relativePath>../../external.xml</relativePath>", "../external.xml", parent, false},
 		{"excluded", "<relativePath>../excluded/parent.xml</relativePath>", "excluded/parent.xml", parent, false},
@@ -185,12 +239,13 @@ func TestScanMavenPOMParentLookup(t *testing.T) {
 			}
 			if tc.resolved {
 				dependencyByName(t, source.Dependencies, "example:lib_2.12")
+				dependencyByName(t, source.Dependencies, "example:base-only")
 				if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 {
 					t.Fatalf("source = %+v", source)
 				}
 			} else {
 				dependencyByName(t, source.Dependencies, "example:lib_${suffix}")
-				if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
+				if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) == 0 || len(source.Dependencies) != 2 {
 					t.Fatalf("source = %+v", source)
 				}
 			}
@@ -228,7 +283,7 @@ func TestScanMavenPOMParentCycle(t *testing.T) {
 	for _, link := range []struct{ child, parent string }{{"one", "two"}, {"two", "one"}} {
 		pom := "<project><artifactId>" + link.child + "</artifactId><parent><groupId>example</groupId><artifactId>" + link.parent +
 			"</artifactId><version>1</version><relativePath>../" + link.parent + "</relativePath></parent>" +
-			"<dependencies><dependency><groupId>example</groupId><artifactId>lib</artifactId><version>${missing}</version></dependency></dependencies></project>"
+			"<dependencies><dependency><groupId>example</groupId><artifactId>" + link.child + "-lib</artifactId><version>1</version></dependency></dependencies></project>"
 		mustWriteFile(t, filepath.Join(root, link.child, "pom.xml"), pom)
 	}
 	result, err := Scan(root, nil, mustLoadDefaultRules(t))
@@ -237,8 +292,8 @@ func TestScanMavenPOMParentCycle(t *testing.T) {
 	}
 	for _, path := range []string{"one/pom.xml", "two/pom.xml"} {
 		source := sourceForPath(t, result, path)
-		dep := dependencyByName(t, source.Dependencies, "example:lib")
-		if dep.VersionConstraint != "${missing}" || source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
+		dep := dependencyByName(t, source.Dependencies, "example:"+filepath.Dir(path)+"-lib")
+		if len(source.Dependencies) != 1 || dep.VersionConstraint != "[1]" || source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
 			t.Fatalf("cyclic parent chain = %+v", source)
 		}
 	}
@@ -296,5 +351,31 @@ func TestScanMavenManagedVersionWithParentRevision(t *testing.T) {
 				t.Fatalf("managed dependency = %+v, want constraint %q", ref, tc.want)
 			}
 		})
+	}
+}
+
+func TestScanMavenMissingGrandparentKeepsParentDependencies(t *testing.T) {
+	root := t.TempDir()
+	const group = "<groupId>example</groupId>"
+	const version = "<version>1</version>"
+	const parent = "<parent>" + group + "<artifactId>base</artifactId>" + version + "</parent>"
+	mustWriteFile(t, filepath.Join(root, "pom.xml"), "<project>"+parent+"<artifactId>middle</artifactId>"+
+		"<dependencies><dependency>"+group+"<artifactId>lib</artifactId></dependency></dependencies></project>")
+	mustWriteFile(t, filepath.Join(root, "child/pom.xml"), "<project><parent>"+group+"<artifactId>middle</artifactId>"+version+"</parent><artifactId>app</artifactId></project>")
+	mustWriteFile(t, filepath.Join(root, "empty/pom.xml"), "<project>"+parent+"<artifactId>empty</artifactId></project>")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	child := sourceForPath(t, result, "child/pom.xml")
+	if child.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(child.Dependencies) != 1 || len(child.Diagnostics) == 0 {
+		t.Fatalf("child = %+v", child)
+	}
+	if ref := child.Dependencies[0]; ref.Name != "example:lib" || ref.Attributes["maven_declared_in"] != "pom.xml" {
+		t.Fatalf("inherited reference = %+v", ref)
+	}
+	empty := sourceForPath(t, result, "empty/pom.xml")
+	if empty.Analysis.Presence != PresenceUnknown || len(empty.Dependencies) != 0 || len(empty.Diagnostics) == 0 {
+		t.Fatalf("unavailable parent = %+v", empty)
 	}
 }

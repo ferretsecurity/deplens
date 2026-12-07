@@ -49,6 +49,7 @@ type mavenActivation struct {
 }
 
 type mavenParent struct {
+	XMLName xml.Name `xml:"parent"`
 	mavenCoordinate
 	RelativePath *string `xml:"relativePath"`
 }
@@ -125,10 +126,11 @@ func (parser mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyze
 		}
 	}
 	properties := mavenPOMProperties(pom.mavenPOMModel, inherited.properties, nil)
-	management := append(inherited.management, mavenManagementSource{pom.DependencyManagement.Dependencies, pomPath + "#dependencyManagement"})
+	management := append(inherited.management, mavenDependencySource{pom.DependencyManagement.Dependencies, pomPath + "#dependencyManagement"})
 	dependencies := make([]DependencyReference, 0, pom.referenceCount()+len(pom.BuildExtensions))
 	incomplete := make([]string, 0)
 	dependencies, incomplete = pom.appendReferences(dependencies, incomplete, "", properties, management)
+	dependencies, incomplete = appendMavenInheritedDependencies(dependencies, incomplete, pom.Dependencies, inherited.dependencies, properties, management)
 	dependencies, incomplete = appendMavenBuildReferences(dependencies, incomplete, pom.BuildExtensions, "build.extensions", RelationshipDirect, "", false, properties)
 	for index, profile := range pom.Profiles {
 		if profile.referenceCount() == 0 {
@@ -143,7 +145,7 @@ func (parser mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyze
 		}
 		start := len(dependencies)
 		profileProperties := mavenPOMProperties(pom.mavenPOMModel, inherited.properties, profile.Properties)
-		profileManagement := append(slices.Clone(management), mavenManagementSource{profile.DependencyManagement.Dependencies, pomPath + "#" + group + ".dependencyManagement"})
+		profileManagement := append(slices.Clone(management), mavenDependencySource{profile.DependencyManagement.Dependencies, pomPath + "#" + group + ".dependencyManagement"})
 		dependencies, incomplete = profile.appendReferences(dependencies, incomplete, group+".", profileProperties, profileManagement)
 		for index := start; index < len(dependencies); index++ {
 			dependency := &dependencies[index]
@@ -157,14 +159,22 @@ func (parser mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyze
 			}
 		}
 	}
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	hasLocalIncomplete := len(incomplete) > 0
+	if inherited.warning != "" {
+		incomplete = append(incomplete, inherited.warning)
+	}
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if len(dependencies) == 0 && !hasLocalIncomplete && inherited.warning != "" {
+		result.Analysis = SourceAnalysis{Presence: PresenceUnknown, Extraction: ExtractionUnsupported}
+	}
+	return result, nil
 }
 
 func (declarations mavenDeclarations) referenceCount() int {
 	return len(declarations.Dependencies) + len(declarations.DependencyManagement.Dependencies) + len(declarations.BuildPlugins) + len(declarations.ManagedPlugins) + len(declarations.ReportingPlugins)
 }
 
-func (declarations mavenDeclarations) appendReferences(dependencies []DependencyReference, incomplete []string, prefix string, properties map[string]string, management []mavenManagementSource) ([]DependencyReference, []string) {
+func (declarations mavenDeclarations) appendReferences(dependencies []DependencyReference, incomplete []string, prefix string, properties map[string]string, management []mavenDependencySource) ([]DependencyReference, []string) {
 	if len(declarations.Dependencies) > 0 {
 		versions := mavenManagedVersions(management, properties)
 		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, declarations.Dependencies, prefix+"dependencies", RelationshipDirect, "", properties, versions)
@@ -209,7 +219,7 @@ type mavenDependencyKey struct {
 	group, artifact, packageType, classifier string
 }
 
-type mavenManagementSource struct {
+type mavenDependencySource struct {
 	dependencies []mavenDependency
 	location     string
 }
@@ -219,11 +229,11 @@ type mavenManagedVersion struct {
 	location   string
 }
 
-func mavenManagedVersions(sources []mavenManagementSource, properties map[string]string) map[mavenDependencyKey]mavenManagedVersion {
+func mavenManagedVersions(sources []mavenDependencySource, properties map[string]string) map[mavenDependencyKey]mavenManagedVersion {
 	versions := make(map[mavenDependencyKey]mavenManagedVersion)
 	for _, source := range sources {
 		for _, declaration := range source.dependencies {
-			key, ok := mavenManagementKey(declaration, properties)
+			key, ok := mavenDependencyIdentity(declaration, properties)
 			if !ok {
 				continue
 			}
@@ -238,7 +248,7 @@ func mavenManagedVersions(sources []mavenManagementSource, properties map[string
 	return versions
 }
 
-func mavenManagementKey(dependency mavenDependency, properties map[string]string) (mavenDependencyKey, bool) {
+func mavenDependencyIdentity(dependency mavenDependency, properties map[string]string) (mavenDependencyKey, bool) {
 	group, groupOK := resolveMavenValue(dependency.GroupID, properties)
 	artifact, artifactOK := resolveMavenValue(dependency.ArtifactID, properties)
 	packageType, typeOK := resolveMavenValue(dependency.Type, properties)
@@ -247,6 +257,51 @@ func mavenManagementKey(dependency mavenDependency, properties map[string]string
 		packageType = "jar"
 	}
 	return mavenDependencyKey{group, artifact, packageType, classifier}, groupOK && artifactOK && typeOK && classifierOK && group != "" && artifact != ""
+}
+
+func appendMavenInheritedDependencies(dependencies []DependencyReference, incomplete []string, local []mavenDependency, sources []mavenDependencySource, properties map[string]string, management []mavenDependencySource) ([]DependencyReference, []string) {
+	if len(sources) == 0 {
+		return dependencies, incomplete
+	}
+	seen := make(map[mavenDependencyKey]bool)
+	for _, declaration := range local {
+		if key, ok := mavenDependencyIdentity(declaration, properties); ok {
+			seen[key] = true
+		} else {
+			_, typeOK := resolveMavenValue(declaration.Type, properties)
+			_, classifierOK := resolveMavenValue(declaration.Classifier, properties)
+			if !typeOK || !classifierOK {
+				incomplete = append(incomplete, "dependencies contains an unresolved type or classifier; inherited dependency precedence may be incomplete")
+			}
+		}
+	}
+	versions := mavenManagedVersions(management, properties)
+	for _, source := range slices.Backward(sources) {
+		selected := make([]mavenDependency, 0, len(source.dependencies))
+		for _, declaration := range source.dependencies {
+			key, ok := mavenDependencyIdentity(declaration, properties)
+			if !ok || !seen[key] {
+				selected = append(selected, declaration)
+				if !ok {
+					incomplete = append(incomplete, fmt.Sprintf("%s contains an inherited dependency with an incomplete Maven identity", source.location))
+				}
+			}
+		}
+		for _, declaration := range selected {
+			if key, ok := mavenDependencyIdentity(declaration, properties); ok {
+				seen[key] = true
+			}
+		}
+		start := len(dependencies)
+		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, selected, "inherited.dependencies", RelationshipDirect, "", properties, versions)
+		for index := start; index < len(dependencies); index++ {
+			if dependencies[index].Attributes == nil {
+				dependencies[index].Attributes = make(map[string]string)
+			}
+			dependencies[index].Attributes["maven_declared_in"] = source.location
+		}
+	}
+	return dependencies, incomplete
 }
 
 func appendMavenDependencies(dependencies []DependencyReference, incomplete []string, values []mavenDependency, group string, relationship Relationship, plugin string, properties map[string]string, managedVersions map[mavenDependencyKey]mavenManagedVersion) ([]DependencyReference, []string) {
@@ -275,7 +330,7 @@ func appendMavenDependencies(dependencies []DependencyReference, incomplete []st
 			attributes["classifier"] = classifier
 		}
 		if len(managedVersions) > 0 && strings.TrimSpace(value.Version) == "" {
-			if key, ok := mavenManagementKey(value, properties); ok {
+			if key, ok := mavenDependencyIdentity(value, properties); ok {
 				if managed, exists := managedVersions[key]; exists {
 					dependency.VersionConstraint = managed.constraint
 					attributes["maven_managed_by"] = managed.location
