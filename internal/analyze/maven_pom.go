@@ -3,24 +3,29 @@ package analyze
 import (
 	"encoding/xml"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
 )
 
-type mavenPOMParser struct{}
+type mavenPOMParser struct {
+	parents *mavenParentResolver
+}
 
 type mavenPOM struct {
 	XMLName         xml.Name                `xml:"project"`
 	ModelVersion    string                  `xml:"modelVersion"`
-	GroupID         string                  `xml:"groupId"`
-	ArtifactID      string                  `xml:"artifactId"`
-	Version         string                  `xml:"version"`
-	Parent          mavenParent             `xml:"parent"`
-	Properties      mavenProperties         `xml:"properties"`
 	BuildExtensions []mavenBuildDeclaration `xml:"build>extensions>extension"`
 	Profiles        []mavenProfile          `xml:"profiles>profile"`
+	mavenPOMModel
 	mavenDeclarations
+}
+
+type mavenPOMModel struct {
+	Parent     mavenParent     `xml:"parent"`
+	Properties mavenProperties `xml:"properties"`
+	mavenCoordinate
 }
 
 type mavenProfile struct {
@@ -43,8 +48,8 @@ type mavenActivation struct {
 }
 
 type mavenParent struct {
-	GroupID string `xml:"groupId"`
-	Version string `xml:"version"`
+	mavenCoordinate
+	RelativePath *string `xml:"relativePath"`
 }
 
 type mavenDependencyManagement struct {
@@ -101,7 +106,7 @@ func newMavenPOMParser(mavenPOMMatcherConfig) (sourceAnalyzer, error) {
 	return mavenPOMParser{}, nil
 }
 
-func (mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+func (parser mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	var pom mavenPOM
 	if err := xml.Unmarshal(content, &pom); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Maven POM %q: %w", path, err)
@@ -110,7 +115,11 @@ func (mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 		return sourceAnalyzerResult{}, nil
 	}
 
-	properties := mavenPOMProperties(pom, nil)
+	var inherited mavenProperties
+	if parser.parents != nil {
+		inherited = parser.parents.properties(path, pom.mavenPOMModel)
+	}
+	properties := mavenPOMProperties(pom.mavenPOMModel, inherited, nil)
 	dependencies := make([]DependencyReference, 0, pom.referenceCount()+len(pom.BuildExtensions))
 	incomplete := make([]string, 0)
 	dependencies, incomplete = pom.appendReferences(dependencies, incomplete, "", properties)
@@ -127,7 +136,7 @@ func (mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 			incomplete = append(incomplete, fmt.Sprintf("%s has no profile id; using its position", group))
 		}
 		start := len(dependencies)
-		profileProperties := mavenPOMProperties(pom, profile.Properties)
+		profileProperties := mavenPOMProperties(pom.mavenPOMModel, inherited, profile.Properties)
 		dependencies, incomplete = profile.appendReferences(dependencies, incomplete, group+".", profileProperties)
 		for index := start; index < len(dependencies); index++ {
 			dependency := &dependencies[index]
@@ -156,14 +165,11 @@ func (declarations mavenDeclarations) appendReferences(dependencies []Dependency
 	return appendMavenBuildReferences(dependencies, incomplete, declarations.ReportingPlugins, prefix+"reporting.plugins", RelationshipDirect, "org.apache.maven.plugins", false, properties)
 }
 
-func mavenPOMProperties(pom mavenPOM, overrides mavenProperties) map[string]string {
-	properties := make(map[string]string, len(pom.Properties)+len(overrides)+8)
-	for key, value := range pom.Properties {
-		properties[key] = value
-	}
-	for key, value := range overrides {
-		properties[key] = value
-	}
+func mavenPOMProperties(pom mavenPOMModel, inherited, overrides mavenProperties) map[string]string {
+	properties := make(map[string]string, len(inherited)+len(pom.Properties)+len(overrides)+12)
+	maps.Copy(properties, inherited)
+	maps.Copy(properties, pom.Properties)
+	maps.Copy(properties, overrides)
 	groupID := strings.TrimSpace(pom.GroupID)
 	if groupID == "" {
 		groupID = strings.TrimSpace(pom.Parent.GroupID)
@@ -180,6 +186,11 @@ func mavenPOMProperties(pom mavenPOM, overrides mavenProperties) map[string]stri
 	}
 	for _, key := range []string{"project.version", "pom.version"} {
 		properties[key] = version
+	}
+	for _, prefix := range []string{"project.parent.", "pom.parent."} {
+		properties[prefix+"groupId"] = strings.TrimSpace(pom.Parent.GroupID)
+		properties[prefix+"artifactId"] = strings.TrimSpace(pom.Parent.ArtifactID)
+		properties[prefix+"version"] = strings.TrimSpace(pom.Parent.Version)
 	}
 	return properties
 }

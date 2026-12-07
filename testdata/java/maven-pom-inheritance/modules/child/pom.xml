@@ -1,0 +1,17 @@
+<project>
+  <parent>
+    <groupId>example</groupId><artifactId>modules</artifactId><version>1</version>
+  </parent>
+  <artifactId>child</artifactId>
+  <properties><release>2.0</release></properties>
+  <dependencies><dependency>
+    <groupId>${project.groupId}</groupId><artifactId>${consumer}_${scala.version}</artifactId><version>${lib.version}</version>
+  </dependency></dependencies>
+  <profiles><profile>
+    <id>alternative</id>
+    <properties><release>3.0</release></properties>
+    <dependencies><dependency>
+      <groupId>example</groupId><artifactId>profile</artifactId><version>${lib.version}</version>
+    </dependency></dependencies>
+  </profile></profiles>
+</project>

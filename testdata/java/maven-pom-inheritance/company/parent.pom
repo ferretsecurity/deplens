@@ -1,0 +1,18 @@
+<project>
+  <groupId>example</groupId>
+  <artifactId>base</artifactId>
+  <version>1</version>
+  <properties>
+    <scala.version>2.12</scala.version>
+    <release>1.0</release>
+    <lib.version>${release}</lib.version>
+    <consumer>${project.artifactId}</consumer>
+  </properties>
+  <profiles><profile>
+    <id>alternative</id>
+    <properties><scala.version>3</scala.version></properties>
+  </profile></profiles>
+  <dependencies><dependency>
+    <groupId>example</groupId><artifactId>base-only</artifactId>
+  </dependency></dependencies>
+</project>

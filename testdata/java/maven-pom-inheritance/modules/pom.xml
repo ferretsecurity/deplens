@@ -1,0 +1,7 @@
+<project>
+  <parent>
+    <groupId>example</groupId><artifactId>base</artifactId><version>1</version>
+    <relativePath>../company/parent.pom</relativePath>
+  </parent>
+  <artifactId>modules</artifactId>
+</project>

@@ -1,6 +1,8 @@
 package analyze
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -221,5 +223,45 @@ func TestMavenPluginDependencyContexts(t *testing.T) {
 		if !strings.Contains(d.Message, "dependencies example:helper uses unresolved version expression") {
 			t.Fatalf("diagnostic = %+v", d)
 		}
+	}
+}
+
+func TestMavenPOMStandaloneDoesNotLoadLocalParent(t *testing.T) {
+	path := filepath.Join("..", "..", "testdata", "java", "maven-pom-inheritance", "modules", "child", "pom.xml")
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := (mavenPOMParser{}).Analyze(path, content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dep := dependencyByName(t, result.Dependencies, "${project.groupId}:${consumer}_${scala.version}")
+	if dep.VersionConstraint != "${lib.version}" || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("standalone reference = %+v, analysis = %+v", dep, result.Analysis)
+	}
+}
+
+func TestMavenPOMParentCoordinateAliases(t *testing.T) {
+	const project = "<artifactId>app</artifactId><version>2</version>"
+	const dependencies = "<dependencies><dependency><groupId>${project.parent.groupId}</groupId>" +
+		"<artifactId>${pom.parent.artifactId}-${project.artifactId}</artifactId>" +
+		"<version>${project.parent.version}</version></dependency></dependencies>"
+	for _, tc := range []struct {
+		name, parent, wantName, wantVersion string
+	}{
+		{"declared", "<parent><groupId>example</groupId><artifactId>base</artifactId><version>1</version></parent>", "example:base-app", "[1]"},
+		{"absent", "", "${project.parent.groupId}:${pom.parent.artifactId}-${project.artifactId}", "${project.parent.version}"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte("<project>"+tc.parent+project+dependencies+"</project>"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			dep := dependencyByName(t, result.Dependencies, tc.wantName)
+			if dep.VersionConstraint != tc.wantVersion {
+				t.Fatalf("dependency = %+v", dep)
+			}
+		})
 	}
 }
