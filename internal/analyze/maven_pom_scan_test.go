@@ -65,7 +65,7 @@ func TestScanMavenPOMBuildPlugins(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := sourceForPath(t, result, "pom.xml")
-	if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Dependencies) != 4 {
+	if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Dependencies) != 5 {
 		t.Fatalf("source = %+v", source)
 	}
 	const compiler = "org.apache.maven.plugins:maven-compiler-plugin"
@@ -73,14 +73,22 @@ func TestScanMavenPOMBuildPlugins(t *testing.T) {
 		name, version string
 		relationship  Relationship
 	}{
-		"build.plugins":          {compiler, "", RelationshipDirect},
-		"build.pluginManagement": {compiler, "[3.14.0]", RelationshipInconclusive},
-		"build.extensions":       {"org.example:build-extension", "[2]", RelationshipDirect},
-		"reporting.plugins":      {"org.apache.maven.plugins:maven-javadoc-plugin", "", RelationshipDirect},
+		"build.plugins.dependencies": {"org.example:compiler-helper", "[1]", RelationshipDirect},
+		"build.plugins":              {compiler, "", RelationshipDirect},
+		"build.pluginManagement":     {compiler, "[3.14.0]", RelationshipInconclusive},
+		"build.extensions":           {"org.example:build-extension", "[2]", RelationshipDirect},
+		"reporting.plugins":          {"org.apache.maven.plugins:maven-javadoc-plugin", "", RelationshipDirect},
 	}
 	for _, dep := range source.Dependencies {
 		expected, ok := want[dep.SourceGroup]
-		if !ok || dep.PackageType != "maven" || len(dep.Attributes) != 0 {
+		if dep.SourceGroup == "build.plugins.dependencies" {
+			if dep.Attributes["maven_plugin"] != compiler || dep.VERS != "vers:maven/1" {
+				t.Fatalf("plugin dependency = %+v", dep)
+			}
+		} else if len(dep.Attributes) != 0 {
+			t.Fatalf("attributes = %+v", dep.Attributes)
+		}
+		if !ok || dep.PackageType != "maven" {
 			t.Fatalf("unexpected dependency = %+v", dep)
 		}
 		assertDependency(t, dep, expected.name, expected.version, dep.SourceGroup, expected.relationship, ScopeBuild)

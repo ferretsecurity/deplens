@@ -182,3 +182,44 @@ func TestMavenPOMBuildExtensionRequiresGroup(t *testing.T) {
 		t.Fatalf("result = %+v", result)
 	}
 }
+
+func TestMavenPluginDependencyContexts(t *testing.T) {
+	const plugin = `<plugin><groupId>${owner}</groupId><artifactId>compiler</artifactId>
+ <dependencies><dependency><groupId>example</groupId><artifactId>helper</artifactId><version>${v}</version><scope>test</scope><classifier>extra</classifier></dependency></dependencies>
+ <configuration><dependencies><dependency><artifactId>ignored</artifactId></dependency></dependencies></configuration></plugin>`
+	build := "<build><plugins>" + plugin + "</plugins><pluginManagement><plugins>" + plugin + "</plugins></pluginManagement></build>"
+	pom := "<project><properties><owner>tools</owner><v>1</v></properties>" + build + "<profiles><profile><id>docs</id><properties><owner>docs</owner><v>${missing}</v></properties>" + build + "</profile></profiles></project>"
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Dependencies) != 8 || result.Analysis.Extraction != ExtractionPartial || len(result.Diagnostics) != 2 {
+		t.Fatalf("result = %+v", result)
+	}
+	want := map[string]Relationship{"build.plugins.dependencies": RelationshipDirect, "build.pluginManagement.dependencies": RelationshipInconclusive, "profiles.docs.build.plugins.dependencies": RelationshipDirect, "profiles.docs.build.pluginManagement.dependencies": RelationshipInconclusive}
+	for _, dep := range result.Dependencies {
+		if dep.Name != "example:helper" {
+			continue
+		}
+		version, owner := "[1]", "tools:compiler"
+		if strings.HasPrefix(dep.SourceGroup, "profiles.") {
+			version, owner = "${v}", "docs:compiler"
+			if dep.Attributes["profile"] != "docs" || dep.Attributes["conditional"] != "true" {
+				t.Fatalf("profile = %+v", dep)
+			}
+		}
+		assertDependency(t, dep, "example:helper", version, dep.SourceGroup, want[dep.SourceGroup], ScopeBuild)
+		if dep.Attributes["maven_plugin"] != owner || dep.Attributes["maven_scope"] != "test" || dep.Attributes["classifier"] != "extra" || dep.Raw != "example:helper:${v}" {
+			t.Fatalf("dependency = %+v", dep)
+		}
+		delete(want, dep.SourceGroup)
+	}
+	if len(want) > 0 {
+		t.Fatalf("missing groups = %+v", want)
+	}
+	for _, d := range result.Diagnostics {
+		if !strings.Contains(d.Message, "dependencies example:helper uses unresolved version expression") {
+			t.Fatalf("diagnostic = %+v", d)
+		}
+	}
+}
