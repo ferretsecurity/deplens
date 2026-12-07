@@ -199,6 +199,19 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 			ignoreSet[dir] = struct{}{}
 		}
 	}
+	parentRoot, err := os.OpenRoot(absRoot)
+	if err != nil {
+		return ScanResult{}, fmt.Errorf("open root: %w", err)
+	}
+	defer parentRoot.Close()
+	parents := mavenParentResolver{root: parentRoot, ignored: ignoreSet, models: make(map[string]mavenParentModelResult)}
+	ruleset.detectors = slices.Clone(ruleset.detectors)
+	for index := range ruleset.detectors {
+		if parser, ok := ruleset.detectors[index].Analyzer.(mavenPOMParser); ok {
+			parser.parents = &parents
+			ruleset.detectors[index].Analyzer = parser
+		}
+	}
 
 	result := ScanResult{SchemaVersion: 1, Root: absRoot, Sources: make([]DependencySourceResult, 0), CheckRuns: make([]CheckRun, 0), Findings: make([]Finding, 0)}
 	discoveredPaths := make(map[string]struct{})

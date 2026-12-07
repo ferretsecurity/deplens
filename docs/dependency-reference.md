@@ -307,9 +307,21 @@ OS, property, and file requirements. Deplens extracts every profile, including
 profiles without activation declarations. The references do not assert that a
 profile is active in any environment.
 
-Profile properties override root properties only within that profile. The
-`project.*` and `pom.*` aliases for project coordinates retain their POM values.
-Unresolved expressions retain their source text and produce extraction warnings.
+During a directory scan, Maven references can use properties from a local parent
+POM. An omitted `parent.relativePath` defaults to `../pom.xml`. An empty
+`<relativePath/>` disables lookup. An explicit path can name a POM file or a
+directory containing `pom.xml`. The candidate must be inside the scan, outside
+excluded directories, and match the declared parent group, artifact, and version.
+Lookup skips symbolic links and follows up to 32 parent POMs.
+
+A child overrides properties from its parent chain. Each profile can override
+properties for its own references. Parent profile properties are excluded.
+Expressions in inherited values use the consuming project's coordinates and
+property overrides. For example, `${project.artifactId}` names the child and
+`${project.parent.artifactId}` names its declared parent. The `pom.*` aliases
+work the same way. The `raw` field keeps the original declaration. An unresolved
+coordinate or version keeps its source expression and produces an extraction
+warning. Each POM reports only its own declarations.
 
 A profile without an ID uses its one-based position, such as
 `profiles[2].dependencies` and `profile: "[2]"`. A dependency-bearing profile

@@ -1,6 +1,8 @@
 package analyze
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -96,5 +98,148 @@ func TestScanMavenPOMBuildPlugins(t *testing.T) {
 			t.Fatalf("versionless plugin = %+v", dep)
 		}
 		delete(want, dep.SourceGroup)
+	}
+}
+
+func TestScanMavenPOMInheritedProperties(t *testing.T) {
+	root := filepath.Join("..", "..", "testdata", "java", "maven-pom-inheritance")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "modules/child/pom.xml")
+	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 || len(source.Dependencies) != 2 {
+		t.Fatalf("source = %+v", source)
+	}
+	dep := dependencyByName(t, source.Dependencies, "example:child_2.12")
+	if dep.VersionConstraint != "[2.0]" || dep.VERS != "vers:maven/2.0" || dep.Raw != "${project.groupId}:${consumer}_${scala.version}:${lib.version}" {
+		t.Fatalf("inherited reference = %+v", dep)
+	}
+	profile := dependencyByName(t, source.Dependencies, "example:profile")
+	if profile.VersionConstraint != "[3.0]" || profile.Attributes["conditional"] != "true" {
+		t.Fatalf("profile reference = %+v", profile)
+	}
+}
+
+func TestScanMavenPOMParentLookup(t *testing.T) {
+	const group = "<groupId>example</groupId>"
+	const artifact = "<artifactId>base</artifactId>"
+	const version = "<version>1</version>"
+	const gav = group + artifact + version
+	const properties = "<properties><suffix>2.12</suffix></properties>"
+	const parent = "<project>" + gav + properties + "</project>"
+	rules := mustLoadDefaultRules(t)
+	for _, tc := range []struct {
+		name, relativePath, parentPath, content string
+		resolved                                bool
+	}{
+		{"directory", "<relativePath>../base</relativePath>", "base/pom.xml", parent, true},
+		{"disabled", "<relativePath/>", "pom.xml", parent, false},
+		{"missing", "", "", "", false},
+		{"wrong group", "", "pom.xml", "<project><groupId>other</groupId>" + artifact + version + properties + "</project>", false},
+		{"wrong artifact", "", "pom.xml", "<project>" + group + "<artifactId>other</artifactId>" + version + properties + "</project>", false},
+		{"wrong version", "", "pom.xml", "<project>" + group + artifact + "<version>2</version>" + properties + "</project>", false},
+		{"malformed", "", "pom.xml", parent[:len(parent)-1], false},
+		{"outside", "<relativePath>../../external.xml</relativePath>", "../external.xml", parent, false},
+		{"excluded", "<relativePath>../excluded/parent.xml</relativePath>", "excluded/parent.xml", parent, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := filepath.Join(t.TempDir(), "scan")
+			if tc.parentPath != "" {
+				mustWriteFile(t, filepath.Join(root, tc.parentPath), tc.content)
+			}
+			child := "<project><parent>" + gav + tc.relativePath + "</parent><artifactId>child</artifactId>" +
+				"<dependencies><dependency>" + group + "<artifactId>lib_${suffix}</artifactId></dependency></dependencies></project>"
+			mustWriteFile(t, filepath.Join(root, "child", "pom.xml"), child)
+			result, err := Scan(root, []string{"excluded"}, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := sourceForPath(t, result, "child/pom.xml")
+			if tc.resolved {
+				dependencyByName(t, source.Dependencies, "example:lib_2.12")
+				if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 {
+					t.Fatalf("source = %+v", source)
+				}
+			} else {
+				dependencyByName(t, source.Dependencies, "example:lib_${suffix}")
+				if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
+					t.Fatalf("source = %+v", source)
+				}
+			}
+		})
+	}
+}
+
+func TestScanMavenPOMParentSymlinkScope(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	for _, target := range []string{"../outside.xml", "excluded/parent.xml"} {
+		t.Run(target, func(t *testing.T) {
+			root := filepath.Join(t.TempDir(), "scan")
+			const gav = "<groupId>example</groupId><artifactId>base</artifactId><version>1</version>"
+			mustWriteFile(t, filepath.Join(root, target), "<project>"+gav+"<properties><v>9</v></properties></project>")
+			mustWriteFile(t, filepath.Join(root, "pom.xml"), "<project><parent>"+gav+"<relativePath>link.xml</relativePath></parent>"+
+				"<dependencies><dependency><groupId>example</groupId><artifactId>lib</artifactId><version>${v}</version></dependency></dependencies></project>")
+			if err := os.Symlink(target, filepath.Join(root, "link.xml")); err != nil {
+				t.Skipf("symlink unavailable: %v", err)
+			}
+			result, err := Scan(root, []string{"excluded"}, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := sourceForPath(t, result, "pom.xml")
+			dep := dependencyByName(t, source.Dependencies, "example:lib")
+			if dep.VersionConstraint != "${v}" || source.Analysis.Extraction != ExtractionPartial {
+				t.Fatalf("followed symlink to %s: %+v", target, source)
+			}
+		})
+	}
+}
+
+func TestScanMavenPOMParentCycle(t *testing.T) {
+	root := t.TempDir()
+	for _, link := range []struct{ child, parent string }{{"one", "two"}, {"two", "one"}} {
+		pom := "<project><artifactId>" + link.child + "</artifactId><parent><groupId>example</groupId><artifactId>" + link.parent +
+			"</artifactId><version>1</version><relativePath>../" + link.parent + "</relativePath></parent>" +
+			"<dependencies><dependency><groupId>example</groupId><artifactId>lib</artifactId><version>${missing}</version></dependency></dependencies></project>"
+		mustWriteFile(t, filepath.Join(root, link.child, "pom.xml"), pom)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"one/pom.xml", "two/pom.xml"} {
+		source := sourceForPath(t, result, path)
+		dep := dependencyByName(t, source.Dependencies, "example:lib")
+		if dep.VersionConstraint != "${missing}" || source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
+			t.Fatalf("cyclic parent chain = %+v", source)
+		}
+	}
+}
+
+func TestScanMavenPOMParentDepth(t *testing.T) {
+	root := t.TempDir()
+	const leafDep = "<dependencies><dependency><groupId>example</groupId><artifactId>lib</artifactId><version>${release}</version></dependency></dependencies>"
+	for depth := 0; depth <= maxMavenParentDepth+1; depth++ {
+		pom := fmt.Sprintf("<project><groupId>example</groupId><artifactId>p%d</artifactId><version>1</version>", depth)
+		if depth == 0 {
+			pom += "<properties><release>9</release></properties>"
+		} else {
+			pom += fmt.Sprintf("<parent><groupId>example</groupId><artifactId>p%[1]d</artifactId><version>1</version><relativePath>../p%[1]d</relativePath></parent>", depth-1)
+		}
+		if depth >= maxMavenParentDepth {
+			pom += leafDep
+		}
+		mustWriteFile(t, filepath.Join(root, fmt.Sprintf("p%d", depth), "pom.xml"), pom+"</project>")
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for depth, want := range map[int]string{maxMavenParentDepth: "[9]", maxMavenParentDepth + 1: "${release}"} {
+		source := sourceForPath(t, result, fmt.Sprintf("p%d/pom.xml", depth))
+		if dep := dependencyByName(t, source.Dependencies, "example:lib"); dep.VersionConstraint != want {
+			t.Fatalf("depth %d: got %q, want %q", depth, dep.VersionConstraint, want)
+		}
 	}
 }
