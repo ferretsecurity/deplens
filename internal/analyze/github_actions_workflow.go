@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/distribution/reference"
-	"go.yaml.in/yaml/v4"
 )
 
 type githubActionsWorkflowMatcherConfig struct{}
@@ -30,23 +29,27 @@ func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceA
 			Services  any
 		}
 	}
-	if err := yaml.Unmarshal(content, &workflow); err != nil {
+	node, err := decodeGitHubActionsYAML(content, &workflow)
+	if err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse GitHub Actions workflow %q: %w", path, err)
 	}
 	var dependencies []DependencyReference
 	var incomplete []string
+	jobsNode := githubYAMLField(node, "jobs")
 	for _, id := range sortedStringKeys(workflow.Jobs) {
 		job := workflow.Jobs[id]
+		jobNode := githubYAMLField(jobsNode, id)
 		group := "jobs." + id
 		uses := strings.TrimSpace(job.Uses)
 		if dep, ok := githubRepositoryDependency(uses, group+".uses"); ok && isReusableWorkflow(dep) {
+			addGitHubVersionComment(&dep, githubYAMLField(jobNode, "uses"))
 			dependencies = append(dependencies, dep)
 		}
 		shell := job.Defaults.Run.Shell
 		if shell == "" {
 			shell = workflow.Defaults.Run.Shell
 		}
-		steps, messages := githubActionsStepDependencies(job.Steps, group+".steps", shell)
+		steps, messages := githubActionsStepDependencies(job.Steps, githubYAMLField(jobNode, "steps"), group+".steps", shell)
 		dependencies = append(dependencies, steps...)
 		incomplete = append(incomplete, messages...)
 		images, messages := githubActionsWorkflowContainerDependencies(job.Container, job.Services, group)

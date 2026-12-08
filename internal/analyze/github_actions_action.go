@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"go.yaml.in/yaml/v4"
@@ -15,7 +16,8 @@ func newGithubActionsActionParser(githubActionsActionMatcherConfig) (sourceAnaly
 
 func (githubActionsActionParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	var document any
-	if err := yaml.Unmarshal(content, &document); err != nil {
+	node, err := decodeGitHubActionsYAML(content, &document)
+	if err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse GitHub Action metadata %q: %w", path, err)
 	}
 
@@ -33,12 +35,12 @@ func (githubActionsActionParser) Analyze(path string, content []byte) (sourceAna
 	}
 
 	steps, _ := runs["steps"].([]any)
-	dependencies, incomplete := githubActionsStepDependencies(steps, "runs.steps", "")
+	dependencies, incomplete := githubActionsStepDependencies(steps, githubYAMLField(node, "runs", "steps"), "runs.steps", "")
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
-func githubActionsStepDependencies(steps []any, group, defaultShell string) ([]DependencyReference, []string) {
+func githubActionsStepDependencies(steps []any, nodes *yaml.Node, group, defaultShell string) ([]DependencyReference, []string) {
 	dependencies := make([]DependencyReference, 0)
 	var incomplete []string
 	for index, rawStep := range steps {
@@ -65,6 +67,9 @@ func githubActionsStepDependencies(steps []any, group, defaultShell string) ([]D
 		}
 		dependency, ok := githubActionsActionDependency(uses, group)
 		if ok {
+			if nodes != nil && nodes.Kind == yaml.SequenceNode && index < len(nodes.Content) {
+				addGitHubVersionComment(&dependency, githubYAMLField(nodes.Content[index], "uses"))
+			}
 			dependencies = append(dependencies, dependency)
 		} else if strings.HasPrefix(strings.TrimSpace(uses), "docker://") {
 			incomplete = append(incomplete, fmt.Sprintf("%s[%d].uses could not be parsed as a Docker image: %s", group, index, strings.TrimSpace(uses)))
@@ -142,4 +147,49 @@ func githubRepositoryDependency(raw, group string) (DependencyReference, bool) {
 		Scope:             ScopeRuntime,
 		Attributes:        attributes,
 	}, true
+}
+
+var githubFullSHA = regexp.MustCompile(`^(?:[[:xdigit:]]{40}|[[:xdigit:]]{64})$`)
+var githubVersionLabel = regexp.MustCompile(`^[vV]?[0-9]+(?:\.[0-9]+)*(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?(?:\+[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$`)
+
+func decodeGitHubActionsYAML(content []byte, target any) (*yaml.Node, error) {
+	var document yaml.Node
+	if err := yaml.Unmarshal(content, &document); err != nil {
+		return nil, err
+	}
+	if len(document.Content) == 0 {
+		return nil, nil
+	}
+	root := document.Content[0]
+	return root, root.Decode(target)
+}
+
+func githubYAMLField(node *yaml.Node, path ...string) *yaml.Node {
+	for _, key := range path {
+		if node == nil || node.Kind != yaml.MappingNode {
+			return nil
+		}
+		fields := node.Content
+		node = nil
+		for i := 0; i < len(fields); i += 2 {
+			if fields[i].Value == key {
+				node = fields[i+1]
+				break
+			}
+		}
+	}
+	return node
+}
+
+func addGitHubVersionComment(dep *DependencyReference, uses *yaml.Node) {
+	if uses == nil || uses.Kind != yaml.ScalarNode || uses.LineComment == "" || strings.TrimSpace(uses.Value) != dep.Raw {
+		return
+	}
+	if dep.OriginKind != OriginGit || !githubFullSHA.MatchString(dep.Attributes["source_ref"]) {
+		return
+	}
+	label := strings.TrimSpace(strings.TrimPrefix(uses.LineComment, "#"))
+	if githubVersionLabel.MatchString(label) {
+		dep.Attributes["version_comment"] = label
+	}
 }
