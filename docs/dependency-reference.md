@@ -339,7 +339,12 @@ properties for its own references. Parent profile properties are excluded.
 Expressions in inherited values use the consuming project's coordinates and
 property overrides. For example, `${project.artifactId}` names the child and
 `${project.parent.artifactId}` names its declared parent. The `pom.*` aliases
-work the same way. The `raw` field keeps the original declaration. An unresolved
+work the same way. The unprefixed aliases `${parent.groupId}`,
+`${parent.artifactId}`, and `${parent.version}` use the coordinates in the same
+POM's `<parent>` element. An explicit property with the same name takes
+precedence over an unprefixed alias.
+
+The `raw` field keeps the original declaration. An unresolved
 coordinate or version keeps its source expression and produces an extraction
 warning.
 
