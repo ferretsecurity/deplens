@@ -99,6 +99,7 @@ type DependencyReference struct {
     Raw               string
     Name              string
     Version           string
+    ResolutionMarkers []string
     VersionConstraint string
     VERS              string
     SourceGroup       string

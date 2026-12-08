@@ -15,9 +15,10 @@ type uvLockFile struct {
 }
 
 type uvLockPackage struct {
-	Name    string        `toml:"name"`
-	Version string        `toml:"version"`
-	Source  *uvLockSource `toml:"source"`
+	Name              string        `toml:"name"`
+	Version           string        `toml:"version"`
+	ResolutionMarkers []string      `toml:"resolution-markers"`
+	Source            *uvLockSource `toml:"source"`
 }
 
 type uvLockSource struct {
@@ -59,9 +60,10 @@ func (p uvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 			}
 			if pkg.Source.Path != nil {
 				dependencies = append(dependencies, DependencyReference{
-					Raw:        pkg.Name,
-					Name:       pkg.Name,
-					OriginKind: OriginPath,
+					Raw:               pkg.Name,
+					Name:              pkg.Name,
+					ResolutionMarkers: pkg.ResolutionMarkers,
+					OriginKind:        OriginPath,
 				})
 				continue
 			}
@@ -81,10 +83,11 @@ func (p uvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 			}
 		}
 		dependencies = append(dependencies, DependencyReference{
-			OriginKind: origin,
-			Raw:        pkg.Name + "==" + pkg.Version,
-			Name:       pkg.Name,
-			Version:    pkg.Version,
+			OriginKind:        origin,
+			Raw:               pkg.Name + "==" + pkg.Version,
+			Name:              pkg.Name,
+			Version:           pkg.Version,
+			ResolutionMarkers: pkg.ResolutionMarkers,
 		})
 	}
 

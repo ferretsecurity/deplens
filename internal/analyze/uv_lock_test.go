@@ -1,9 +1,74 @@
 package analyze
 
 import (
+	"encoding/json"
+	"reflect"
 	"slices"
 	"testing"
 )
+
+func TestUVLockParserPreservesPackageResolutionMarkers(t *testing.T) {
+	parser, err := newUVLockParser(uvLockMatcherConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := parser.Analyze("uv.lock", []byte(`
+version = 1
+resolution-markers = ["python_full_version < '3.12'", "python_full_version >= '3.12'"]
+
+[[package]]
+name = "forked"
+version = "1.0.0"
+resolution-markers = ["sys_platform == 'win32'", "sys_platform == 'linux'"]
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "forked"
+version = "2.0.0"
+resolution-markers = ["sys_platform == 'darwin'"]
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "local-lib"
+resolution-markers = ["platform_machine == 'aarch64'"]
+source = { path = "../local-lib" }
+
+[[package]]
+name = "unmarked"
+version = "1.0.0"
+
+[[package]]
+name = "empty-markers"
+version = "1.0.0"
+resolution-markers = []
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(result.Dependencies)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type dependencyJSON struct {
+		Raw               string          `json:"raw"`
+		Version           string          `json:"version"`
+		ResolutionMarkers json.RawMessage `json:"resolution_markers"`
+	}
+	var got []dependencyJSON
+	if err := json.Unmarshal(encoded, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := []dependencyJSON{
+		{"forked==1.0.0", "1.0.0", json.RawMessage(`["sys_platform == 'win32'","sys_platform == 'linux'"]`)},
+		{"forked==2.0.0", "2.0.0", json.RawMessage(`["sys_platform == 'darwin'"]`)},
+		{"local-lib", "", json.RawMessage(`["platform_machine == 'aarch64'"]`)},
+		{"unmarked==1.0.0", "1.0.0", nil},
+		{"empty-markers==1.0.0", "1.0.0", nil},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("unexpected dependencies JSON: %s", encoded)
+	}
+}
 
 func TestUVLockParserExtractsRegistryAndPathDependencies(t *testing.T) {
 	parser, err := newUVLockParser(uvLockMatcherConfig{})
