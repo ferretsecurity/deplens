@@ -92,9 +92,7 @@ rules:
     package-type: pypi
     filename-regex: '^pylock\.([^.]+\.)?toml$'
     analyzer:
-      type: toml
-      queries:
-        - packages[].name
+      type: pylock
   - id: python-conda-lock
     form: lockfile
     roles: [resolution, integrity]

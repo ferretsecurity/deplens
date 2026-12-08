@@ -54,20 +54,21 @@ preserves the package UUID. Manifest metadata and nested extension or weak
 dependency tables are not separate package references. Origin, scope, and
 relationship are omitted because the manifest alone does not establish them.
 
-## Pylock package names
+## Pylock packages
 
 The `python-pylock` rule selects `pylock.toml` and `pylock.<name>.toml`, where
 `<name>` contains no dots, following the [PyPA lockfile specification](https://packaging.python.org/en/latest/specifications/pylock-toml/).
-It emits one reference per top-level `packages[].name`, in file order,
-including repeated names and packages without versions. Each reference has
-`package_type: "pypi"`, the package name as `raw` and `name`, and
-`source_group: "packages.name"`.
+Each named entry in the top-level `packages` array produces one reference, in
+file order. The reference has `package_type: "pypi"`, the package name as
+`raw` and `name`, and `source_group: "packages.name"`. When the entry declares
+a `version`, the reference includes that resolved version. Entries without a
+version still produce a name-only reference, and repeated names keep their
+individual versions.
 
-This declarative rule extracts names only. Versions, markers, hashes, source
-details, scope, and relationship are omitted. Nested dependency links and
-artifact metadata are not separate references. Empty package arrays produce
-no source result, following the generic TOML query behavior. Invalid TOML
-produces a failed source with a diagnostic.
+Markers, hashes, source details, scope, and relationship are omitted. Nested
+dependency links and artifact metadata are not separate references. Empty
+package arrays produce no source result. Invalid TOML produces a failed source
+with a diagnostic.
 
 ## Fields
 

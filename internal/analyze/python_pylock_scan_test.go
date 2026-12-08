@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestScanPylockPackageNames(t *testing.T) {
+func TestScanPylockPackageVersions(t *testing.T) {
 	result, err := Scan(filepath.Join("..", "..", "testdata", "python", "pylock"), nil, mustLoadDefaultRules(t))
 	if err != nil {
 		t.Fatal(err)
@@ -20,10 +20,35 @@ func TestScanPylockPackageNames(t *testing.T) {
 	}
 	assertPythonAnalysis(t, source, PresencePresent, ExtractionComplete)
 	want := []DependencyReference{
-		{PackageType: "pypi", Raw: "requests", Name: "requests", SourceGroup: "packages.name"},
-		{PackageType: "pypi", Raw: "urllib3", Name: "urllib3", SourceGroup: "packages.name"},
-		{PackageType: "pypi", Raw: "urllib3", Name: "urllib3", SourceGroup: "packages.name"},
+		{PackageType: "pypi", Raw: "requests", Name: "requests", Version: "2.32.3", SourceGroup: "packages.name"},
+		{PackageType: "pypi", Raw: "urllib3", Name: "urllib3", Version: "2.3.0", SourceGroup: "packages.name"},
+		{PackageType: "pypi", Raw: "urllib3", Name: "urllib3", Version: "2.2.3", SourceGroup: "packages.name"},
 		{PackageType: "pypi", Raw: "local-project", Name: "local-project", SourceGroup: "packages.name"},
+	}
+	if !equalDependencies(source.Dependencies, want) {
+		t.Fatalf("dependencies = %#v, want %#v", source.Dependencies, want)
+	}
+}
+
+func TestScanPylockMixedEntries(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "pylock.toml"), `[[packages]]
+name = 7
+[[packages]]
+name = "local"
+version = 1
+[[packages]]
+name = "pinned"
+version = "1.0"
+`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "pylock.toml")
+	want := []DependencyReference{
+		{PackageType: "pypi", Raw: "local", Name: "local", SourceGroup: "packages.name"},
+		{PackageType: "pypi", Raw: "pinned", Name: "pinned", Version: "1.0", SourceGroup: "packages.name"},
 	}
 	if !equalDependencies(source.Dependencies, want) {
 		t.Fatalf("dependencies = %#v, want %#v", source.Dependencies, want)
