@@ -231,6 +231,7 @@ Common cross-ecosystem conventions include:
 | `source_path` | Path within a repository, archive, or local source. |
 | `source_ref` | Branch, tag, revision, or other source reference. |
 | `source_ref_kind` | Kind of `source_ref`, such as `branch`, `tag`, `commit`, `revision`, or `ref`. |
+| `version_comment` | Unverified version label from the whole trailing YAML comment on a SHA-pinned GitHub Actions `uses` value. Preserves the spelling in the file, including major-only and four-part labels. |
 | `checksum` | Ecosystem-native checksum. |
 | `digest` | Content or image digest, including its algorithm when available. |
 | `integrity` | Ecosystem-native integrity value. |

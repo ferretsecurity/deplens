@@ -40,3 +40,30 @@ func TestGithubActionsWorkflows(t *testing.T) {
 		t.Fatalf("local workflow = %+v", local)
 	}
 }
+
+func TestGithubActionVersionComments(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "github-actions", "version-comments"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]map[string]int{
+		"actions/checkout": {"v6.0.2": 1, "": 2},
+		"owner/setup":      {"v5": 1}, "owner/check": {"v1.14": 1},
+		"owner/prose": {"": 1}, "owner/main": {"": 1},
+		"owner/repo/.github/workflows/ci.yml": {"2026.11.30.0": 1},
+	}
+	for _, dep := range sourceForPath(t, result, ".github/workflows/ci.yml").Dependencies {
+		label := dep.Attributes["version_comment"]
+		if dep.VersionConstraint != dep.Attributes["source_ref"] || dep.Raw != dep.Name+"@"+dep.VersionConstraint || want[dep.Name][label] == 0 || (dep.VersionConstraint == "v6" && label != "") {
+			t.Fatalf("unexpected dependency: %+v", dep)
+		}
+		want[dep.Name][label]--
+	}
+	for name, labels := range want {
+		for label, count := range labels {
+			if count != 0 {
+				t.Errorf("missing %s %q", name, label)
+			}
+		}
+	}
+}
