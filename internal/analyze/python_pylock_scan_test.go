@@ -30,6 +30,31 @@ func TestScanPylockPackageVersions(t *testing.T) {
 	}
 }
 
+func TestScanPylockMixedEntries(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "pylock.toml"), `[[packages]]
+name = 7
+[[packages]]
+name = "local"
+version = 1
+[[packages]]
+name = "pinned"
+version = "1.0"
+`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "pylock.toml")
+	want := []DependencyReference{
+		{PackageType: "pypi", Raw: "local", Name: "local", SourceGroup: "packages.name"},
+		{PackageType: "pypi", Raw: "pinned", Name: "pinned", Version: "1.0", SourceGroup: "packages.name"},
+	}
+	if !equalDependencies(source.Dependencies, want) {
+		t.Fatalf("dependencies = %#v, want %#v", source.Dependencies, want)
+	}
+}
+
 func TestScanPylockFilenames(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	for _, name := range []string{"pylock.toml", "pylock.docs.toml", "pylock.ci-test.toml", "pylock..toml", "pylock.a.b.toml", "Pylock.toml", "pylock.docs.TOML", "other.toml", "pylock.toml.bak"} {

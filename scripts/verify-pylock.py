@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare a built CLI with all package entries in three pinned pylock files.
+"""Compare a built CLI with all package entries in pinned pylock files.
 
 Usage: python3 scripts/verify-pylock.py /path/to/deplens [--baseline]
 Only this script downloads files. The CLI remains offline.
@@ -17,6 +17,7 @@ from urllib.request import urlopen
 CASES = [
     ("python/cpython", "c76d734c1dbcce724cb570a541688406c28ad347", "Doc/pylock.toml", "https://raw.githubusercontent.com"),
     ("pydantic/pydantic", "10737eebc71a7d079cbd8f8522315c912e89a029", ".github/actions/people/pylock.toml", "https://raw.githubusercontent.com"),
+    ("pydantic/pydantic", "10737eebc71a7d079cbd8f8522315c912e89a029", ".github/pyodide/pylock.314.toml", "https://raw.githubusercontent.com"),
     ("fediverse/fep", "1c633606c49e680bcb0ad1008630553601d52646", "fep/d8c8/implementation/pylock.toml", "https://codeberg.org"),
 ]
 
@@ -33,7 +34,7 @@ def main():
         with urlopen(url, timeout=60) as response:
             content = response.read()
         packages = tomllib.loads(content.decode())["packages"]
-        expected = Counter(package["name"] for package in packages)
+        expected = Counter((package["name"], package.get("version")) for package in packages)
         with tempfile.TemporaryDirectory(prefix="deplens-pylock-") as temp:
             root = Path(temp)
             target = root / path
@@ -53,7 +54,7 @@ def main():
                 assert source["analysis"] == {"presence": "present", "extraction": "complete"}, source
                 assert not source.get("diagnostics"), source
                 deps = source["dependencies"]
-                actual = Counter(dep["name"] for dep in deps)
+                actual = Counter((dep["name"], dep.get("version")) for dep in deps)
                 assert all(dep["package_type"] == "pypi" and dep["raw"] == dep["name"]
                            and dep["source_group"] == "packages.name" for dep in deps), deps
                 assert actual == expected, {

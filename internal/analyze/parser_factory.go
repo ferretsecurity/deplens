@@ -100,6 +100,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPoetryLockParser)
 	case "pdm-lock":
 		return decodeAndCreate(raw.Analyzer, newPDMLockParser)
+	case "pylock":
+		return decodeAndCreate(raw.Analyzer, newPylockParser)
 	case "uv-lock":
 		return decodeAndCreate(raw.Analyzer, newUVLockParser)
 	case "go-sum":
