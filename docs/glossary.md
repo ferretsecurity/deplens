@@ -22,7 +22,7 @@ Content-aware logic that may recognize a source, assess dependency presence, ext
 
 ### Dependency reference
 
-One dependency value obtained from a source. `raw` retains a source-facing representation for display and traceability. Shared fields include `package_type`, `name`, `version`, `version_constraint`, `vers`, `source_group`, `origin_kind`, `relationship`, `scope`, and `attributes`.
+One dependency value obtained from a source. `raw` retains a source-facing representation for display and traceability. Shared fields include `package_type`, `name`, `version`, `resolution_markers`, `version_constraint`, `vers`, `source_group`, `origin_kind`, `relationship`, `scope`, and `attributes`.
 
 See the [dependency reference specification](dependency-reference.md) for the JSON shape, field semantics, values, examples, and omission rules.
 

@@ -72,11 +72,11 @@ with a diagnostic.
 
 ## Fields
 
-All field values are strings except `attributes`, which is an object whose keys
-and values are strings. Only `raw` is always emitted. Every other field is
-omitted when the source or analyzer does not provide enough information. An
-omitted field means unknown or not applicable; it must not be read as an empty
-value or a default classification.
+Most fields hold strings. `resolution_markers` is an array of strings and
+`attributes` is an object with string keys and values. Only `raw` is always
+emitted. Every other field is omitted when the source or analyzer does not
+provide enough information. An omitted field means unknown or not applicable; it must
+not be read as an empty value or a default classification.
 
 | Field | Meaning | Values |
 | --- | --- | --- |
@@ -84,6 +84,7 @@ value or a default classification.
 | `raw` | Source-facing dependency expression retained or assembled by the analyzer for display and traceability. | Free-form. It has no common grammar and consumers should not parse it instead of using the normalized fields. |
 | `name` | Package name or coordinate in the ecosystem's native naming convention. | Free-form; for example `react`, `github.com/gin-gonic/gin`, or `org.example:library`. |
 | `version` | Selected version or revision, commonly obtained from a lockfile. | Free-form native value. An exact declaration belongs in `version_constraint`, not here. |
+| `resolution_markers` | Environment conditions for this package entry in `uv.lock`. | Strings from the package entry's `resolution-markers` list, in source order. Omitted for an absent or empty list. |
 | `version_constraint` | Version requirement declared by the source, including exact declaration specifiers. | Free-form ecosystem-native syntax such as `^19.0.0`, `>=2`, or `[1.0,2.0)`. |
 | `vers` | Canonical VERS representation derived from `version_constraint`. | A `vers:` URI. See [VERS normalization](#vers-normalization). |
 | `source_group` | Logical section or group in the source. | Open, source-specific vocabulary such as `dependencies`, `devDependencies`, or `project.optional-dependencies.dev`. |

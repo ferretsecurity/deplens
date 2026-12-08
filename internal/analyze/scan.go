@@ -78,6 +78,7 @@ type DependencyReference struct {
 	Raw               string            `json:"raw"`
 	Name              string            `json:"name,omitempty"`
 	Version           string            `json:"version,omitempty"`
+	ResolutionMarkers []string          `json:"resolution_markers,omitempty"`
 	VersionConstraint string            `json:"version_constraint,omitempty"`
 	VERS              string            `json:"vers,omitempty"`
 	SourceGroup       string            `json:"source_group,omitempty"`
