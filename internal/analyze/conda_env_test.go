@@ -63,6 +63,7 @@ func TestCondaEnvironmentFixturesExtractDependencyReferences(t *testing.T) {
 				condaEnvironmentTestDependency("anaconda", "anaconda", ""),
 				condaEnvironmentTestDependency("pip", "pip", ""),
 				condaEnvironmentTestDependency("python", "python==3.9", "==3.9"),
+				{PackageType: "pypi", Raw: "-e ./local", SourceGroup: "dependencies.pip", OriginKind: OriginPath, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"source_path": "./local", "editable": "true"}},
 				{PackageType: "generic", Raw: "-r file:requirements.txt", Name: "requirements.txt", SourceGroup: "dependencies.pip", OriginKind: OriginPath, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"path": "requirements.txt"}},
 			},
 		},

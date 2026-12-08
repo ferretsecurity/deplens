@@ -4,4 +4,7 @@ dependencies:
   - anaconda
   - pip
   - pip:
+    - --default-timeout=120
     - -r file:requirements.txt
+    - --no-index
+    - -e ./local

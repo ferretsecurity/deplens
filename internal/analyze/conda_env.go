@@ -119,6 +119,17 @@ func condaEnvironmentPipDependencies(value map[string]any) ([]DependencyReferenc
 			dependencies = append(dependencies, condaEnvironmentPipRequirementsInclude(raw, target))
 			continue
 		}
+		if strings.HasPrefix(raw, "-") {
+			if _, editable := pyRequirementsEditableTarget(raw); editable {
+				dep := parsePyRequirementsDependency(raw)
+				dep.PackageType = "pypi"
+				dep.SourceGroup = "dependencies.pip"
+				dep.Relationship = RelationshipDirect
+				dep.Scope = ScopeRuntime
+				dependencies = append(dependencies, dep)
+			}
+			continue
+		}
 		parsed := parsePEP508Dep(raw)
 		if parsed.name == "" {
 			return nil, fmt.Sprintf("pip[%d]: package name is required", index)
