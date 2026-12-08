@@ -186,7 +186,11 @@ func (declarations mavenDeclarations) appendReferences(dependencies []Dependency
 }
 
 func mavenPOMProperties(pom mavenPOMModel, inherited, overrides mavenProperties) map[string]string {
-	properties := make(map[string]string, len(inherited)+len(pom.Properties)+len(overrides)+12)
+	properties := make(map[string]string, len(inherited)+len(pom.Properties)+len(overrides)+15)
+	// Maven checks explicit properties before unprefixed model expressions.
+	properties["parent.groupId"] = strings.TrimSpace(pom.Parent.GroupID)
+	properties["parent.artifactId"] = strings.TrimSpace(pom.Parent.ArtifactID)
+	properties["parent.version"] = strings.TrimSpace(pom.Parent.Version)
 	maps.Copy(properties, inherited)
 	maps.Copy(properties, pom.Properties)
 	maps.Copy(properties, overrides)

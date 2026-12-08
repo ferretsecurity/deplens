@@ -271,6 +271,30 @@ func TestMavenPOMParentCoordinateAliases(t *testing.T) {
 	}
 }
 
+func TestMavenPOMUnprefixedParentAliases(t *testing.T) {
+	const parent = "<parent><groupId>example</groupId><artifactId>base</artifactId><version>1</version></parent>"
+	const dependency = `<dependencies><dependency><groupId>${parent.groupId}</groupId><artifactId>${parent.artifactId}</artifactId><version>${parent.version}</version></dependency></dependencies>`
+	for _, tc := range []struct {
+		name, model, wantName, wantVersion string
+	}{
+		{"declared parent", parent, "example:base", "[1]"},
+		{"explicit property", parent + "<properties><parent.version>3</parent.version></properties>", "example:base", "[3]"},
+		{"missing parent", "", "${parent.groupId}:${parent.artifactId}", "${parent.version}"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pom := "<project>" + tc.model + "<groupId>child</groupId><artifactId>app</artifactId><version>2</version>" + dependency + "</project>"
+			result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+			if err != nil {
+				t.Fatal(err)
+			}
+			dep := dependencyByName(t, result.Dependencies, tc.wantName)
+			if dep.VersionConstraint != tc.wantVersion {
+				t.Fatalf("version constraint = %q, want %q", dep.VersionConstraint, tc.wantVersion)
+			}
+		})
+	}
+}
+
 func TestMavenPOMManagedVersion(t *testing.T) {
 	const ga = "<groupId>example</groupId><artifactId>lib</artifactId>"
 	for _, tc := range []struct {
