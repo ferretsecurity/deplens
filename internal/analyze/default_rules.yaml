@@ -382,7 +382,7 @@ rules:
     package-type: gem
     form: lockfile
     roles: [resolution, integrity]
-    filename-regex: '^Gemfile\.lock$'
+    filename-regex: '^Gemfile(\.next)?\.lock$'
     analyzer:
       type: gemfile-lock
   - id: ruby-gemspec
