@@ -105,28 +105,15 @@ func readGoModule(data []byte, source DependencySourceResult) (goModule, error) 
 		root = ""
 	}
 	module := goModule{path: source.Path, root: root, hasRequirements: len(parsed.Require) > 0}
+	replacements := indexGoReplacements(parsed.Replace)
 	for _, requirement := range parsed.Require {
-		if !goRequirementIsLocallyReplaced(requirement, parsed.Replace) {
+		target, replaced := replacements.target(requirement.Mod)
+		if !replaced || target.Version != "" {
 			module.hasExternalRequirement = true
 			break
 		}
 	}
 	return module, nil
-}
-
-func goRequirementIsLocallyReplaced(requirement *modfile.Require, replacements []*modfile.Replace) bool {
-	for _, replacement := range replacements {
-		if replacement.Old.Path != requirement.Mod.Path {
-			continue
-		}
-		if replacement.Old.Version != "" && replacement.Old.Version != requirement.Mod.Version {
-			continue
-		}
-		if replacement.New.Version == "" && isLocalFilesystemPath(replacement.New.Path) {
-			return true
-		}
-	}
-	return false
 }
 
 func isLocalFilesystemPath(value string) bool {

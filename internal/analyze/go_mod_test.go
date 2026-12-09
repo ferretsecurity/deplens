@@ -144,10 +144,42 @@ func TestScanExtractsAllGoModRequirements(t *testing.T) {
 		t.Fatalf("expected go.mod to report extracted dependencies, got %+v", source)
 	}
 	want := []DependencyReference{
-		{PackageType: PackageType("golang"), Raw: "github.com/google/uuid", Name: "github.com/google/uuid", Version: "v1.6.0"},
+		{PackageType: PackageType("golang"), Raw: "github.com/google/uuid", Name: "github.com/google/uuid", Version: "v1.6.0", Attributes: map[string]string{"replacement_path": "../uuid"}},
 		{PackageType: PackageType("golang"), Raw: "golang.org/x/text", Name: "golang.org/x/text", Version: "v0.25.0", SourceGroup: "indirect"},
 	}
 	if !equalDependencies(source.Dependencies, want) {
 		t.Fatalf("unexpected go.mod dependencies: got %+v want %+v", source.Dependencies, want)
+	}
+}
+
+func TestGoModReplacementTargets(t *testing.T) {
+	content := []byte(`module example.org/app
+require (
+    example.org/a v1.2.0 // indirect
+    example.org/b v1.2.0
+    example.org/c v1.2.0
+    example.org/d v1.2.0
+)
+replace (
+    example.org/a v1.2.0 => example.org/fork v1.3.0
+    example.org/a => ../fallback
+    example.org/b => ../local
+    example.org/c v1.0.0 => ../unused
+    example.org/d => example.org/d v1.1.0
+    example.org/unused => example.org/unused-fork v1.0.0
+)
+`)
+	result, err := (goModMatcher{}).Analyze("go.mod", content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Raw: "example.org/a", Name: "example.org/a", Version: "v1.2.0", SourceGroup: "indirect", Attributes: map[string]string{"replacement_name": "example.org/fork", "replacement_version": "v1.3.0"}},
+		{Raw: "example.org/b", Name: "example.org/b", Version: "v1.2.0", Attributes: map[string]string{"replacement_path": "../local"}},
+		{Raw: "example.org/c", Name: "example.org/c", Version: "v1.2.0"},
+		{Raw: "example.org/d", Name: "example.org/d", Version: "v1.2.0", Attributes: map[string]string{"replacement_name": "example.org/d", "replacement_version": "v1.1.0"}},
+	}
+	if !equalDependencies(result.Dependencies, want) {
+		t.Fatalf("got %+v, want %+v", result.Dependencies, want)
 	}
 }

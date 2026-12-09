@@ -54,6 +54,16 @@ preserves the package UUID. Manifest metadata and nested extension or weak
 dependency tables are not separate package references. Origin, scope, and
 relationship are omitted because the manifest alone does not establish them.
 
+## Go module replacements
+
+Each `go.mod` requirement keeps its declared `name` and `version`. When the same
+manifest contains a matching `replace` directive, `attributes.replacement_name`
+and `attributes.replacement_version` identify the target module. A local
+directory target has only `attributes.replacement_path`, with the path as
+written in the manifest. A version-specific match takes precedence over a
+replacement for all versions of that module. Unmatched directives add no
+dependency entries.
+
 ## Pylock packages
 
 The `python-pylock` rule selects `pylock.toml` and `pylock.<name>.toml`, where
