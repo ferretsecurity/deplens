@@ -354,6 +354,44 @@ func TestScanMavenManagedVersionWithParentRevision(t *testing.T) {
 	}
 }
 
+func TestScanMavenManagedVersionWithSharedParentVersion(t *testing.T) {
+	const ga = "<groupId>example</groupId><artifactId>base</artifactId>"
+	const dep = "<groupId>example</groupId><artifactId>lib</artifactId>"
+	rules := mustLoadDefaultRules(t)
+	for _, tc := range []struct{ name, parent, child, requested, want string }{
+		{"from parent", "<release>1</release>", "", "${release}", "[2]"},
+		{"conflicting property", "<release>1</release>", "<release>3</release>", "${release}", ""},
+		{"chained property", "<release>${base.version}</release><base.version>1</base.version>", "", "${release}", "[2]"},
+		{"conflicting chained property", "<release>${base.version}</release><base.version>1</base.version>", "<base.version>3</base.version>", "${release}", ""},
+		{"unresolved property", "", "", "${release}", ""},
+		{"different expression", "<release>1</release><other>1</other>", "", "${other}", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "pom.xml"), "<project>"+ga+"<version>${release}</version><properties>"+tc.parent+"</properties>"+
+				"<dependencyManagement><dependencies><dependency>"+dep+"<version>2</version></dependency></dependencies></dependencyManagement></project>")
+			mustWriteFile(t, filepath.Join(root, "child/pom.xml"), "<project><parent>"+ga+"<version>"+tc.requested+"</version></parent><artifactId>child</artifactId><properties>"+tc.child+"</properties>"+
+				"<dependencies><dependency>"+dep+"</dependency></dependencies></project>")
+			result, err := Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := sourceForPath(t, result, "child/pom.xml")
+			ref := dependencyByName(t, source.Dependencies, "example:lib")
+			if ref.VersionConstraint != tc.want {
+				t.Fatalf("managed version = %q, want %q", ref.VersionConstraint, tc.want)
+			}
+			if tc.want != "" {
+				if ref.Attributes["maven_managed_by"] != "pom.xml#dependencyManagement" || source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 {
+					t.Fatalf("resolved parent = %+v", source)
+				}
+			} else if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) == 0 {
+				t.Fatalf("unavailable parent = %+v", source)
+			}
+		})
+	}
+}
+
 func TestScanMavenMissingGrandparentKeepsParentDependencies(t *testing.T) {
 	root := t.TempDir()
 	const group = "<groupId>example</groupId>"
