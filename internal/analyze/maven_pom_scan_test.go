@@ -326,49 +326,24 @@ func TestScanMavenPOMParentDepth(t *testing.T) {
 	}
 }
 
-func TestScanMavenManagedVersionWithParentRevision(t *testing.T) {
-	const ga = "<groupId>example</groupId><artifactId>base</artifactId>"
-	const dep = "<groupId>example</groupId><artifactId>lib</artifactId>"
-	const revision = "<version>${revision}</version>"
-	rules := mustLoadDefaultRules(t)
-	for _, tc := range []struct{ name, parent, child, want string }{
-		{"from parent", "<revision>1</revision>", "", "[2]"},
-		{"conflicting revision", "<revision>1</revision>", "<revision>3</revision>", ""},
-		{"unresolved revision", "", "", ""},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			root := t.TempDir()
-			mustWriteFile(t, filepath.Join(root, "pom.xml"), "<project>"+ga+revision+"<properties>"+tc.parent+"</properties>"+
-				"<dependencyManagement><dependencies><dependency>"+dep+"<version>2</version></dependency></dependencies></dependencyManagement></project>")
-			mustWriteFile(t, filepath.Join(root, "child/pom.xml"), "<project><parent>"+ga+revision+"</parent><artifactId>child</artifactId><properties>"+tc.child+"</properties>"+
-				"<dependencies><dependency>"+dep+"</dependency></dependencies></project>")
-			result, err := Scan(root, nil, rules)
-			if err != nil {
-				t.Fatal(err)
-			}
-			ref := dependencyByName(t, sourceForPath(t, result, "child/pom.xml").Dependencies, "example:lib")
-			if ref.VersionConstraint != tc.want {
-				t.Fatalf("managed dependency = %+v, want constraint %q", ref, tc.want)
-			}
-		})
-	}
-}
-
 func TestScanMavenManagedVersionWithSharedParentVersion(t *testing.T) {
 	const ga = "<groupId>example</groupId><artifactId>base</artifactId>"
 	const dep = "<groupId>example</groupId><artifactId>lib</artifactId>"
 	rules := mustLoadDefaultRules(t)
-	for _, tc := range []struct{ name, parent, child, requested, want string }{
-		{"from parent", "<release>1</release>", "", "${release}", "[2]"},
-		{"conflicting property", "<release>1</release>", "<release>3</release>", "${release}", ""},
-		{"chained property", "<release>${base.version}</release><base.version>1</base.version>", "", "${release}", "[2]"},
-		{"conflicting chained property", "<release>${base.version}</release><base.version>1</base.version>", "<base.version>3</base.version>", "${release}", ""},
-		{"unresolved property", "", "", "${release}", ""},
-		{"different expression", "<release>1</release><other>1</other>", "", "${other}", ""},
+	for _, tc := range []struct{ name, version, parent, child, requested, want string }{
+		{"parent revision", "${revision}", "<revision>1</revision>", "", "${revision}", "[2]"},
+		{"conflicting revision", "${revision}", "<revision>1</revision>", "<revision>3</revision>", "${revision}", ""},
+		{"unresolved revision", "${revision}", "", "", "${revision}", ""},
+		{"from parent", "${release}", "<release>1</release>", "", "${release}", "[2]"},
+		{"conflicting property", "${release}", "<release>1</release>", "<release>3</release>", "${release}", ""},
+		{"chained property", "${release}", "<release>${base.version}</release><base.version>1</base.version>", "", "${release}", "[2]"},
+		{"conflicting chained property", "${release}", "<release>${base.version}</release><base.version>1</base.version>", "<base.version>3</base.version>", "${release}", ""},
+		{"unresolved property", "${release}", "", "", "${release}", ""},
+		{"different expression", "${release}", "<release>1</release><other>1</other>", "", "${other}", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
-			mustWriteFile(t, filepath.Join(root, "pom.xml"), "<project>"+ga+"<version>${release}</version><properties>"+tc.parent+"</properties>"+
+			mustWriteFile(t, filepath.Join(root, "pom.xml"), "<project>"+ga+"<version>"+tc.version+"</version><properties>"+tc.parent+"</properties>"+
 				"<dependencyManagement><dependencies><dependency>"+dep+"<version>2</version></dependency></dependencies></dependencyManagement></project>")
 			mustWriteFile(t, filepath.Join(root, "child/pom.xml"), "<project><parent>"+ga+"<version>"+tc.requested+"</version></parent><artifactId>child</artifactId><properties>"+tc.child+"</properties>"+
 				"<dependencies><dependency>"+dep+"</dependency></dependencies></project>")
