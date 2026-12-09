@@ -139,6 +139,8 @@ func TestMatchSelectorOnlySourceIgnoresSimilarNames(t *testing.T) {
 		"build.gradle.bak",
 		"Gemfile.old",
 		"Gemfile.lock.old",
+		"Gemfile.next.lock.old",
+		"Gemfile.custom.lock",
 		"Package.swift.old",
 		"composer.json.backup",
 		"composer.lock.old",

@@ -79,6 +79,14 @@ func TestDefaultRulesExtractCommonSemanticCoverageFixtures(t *testing.T) {
 			extraction:   ExtractionComplete,
 		},
 		{
+			name:         "Gemfile next lock",
+			fixture:      filepath.Join("ruby", "gemfile-lock"),
+			path:         "Gemfile.next.lock",
+			detector:     "ruby-gemfile-lock",
+			dependencies: 1,
+			extraction:   ExtractionComplete,
+		},
+		{
 			name:         "Dockerfile",
 			fixture:      filepath.Join("docker", "dockerfile"),
 			path:         "Dockerfile",
