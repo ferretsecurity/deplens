@@ -22,6 +22,8 @@ type packageLockPackage struct {
 	DevDependencies      map[string]json.RawMessage `json:"devDependencies"`
 	OptionalDependencies map[string]json.RawMessage `json:"optionalDependencies"`
 	Version              string                     `json:"version"`
+	Resolved             string                     `json:"resolved"`
+	Link                 bool                       `json:"link"`
 }
 
 type packageLockV1Dependency struct {
@@ -225,6 +227,11 @@ func matchPackageLockV2V3(file packageLockFile) sourceAnalyzerResult {
 			continue
 		}
 		pkg := file.Packages[path]
+		if pkg.Link && pkg.Resolved != "" {
+			if target, ok := file.Packages[pkg.Resolved]; ok {
+				pkg = target
+			}
+		}
 		dep := packageLockDependency{
 			Name:    name,
 			Version: pkg.Version,
