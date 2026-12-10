@@ -342,9 +342,10 @@ POM. An omitted `parent.relativePath` defaults to `../pom.xml`. An empty
 `<relativePath/>` disables lookup. An explicit path can name a POM file or a
 directory containing `pom.xml`. The candidate must be inside the scan, outside
 excluded directories, and match the declared parent group, artifact, and version.
-Lookup skips symbolic links and follows up to 32 parent POMs. A shared parent
-version expression such as `${revision}` can use a value declared in the local
-parent, as in Maven multi-module builds.
+Lookup skips symbolic links and follows up to 32 parent POMs. When both POMs
+use the same version expression, such as `${graalvm.version}`, the child can
+use the local parent's property value to match its version. A child override
+that resolves to a different version prevents the match.
 
 A child overrides properties from its parent chain. Each profile can override
 properties for its own references. Parent profile properties are excluded.
