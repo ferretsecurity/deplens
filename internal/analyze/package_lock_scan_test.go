@@ -105,3 +105,42 @@ func TestDefaultRulesScanLegacyShrinkwrap(t *testing.T) {
 		})
 	}
 }
+
+func TestDefaultRulesScanPackageLockNamedLocalRecords(t *testing.T) {
+	ruleset := mustLoadDefaultRules(t)
+	fixture, err := os.ReadFile(filepath.Join("..", "..", "testdata", "javascript", "package-lock-v3-named-local", "package-lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{PackageType: "npm", Raw: "veilid-wasm@0.4.4", Name: "veilid-wasm", Version: "0.4.4"},
+		{PackageType: "npm", Raw: "@tooljet-plugins/airtable@1.0.0", Name: "@tooljet-plugins/airtable", Version: "1.0.0"},
+		{PackageType: "npm", Raw: "installed@3.0.0", Name: "installed", Version: "3.0.0", SourceGroup: "dependencies"},
+		{PackageType: "npm", Raw: "linked-alias@2.0.0", Name: "@local/linked", Version: "2.0.0", Attributes: map[string]string{"declared_name": "linked-alias"}},
+		{PackageType: "npm", Raw: "@local/no-version", Name: "@local/no-version"},
+		{PackageType: "npm", Raw: "veilid-wasm@0.4.3", Name: "veilid-wasm", Version: "0.4.3"},
+	}
+	for _, version := range []int{2, 3} {
+		for _, filename := range []string{"package-lock.json", "npm-shrinkwrap.json"} {
+			t.Run(fmt.Sprintf("v%d/%s", version, filename), func(t *testing.T) {
+				root := t.TempDir()
+				content := strings.Replace(string(fixture), `"lockfileVersion": 3`, fmt.Sprintf(`"lockfileVersion": %d`, version), 1)
+				mustWriteFile(t, filepath.Join(root, filename), content)
+				result, err := Scan(root, nil, ruleset)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(result.Sources) != 1 {
+					t.Fatalf("expected one source, got %+v", result.Sources)
+				}
+				source := result.Sources[0]
+				if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Diagnostics) != 0 {
+					t.Fatalf("unexpected source: %+v", source)
+				}
+				if !reflect.DeepEqual(source.Dependencies, want) {
+					t.Fatalf("dependencies mismatch:\n got: %+v\nwant: %+v", source.Dependencies, want)
+				}
+			})
+		}
+	}
+}

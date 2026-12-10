@@ -220,13 +220,22 @@ func matchPackageLockV2V3(file packageLockFile) sourceAnalyzerResult {
 		return matchPackageLockV2V3FromRootOnly(file, root)
 	}
 	slices.Sort(paths)
+	linkedTargets := make(map[string]bool)
+	for packagePath, pkg := range file.Packages {
+		if pkg.Link && pkg.Resolved != "" && packageNameFromNodeModulesPath(packagePath) != "" {
+			linkedTargets[pkg.Resolved] = true
+		}
+	}
 	var resolved []packageLockDependency
 	for _, path := range paths {
 		name := packageNameFromNodeModulesPath(path)
+		pkg := file.Packages[path]
 		if name == "" {
+			if pkg.Name != "" && !linkedTargets[path] {
+				resolved = append(resolved, packageLockDependency{Name: pkg.Name, Version: pkg.Version})
+			}
 			continue
 		}
-		pkg := file.Packages[path]
 		if pkg.Link && pkg.Resolved != "" {
 			if target, ok := file.Packages[pkg.Resolved]; ok {
 				pkg = target

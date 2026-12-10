@@ -377,3 +377,30 @@ func TestLegacyShrinkwrapEmptyTree(t *testing.T) {
 		}
 	}
 }
+
+func TestPackageLockNamedLocalOnlyPresence(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		packages string
+		presence DependencyPresence
+		want     []string
+	}{
+		{name: "named", packages: `"../local": {"name": "@acme/local", "version": "1.0.0", "extraneous": true}`, presence: PresencePresent, want: []string{"@acme/local@1.0.0"}},
+		{name: "unnamed", packages: `"../local": {"version": "1.0.0"}`, presence: PresenceAbsent},
+		{name: "root", packages: `"": {"name": "root", "version": "1.0.0"}`, presence: PresenceAbsent},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			content := `{"lockfileVersion": 3, "packages": {` + tc.packages + `}}`
+			result, err := (packageLockParser{}).Analyze("package-lock.json", []byte(content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !result.Recognized || result.Analysis != (SourceAnalysis{Presence: tc.presence, Extraction: ExtractionComplete}) {
+				t.Fatalf("unexpected result: %+v", result)
+			}
+			if !slices.Equal(dependencyNames(result.Dependencies), tc.want) {
+				t.Fatalf("unexpected dependencies: %+v, want %v", result.Dependencies, tc.want)
+			}
+		})
+	}
+}

@@ -27,6 +27,7 @@ func TestDefaultRulesScanPackageLockLinks(t *testing.T) {
 		{PackageType: "npm", Raw: "nested@4.0.0", Name: "@acme/nested", Version: "4.0.0", Attributes: map[string]string{"declared_name": "nested"}},
 		{PackageType: "npm", Raw: "regular@3.0.0", Name: "regular", Version: "3.0.0"},
 		{PackageType: "npm", Raw: "versionless", Name: "@acme/versionless", SourceGroup: "dependencies", Attributes: map[string]string{"declared_name": "versionless"}},
+		{PackageType: "npm", Raw: "uninstalled@8.0.0", Name: "uninstalled", Version: "8.0.0"},
 	}
 
 	for _, version := range []int{2, 3} {

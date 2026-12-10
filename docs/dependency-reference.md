@@ -256,6 +256,19 @@ ecosystem identifiers such as `uuid`, `channel`, or `package_id`. All attribute
 values remain strings even when the source represents a number, Boolean, or
 list.
 
+### npm local lockfile records
+
+For npm lockfile versions 2 and 3, non-root local records outside `node_modules`
+with an explicit `name` are included when no installed link targets that record.
+Their `name` and optional `version` come from the record. Their `raw` is assembled
+as `name@version`, or just `name` when no version is recorded. Directory keys
+are not used as package names.
+
+These references have no `source_group`, even when the name also occurs in a
+root dependency map. Records marked `extraneous` remain lockfile evidence.
+Their inclusion does not establish installation, reachability, or direct
+dependency status. Different recorded versions remain separate references.
+
 ### npm lockfile links
 
 In v2 and v3 npm lockfiles, an installed `link: true` entry reads `name` and
