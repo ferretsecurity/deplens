@@ -116,7 +116,7 @@ func TestDefaultRulesScanPackageLockNamedLocalRecords(t *testing.T) {
 		{PackageType: "npm", Raw: "veilid-wasm@0.4.4", Name: "veilid-wasm", Version: "0.4.4"},
 		{PackageType: "npm", Raw: "@tooljet-plugins/airtable@1.0.0", Name: "@tooljet-plugins/airtable", Version: "1.0.0"},
 		{PackageType: "npm", Raw: "installed@3.0.0", Name: "installed", Version: "3.0.0", SourceGroup: "dependencies"},
-		{PackageType: "npm", Raw: "linked-alias", Name: "linked-alias"},
+		{PackageType: "npm", Raw: "linked-alias@2.0.0", Name: "@local/linked", Version: "2.0.0", Attributes: map[string]string{"declared_name": "linked-alias"}},
 		{PackageType: "npm", Raw: "@local/no-version", Name: "@local/no-version"},
 		{PackageType: "npm", Raw: "veilid-wasm@0.4.3", Name: "veilid-wasm", Version: "0.4.3"},
 	}

@@ -269,6 +269,15 @@ root dependency map. Records marked `extraneous` remain lockfile evidence.
 Their inclusion does not establish installation, reachability, or direct
 dependency status. Different recorded versions remain separate references.
 
+### npm lockfile links
+
+In v2 and v3 npm lockfiles, an installed `link: true` entry reads `name` and
+`version` from its `resolved` target in the same `packages` map. An unnamed target
+keeps the install name. If the target name differs, `raw` uses the install name
+and selected version, and `attributes.declared_name` retains the install name.
+The source group still comes from the root declaration under the install name.
+Missing targets or empty `resolved` paths retain the installed entry's fields.
+
 ### pnpm lockfile attributes
 
 Root importer declarations and older top-level declarations retain their

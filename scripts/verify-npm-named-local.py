@@ -12,7 +12,6 @@ import csv
 import gzip
 import json
 from pathlib import Path
-import posixpath
 import subprocess
 import tempfile
 
@@ -55,7 +54,7 @@ def main():
         lock = json.loads(content)
         assert lock["lockfileVersion"] in (2, 3), key
         packages = lock["packages"]
-        linked = {posixpath.normpath(pkg["resolved"])
+        linked = {pkg["resolved"]
                   for path, pkg in packages.items()
                   if "node_modules/" in path and pkg.get("link") and pkg.get("resolved")}
         local = [pkg for path, pkg in packages.items()

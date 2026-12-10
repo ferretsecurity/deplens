@@ -8,6 +8,12 @@ The script also checks that each file's complete reference delta consists
 exactly of its explicitly named local records without matching install links.
 Existing references remain unchanged.
 
+After integrating link resolution from main `85be88e2`, the replay was repeated
+against that main revision. All 53 gaps and exact additive reference deltas
+still pass. The combined regression fixtures verify that installed links use
+their target names and versions, and emit no extra target references. The
+link fixture also now reports its explicit unlinked `uninstalled@8.0.0` record.
+
 | Repository | Pin | Lockfile | Recovered pairs |
 | --- | --- | --- | ---: |
 | ToolJet/ToolJet | `1457aa8d1df81736722478b1669bf0ef67fc216f` | `frontend/package-lock.json` | 47 |

@@ -3,7 +3,6 @@ package analyze
 import (
 	"encoding/json"
 	"fmt"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -23,8 +22,8 @@ type packageLockPackage struct {
 	DevDependencies      map[string]json.RawMessage `json:"devDependencies"`
 	OptionalDependencies map[string]json.RawMessage `json:"optionalDependencies"`
 	Version              string                     `json:"version"`
-	Link                 bool                       `json:"link"`
 	Resolved             string                     `json:"resolved"`
+	Link                 bool                       `json:"link"`
 }
 
 type packageLockV1Dependency struct {
@@ -224,7 +223,7 @@ func matchPackageLockV2V3(file packageLockFile) sourceAnalyzerResult {
 	linkedTargets := make(map[string]bool)
 	for packagePath, pkg := range file.Packages {
 		if pkg.Link && pkg.Resolved != "" && packageNameFromNodeModulesPath(packagePath) != "" {
-			linkedTargets[path.Clean(pkg.Resolved)] = true
+			linkedTargets[pkg.Resolved] = true
 		}
 	}
 	var resolved []packageLockDependency
@@ -236,6 +235,11 @@ func matchPackageLockV2V3(file packageLockFile) sourceAnalyzerResult {
 				resolved = append(resolved, packageLockDependency{Name: pkg.Name, Version: pkg.Version})
 			}
 			continue
+		}
+		if pkg.Link && pkg.Resolved != "" {
+			if target, ok := file.Packages[pkg.Resolved]; ok {
+				pkg = target
+			}
 		}
 		dep := packageLockDependency{
 			Name:    name,
