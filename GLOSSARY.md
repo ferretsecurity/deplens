@@ -31,10 +31,42 @@ Its `raw` field keeps a source-facing representation for display and traceabilit
 **Diagnostic**:
 A structured warning or error with a `severity`, a stable kebab-case `code`, and a human-readable `message`.
 
+### Rulesets
+
+**Ruleset**:
+The **detectors** and **checks** that one scan uses: the built-in definitions or a replacement file, plus any **extensions**, minus any exclusions.
+
+**Extension**:
+A YAML file that appends **detectors**, **checks**, or both to a **ruleset**.
+It cannot replace or override a definition that the ruleset already has.
+
+### Checks
+
+**Check**:
+A rule that evaluates a repository-wide policy, such as a missing lockfile, after all **dependency sources** are found.
+Each check has a stable `id`, a severity, a remediation, and an **evaluator**.
+
+**Evaluator**:
+The logic of a **check** that reads repository evidence and produces **check runs** and **findings**.
+
+**Project root**:
+The directory of one project in the scanned tree, relative to the scan root, where `.` is the scan root itself.
+Each **check run** and **finding** is about one project root.
+
+**Check run**:
+The record that a **check** ran for one **project root**, with the status `completed`, `skipped`, or `failed`.
+
+**Finding**:
+A policy problem that a **check** reports for one **project root**, with a severity from `info` to `critical` and a remediation.
+
 ### Coverage
 
 **Target SCA tool**:
 The software composition analysis tool whose dependency coverage is being assessed.
+
+**Coverage preset**:
+A named list of **detectors** for source formats that one **target SCA tool** can analyze: `snyk`, `socket`, `syft`, or `trivy`.
+Excluding a preset leaves the detectors that can find **source coverage gaps** for that tool.
 
 **Source coverage gap**:
 A **dependency source** that deplens recognizes but the **target SCA tool** cannot analyze.
