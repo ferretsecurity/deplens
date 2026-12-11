@@ -25,7 +25,7 @@ Pass a ruleset with `deplens --rules rules.yaml .`. A custom file replaces all b
 
 Use `--extend-rules` to keep the built-ins and append company or team definitions:
 
-```bash
+```shell
 deplens --extend-rules company.yaml --extend-rules team.yaml .
 deplens --rules company-base.yaml --extend-rules team.yaml .
 ```
@@ -38,20 +38,20 @@ Detector IDs must be unique across the base and all extensions. Check IDs must a
 
 Use exact, case-sensitive IDs to remove detectors or checks after composition:
 
-```bash
+```shell
 deplens --disable-rule go-sum --disable-check dependency-source-codeowners-missing .
 deplens --disable-rule js --extend-rules company-replacement.yaml .
 ```
 
 Each exclusion takes one ID. Wildcards, comma lists, and analyzer names are not selectors. Repeated exclusions are harmless. IDs must exist in the combined base and extensions; a built-in ID omitted from a custom base is unknown. Exclusions apply last regardless of flag order. Invalid definitions and duplicate IDs still fail even if excluded. A replacement detector must use a different ID; surviving detectors keep their order and first-recognized behavior.
 
-Disabled checks produce no runs or findings and do not change detection. Explicit detector exclusions can remove evidence required by a policy evaluator. Affected checks report a `detector-disabled` skip in human and JSON output, naming the removed prerequisite IDs and an identifiable project root, or the scan root when discovery is unavailable. This also applies to custom checks using the same evaluator.
+Disabled checks produce no runs or findings and do not change detection. Explicit detector exclusions can remove evidence required by a policy evaluator. Affected checks report a `detector-disabled` skip in human and JSON output. The skip names the removed prerequisite IDs and the project root, or the scan root when deplens cannot find a project root. This also applies to custom checks using the same evaluator.
 
 Prerequisites include manifest discovery, accepted lockfile alternatives, package-manager evidence, and workspace ownership. Skips are conservative: removing an accepted alternative or competing manager detector skips the affected evaluator even if another lockfile or custom replacement survives. Unrelated evaluators continue. CODEOWNERS still checks surviving sources; when explicit exclusions leave no sources, it reports a skip. Missing detectors in a custom base alone do not cause exclusion skips.
 
 Removing every detector or check is valid. JSON retains empty arrays and the existing schema. Findings and skips keep a successful exit status; configuration errors fail before scanning.
 
-## Generate dependency manifests
+## Generate dependency sources
 
 Generation is opt-in and works without a vendor preset. The built-in `python-setup-cfg`, native Terraform, Python CDK, and TypeScript CDK Glue detectors are eligible. Custom YAML rules can opt in with `generate: python-requirements` and grouped extraction:
 
@@ -77,27 +77,37 @@ Unique safe names are used unchanged. Unsafe filename characters are converted t
 
 Run generation with:
 
-```bash
+```shell
 deplens --extend-rules company.yaml --generate python-requirements .
 ```
 
 In CI, add `--overwrite-generated` when the workspace may contain output from an earlier run:
 
-```bash
+```shell
 deplens --extend-rules company.yaml --generate python-requirements --overwrite-generated .
 ```
 
 Without the overwrite flag, a rerun refuses the existing destination:
 
-```text
-$ deplens --extend-rules company.yaml --generate python-requirements .
+```shell
+deplens --extend-rules company.yaml --generate python-requirements .
+```
+
+Example output, with exit status 1:
+
+```plaintext
 error: generated destination already exists: workflow.yaml-daily.generated-requirements.txt
 ```
 
 The explicit rerun replaces that planned file and reports the result:
 
-```text
-$ deplens --extend-rules company.yaml --generate python-requirements --overwrite-generated .
+```shell
+deplens --extend-rules company.yaml --generate python-requirements --overwrite-generated .
+```
+
+Example output, trimmed to the generation report:
+
+```plaintext
 Generated 1 requirements file:
   workflow.yaml (daily) -> workflow.yaml-daily.generated-requirements.txt
 ```
@@ -106,7 +116,7 @@ Without `--generate`, the same command only scans. With generation enabled, a `d
 
 Generation validates every selected source and destination before it writes. Missing dependency fields and empty lists are reported as separate successful skips. Existing destinations cause an error and remain unchanged unless `--overwrite-generated` is set. Overwrite replaces only the files planned by the current run. It does not follow destination symlinks, delete stale outputs, or provide a cross-file transaction if a filesystem write fails after writing starts. Generated paths in JSON are relative to the absolute scan `root`, so CI can resolve them with `root + path`. Poetry, uv, built-in detectors without explicit eligibility, disabled rules, and previously generated requirements files do not generate output.
 
-For per-group Socket and Snyk jobs driven by those JSON paths, including zero-output handling and separate Python environments, see [Scan generated Python requirements in CI](generated-requirements-vendor-ci.md). Live vendor acceptance status and exact fixtures are recorded there too.
+For per-group Socket and Snyk CI jobs that use those JSON paths, see [Scan generated Python requirements in CI](generated-requirements-vendor-ci.md). That page also covers zero-output handling, separate Python environments, live vendor acceptance status, and exact fixtures.
 
 ### Generate from setup.cfg
 
@@ -132,85 +142,123 @@ Git, URL, wheel, path, requirements-file, and custom-repository declarations are
 
 For example, an ordinary scan of two Terraform Glue jobs reports their dependencies without writing files:
 
-```text
+```plaintext
 jobs.tf [source-code · 3 dependencies]
 ```
 
 Explicit generation writes each job separately:
 
-```text
+```plaintext
 Generated 2 requirements files:
   jobs.tf (daily) -> jobs.tf-daily.generated-requirements.txt
   jobs.tf (legacy) -> jobs.tf-legacy.generated-requirements.txt
 ```
 
-The built-in `typescript.cdk.aws_glue_job.python` detector is also eligible. Every statically readable Glue `CfnJob` is exported separately, using its construct ID when available. Duplicate or unreadable IDs use the same location-based disambiguation as YAML groups. If a selected job's properties or Python module declaration cannot be evaluated statically, generation fails before writing any planned file; deplens never executes CDK code.
+The built-in `typescript.cdk.aws_glue_job.python` detector is also eligible. Every statically readable Glue `CfnJob` is exported separately, using its construct ID when available. Duplicate or unreadable IDs use the same location-based disambiguation as YAML groups. If deplens cannot statically evaluate the properties or Python module declaration of a selected job, generation fails before it writes any planned file. deplens never executes CDK code.
 
-Databricks bundle `.yaml` and `.yml` files are detected by their `resources.jobs.*.tasks` content, regardless of the filename or directory. A YAML file that cannot be parsed is reported as a failed source only when it contains `resources:`, `jobs:`, and `tasks:` keys; other unparseable YAML, such as Helm templates, is not reported. Each base or target-specific task is a separate group. Generated names include the base or target scope, job key, and task key. deplens reads literal `libraries[].pypi.package` and `libraries[].maven.coordinates` values. Select one output format per command with `--generate python-requirements` or `--generate maven-pom`. Maven outputs are independent sibling directories ending in `.generated-maven`, each containing a standard `pom.xml`; supported `groupId:artifactId` exclusions are preserved. There is no aggregator POM.
+Databricks bundle `.yaml` and `.yml` files are detected by their `resources.jobs.*.tasks` content, regardless of the filename or directory.
+deplens reports a YAML file that it cannot parse as a failed source only when the file contains `resources:`, `jobs:`, and `tasks:` keys.
+It does not report other unparseable YAML, such as Helm templates.
+Each base or target-specific task is a separate group.
+Generated names include the base or target scope, job key, and task key.
+deplens reads literal `libraries[].pypi.package` and `libraries[].maven.coordinates` values.
+Select one output format per command with `--generate python-requirements` or `--generate maven-pom`.
+Maven outputs are independent sibling directories ending in `.generated-maven`, each containing a standard `pom.xml`; supported `groupId:artifactId` exclusions are preserved.
+deplens does not generate an aggregator POM.
 
-Invalid Python declarations block only Python generation, and invalid Maven declarations block only Maven generation. Git, wheel, URL or path, custom repository, variable, requirements-file, JAR/path, and malformed declarations are reported. The scanner does not follow bundle includes, resolve variables, or merge base and target settings. Each output describes only the declarations in that source, task, and scope, not a complete deployed environment.
+Invalid Python declarations block only Python generation, and invalid Maven declarations block only Maven generation. Git, wheel, URL, path, custom repository, variable, requirements-file, JAR, and malformed declarations are reported. The scanner does not follow bundle includes, resolve variables, or merge base and target settings. Each output describes only the declarations in that source, task, and scope, not a complete deployed environment.
 
-```text
-$ deplens bundle-root
+For example, a copy of the `testdata/databricks/bundle-renamed` fixture in `bundle-root` scans as one source with two task groups:
+
+```shell
+deplens bundle-root
+```
+
+Example output, trimmed:
+
+```plaintext
 Root: /workspace/bundle-root
 
 Found 1 dependency source:
 
-config/anything.yaml [manifest · 2 dependencies]
-  ingest:
+config/anything.yaml [manifest · 4 dependencies]
+  base-analytics-ingest:
     - requests>=2.32
+    - org.example:metrics:1.0.0
+  target-production-analytics-ingest:
     - urllib3<3
+    - org.example:warehouse:2.0.0
+```
 
-$ deplens --generate python-requirements bundle-root
+Generate Python requirements:
+
+```shell
+deplens --generate python-requirements bundle-root
+```
+
+Example output, trimmed to the generation report:
+
+```plaintext
 Generated 2 requirements files:
   config/anything.yaml (base-analytics-ingest) -> config/anything.yaml-base-analytics-ingest.generated-requirements.txt
+  config/anything.yaml (base-analytics-no-libraries) skipped: missing dependencies
   config/anything.yaml (target-production-analytics-ingest) -> config/anything.yaml-target-production-analytics-ingest.generated-requirements.txt
+```
 
-$ deplens --generate maven-pom bundle-root
+Generate Maven POM files:
+
+```shell
+deplens --generate maven-pom bundle-root
+```
+
+Example output, trimmed to the generation report:
+
+```plaintext
 Generated 2 Maven POM files:
   config/anything.yaml (base-analytics-ingest) -> config/anything.yaml-base-analytics-ingest.generated-maven/pom.xml
+  config/anything.yaml (base-analytics-no-libraries) skipped: missing dependencies
   config/anything.yaml (target-production-analytics-ingest) -> config/anything.yaml-target-production-analytics-ingest.generated-maven/pom.xml
 ```
 
 For example, an ordinary scan of two TypeScript Glue jobs reports one source:
 
-```text
+```plaintext
 jobs.ts [source-code · 3 dependencies]
 ```
 
 Explicit generation adds one file per job without a vendor preset:
 
-```text
+```plaintext
 Generated 2 requirements files:
-  jobs.ts (daily) -> jobs.ts-daily.generated-requirements.txt
   jobs.ts (legacy) -> jobs.ts-legacy.generated-requirements.txt
+  jobs.ts (daily) -> jobs.ts-daily.generated-requirements.txt
 ```
 
-Python CDK sources also produce one file per matching `aws_glue.CfnJob`. deplens uses the construct ID as the group name when it is a static string and falls back to the call location when it is not. Aliases, multiline calls, reused argument dictionaries, duplicate IDs, and incompatible requirements remain separate. If any selected job cannot be read completely, generation fails before writing files. deplens parses source text only. It does not import or execute Python code.
+Python CDK sources also produce one file per matching `aws_glue.CfnJob`. When the construct ID is a static string, deplens uses it as the group name. Otherwise, it uses the call location. Aliases, multiline calls, reused argument dictionaries, duplicate IDs, and incompatible requirements remain separate. If any selected job cannot be read completely, generation fails before writing files. deplens parses source text only. It does not import or execute Python code.
 
 For example, two constructs named `daily` and `legacy` in `jobs.py` change the output from a normal scan with no file writes:
 
-```text
+```plaintext
 jobs.py [source-code · 2 dependencies]
 ```
 
 to an explicit generation report:
 
-```text
+```plaintext
 Generated 2 requirements files:
-  jobs.py (daily) -> jobs.py-daily.generated-requirements.txt
   jobs.py (legacy) -> jobs.py-legacy.generated-requirements.txt
+  jobs.py (daily) -> jobs.py-daily.generated-requirements.txt
 ```
 
 Example output changes from an ordinary scan:
 
-```text
+```plaintext
 workflow.yaml [automation-definition · 2 dependencies]
 ```
 
 to an explicit generation report:
 
-```text
+```plaintext
 Generated 2 requirements files:
   workflow.yaml (daily) -> workflow.yaml-daily.generated-requirements.txt
   workflow.yaml (legacy) -> workflow.yaml-legacy.generated-requirements.txt
