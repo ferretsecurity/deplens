@@ -32,7 +32,7 @@ package.json [medium] npm project has dependencies but no npm lockfile
 
 ## Install
 
-You need Go 1.27.4 or newer and a C compiler for Tree-sitter.
+You need Go 1.27.5 or newer and a C compiler for Tree-sitter.
 
 ```bash
 go install github.com/ferretsecurity/deplens/cmd/deplens@latest
