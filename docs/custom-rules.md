@@ -21,7 +21,7 @@ checks:
     remediation: Run `go mod tidy` and commit go.sum.
 ```
 
-Pass a ruleset with `deplens --rules rules.yaml .`. A custom file replaces all built-in detectors and checks; it does not extend them. Rules use strict validation, so unknown fields and unsupported analyzer or evaluator types are rejected. See the [built-in rules](../internal/analyze/default_rules.yaml) for complete examples and the [glossary](glossary.md) for terms such as forms, roles, presence, and extraction.
+Pass a ruleset with `deplens --rules rules.yaml .`. A custom file replaces all built-in detectors and checks; it does not extend them. Rules use strict validation, so unknown fields and unsupported analyzer or evaluator types are rejected. See the [built-in rules](../internal/analyze/default_rules.yaml) for complete examples and the [glossary](../GLOSSARY.md) for terms such as forms, roles, presence, and extraction.
 
 Use `--extend-rules` to keep the built-ins and append company or team definitions:
 
