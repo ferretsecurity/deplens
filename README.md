@@ -8,8 +8,13 @@ Use `deplens` alongside your software composition analysis (SCA) scanner to find
 
 This project builds on Ubuntu and declares npm as its package manager. Both files have a code owner, but the project is missing its npm lockfile.
 
-```console
-$ deplens .
+```shell
+deplens .
+```
+
+Example output:
+
+```plaintext
 Root: /work/example
 
 Found 2 dependency sources:
@@ -32,9 +37,12 @@ package.json [medium] npm project has dependencies but no npm lockfile
 
 ## Install
 
-You need Go 1.27.4 or newer and a C compiler for Tree-sitter.
+Prerequisites:
 
-```bash
+- Go 1.27.4 or later
+- A C compiler, for Tree-sitter
+
+```shell
 go install github.com/ferretsecurity/deplens/cmd/deplens@latest
 ```
 
@@ -42,7 +50,7 @@ go install github.com/ferretsecurity/deplens/cmd/deplens@latest
 
 Scan a directory or get the same inventory and findings as JSON.
 
-```bash
+```shell
 deplens /path/to/repo
 deplens --json /path/to/repo
 ```
@@ -56,3 +64,10 @@ The path defaults to the current directory. Run `deplens --help` for all options
 - [What can deplens extract from each format?](docs/extraction-notes.md)
 - [How do I add my own rules?](docs/custom-rules.md)
 - [How do I generate Python requirements for CI?](docs/generated-requirements-vendor-ci.md)
+- [How do I find gaps in my SCA scanner's coverage?](docs/coverage-presets.md)
+- [How is the code organized?](ARCHITECTURE.md)
+- [What do the terms in these docs mean?](GLOSSARY.md)
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
