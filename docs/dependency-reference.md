@@ -121,7 +121,7 @@ pypi, swift, vcpkg
 specific supported package type fits it. Absence of `package_type` means that
 the analyzer could not assign one; it does not mean `generic`.
 
-Custom rules may use other values. Deplens recognizes the following additional
+Custom rules may use other values. deplens recognizes the following additional
 Package URL types for advisory validation, and preserves unknown values with a
 warning so future ecosystems are not rejected:
 
@@ -321,7 +321,7 @@ a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
 | `reporting.plugins` | `direct` | `build` |
 | `build.extensions` (project only) | `direct` | `build` |
 
-When a direct dependency omits its version, Deplens looks for a matching
+When a direct dependency omits its version, deplens looks for a matching
 `dependencyManagement` entry. The key consists of group, artifact, type
 (default `jar`), and classifier (default empty). A profile's own management
 takes precedence over project management for dependencies in that profile.
@@ -342,7 +342,7 @@ A dependency declared inside a build plugin carries the owning plugin's
 `build` even when the dependency declares a Maven scope such as `test`.
 
 For plugins, an omitted `groupId` defaults to `org.apache.maven.plugins`.
-A plugin without a declared version has no version constraint. Deplens reports
+A plugin without a declared version has no version constraint. deplens reports
 managed plugin declarations separately, even when the same plugin appears in
 `build.plugins`.
 
@@ -355,7 +355,7 @@ Profile references use these attributes:
 | `maven_activation` | Raw inner XML of the profile's `activation` element, with surrounding whitespace removed. Omitted when no activation element exists. |
 
 Activation XML preserves declared conditions such as `activeByDefault`, JDK,
-OS, property, and file requirements. Deplens extracts every profile, including
+OS, property, and file requirements. deplens extracts every profile, including
 profiles without activation declarations. The references do not assert that a
 profile is active in any environment.
 
@@ -410,7 +410,7 @@ references have no version or version constraint.
 
 ### GitHub Actions workflow lockfiles
 
-Deplens reads `.github/workflows/actions.lock` versions v0.0.1 through v0.0.3
+deplens reads `.github/workflows/actions.lock` versions v0.0.1 through v0.0.3
 with [GitHub's Go parser](https://github.com/github/actions-lockfile).
 Each dependency's `raw` is the canonical pin, such as `actions/checkout@v7.0.1`.
 The parser lowercases the owner and repository and removes legacy digest suffixes.
@@ -421,7 +421,7 @@ For v0.0.1 and v0.0.2, the repository host is `github.com`. For v0.0.3,
 deplens sets `attributes.source_url` only when the entry specifies a hostname.
 If GitHub's parser rejects the file, deplens reports the error and emits no pins.
 
-Several workflows can share a pin. Deplens reports it once and leaves its
+Several workflows can share a pin. deplens reports it once and leaves its
 relationship to individual workflows unclassified.
 
 ### Gradle version catalogs

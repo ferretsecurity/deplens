@@ -64,7 +64,7 @@ The preset means that Snyk has a supported way to analyze the source format with
 
 Each row's detector IDs are candidates for exclusion. Companion files and tooling are prerequisites, not reasons to call a source unsupported.
 
-| Manager / source | Deplens detector IDs | Setup and evidence |
+| Manager / source | deplens detector IDs | Setup and evidence |
 | --- | --- | --- |
 | pip requirements, including alternative names and `.in` files | `python-requirements`, `python-requirements-dir`, `python-constraints` | Install dependencies in the selected Python environment. Use `snyk test --file=PATH --package-manager=pip` for nonstandard names, including files under `requirements/`. Requirements syntax is selected by the explicit manager, not the extension. Constraints can be supplied as requirements input to inspect their package entries; normal constraint-only files do not themselves install packages. [CLI file selection](https://docs.snyk.io/developer-tools/snyk-cli/commands/test), [Python resolver](https://github.com/snyk/snyk-python-plugin/blob/master/pysrc/pip_resolve.py). |
 | Poetry | `python-poetry-lock` | `pyproject.toml` and `poetry.lock` must both exist. Poetry v1 and v2 are supported. Generate the lockfile with Poetry when missing. [Python CLI](https://docs.snyk.io/supported-languages/supported-languages-list/python/snyk-cli-for-python). |

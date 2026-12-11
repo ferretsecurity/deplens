@@ -1,6 +1,6 @@
 # Dependency visibility
 
-Deplens describes dependency sources in a source tree and gaps in how another tool analyzes them.
+deplens describes dependency sources in a source tree and gaps in how another tool analyzes them.
 This glossary defines the terms that rules, Go APIs, JSON, CLI text, tests, and documentation use.
 
 ## Language

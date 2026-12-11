@@ -122,7 +122,7 @@ For example, runtime requirements produce `setup.cfg-options.install_requires.ge
 
 Declaration text, constraints, requirement extras, and multiline environment markers are preserved. Inline semicolons separate requirements according to the existing setup.cfg extraction rules. Use multiline values for environment markers. Missing keys and empty values produce structured `missing` and `empty` outcomes without files. The extras section itself gets a zero-output outcome when missing or empty.
 
-Generation validates the complete selected declaration text, including entries that ordinary extraction skips. Unresolved `file:` directives, interpolation, malformed requirements, URL/path requirements, and unsupported extra-key conditions block the whole export before writes. Deplens does not read included requirements, execute setup code, install packages, resolve versions, or access the network. Ordinary scans do not write files.
+Generation validates the complete selected declaration text, including entries that ordinary extraction skips. Unresolved `file:` directives, interpolation, malformed requirements, URL/path requirements, and unsupported extra-key conditions block the whole export before writes. deplens does not read included requirements, execute setup code, install packages, resolve versions, or access the network. Ordinary scans do not write files.
 
 ### Generate from Glue and Databricks
 
@@ -146,7 +146,7 @@ Generated 2 requirements files:
 
 The built-in `typescript.cdk.aws_glue_job.python` detector is also eligible. Every statically readable Glue `CfnJob` is exported separately, using its construct ID when available. Duplicate or unreadable IDs use the same location-based disambiguation as YAML groups. If a selected job's properties or Python module declaration cannot be evaluated statically, generation fails before writing any planned file; deplens never executes CDK code.
 
-Databricks bundle `.yaml` and `.yml` files are detected by their `resources.jobs.*.tasks` content, regardless of the filename or directory. A YAML file that cannot be parsed is reported as a failed source only when it contains `resources:`, `jobs:`, and `tasks:` keys; other unparseable YAML, such as Helm templates, is not reported. Each base or target-specific task is a separate group. Generated names include the base or target scope, job key, and task key. Deplens reads literal `libraries[].pypi.package` and `libraries[].maven.coordinates` values. Select one output format per command with `--generate python-requirements` or `--generate maven-pom`. Maven outputs are independent sibling directories ending in `.generated-maven`, each containing a standard `pom.xml`; supported `groupId:artifactId` exclusions are preserved. There is no aggregator POM.
+Databricks bundle `.yaml` and `.yml` files are detected by their `resources.jobs.*.tasks` content, regardless of the filename or directory. A YAML file that cannot be parsed is reported as a failed source only when it contains `resources:`, `jobs:`, and `tasks:` keys; other unparseable YAML, such as Helm templates, is not reported. Each base or target-specific task is a separate group. Generated names include the base or target scope, job key, and task key. deplens reads literal `libraries[].pypi.package` and `libraries[].maven.coordinates` values. Select one output format per command with `--generate python-requirements` or `--generate maven-pom`. Maven outputs are independent sibling directories ending in `.generated-maven`, each containing a standard `pom.xml`; supported `groupId:artifactId` exclusions are preserved. There is no aggregator POM.
 
 Invalid Python declarations block only Python generation, and invalid Maven declarations block only Maven generation. Git, wheel, URL or path, custom repository, variable, requirements-file, JAR/path, and malformed declarations are reported. The scanner does not follow bundle includes, resolve variables, or merge base and target settings. Each output describes only the declarations in that source, task, and scope, not a complete deployed environment.
 
@@ -186,7 +186,7 @@ Generated 2 requirements files:
   jobs.ts (legacy) -> jobs.ts-legacy.generated-requirements.txt
 ```
 
-Python CDK sources also produce one file per matching `aws_glue.CfnJob`. Deplens uses the construct ID as the group name when it is a static string and falls back to the call location when it is not. Aliases, multiline calls, reused argument dictionaries, duplicate IDs, and incompatible requirements remain separate. If any selected job cannot be read completely, generation fails before writing files. Deplens parses source text only. It does not import or execute Python code.
+Python CDK sources also produce one file per matching `aws_glue.CfnJob`. deplens uses the construct ID as the group name when it is a static string and falls back to the call location when it is not. Aliases, multiline calls, reused argument dictionaries, duplicate IDs, and incompatible requirements remain separate. If any selected job cannot be read completely, generation fails before writing files. deplens parses source text only. It does not import or execute Python code.
 
 For example, two constructs named `daily` and `legacy` in `jobs.py` change the output from a normal scan with no file writes:
 
