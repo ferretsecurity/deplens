@@ -4,8 +4,8 @@ A dependency reference is one dependency value extracted from a dependency
 source. It preserves a source-facing representation and adds normalized fields
 when the analyzer can determine them.
 
-Dependency references are part of the versioned JSON output. This document
-describes the dependency object in JSON schema version 1.
+Dependency references are part of the versioned JSON output. The fields and
+examples below apply to the dependency object in JSON schema version 1.
 
 ## Examples
 
@@ -109,15 +109,15 @@ can record that `1.5.2` was selected for a declaration constrained to `^1.5.0`.
 ## Package types
 
 `package_type` follows the Package URL type vocabulary where possible. The
-built-in rules currently emit these values:
+built-in rules emit these values:
 
-```text
+```plaintext
 apk, cargo, cocoapods, composer, conan, conda, cpan, cran, deb, docker, gem, generic,
 github, golang, hackage, hex, julia, luarocks, maven, npm, nuget, opam, pub,
 pypi, swift, vcpkg
 ```
 
-`generic` means that deplens has a useful normalized reference but no more
+`generic` means that deplens has a normalized reference but no more
 specific supported package type fits it. Absence of `package_type` means that
 the analyzer could not assign one; it does not mean `generic`.
 
@@ -125,7 +125,7 @@ Custom rules may use other values. deplens recognizes the following additional
 Package URL types for advisory validation, and preserves unknown values with a
 warning so future ecosystems are not rejected:
 
-```text
+```plaintext
 alpm, bazel, bitbucket, bitnami, chrome-extension, huggingface,
 mlflow, oci, otp, qpkg, rpm, swid, vscode-extension, yocto
 ```
@@ -150,7 +150,7 @@ list or direct versus indirect requirements.
 `version`. In schema version 1, deplens attempts normalization for these package
 types:
 
-```text
+```plaintext
 cargo, gem, golang, maven, npm, pypi
 ```
 
@@ -231,8 +231,8 @@ and may retain details in `source_group` or `attributes`.
 
 ## Attributes
 
-`attributes` is the extension point for information that is useful but is not
-shared by all ecosystems. There is intentionally no closed list of keys.
+`attributes` is the extension point for information that is not shared by all
+ecosystems. deplens intentionally keeps no closed list of keys.
 Consumers must tolerate unknown keys.
 
 Common cross-ecosystem conventions include:
@@ -411,7 +411,7 @@ references have no version or version constraint.
 ### GitHub Actions workflow lockfiles
 
 deplens reads `.github/workflows/actions.lock` versions v0.0.1 through v0.0.3
-with [GitHub's Go parser](https://github.com/github/actions-lockfile).
+with the [GitHub Go parser](https://github.com/github/actions-lockfile).
 Each dependency's `raw` is the canonical pin, such as `actions/checkout@v7.0.1`.
 The parser lowercases the owner and repository and removes legacy digest suffixes.
 The `version` is the bare commit hash. The recorded ref appears in
@@ -419,7 +419,7 @@ The `version` is the bare commit hash. The recorded ref appears in
 
 For v0.0.1 and v0.0.2, the repository host is `github.com`. For v0.0.3,
 deplens sets `attributes.source_url` only when the entry specifies a hostname.
-If GitHub's parser rejects the file, deplens reports the error and emits no pins.
+If the GitHub parser rejects the file, deplens reports the error and emits no pins.
 
 Several workflows can share a pin. deplens reports it once and leaves its
 relationship to individual workflows unclassified.
