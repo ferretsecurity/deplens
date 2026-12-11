@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 193 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 144 have content analyzers and 49 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 194 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 146 have content analyzers and 48 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
@@ -12,13 +12,13 @@ Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize
 
 JavaScript scans also resolve used `package.json` catalog references through the owning pnpm workspace configuration, Yarn `.yarnrc.yml`, or Bun root `package.json`, independently of policy checks. Default and named catalogs enrich the manifest references with normalized targets and catalog provenance. Explicit workspace membership and nested project boundaries constrain ownership. Missing, ambiguous, malformed, or unsupported targets produce partial extraction and diagnostics. The `js-pnpm-workspace` and `js-yarnrc` sources remain identification-only and do not emit unused catalog definitions as dependencies.
 
-The `js-npm-shrinkwrap` analyzer supports legacy `npm-shrinkwrap.json` files without `lockfileVersion`, as well as versions 1, 2, and 3. Legacy files and v1 lockfiles use the nested `dependencies` tree, including transitive dependencies, deduplicated by name and version. The `js-npm-lock` analyzer requires an explicit supported version. Explicit unsupported versions remain unrecognized.
+The `js-npm-shrinkwrap` analyzer supports legacy `npm-shrinkwrap.json` files without `lockfileVersion`, and versions 1, 2, and 3. Legacy files and v1 lockfiles use the nested `dependencies` tree, including transitive dependencies, deduplicated by name and version. The `js-npm-lock` analyzer requires an explicit supported version. Explicit unsupported versions remain unrecognized.
 
-The npm v2/v3 lockfile analyzers also extract non-root local package records outside `node_modules` when they have an explicit `name` and are not targets of installed links. This includes records marked `extraneous`. These references preserve recorded versions and have no root dependency group. They are lockfile evidence, not proof of installation or direct dependency status. Unnamed directory keys and root identity are excluded.
+The npm v2 and v3 lockfile analyzers also extract non-root local package records outside `node_modules`. A record qualifies when it has an explicit `name` and is not the target of an installed link. This includes records marked `extraneous`. These references preserve recorded versions and have no root dependency group. They are lockfile evidence, not proof of installation or direct dependency status. Unnamed directory keys and root identity are excluded.
 
 For v2 and v3 npm lockfiles, installed entries with `link: true` use the name and version from their `resolved` target in the same `packages` map. Missing targets retain the installed entry's fields. An unnamed target keeps the install name. Differing target names use the existing alias convention in `raw` and `attributes.declared_name`.
 
-The `js-pnpm-lock` analyzer extracts package-store references using lockfile schema v5 `/name/version`, v6 `/name@version`, and v9 `name@version` keys. Scoped names remain intact. Root importer and legacy top-level resolutions separate selected versions from peer context, normalize alias target names while retaining declared names, and classify link/file paths without a selected version. Workspace declarations resolved through links retain workspace origin. Package-store references are deduplicated against normalized root dependency identities.
+The `js-pnpm-lock` analyzer extracts package-store references using lockfile schema v5 `/name/version`, v6 `/name@version`, and v9 `name@version` keys. Scoped names remain intact. Root importer and legacy top-level resolutions separate selected versions from peer context. They normalize alias target names while retaining declared names, and classify `link:` and `file:` paths without a selected version. Workspace declarations resolved through links retain workspace origin. Package-store references are deduplicated against normalized root dependency identities.
 
 The `js-bun-lock` analyzer extracts package tuples from Bun text lockfile versions 1, 2, and 3. It reads names and selected versions from the first tuple value, including scoped names and nested package keys. Workspace and tarball references retain their locator in the version field. Root workspace declarations supply source groups. Other lockfile versions remain unrecognized; binary `bun.lockb` files are selector-only.
 
@@ -56,36 +56,36 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `js-yarn` | `lockfile` | `resolution, integrity` | `yarn-lock` | select, recognize, extract, normalize |
 | `js-pnpm-lock` | `lockfile` | `resolution, integrity` | `pnpm-lock` | select, recognize, extract, normalize |
 | `js-bun-lock` | `lockfile` | `resolution, integrity` | `bun-lock` | select, recognize, extract, normalize |
-| `js-bun-lockb` | `lockfile` | `resolution, integrity` | — | select |
+| `js-bun-lockb` | `lockfile` | `resolution, integrity` | none | select |
 | `deno-lock` | `lockfile` | `resolution, integrity` | `deno-lock` | select, recognize, extract, normalize, relate |
 | `deno-json` | `manifest` | `declaration, constraint` | `deno-json` | select, recognize, assess-presence, extract, normalize, relate |
 | `deno-jsonc` | `manifest` | `declaration, constraint` | `deno-jsonc` | select, recognize, assess-presence, extract, normalize, relate |
-| `js-pnp` | `vendored-file` | `inventory, resolution` | — | select |
-| `js-pnpm-workspace` | `workspace-definition` | `workspace, configuration` | — | select |
-| `js-npmrc` | `tool-config` | `configuration` | — | select |
-| `js-yarnrc` | `tool-config` | `configuration` | — | select |
+| `js-pnp` | `vendored-file` | `inventory, resolution` | none | select |
+| `js-pnpm-workspace` | `workspace-definition` | `workspace, configuration` | none | select |
+| `js-npmrc` | `tool-config` | `configuration` | none | select |
+| `js-yarnrc` | `tool-config` | `configuration` | none | select |
 | `js-importmap` | `manifest` | `declaration, constraint` | `importmap` | select, recognize, extract, normalize, relate |
 | `java` | `manifest` | `declaration, constraint` | `maven-pom` | select, recognize, extract, normalize, relate |
 | `java-gradle-lockfile` | `lockfile` | `resolution, integrity` | `gradle-lock` | select, recognize, extract, normalize, relate |
 | `java-gradle` | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
 | `java-gradle-kts` | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
-| `java-gradle-settings` | `workspace-definition` | `workspace, configuration` | — | select |
-| `java-gradle-settings-kts` | `workspace-definition` | `workspace, configuration` | — | select |
+| `java-gradle-settings` | `workspace-definition` | `workspace, configuration` | none | select |
+| `java-gradle-settings-kts` | `workspace-definition` | `workspace, configuration` | none | select |
 | `java-gradle-verification-metadata` | `checksum-file` | `integrity, configuration` | `gradle-verification-metadata` | select, recognize, extract, normalize |
 | `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
-| `java-gradle-wrapper` | `tool-config` | `configuration` | — | select |
+| `java-gradle-wrapper` | `tool-config` | `configuration` | none | select |
 | `scala-sbt-build` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
-| `scala-sbt-plugins` | `build-definition` | `declaration, constraint, configuration` | — | select |
-| `scala-sbt-dependencies` | `build-definition` | `declaration, constraint, configuration` | — | select |
-| `scala-sbt-build-props` | `tool-config` | `configuration` | — | select |
+| `scala-sbt-plugins` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `scala-sbt-dependencies` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `scala-sbt-build-props` | `tool-config` | `configuration` | none | select |
 | `scala-mill` | `build-definition` | `declaration, constraint, configuration` | `scala-mill` | select, recognize, extract, normalize, relate |
-| `java-ant-build` | `build-definition` | `declaration, constraint, configuration` | — | select |
+| `java-ant-build` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `java-ivy` | `manifest` | `declaration, constraint` | `java-ivy` | select, recognize, extract, normalize, relate |
-| `java-ivy-settings` | `tool-config` | `configuration` | — | select |
+| `java-ivy-settings` | `tool-config` | `configuration` | none | select |
 | `ruby-gemfile` | `manifest` | `declaration, constraint` | `gemfile` | select, recognize, extract, normalize, relate |
 | `ruby-gemfile-lock` | `lockfile` | `resolution, integrity` | `gemfile-lock` | select, recognize, extract, normalize, relate |
 | `ruby-gemspec` | `manifest` | `declaration, constraint` | `gemspec` | select, recognize, extract, normalize, relate |
-| `ruby-appraisal` | `manifest` | `declaration, constraint` | — | select |
+| `ruby-appraisal` | `manifest` | `declaration, constraint` | none | select |
 | `swift-package` | `manifest` | `declaration, constraint` | `swift-package` | select, recognize, assess-presence, extract, normalize, relate |
 | `ios-podfile` | `manifest` | `declaration, constraint` | `ios-podfile` | select, recognize, extract, normalize, relate |
 | `ios-cartfile` | `manifest` | `declaration, constraint` | `ios-cartfile` | select, recognize, assess-presence, extract, normalize, relate |
@@ -102,7 +102,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `clojure-boot` | `manifest` | `declaration, constraint` | `clojure-boot` | select, recognize, extract, normalize, relate |
 | `haskell-stack` | `manifest` | `declaration, constraint` | `haskell-stack` | select, recognize, extract, normalize, relate |
 | `haskell-stack-lock` | `lockfile` | `resolution, integrity` | `haskell-stack-lock` | select, recognize, extract, normalize, relate |
-| `haskell-cabal-project` | `manifest` | `declaration, constraint` | — | select |
+| `haskell-cabal-project` | `manifest` | `declaration, constraint` | none | select |
 | `haskell-cabal-project-freeze` | `lockfile` | `resolution, integrity` | `haskell-cabal-project-freeze` | select, recognize, extract, normalize, relate |
 | `haskell-cabal` | `manifest` | `declaration, constraint` | `haskell-cabal` | select, recognize, extract, normalize, relate |
 | `haskell-package-yaml` | `manifest` | `declaration, constraint` | `haskell-package-yaml` | select, recognize, extract, normalize, relate |
@@ -113,31 +113,31 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `dotnet-paket-lock` | `lockfile` | `resolution, integrity` | `dotnet-paket-lock` | select, recognize, extract, normalize, relate |
 | `dotnet-fsproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
 | `dotnet-vbproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
-| `dotnet-directory-build` | `build-definition` | `declaration, constraint, configuration` | — | select |
+| `dotnet-directory-build` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `dotnet-paket-references` | `requirements` | `declaration, constraint` | `dotnet-paket-references` | select, recognize, extract, normalize, relate |
-| `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | — | select |
+| `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | none | select |
 | `go-mod` | `manifest` | `declaration, constraint, resolution` | `go-mod` | select, recognize, extract, normalize |
 | `go-sum` | `checksum-file` | `integrity` | `go-sum` | select, recognize, extract, normalize |
-| `go-work` | `workspace-definition` | `workspace, configuration` | — | select |
+| `go-work` | `workspace-definition` | `workspace, configuration` | none | select |
 | `go-gopkg-toml` | `manifest` | `declaration, constraint` | `go-gopkg-toml` | select, recognize, extract, normalize, relate |
 | `go-glide-yaml` | `manifest` | `declaration, constraint` | `go-glide-yaml` | select, recognize, assess-presence, extract, normalize, relate |
-| `go-godep` | `manifest` | `declaration, constraint` | — | select |
+| `go-godep` | `manifest` | `declaration, constraint` | none | select |
 | `rust-cargo` | `manifest` | `declaration, constraint` | `cargo-manifest` | select, recognize, extract, normalize, relate |
 | `rust-cargo-lock` | `lockfile` | `resolution, integrity` | `cargo-lock` | select, recognize, extract, normalize |
-| `rust-cargo-config` | `tool-config` | `configuration` | — | select |
+| `rust-cargo-config` | `tool-config` | `configuration` | none | select |
 | `go-gopkg-lock` | `lockfile` | `resolution, integrity` | `go-gopkg-lock` | select, recognize, assess-presence, extract, normalize, relate |
 | `go-glide-lock` | `lockfile` | `resolution, integrity` | `go-glide-lock` | select, recognize, extract, normalize, relate |
 | `dotnet-csproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
 | `cpp-conanfile` | `manifest` | `declaration, constraint` | `conanfile` | select, recognize, extract, normalize, relate |
 | `cpp-conan-lock` | `lockfile` | `resolution, integrity` | `conan-lock` | select, recognize, extract, normalize, relate |
 | `cpp-vcpkg` | `manifest` | `declaration, constraint` | `vcpkg` | select, recognize, extract, normalize, relate |
-| `cpp-cmake` | `build-definition` | `declaration, constraint, configuration` | — | select |
+| `cpp-cmake` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `cpp-conanfile-py` | `manifest` | `declaration, constraint` | `conanfile-py` | select, recognize, extract, normalize, relate |
 | `cpp-vcpkg-config` | `tool-config` | `configuration` | `vcpkg-configuration` | select, recognize, extract, normalize, relate |
 | `cpp-meson` | `build-definition` | `declaration, constraint, configuration` | `meson` | select, recognize, extract, normalize, relate |
-| `cpp-autotools` | `build-definition` | `declaration, constraint, configuration` | — | select |
-| `cpp-cmake-modules` | `build-definition` | `declaration, constraint, configuration` | — | select |
-| `cpp-meson-wrap` | `build-definition` | `declaration, constraint, configuration` | — | select |
+| `cpp-autotools` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `cpp-cmake-modules` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `cpp-meson-wrap` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `swift-package-resolved` | `lockfile` | `resolution, integrity` | `swift-package-resolved` | select, recognize, assess-presence, extract, normalize, relate |
 | `ios-podfile-lock` | `lockfile` | `resolution, integrity` | `ios-podfile-lock` | select, recognize, assess-presence, extract, normalize, relate |
 | `elixir-mix` | `manifest` | `declaration, constraint` | `elixir-mix` | select, recognize, extract, normalize, relate |
@@ -148,23 +148,23 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `perl-cpanfile-snapshot` | `lockfile` | `resolution, integrity` | `perl-cpanfile-snapshot` | select, recognize, assess-presence, extract, normalize, relate |
 | `perl-makefile-pl` | `build-definition` | `declaration, constraint, configuration` | `perl-makefile-pl` | select, recognize, assess-presence, extract, normalize, relate |
 | `perl-build-pl` | `build-definition` | `declaration, constraint, configuration` | `perl-build-pl` | select, recognize, assess-presence, extract, normalize, relate |
-| `perl-meta` | `manifest` | `declaration, constraint` | — | select |
-| `perl-dist-ini` | `tool-config` | `configuration` | — | select |
+| `perl-meta` | `manifest` | `declaration, constraint` | none | select |
+| `perl-dist-ini` | `tool-config` | `configuration` | none | select |
 | `raku-meta` | `manifest` | `declaration, constraint` | `raku-meta` | select, recognize, extract, normalize, relate |
 | `r-renv-lock` | `lockfile` | `resolution, integrity` | `r-renv-lock` | select, recognize, extract, normalize |
-| `r-packrat-lock` | `lockfile` | `resolution, integrity` | — | select |
+| `r-packrat-lock` | `lockfile` | `resolution, integrity` | none | select |
 | `lua-rockspec` | `manifest` | `declaration, constraint` | `lua-rockspec` | select, recognize, extract, normalize, relate |
 | `zig-build-zon` | `manifest` | `declaration, constraint` | `zig-build-zon` | select, recognize, extract, normalize, relate |
-| `zig-build` | `build-definition` | `declaration, constraint, configuration` | — | select |
-| `nim-nimble` | `manifest` | `declaration, constraint` | — | select |
+| `zig-build` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `nim-nimble` | `manifest` | `declaration, constraint` | none | select |
 | `ocaml-opam` | `manifest` | `declaration, constraint` | `ocaml-opam` | select, recognize, extract, normalize, relate |
-| `ocaml-opam-locked` | `lockfile` | `resolution` | — | select |
+| `ocaml-opam-locked` | `lockfile` | `resolution` | none | select |
 | `ocaml-dune-project` | `workspace-definition` | `workspace, configuration` | `ocaml-dune-project` | select, recognize, extract, normalize, relate |
 | `ocaml-esy` | `manifest` | `declaration, constraint` | `ocaml-esy` | select, recognize, extract, normalize, relate |
 | `crystal-shard` | `manifest` | `declaration, constraint` | `crystal-shard` | select, recognize, assess-presence, extract, normalize, relate |
 | `crystal-shard-lock` | `lockfile` | `resolution, integrity` | `crystal-shard-lock` | select, recognize, extract, normalize, relate |
 | `gleam` | `manifest` | `declaration, constraint` | `gleam` | select, recognize, assess-presence, extract, normalize, relate |
-| `gleam-manifest` | `lockfile` | `resolution, integrity` | — | select |
+| `gleam-manifest` | `lockfile` | `resolution, integrity` | none | select |
 | `fortran-fpm` | `manifest` | `declaration, constraint` | `fortran-fpm` | select, recognize, extract, normalize, relate |
 | `vlang` | `manifest` | `declaration, constraint` | `vlang` | select, recognize, extract, normalize, relate |
 | `helm-chart` | `deployment-definition` | `declaration, configuration` | `helm-chart` | select, recognize, extract, normalize, relate |
@@ -174,7 +174,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `jsonnet-bundler` | `manifest` | `declaration, constraint` | `jsonnet-bundler` | select, recognize, extract, normalize, relate |
 | `terraform-lock` | `lockfile` | `resolution, integrity` | `terraform-lock` | select, recognize, extract, normalize, relate |
 | `unity-packages-manifest` | `manifest` | `declaration, constraint` | `json` | select, recognize, assess-presence |
-| `unity-packages-lock` | `lockfile` | `resolution, integrity` | — | select |
+| `unity-packages-lock` | `lockfile` | `resolution, integrity` | none | select |
 | `snapcraft` | `build-definition` | `declaration, configuration` | `snapcraft` | select, recognize, extract, normalize, relate |
 | `docker-dockerfile` | `deployment-definition` | `declaration, configuration` | `dockerfile` | select, recognize, extract, normalize, relate |
 | `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |
@@ -183,18 +183,20 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `github-actions-lock` | `lockfile` | `resolution, integrity` | `github-actions-lock` | select, recognize, extract, normalize |
 | `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
-| `bazel-workspace` | `workspace-definition` | `workspace, configuration` | — | select |
-| `bazel-module` | `manifest` | `declaration, constraint` | — | select |
-| `bazel-module-lock` | `lockfile` | `resolution, integrity` | — | select |
-| `bazel-build-file` | `build-definition` | `declaration, constraint, configuration` | — | select |
-| `bazel-third-party-bzl` | `build-definition` | `declaration, constraint, configuration` | — | select |
-| `js-nx` | `tool-config` | `configuration` | — | select |
-| `js-lerna` | `tool-config` | `configuration` | — | select |
-| `js-rush` | `tool-config` | `configuration` | — | select |
-| `rush-common-versions` | `constraint-file` | `constraint` | — | select |
-| `js-turbo` | `tool-config` | `configuration` | — | select |
+| `makefile-go-install` | `automation-definition` | `configuration, usage` | `makefile-go-install` | select, recognize, extract, normalize, relate |
+| `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract, normalize, relate |
+| `bazel-workspace` | `workspace-definition` | `workspace, configuration` | none | select |
+| `bazel-module` | `manifest` | `declaration, constraint` | none | select |
+| `bazel-module-lock` | `lockfile` | `resolution, integrity` | none | select |
+| `bazel-build-file` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `bazel-third-party-bzl` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `js-nx` | `tool-config` | `configuration` | none | select |
+| `js-lerna` | `tool-config` | `configuration` | none | select |
+| `js-rush` | `tool-config` | `configuration` | none | select |
+| `rush-common-versions` | `constraint-file` | `constraint` | none | select |
+| `js-turbo` | `tool-config` | `configuration` | none | select |
 | `pants-config` | `tool-config` | `configuration` | `pants-config` | select, recognize, assess-presence, extract, normalize, relate |
-| `pants-jvm-build` | `build-definition` | `declaration, constraint, configuration` | — | select |
+| `pants-jvm-build` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `git-submodules` | `manifest` | `declaration, constraint` | `git-submodules` | select, recognize, extract, normalize, relate |
 | `nix-default-shell` | `manifest` | `declaration, constraint` | `nix-default-shell` | select, recognize, extract, normalize, relate |
 | `nix-flake` | `manifest` | `declaration, constraint` | `nix-flake` | select, recognize, extract, normalize, relate |
@@ -202,7 +204,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `helm-chart-lock` | `lockfile` | `resolution, integrity` | `helm-chart-lock` | select, recognize, extract, normalize, relate |
 | `homebrew-brewfile-lock` | `lockfile` | `resolution, integrity` | `homebrew-brewfile-lock` | select, recognize, extract, normalize, relate |
 | `buf-lock` | `lockfile` | `resolution, integrity` | `buf-lock` | select, recognize, extract, normalize, relate |
-| `puppet-puppetfile` | `manifest` | `declaration, constraint` | — | select |
+| `puppet-puppetfile` | `manifest` | `declaration, constraint` | none | select |
 | `chef-berksfile` | `manifest` | `declaration, constraint` | `chef-berksfile` | select, recognize, extract, normalize, relate |
 | `chef-berksfile-lock` | `lockfile` | `resolution, integrity` | `chef-berksfile-lock` | select, recognize, extract, normalize, relate |
 | `chef-metadata` | `manifest` | `declaration, constraint` | `chef-metadata` | select, recognize, extract, normalize, relate |
@@ -210,11 +212,11 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `chef-policyfile-lock` | `lockfile` | `resolution, integrity` | `chef-policyfile-lock` | select, recognize, extract, normalize, relate |
 | `jsonnet-lock` | `lockfile` | `resolution, integrity` | `jsonnet-lock` | select, recognize, extract, normalize, relate |
 | `emacs-cask` | `manifest` | `declaration, constraint` | `emacs-cask` | select, recognize, extract, normalize, relate |
-| `unreal-uproject` | `manifest` | `declaration, constraint` | — | select |
-| `unreal-uplugin` | `manifest` | `declaration, constraint` | — | select |
-| `godot-plugin-cfg` | `tool-config` | `configuration` | — | select |
+| `unreal-uproject` | `manifest` | `declaration, constraint` | none | select |
+| `unreal-uplugin` | `manifest` | `declaration, constraint` | none | select |
+| `godot-plugin-cfg` | `tool-config` | `configuration` | none | select |
 | `foundry-toml` | `tool-config` | `configuration` | `foundry-toml` | select, recognize, extract, normalize, relate |
-| `foundry-remappings` | `constraint-file` | `constraint` | — | select |
+| `foundry-remappings` | `constraint-file` | `constraint` | none | select |
 | `soldeer-lock` | `lockfile` | `resolution, integrity` | `soldeer-lock` | select, recognize, extract, normalize, relate |
 | `js-banner-block-start` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
 | `js-banner-plain-block-start` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
@@ -223,10 +225,11 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `js-banner-version-tagged` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
 | `html-external-scripts` | `markup` | `usage` | `html` | select, recognize, extract, normalize |
 | `terraform.aws_glue_job.python` | `source-code` | `usage, inventory` | `terraform-glue-python` | select, recognize, extract, normalize |
+| `databricks.bundle.task.python` | `manifest` | `declaration, usage, inventory` | `databricks-bundle` | select, recognize, extract, normalize, relate |
 | `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize |
 | `python.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `python` | select, recognize, extract, normalize |
 
-Gradle version catalogs normalize simple version strings. Rich version tables retain their fields in `raw` and `attributes` with partial extraction; they do not produce a shared version constraint or VERS.
+Gradle version catalogs normalize version strings. Rich version tables retain their fields in `raw` and `attributes` with partial extraction; they do not produce a shared version constraint or VERS.
 
 deplens reads Maven names and exact versions from the component records in `gradle/verification-metadata.xml`. Each component contributes one reference across its artifacts and checksums. Trust rules apply only to verification configuration.
 
