@@ -58,7 +58,7 @@ func (p uvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 			if pkg.Source.Virtual != nil {
 				continue
 			}
-			if pkg.Source.Path != nil {
+			if pkg.Source.Path != nil || (pkg.Version == "" && pkg.Source.Editable != nil && strings.TrimSpace(*pkg.Source.Editable) != "") {
 				dependencies = append(dependencies, DependencyReference{
 					Raw:               pkg.Name,
 					Name:              pkg.Name,

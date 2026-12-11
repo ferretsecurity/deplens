@@ -221,6 +221,31 @@ source = { registry = "https://pypi.org/simple" }
 	}
 }
 
+func TestUVLockParserRetainsUnversionedEditableDependencies(t *testing.T) {
+	result, err := (uvLockParser{}).Analyze("uv.lock", []byte(`
+version = 1
+
+[[package]]
+name = "openviking"
+source = { editable = "../../" }
+
+[[package]]
+name = "pydantic-core"
+source = { editable = "pydantic-core" }
+resolution-markers = ["sys_platform == 'linux'"]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Name: "openviking", Raw: "openviking", OriginKind: OriginPath},
+		{Name: "pydantic-core", Raw: "pydantic-core", OriginKind: OriginPath, ResolutionMarkers: []string{"sys_platform == 'linux'"}},
+	}
+	if !reflect.DeepEqual(result.Dependencies, want) {
+		t.Fatalf("got %+v, want %+v", result.Dependencies, want)
+	}
+}
+
 func TestUVLockParserIgnoresSelfStyleEditableEntries(t *testing.T) {
 	parser, err := newUVLockParser(uvLockMatcherConfig{})
 	if err != nil {
