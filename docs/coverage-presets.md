@@ -10,7 +10,7 @@ Presets apply after the base and all extensions are validated and composed. They
 
 Presets remove detectors only. Remaining checks whose prerequisites were removed report `detector-disabled` skips. Unrelated checks still run. `--disable-check` removes a check and all its output independently.
 
-```bash
+```shell
 deplens --exclude-preset syft --exclude-preset trivy .
 deplens --extend-rules company.yaml --exclude-preset socket --disable-rule python-poetry-lock --disable-check javascript-npm-lockfile-missing .
 deplens --rules company-base.yaml --extend-rules company.yaml --extend-rules team.yaml --exclude-preset snyk --exclude-preset socket .
@@ -36,7 +36,7 @@ Trivy reads indirect dependencies from `go.sum` beside `go.mod` in projects targ
 
 Trivy needs additional filename patterns to cover the full range of names matched by some deplens detectors. To include those names in a filesystem SBOM, use these patterns.
 
-```bash
+```shell
 trivy fs --format cyclonedx \
   --file-patterns 'pip:(^|/)([^/]*[^A-Za-z/])?requirements([^A-Za-z/][^/]*)?\.(txt|in)$' \
   --file-patterns 'pip:(^|/)requirements/[^/]+\.txt$' \
