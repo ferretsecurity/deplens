@@ -57,6 +57,26 @@ projects used as the holdout in trial one produced identical reports in both
 runs (9 of 13 references). The 20 remaining development misses are in attrs (9),
 PyJWT (7), and Paramiko (4). See the [per-project results](trial-2.txt).
 
+## Trial 3
+
+**Kept `ec0c07bb`.** Reading explicit keywords in an inline built-in
+`dict(...)` recovered all seven PyJWT declarations. The test extra uses
+a previously assigned list, while the crypto and flake8 extras use inline
+lists. PyJWT moved from failed to complete extraction.
+
+| Development metric | Trial 2 | Trial 3 |
+| --- | ---: | ---: |
+| Structured recall, averaged per project | 81.63% | 88.78% |
+| Correct structured references | 52 of 72 | 59 of 72 |
+| Projects with an unexpected extraction state | 3 | 2 |
+
+This recovered 7 of the 20 missing declarations. All 52 earlier references
+still matched. The remaining 13 misses are in attrs (9) and Paramiko (4).
+Both build their extras dictionaries across multiple statements.
+The holdout and control reports matched trial two byte for byte. Both splits
+and the controls recorded zero false references and zero incorrect claims
+of complete extraction. See the [per-project results](trial-3.txt).
+
 ## Reproduce
 
 Run from the repository root with Python 3 and `packaging==24.0` installed in your Python environment. Preparation downloads the pinned PyPI source archives, verifies their SHA-256 digests, and caches just the verified top-level setup.py files. Each scan runs offline on an isolated copy of one file. The runner treats the Python files as data.
