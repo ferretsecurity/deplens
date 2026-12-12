@@ -1,0 +1,14 @@
+[
+  {
+    "project": "empty",
+    "setup": "from setuptools import setup\nsetup(install_requires=[], extras_require={})\n",
+    "state": "complete",
+    "requirements": []
+  },
+  {
+    "project": "mixed",
+    "setup": "import os\nfrom setuptools import setup\nsetup(install_requires=['click>=8', os.environ['EXTRA_REQUIREMENT']])\n",
+    "state": "partial",
+    "requirements": ["click>=8"]
+  }
+]
