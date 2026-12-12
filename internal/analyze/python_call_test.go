@@ -193,3 +193,45 @@ func TestSetupPyDictConstructorExtras(t *testing.T) {
 		})
 	}
 }
+
+func TestSetupPyAddsExtraGroups(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	const initial = "from setuptools import setup\nruntime = ['click']\ngroups = {'docs': ['sphinx']}\n"
+	const additions = "groups['test'] = groups['docs'] + ['pytest>=8']\ngroups['dev'] = (groups['test'] + groups['docs'] + ['ruff'])\n"
+	const call = "setup(install_requires=runtime, extras_require=groups)\n"
+	for _, tc := range []struct {
+		name, body string
+		want       []string
+		state      ExtractionState
+	}{
+		{"module", additions + call, []string{"click", "sphinx", "pytest>=8", "ruff"}, ExtractionComplete},
+		{"main guard", additions + "if __name__ == '__main__':\n    " + call, []string{"click", "sphinx", "pytest>=8", "ruff"}, ExtractionComplete},
+		{"partial sibling", additions + "setup(install_requires=read_file(), extras_require=groups)", []string{"sphinx", "pytest>=8", "ruff"}, ExtractionPartial},
+		{"overwritten group", additions + "groups['docs'] = ['new']\n" + call, []string{"click"}, ExtractionPartial},
+		{"computed key", additions + "groups[key] = []\n" + call, []string{"click"}, ExtractionPartial},
+		{"unknown group", "groups['dev'] = groups['future'] + ['ruff']\n" + call, []string{"click"}, ExtractionPartial},
+		{"tuple subscript", "groups['dev'] = groups['docs',] + ['ruff']\n" + call, []string{"click"}, ExtractionPartial},
+		{"ambiguous alias", additions + "alias = groups['docs']\nalias.clear()\n" + call, []string{"click"}, ExtractionPartial},
+		{"conditional write", additions + "if debug:\n    groups['test'] = []\n" + call, []string{"click"}, ExtractionPartial},
+		{"dynamic namespace", additions + "globals()['groups'].clear()\n" + call, []string{"click"}, ExtractionPartial},
+		{"call argument mutation", additions + "setup(name=groups.pop('docs'), install_requires=runtime, extras_require=groups)", []string{"click"}, ExtractionPartial},
+		{"write inside guard", additions + "if __name__ == '__main__':\n    groups.clear()\n    " + call, nil, ExtractionFailed},
+		{"other scope", additions + "def run(groups):\n    " + call, nil, ExtractionFailed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "setup.py"), initial+tc.body)
+			result, err := Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Sources) != 1 {
+				t.Fatalf("sources: %+v", result.Sources)
+			}
+			source := result.Sources[0]
+			if source.Analysis.Extraction != tc.state || !slices.Equal(dependencyNames(source.Dependencies), tc.want) {
+				t.Fatalf("got %+v, want %s and %v", source, tc.state, tc.want)
+			}
+		})
+	}
+}

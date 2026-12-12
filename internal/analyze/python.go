@@ -427,14 +427,18 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 			unresolved = append(unresolved, "install_requires or extras_require may be supplied by unsupported **kwargs")
 		}
 	}
-	var bindings pythonCollectionBindings
+	var bindings *pythonCollectionBindings
 	resolve := func(value string) string {
 		name := strings.TrimSpace(value)
 		if !pythonIdentifierRegexp.MatchString(name) {
 			return value
 		}
 		if bindings == nil {
-			bindings = readPythonCollectionBindings(source[:start])
+			extrasName := ""
+			if m.module == "setuptools" && m.function == "setup" {
+				extrasName, _ = pythonKeywordArgumentValue(args, "extras_require")
+			}
+			bindings = readPythonCollectionBindings(source, start, extrasName)
 		}
 		return bindings.resolve(name)
 	}
@@ -454,6 +458,10 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 			readValue := pythonStringListLiteral
 			if m.module == "setuptools" && m.function == "setup" && extract.keyword == "extras_require" {
 				readValue = pythonExtraRequirements
+				if pythonIdentifierRegexp.MatchString(value) && resolve(value) == "" && bindings.updatedExtrasOK {
+					extracted, complete = bindings.updatedExtras, true
+					break
+				}
 				if tail, ok := strings.CutPrefix(value, "dict"); ok && strings.HasPrefix(strings.TrimSpace(tail), "(") {
 					extracted, complete = pythonDictCallExtras([]byte(source), start, resolve)
 					break
