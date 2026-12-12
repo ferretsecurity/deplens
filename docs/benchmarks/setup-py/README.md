@@ -17,6 +17,26 @@ Built from `dcde92a6344b01086e1186499c61ebbccd25b411` with Go 1.27.5. The develo
 
 All 49 recovered references contain the original requirement string and lack a structured name. The 23 missing strings come from attrs (9), PyJWT (7), Paramiko (4), HTTPX (2) and Flask-RESTful (1). All five report partial or failed extraction. The empty and mixed synthetic controls reported their expected states. Four additional projects are reserved for the final check. The [baseline report](baseline.txt) lists the missing strings and fields per project.
 
+## Trial 1
+
+**Decision: keep `43122caf`.** The existing Python requirement parser supplied
+the correct name and constraint for every requirement string the baseline
+recovered. Each project's original strings and extraction state were preserved.
+The scorer recorded zero false references, incorrect complete claims and
+unexpected sources on both splits and the controls.
+
+| Split | Baseline structured recall | Trial structured recall | Structured references |
+| --- | ---: | ---: | ---: |
+| Development (16 projects) | 0.00% | 78.16% | 0 → 49 of 72 |
+| Holdout (4 projects) | 0.00% | 66.67% | 0 → 9 of 13 |
+
+Percentages average projects with at least one expected reference. The candidate
+still missed 23 strings on development and four on holdout. All four holdout
+misses came from the unrecognized Beautiful Soup setup.py. The mixed control
+gained structured fields for its one literal and correctly reported partial
+extraction. The empty control stayed empty and complete. The [trial report](trial-1.txt)
+contains the development run and both holdout runs, including their controls.
+
 ## Reproduce
 
 Run from the repository root with Python 3 and `packaging==24.0` installed in your Python environment. Preparation downloads the pinned PyPI source archives, verifies their SHA-256 digests, and caches just the verified top-level setup.py files. Each scan runs offline on an isolated copy of one file. The runner treats the Python files as data.
@@ -27,8 +47,10 @@ work=$(mktemp -d)
 go build -o "$work/deplens" ./cmd/deplens
 python3 "$bench/experiment.py" prepare "$work/cache"
 python3 "$bench/experiment.py" score "$work/cache" "$work/deplens" > "$work/result.txt"
-diff -u "$bench/baseline.txt" "$work/result.txt"
 ```
+
+Compare the output from baseline code `dcde92a6` with `baseline.txt` and
+the output from candidate `43122caf` with the first run in `trial-1.txt`.
 
 ## Corpus and scoring
 
