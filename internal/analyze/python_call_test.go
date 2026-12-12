@@ -96,3 +96,48 @@ func TestSetupPyUnresolvedLocalCollections(t *testing.T) {
 		})
 	}
 }
+
+func TestSetupPyStructuredRequirements(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "setup.py"), `from setuptools import setup
+setup(
+    install_requires=["requests[socks]>=2; python_version < '3.12'", "client @ https://example.org/client.whl"],
+    extras_require={"test": ["pytest>=8", dynamic]},
+)`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 {
+		t.Fatalf("sources: %+v", result.Sources)
+	}
+	source := result.Sources[0]
+	if source.Analysis.Extraction != ExtractionPartial || len(source.Dependencies) != 3 {
+		t.Fatalf("unexpected setup.py result: %+v", source)
+	}
+	runtime, directURL, optional := source.Dependencies[0], source.Dependencies[1], source.Dependencies[2]
+	if runtime.Raw != "requests[socks]>=2; python_version < '3.12'" || runtime.Name != "requests" || runtime.VersionConstraint != ">=2" || runtime.Attributes["extras"] != "socks" || runtime.Attributes["marker"] != "python_version < '3.12'" {
+		t.Errorf("install requirement: %+v", runtime)
+	}
+	if directURL.Raw != "client @ https://example.org/client.whl" || directURL.Name != "" || directURL.VersionConstraint != "" {
+		t.Errorf("unsupported requirement: %+v", directURL)
+	}
+	if optional.Raw != "pytest>=8" || optional.Name != "pytest" || optional.VersionConstraint != ">=8" || optional.Scope != "" {
+		t.Errorf("extra requirement: %+v", optional)
+	}
+}
+
+func TestPythonCallCustomExtractionsStayRaw(t *testing.T) {
+	for _, tc := range []struct{ module, function, keyword string }{
+		{"custom", "setup", "install_requires"},
+		{"setuptools", "other", "install_requires"},
+		{"setuptools", "setup", "packages"},
+	} {
+		matcher := pythonCallMatcher{module: tc.module, function: tc.function,
+			extract: []pythonCallExtract{{keyword: tc.keyword, literal: pythonLiteralStringList}}}
+		deps, unresolved := matcher.extractDependencies(tc.keyword+`=["example"]`, "")
+		if len(unresolved) != 0 || len(deps) != 1 || deps[0].Raw != "example" || deps[0].Name != "" {
+			t.Errorf("%+v: got %+v, unresolved %v", tc, deps, unresolved)
+		}
+	}
+}

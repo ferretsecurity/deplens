@@ -412,15 +412,15 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 				return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
 			}
 			dependencies, unresolved := m.extractDependencies(args, source[:start])
-			return pythonExtractionResult(dependenciesFromStrings(dependencies), unresolved, "python-call-incomplete"), nil
+			return pythonExtractionResult(dependencies, unresolved, "python-call-incomplete"), nil
 		}
 	}
 
 	return sourceAnalyzerResult{}, nil
 }
 
-func (m pythonCallMatcher) extractDependencies(args, prefix string) ([]string, []string) {
-	dependencies := make([]string, 0)
+func (m pythonCallMatcher) extractDependencies(args, prefix string) ([]DependencyReference, []string) {
+	var dependencies []DependencyReference
 	var unresolved []string
 	for _, argument := range splitTopLevel(args, ',') {
 		if strings.HasPrefix(strings.TrimSpace(argument), "**") {
@@ -457,15 +457,27 @@ func (m pythonCallMatcher) extractDependencies(args, prefix string) ([]string, [
 			unresolved = append(unresolved, extract.keyword+" contains an unsupported expression; only literal dependency strings are extracted")
 		}
 
-		for _, dep := range extracted {
-			if _, ok := seen[dep]; ok {
+		for _, raw := range extracted {
+			if _, ok := seen[raw]; ok {
 				continue
 			}
-			seen[dep] = struct{}{}
-			dependencies = append(dependencies, dep)
+			seen[raw] = struct{}{}
+			dependencies = append(dependencies, m.dependencyReference(extract.keyword, raw))
 		}
 	}
 	return dependencies, unresolved
+}
+
+func (m pythonCallMatcher) dependencyReference(keyword, raw string) DependencyReference {
+	dep := DependencyReference{Raw: raw}
+	if m.module == "setuptools" && m.function == "setup" && (keyword == "install_requires" || keyword == "extras_require") {
+		if parsed, err := parsePythonRequirement(raw); err == nil {
+			dep.Name = parsed.Name
+			dep.VersionConstraint = parsed.VersionConstraint
+			dep.Attributes = parsed.Attributes
+		}
+	}
+	return dep
 }
 
 func pythonExtractionResult(dependencies []DependencyReference, incomplete []string, code string) sourceAnalyzerResult {
