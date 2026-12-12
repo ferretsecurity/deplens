@@ -77,6 +77,25 @@ The holdout and control reports matched trial two byte for byte. Both splits
 and the controls recorded zero false references and zero incorrect claims
 of complete extraction. See the [per-project results](trial-3.txt).
 
+## Trial 4
+
+**Kept `84aaedc1`.** attrs assembles new extra groups by concatenating earlier
+groups and literal lists, then passes the dictionary to setup inside a
+module-level `__main__` guard. Tracking those additions recovered **9 of the
+13 missing declarations** and moved attrs from failed to complete extraction.
+
+| Development metric | Trial 3 | Trial 4 |
+| --- | ---: | ---: |
+| Structured recall, averaged per project | 88.78% | 95.92% |
+| Correct structured references | 59 of 72 | 68 of 72 |
+| Projects with an unexpected extraction state | 2 | 1 |
+
+All 59 previous references still matched. The remaining four misses belong to
+Paramiko, which loops over its extras to build an aggregate list. The four
+holdout projects produced identical reports in both runs (9 of 13 references),
+as did the controls. Both splits and the controls had zero false references
+and zero incorrect claims of complete extraction. See the [per-project results](trial-4.txt).
+
 ## Reproduce
 
 Run from the repository root with Python 3 and `packaging==24.0` installed in your Python environment. Preparation downloads the pinned PyPI source archives, verifies their SHA-256 digests, and caches just the verified top-level setup.py files. Each scan runs offline on an isolated copy of one file. The runner treats the Python files as data.
