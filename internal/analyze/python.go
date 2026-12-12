@@ -451,7 +451,11 @@ func (m pythonCallMatcher) extractDependencies(args, prefix string) ([]Dependenc
 		case pythonLiteralStringList:
 			extracted, complete = pythonStringListLiteral(resolve(value))
 		case pythonLiteralDictStringList:
-			extracted, complete = pythonDictStringListsLiteral(resolve(value), resolve)
+			readValue := pythonStringListLiteral
+			if m.module == "setuptools" && m.function == "setup" && extract.keyword == "extras_require" {
+				readValue = pythonExtraRequirements
+			}
+			extracted, complete = pythonDictStringListsLiteral(resolve(value), resolve, readValue)
 		}
 		if !complete {
 			unresolved = append(unresolved, extract.keyword+" contains an unsupported expression; only literal dependency strings are extracted")
@@ -805,7 +809,25 @@ func pythonStringListLiteral(expr string) ([]string, bool) {
 	return result, complete
 }
 
-func pythonDictStringListsLiteral(expr string, resolve func(string) string) ([]string, bool) {
+func pythonExtraRequirements(expr string) ([]string, bool) {
+	raw, ok := pythonDependencyStringLiteral(expr)
+	if !ok {
+		return pythonStringListLiteral(expr)
+	}
+	// Escapes can encode multiple requirement lines.
+	if strings.ContainsAny(raw, "\\\r\n") {
+		return nil, false
+	}
+	if strings.TrimSpace(raw) == "" {
+		return nil, true
+	}
+	if _, err := parsePythonRequirement(raw); err != nil {
+		return nil, false
+	}
+	return []string{raw}, true
+}
+
+func pythonDictStringListsLiteral(expr string, resolve func(string) string, readValue func(string) ([]string, bool)) ([]string, bool) {
 	value := strings.TrimSpace(expr)
 	if value == "" || value[0] != '{' {
 		return nil, false
@@ -829,7 +851,7 @@ func pythonDictStringListsLiteral(expr string, resolve func(string) string) ([]s
 			complete = false
 			continue
 		}
-		items, readable := pythonStringListLiteral(resolve(part[idx+1:]))
+		items, readable := readValue(resolve(part[idx+1:]))
 		if !readable {
 			complete = false
 		}

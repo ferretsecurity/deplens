@@ -19,6 +19,11 @@ func TestPythonCallLiteralCompleteness(t *testing.T) {
 		{"empty list", `install_requires=[]`, nil, PresenceAbsent, ExtractionComplete},
 		{"empty dict", `extras_require={}`, nil, PresenceAbsent, ExtractionComplete},
 		{"empty extra", `extras_require={"test": []}`, nil, PresenceAbsent, ExtractionComplete},
+		{"single and list extras", `extras_require={"docs": "sphinx", "h2": "h2==3.*", "tests": ["pytest"]}`, []string{"sphinx", "h2==3.*", "pytest"}, PresencePresent, ExtractionComplete},
+		{"empty string extra", `extras_require={"docs": ""}`, nil, PresenceAbsent, ExtractionComplete},
+		{"computed sibling extra", `extras_require={"docs": "sphinx", "test": f"{name}"}`, []string{"sphinx"}, PresencePresent, ExtractionPartial},
+		{"multi-line extra", `extras_require={"test": "pytest>=8\ncoverage"}`, nil, PresenceUnknown, ExtractionFailed},
+		{"invalid single extra", `extras_require={"test": "pytest coverage"}`, nil, PresenceUnknown, ExtractionFailed},
 		{"dynamic only", `install_requires=requirements`, nil, PresenceUnknown, ExtractionFailed},
 		{"dynamic with extras", `install_requires=requirements, extras_require={"test": ["pytest>=8"]}`, []string{"pytest>=8"}, PresencePresent, ExtractionPartial},
 		{"commented dynamic", "\n# runtime\ninstall_requires=requirements, extras_require={\"test\":[\"pytest>=8\"]}", []string{"pytest>=8"}, PresencePresent, ExtractionPartial},
@@ -139,5 +144,14 @@ func TestPythonCallCustomExtractionsStayRaw(t *testing.T) {
 		if len(unresolved) != 0 || len(deps) != 1 || deps[0].Raw != "example" || deps[0].Name != "" {
 			t.Errorf("%+v: got %+v, unresolved %v", tc, deps, unresolved)
 		}
+	}
+}
+
+func TestPythonCallCustomDictStringListsRequiresLists(t *testing.T) {
+	matcher := pythonCallMatcher{module: "custom", function: "setup",
+		extract: []pythonCallExtract{{keyword: "extras_require", literal: pythonLiteralDictStringList}}}
+	deps, unresolved := matcher.extractDependencies(`extras_require={"docs": "sphinx", "test": ["pytest"]}`, "")
+	if len(unresolved) != 1 || len(deps) != 1 || deps[0].Raw != "pytest" {
+		t.Fatalf("got %+v, unresolved %v", deps, unresolved)
 	}
 }
