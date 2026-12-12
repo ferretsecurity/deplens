@@ -96,6 +96,26 @@ holdout projects produced identical reports in both runs (9 of 13 references),
 as did the controls. Both splits and the controls had zero false references
 and zero incorrect claims of complete extraction. See the [per-project results](trial-4.txt).
 
+## Trial 5
+
+**Kept `de7030ea`.** Paramiko extends a fresh list with each value in its
+extras dictionary, then assigns that list to a new extra. The aggregate
+contributes the same packages as the original groups. Recognizing this pattern
+recovered `gssapi`, `invoke`, `pyasn1`, and `pywin32` with their constraints
+and declared platform markers. Paramiko moved from partial to complete extraction.
+
+| Development metric | Trial 4 | Trial 5 |
+| --- | ---: | ---: |
+| Structured recall, averaged per project | 95.92% | 100.00% |
+| Correct structured references | 68 of 72 | 72 of 72 |
+| Projects with an unexpected extraction state | 1 | 0 |
+
+All 68 earlier references still matched. Both splits and the controls had zero
+false references and zero incorrect claims of complete extraction. The holdout
+and control reports matched trial four byte for byte. The holdout still has
+four misses, all in Beautiful Soup (9 of 13 references recovered overall).
+See the [per-project results](trial-5.txt).
+
 ## Reproduce
 
 Run from the repository root with Python 3 and `packaging==24.0` installed in your Python environment. Preparation downloads the pinned PyPI source archives, verifies their SHA-256 digests, and caches just the verified top-level setup.py files. Each scan runs offline on an isolated copy of one file. The runner treats the Python files as data.

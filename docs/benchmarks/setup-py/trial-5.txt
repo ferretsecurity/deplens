@@ -1,0 +1,55 @@
+de7030ea candidate
+dev
+structured recall: 100.00% project mean (72/72 references)
+raw recall: 100.00% project mean (72/72 references)
+false references: 0
+false complete: 0
+state mismatches: 0
+unexpected sources: 0
+{"expected": 2, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "arrow", "raw": 2, "state": "complete", "structured": 2, "unexpected_sources": []}
+{"expected": 9, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "attrs", "raw": 9, "state": "complete", "structured": 9, "unexpected_sources": []}
+{"expected": 3, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "bleach", "raw": 3, "state": "complete", "structured": 3, "unexpected_sources": []}
+{"expected": 3, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "boto3", "raw": 3, "state": "complete", "structured": 3, "unexpected_sources": []}
+{"expected": 12, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "flask", "raw": 12, "state": "complete", "structured": 12, "unexpected_sources": []}
+{"expected": 0, "expected_state": "failed", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "flask-cors", "raw": 0, "state": "failed", "structured": 0, "unexpected_sources": []}
+{"expected": 5, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "flask-restful", "raw": 5, "state": "complete", "structured": 5, "unexpected_sources": []}
+{"expected": 5, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "gunicorn", "raw": 5, "state": "complete", "structured": 5, "unexpected_sources": []}
+{"expected": 7, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "httpx", "raw": 7, "state": "complete", "structured": 7, "unexpected_sources": []}
+{"expected": 2, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "jinja2", "raw": 2, "state": "complete", "structured": 2, "unexpected_sources": []}
+{"expected": 3, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "markdown", "raw": 3, "state": "complete", "structured": 3, "unexpected_sources": []}
+{"expected": 1, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "packaging", "raw": 1, "state": "complete", "structured": 1, "unexpected_sources": []}
+{"expected": 7, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "paramiko", "raw": 7, "state": "complete", "structured": 7, "unexpected_sources": []}
+{"expected": 7, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "pyjwt", "raw": 7, "state": "complete", "structured": 7, "unexpected_sources": []}
+{"expected": 6, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "requests", "raw": 6, "state": "complete", "structured": 6, "unexpected_sources": []}
+{"expected": 0, "expected_state": "unrecognized", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "six", "raw": 0, "state": "unrecognized", "structured": 0, "unexpected_sources": []}
+controls
+structured recall: 100.00% project mean (1/1 references)
+raw recall: 100.00% project mean (1/1 references)
+false references: 0
+false complete: 0
+state mismatches: 0
+unexpected sources: 0
+{"expected": 0, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "empty", "raw": 0, "state": "complete", "structured": 0, "unexpected_sources": []}
+{"expected": 1, "expected_state": "partial", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "mixed", "raw": 1, "state": "partial", "structured": 1, "unexpected_sources": []}
+
+84aaedc1 and de7030ea (identical reports)
+holdout
+structured recall: 66.67% project mean (9/13 references)
+raw recall: 66.67% project mean (9/13 references)
+false references: 0
+false complete: 0
+state mismatches: 1
+unexpected sources: 0
+{"expected": 4, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": ["html5lib", "lxml", "soupsieve >1.2, <2.0; python_version<'3.0'", "soupsieve >1.2; python_version>='3.0'"], "missing_structured": [], "project": "beautifulsoup4", "raw": 0, "state": "unrecognized", "structured": 0, "unexpected_sources": []}
+{"expected": 4, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "httpcore", "raw": 4, "state": "complete", "structured": 4, "unexpected_sources": []}
+{"expected": 0, "expected_state": "failed", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "kombu", "raw": 0, "state": "failed", "structured": 0, "unexpected_sources": []}
+{"expected": 5, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "websocket-client", "raw": 5, "state": "complete", "structured": 5, "unexpected_sources": []}
+controls
+structured recall: 100.00% project mean (1/1 references)
+raw recall: 100.00% project mean (1/1 references)
+false references: 0
+false complete: 0
+state mismatches: 0
+unexpected sources: 0
+{"expected": 0, "expected_state": "complete", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "empty", "raw": 0, "state": "complete", "structured": 0, "unexpected_sources": []}
+{"expected": 1, "expected_state": "partial", "false_complete": false, "false_refs": [], "missing_raw": [], "missing_structured": [], "project": "mixed", "raw": 1, "state": "partial", "structured": 1, "unexpected_sources": []}
