@@ -37,6 +37,26 @@ gained structured fields for its one literal and correctly reported partial
 extraction. The empty control stayed empty and complete. The [trial report](trial-1.txt)
 contains the development run and both holdout runs, including their controls.
 
+## Trial 2
+
+**Kept `7310f650`.** HTTPX and Flask-RESTful both declare optional packages
+as single strings in `extras_require`. Reading that form recovered **3 of
+the 23 missing declarations** on the development split. HTTPX gained `h2==3.*`
+and `brotlicffi==1.*`. Flask-RESTful gained `sphinx`. Both projects now
+correctly report complete extraction.
+
+| Development metric | Trial 1 | Trial 2 |
+| --- | ---: | ---: |
+| Structured recall, averaged per project | 78.16% | 81.63% |
+| Correct structured references | 49 of 72 | 52 of 72 |
+| Projects with an unexpected extraction state | 5 | 3 |
+
+Every previously recovered reference still matched. Both splits and the controls
+had zero false references or incorrect claims of complete extraction. The four
+projects used as the holdout in trial one produced identical reports in both
+runs (9 of 13 references). The 20 remaining development misses are in attrs (9),
+PyJWT (7), and Paramiko (4). See the [per-project results](trial-2.txt).
+
 ## Reproduce
 
 Run from the repository root with Python 3 and `packaging==24.0` installed in your Python environment. Preparation downloads the pinned PyPI source archives, verifies their SHA-256 digests, and caches just the verified top-level setup.py files. Each scan runs offline on an isolated copy of one file. The runner treats the Python files as data.
