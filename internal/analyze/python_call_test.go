@@ -140,7 +140,7 @@ func TestPythonCallCustomExtractionsStayRaw(t *testing.T) {
 	} {
 		matcher := pythonCallMatcher{module: tc.module, function: tc.function,
 			extract: []pythonCallExtract{{keyword: tc.keyword, literal: pythonLiteralStringList}}}
-		deps, unresolved := matcher.extractDependencies(tc.keyword+`=["example"]`, "")
+		deps, unresolved := matcher.extractDependencies(tc.keyword+`=["example"]`, "", 0)
 		if len(unresolved) != 0 || len(deps) != 1 || deps[0].Raw != "example" || deps[0].Name != "" {
 			t.Errorf("%+v: got %+v, unresolved %v", tc, deps, unresolved)
 		}
@@ -150,8 +150,46 @@ func TestPythonCallCustomExtractionsStayRaw(t *testing.T) {
 func TestPythonCallCustomDictStringListsRequiresLists(t *testing.T) {
 	matcher := pythonCallMatcher{module: "custom", function: "setup",
 		extract: []pythonCallExtract{{keyword: "extras_require", literal: pythonLiteralDictStringList}}}
-	deps, unresolved := matcher.extractDependencies(`extras_require={"docs": "sphinx", "test": ["pytest"]}`, "")
+	deps, unresolved := matcher.extractDependencies(`extras_require={"docs": "sphinx", "test": ["pytest"]}`, "", 0)
 	if len(unresolved) != 1 || len(deps) != 1 || deps[0].Raw != "pytest" {
 		t.Fatalf("got %+v, unresolved %v", deps, unresolved)
+	}
+}
+
+func TestSetupPyDictConstructorExtras(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	for _, tc := range []struct {
+		name, prefix, extras string
+		want                 []string
+		state                ExtractionState
+	}{
+		{"keyword values", "deps=['pytest>=8']", "dict (test=deps, # group\n docs='sphinx', lint=['ruff', 'pytest>=8'])", []string{"pytest>=8", "sphinx", "ruff"}, ExtractionComplete},
+		{"empty", "", "dict()", nil, ExtractionComplete},
+		{"unresolved value", "", "dict(test=['pytest'], docs=get_docs())", []string{"pytest"}, ExtractionPartial},
+		{"positional mapping", "", "dict(mapping, test=['pytest'])", nil, ExtractionFailed},
+		{"unpacking", "", "dict(test=['pytest'], **mapping)", nil, ExtractionFailed},
+		{"duplicate keyword", "", "dict(test=['old'], test=['new'])", nil, ExtractionFailed},
+		{"shadowed constructor", "dict = factory", "dict(test=['ghost'])", nil, ExtractionFailed},
+		{"wildcard import", "from custom import *", "dict(test=['ghost'])", nil, ExtractionFailed},
+		{"dynamic namespace", "exec(code)", "dict(test=['ghost'])", nil, ExtractionFailed},
+		{"qualified constructor", "", "custom.dict(test=['ghost'])", nil, ExtractionFailed},
+		{"different constructor", "", "dict_factory(test=['ghost'])", nil, ExtractionFailed},
+		{"dict prefixed binding", "dict_extras={'test':['pytest']}", "dict_extras", []string{"pytest"}, ExtractionComplete},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "setup.py"), "from setuptools import setup\n"+tc.prefix+"\nsetup(extras_require="+tc.extras+")\n")
+			result, err := Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Sources) != 1 {
+				t.Fatalf("sources: %+v", result.Sources)
+			}
+			source := result.Sources[0]
+			if source.Analysis.Extraction != tc.state || !slices.Equal(dependencyNames(source.Dependencies), tc.want) {
+				t.Fatalf("got %+v, want %s and %v", source, tc.state, tc.want)
+			}
+		})
 	}
 }

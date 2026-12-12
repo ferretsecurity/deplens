@@ -134,3 +134,77 @@ func readPythonCollectionBindings(prefix string) pythonCollectionBindings {
 	}
 	return bindings
 }
+
+// pythonDictCallExtras reads keyword values from an inline dict(...) constructor.
+func pythonDictCallExtras(source []byte, setupStart int, resolve func(string) string) ([]string, bool) {
+	parser := sitter.NewParser()
+	defer parser.Close()
+	if parser.SetLanguage(sitter.NewLanguage(python.Language())) != nil {
+		return nil, false
+	}
+	tree := parser.Parse(source, nil)
+	defer tree.Close()
+	root := tree.RootNode()
+	if root.HasError() || !pythonUsesBuiltinDict(root, source) {
+		return nil, false
+	}
+	args := root.NamedDescendantForByteRange(uint(setupStart), uint(setupStart+1))
+	if args == nil || args.Kind() != "argument_list" || args.StartByte() != uint(setupStart) {
+		return nil, false
+	}
+	for _, arg := range namedChildren(args) {
+		if arg.Kind() != "keyword_argument" || arg.ChildByFieldName("name").Utf8Text(source) != "extras_require" {
+			continue
+		}
+		call := arg.ChildByFieldName("value")
+		if call.Kind() != "call" || call.ChildByFieldName("function").Utf8Text(source) != "dict" {
+			return nil, false
+		}
+		var dependencies []string
+		complete := true
+		seen := map[string]bool{}
+		for _, entry := range namedChildren(call.ChildByFieldName("arguments")) {
+			if entry.Kind() == "comment" {
+				continue
+			}
+			if entry.Kind() != "keyword_argument" {
+				return nil, false
+			}
+			name := entry.ChildByFieldName("name").Utf8Text(source)
+			if seen[name] {
+				return nil, false
+			}
+			seen[name] = true
+			value := stripPythonCallComments(entry.ChildByFieldName("value").Utf8Text(source))
+			items, readable := pythonExtraRequirements(resolve(value))
+			dependencies = append(dependencies, items...)
+			complete = complete && readable
+		}
+		return dependencies, complete
+	}
+	return nil, false
+}
+
+func pythonUsesBuiltinDict(root *sitter.Node, source []byte) bool {
+	// Only trust the constructor when dict occurs exclusively as a callee.
+	// Wildcard imports and dynamic namespaces can also supply another dict.
+	builtin := true
+	walkNamedNodes(root, func(n *sitter.Node) bool {
+		switch n.Kind() {
+		case "wildcard_import":
+			builtin = false
+		case "identifier":
+			switch n.Utf8Text(source) {
+			case "exec", "globals", "locals", "__builtins__":
+				builtin = false
+			case "dict":
+				parent := n.Parent()
+				if parent.Kind() != "call" || !parent.ChildByFieldName("function").Equals(*n) {
+					builtin = false
+				}
+			}
+		}
+		return builtin
+	})
+	return builtin
+}

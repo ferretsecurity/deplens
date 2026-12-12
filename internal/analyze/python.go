@@ -411,7 +411,7 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 			if len(m.extract) == 0 {
 				return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
 			}
-			dependencies, unresolved := m.extractDependencies(args, source[:start])
+			dependencies, unresolved := m.extractDependencies(args, source, start)
 			return pythonExtractionResult(dependencies, unresolved, "python-call-incomplete"), nil
 		}
 	}
@@ -419,7 +419,7 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 	return sourceAnalyzerResult{}, nil
 }
 
-func (m pythonCallMatcher) extractDependencies(args, prefix string) ([]DependencyReference, []string) {
+func (m pythonCallMatcher) extractDependencies(args, source string, start int) ([]DependencyReference, []string) {
 	var dependencies []DependencyReference
 	var unresolved []string
 	for _, argument := range splitTopLevel(args, ',') {
@@ -434,7 +434,7 @@ func (m pythonCallMatcher) extractDependencies(args, prefix string) ([]Dependenc
 			return value
 		}
 		if bindings == nil {
-			bindings = readPythonCollectionBindings(prefix)
+			bindings = readPythonCollectionBindings(source[:start])
 		}
 		return bindings.resolve(name)
 	}
@@ -454,6 +454,10 @@ func (m pythonCallMatcher) extractDependencies(args, prefix string) ([]Dependenc
 			readValue := pythonStringListLiteral
 			if m.module == "setuptools" && m.function == "setup" && extract.keyword == "extras_require" {
 				readValue = pythonExtraRequirements
+				if tail, ok := strings.CutPrefix(value, "dict"); ok && strings.HasPrefix(strings.TrimSpace(tail), "(") {
+					extracted, complete = pythonDictCallExtras([]byte(source), start, resolve)
+					break
+				}
 			}
 			extracted, complete = pythonDictStringListsLiteral(resolve(value), resolve, readValue)
 		}
