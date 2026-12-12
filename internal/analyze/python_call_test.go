@@ -235,3 +235,54 @@ func TestSetupPyAddsExtraGroups(t *testing.T) {
 		})
 	}
 }
+
+func TestSetupPyCombinesExtraGroups(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	const init = "options = {'docs': ['sphinx>=7'], 'test': ['pytest', 'sphinx>=7']}\n"
+	const merge = "collected = []\nfor packages in options.values():\n    collected.extend(packages)\noptions['bundle'] = collected\n"
+	const setup = "setup(install_requires=['core'], extras_require=options)\n"
+
+	for _, tc := range []struct {
+		name, code string
+		complete   bool
+	}{
+		{"fresh list with renamed variables", init + merge + setup, true},
+		{"version loaded into separate namespace", "namespace = {}\nexec(code, None, namespace)\n" + init + merge + setup, true},
+		{"commented loop", init + strings.Replace(merge, "    collected.extend", "    # each value is a list\n    collected.extend", 1) + "# metadata\n" + setup, true},
+		{"additional dependency", init + strings.Replace(merge, "collected = []", "collected = ['new']", 1) + setup, false},
+		{"annotated initializer", init + strings.Replace(merge, "collected = []", "collected: list", 1) + setup, false},
+		{"other values", init + strings.Replace(merge, "options.values()", "other.values()", 1) + setup, false},
+		{"transformed list", init + strings.Replace(merge, "extend(packages)", "extend(transform(packages))", 1) + setup, false},
+		{"extra body statement", init + strings.Replace(merge, "    collected.extend", "    packages.clear()\n    collected.extend", 1) + setup, false},
+		{"else clause", init + strings.Replace(merge, "options['bundle']", "else:\n    collected.append('more')\noptions['bundle']", 1) + setup, false},
+		{"overwritten key", init + strings.Replace(merge, "'bundle'", "'docs'", 1) + setup, false},
+		{"unscoped exec", "exec(code)\n" + init + merge + setup, false},
+		{"deferred namespace write", "def later():\n    globals()['options'].clear()\n" + init + merge + strings.Replace(setup, "setup(", "setup(name=later(), ", 1), false},
+		{"new namespace write", init + "exec(code)\n" + merge + setup, false},
+		{"changed list after loop", init + merge + "collected.append('more')\n" + setup, false},
+		{"changed loop variable", init + merge + "packages.clear()\n" + setup, false},
+		{"aliased names", init + strings.ReplaceAll(merge, "packages", "collected") + setup, false},
+		{"escaped list in setup argument", init + merge + strings.Replace(setup, "setup(", "setup(name=collected.pop(), ", 1), false},
+		{"earlier callback mutates loop variable", "def later():\n    packages.clear()\n" + init + merge + strings.Replace(setup, "setup(", "setup(name=later(), ", 1), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "setup.py"), "from setuptools import setup\n"+tc.code)
+			result, err := Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Sources) != 1 {
+				t.Fatalf("sources: %+v", result.Sources)
+			}
+			source := result.Sources[0]
+			want, state := []string{"core"}, ExtractionPartial
+			if tc.complete {
+				want, state = []string{"core", "sphinx>=7", "pytest"}, ExtractionComplete
+			}
+			if !slices.Equal(dependencyNames(source.Dependencies), want) || source.Analysis.Extraction != state {
+				t.Fatalf("got %+v, want %v and %s", source, want, state)
+			}
+		})
+	}
+}

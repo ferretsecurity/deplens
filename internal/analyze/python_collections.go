@@ -237,7 +237,9 @@ func pythonPrecedingStatements(root *sitter.Node, source []byte, start int, allo
 		if stmt.EndByte() > uint(line) {
 			break
 		}
-		preceding = append(preceding, stmt)
+		if stmt.Kind() != "comment" {
+			preceding = append(preceding, stmt)
+		}
 	}
 	return preceding, call
 }
