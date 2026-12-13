@@ -2124,3 +2124,19 @@ three malformed controls, avoids new duplicate checks for ambiguous
 headers and Unicode option names, and preserves both Tox gains.
 `GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...`
 passed. Strict **13,246**, conservative **13,291**.
+
+## 18:14 UTC · Native syntax review of the 43 malformed targets
+
+In malformed-review, `./reproduce.sh` replayed fe301493 across 523
+files at 17 pins. The scorer matched none of the 43. Revise the
+17:47 interpretation for O3DE. Pip 24.0 retains pluggy 1.6.0 before
+the hash options and discards a stray atomicwrites token on the same
+logical line. This is a third extraction opportunity. Three trailing-dot
+equalities work with pip's bundled Packaging 21.3 but fail with 24.0.
+Check the projects' intended environments before considering support.
+
+Of the other 39, 18 use project-specific tags, six are comparison
+operands, nine have names assembled from separate words and six Yarn
+alias names contain a trailing quote. The valid alias targets and five
+untagged exact versions differ from the frozen coordinates. No credits.
+Strict **13,246**, conservative **13,291**.
