@@ -1705,3 +1705,14 @@ manifests. The CLI skips the legacy table. The original requirements
 file uses spaced equality operators. Verify the subproject relationship
 and actual extraction before credit. Strict **13,254**, conservative
 **13,303**.
+
+## 16:46 UTC · Other Python resolution formats
+
+In python-lock-scope, `./reproduce.sh` replayed 14 pins covering 913
+PyPI residuals. Four PaperSpine runtime locks supplied 121 explicit
+pip entries. LearnOpenCV's environment export supplied 244 pip pins
+separately from Conda. None matched a target. All 45 acquired paths
+passed Git blob verification. Tree listings covered 987 of 1,229 pins.
+The remaining 242 pins account for 425 conservative PyPI identities.
+Another 328 low-priority file candidates lacked bytes. No credit.
+Strict **13,254**, conservative **13,303**.
