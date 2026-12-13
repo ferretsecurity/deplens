@@ -280,3 +280,47 @@ misses across 322 pins. Of the 1,268 editable roots, 1,251 had no incoming
 dependency from another package. Another 31 were virtual projects.
 Investigate the 17 editable roots that also had explicit incoming edges.
 Do not credit project metadata alone.
+
+## 13:57 UTC · NuGet residual audit
+
+Checked 24 files at 11 exact commits with `replay.py prepare` and path
+pattern `\.(deps\.json|csproj)$`. All 98 candidate package versions in
+runtime manifests had explicit package type, target node and incoming
+edge. Twelve had direct root references and 86 had only transitive
+references. Exclude project and assembly entries from the candidate
+parser. The 16 project records, two assembly references and four names
+with trailing whitespace remain in the frozen gap. No gains credited yet.
+
+## 13:58 UTC · Smaller cohorts and filename control
+
+The smaller-cohort audit found 35 valid-input misses among 118 identities.
+Forty offline controls isolated the causes. Test Meteor shrinkwrap schemas,
+npm v1 aliases, hashed Stack coordinates and explicitly empty Maven
+properties. Keep five declarations from an invalid XML document separate.
+Other cases include 75 semantic differences, one ambiguous npm entry and
+two unavailable files. Two npm identities also have Yarn evidence.
+
+A filename-only expansion to CamelCase requirements files recovered 14
+matches on two pins in isolated replay. It also treated a prose heading
+as a package and changed the winning detector inside requirements
+directories. Rejected that variant. Test a fallback that requires
+structured requirement syntax. Working gap remains 13,945.
+
+## 13:59 UTC · Bundler platform suffixes accepted
+
+Split the gem release and platform at the first hyphen as Bundler does.
+The complete spec stays in raw and separate variants retain their own
+references. The strict replay on 65 files at 62 pins rejected 752 changed
+coordinate strings. A wider audit of 721 historical files compared
+50,877 references across the 681 files emitted by both builds.
+Every one of 2,570 changed references preserved its release, platform,
+raw text and origin metadata. All 90 dotted prereleases stayed intact.
+The 1,852 old platform-qualified coordinates replaced across that wider
+set included zero OSV matches. No target versions were lost.
+
+Used `replay.py compare` with `--path '(^|/)Gemfile(\.next)?\.lock$'`,
+followed by a multiset comparison per source path against the original
+lockfile specs. The isolated `go test ./...` run passed. All 128 target
+misses matched, including the formerly unavailable GitLab pin recovered
+from the exact Git tree. Working gap **13,945 to 13,817** (0.92%).
+Gains SHA-256 `c7eb50789a564d31c9dd1a9d11e796fec6fd0b9a7322ab999edb2d5bbc84ef4b`.
