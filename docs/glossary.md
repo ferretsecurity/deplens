@@ -156,4 +156,4 @@ The dependency scope when known: `runtime`, `development`, `test`, `build`, or `
 
 ### `--show-without-dependencies`
 
-Includes sources whose presence is `absent` in detailed human output. It does not alter scanning or JSON. The former `--show-empty` name is removed.
+Includes sources whose presence is `absent` in detailed human output. Sources with [project identities](dependency-reference.md#project-identities) are already visible by default. It does not alter scanning or JSON. The former `--show-empty` name is removed.

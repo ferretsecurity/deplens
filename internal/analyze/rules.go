@@ -266,6 +266,7 @@ type sourceAnalyzerResult struct {
 	constraintsOnly bool
 
 	Recognized   bool
+	Projects     []ProjectIdentity
 	Analysis     SourceAnalysis
 	Dependencies []DependencyReference
 	Diagnostics  []Diagnostic
@@ -520,6 +521,7 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 			applyDependencyType(result.Dependencies, d.PackageType)
 			applyDependencyVERS(result.Dependencies)
 			base.Analysis = result.Analysis
+			base.Projects = result.Projects
 			base.Dependencies = result.Dependencies
 			base.Diagnostics = result.Diagnostics
 			base.Groups = result.Groups
