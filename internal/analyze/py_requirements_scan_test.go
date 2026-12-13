@@ -131,6 +131,44 @@ func TestScanRequirementsSeparatesPipSyntaxFromVersions(t *testing.T) {
 	}
 }
 
+func TestScanRequirementsDiscardsPositionalOperandsAfterValidHashes(t *testing.T) {
+	first := "sha256:" + strings.Repeat("12", 32)
+	second := "sha512:" + strings.Repeat("Ab", 64)
+	hash := "--hash=" + first
+	const declaration = `example[cli]==1.2.3; python_version >= "3.10"`
+	tail := hash + " other==2.0 --hash '" + second + "' extra # continued comment"
+	continued := declaration + " \\\n    " + hash + " \\\n" +
+		"other==2.0 \\\n    --hash '" + second + "' extra \\\n    # continued comment\n"
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "requirements.txt"), continued)
+	mustWriteFile(t, filepath.Join(root, "requirements.lock"), pipCompileBanner+"\n"+continued)
+	mustWriteFile(t, filepath.Join(root, "requirements"), continued)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatalf("sources = %+v, error = %v", result.Sources, err)
+	}
+	source := result.Sources[0]
+	if source.Path != "requirements.txt" || source.Detector != "python-requirements" ||
+		source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) ||
+		len(source.Dependencies) != 1 || len(source.Diagnostics) != 1 {
+		t.Fatalf("source = %+v", source)
+	}
+	dep := source.Dependencies[0]
+	if dep.Raw != declaration+" "+tail || dep.Name != "example" || dep.VersionConstraint != "==1.2.3" ||
+		dep.VERS != "vers:pypi/1.2.3" || dep.OriginKind != OriginRegistry || !maps.Equal(dep.Attributes, map[string]string{
+		"extras": "cli",
+		"marker": `python_version >= "3.10"`,
+		"hashes": first + "," + second,
+	}) {
+		t.Fatalf("dependency = %+v", dep)
+	}
+	diagnostic := source.Diagnostics[0]
+	if diagnostic.Severity != DiagnosticWarning || diagnostic.Code != "ignored-python-requirement-operands" ||
+		!strings.Contains(diagnostic.Message, `"other==2.0" "extra"`) {
+		t.Fatalf("diagnostic = %+v", diagnostic)
+	}
+}
+
 func TestScanRequirementsLegacySysPlatformMarker(t *testing.T) {
 	cases := []struct {
 		raw, name, constraint, vers, marker string

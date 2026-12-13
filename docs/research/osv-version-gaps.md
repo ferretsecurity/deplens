@@ -2221,3 +2221,19 @@ The durable `deplens-osv-cf27e152-release.tar.zst` SHA-256 is
 A fresh extraction reproduced the three archived binaries and reports.
 All three ledger files matched the saved release checkpoint byte for
 byte. Strict **13,246**, conservative **13,291**.
+
+## 18:29 UTC · Preserve the requirement before pip hash options
+
+In pip-tail, `./reproduce.sh` confirmed with pip 24.0 that the first
+five physical lines in O3DE form a single requirement. Preserve pluggy
+1.6.0 with both SHA-256 hashes and the original logical line. Warn about
+the discarded atomicwrites operand and report partial extraction.
+Recovery requires full-length supported hashes. The compiled lock and
+plain pin list guards remain strict.
+
+Compared to cf27e152, the candidate recovered exactly this one version
+on its original OSV path across 18,492 release files and 2,030 additional
+distinct paths. No detector changes or losses. The staged Go suite and
+vet passed with GOPROXY=off. Strict **13,246 → 13,245**, conservative
+**13,291 → 13,290**. The 17:47 partition predates this gain, which
+removes one of the 43 disputed tokens.

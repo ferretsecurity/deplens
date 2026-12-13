@@ -4,6 +4,7 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -52,6 +53,57 @@ func TestPyRequirementsParserKeepsUnsupportedDeclarationsRaw(t *testing.T) {
 				t.Fatalf("unsupported declaration acquired normalized fields: %+v", dep)
 			}
 		})
+	}
+}
+
+func TestPyRequirementsParserRejectsOtherMalformedOptionSequences(t *testing.T) {
+	parser, _ := newPyRequirementsMatcher(pyRequirementsMatcherConfig{})
+	hash := "--hash=sha256:" + strings.Repeat("12", 32)
+	for _, raw := range []string{
+		"demo==1 other==2",
+		"demo==1 other==2 " + hash,
+		"demo==1 other==2 " + hash + " tail",
+		"demo==invalid " + hash + " other==2",
+		"-e demo==1 " + hash + " other==2",
+		"demo==1\t" + hash + " other==2",
+		"demo==1; os_name == 'a --stray' " + hash + " other==2",
+		"demo==1 --hash=sha256:12 other==2",
+		"demo==1 --hash=sha1:" + strings.Repeat("12", 20) + " other==2",
+		"demo==1 --hash=sha256:" + strings.Repeat("xz", 32) + " other==2",
+		"demo==1 " + hash + " other==2 --hash=sha256:12",
+		"demo==1 " + hash + " other==2 --hash",
+		"demo==1 " + hash + " other==2 --unknown=value",
+		"demo==1 " + hash + " -x other==2",
+		"demo==1 " + hash + " other==2 --config-settings=value",
+		"demo==1 --config-settings=value " + hash + " other==2",
+		"demo==1 " + hash + " 'other==2",
+	} {
+		t.Run(raw, func(t *testing.T) {
+			result, err := parser.Analyze("requirements.txt", []byte(raw+"\n"))
+			if err != nil || len(result.Dependencies) != 1 || len(result.Diagnostics) != 1 ||
+				result.Analysis.Extraction != ExtractionPartial || result.Diagnostics[0].Code != "unsupported-python-requirement" {
+				t.Fatalf("result = %+v, error = %v", result, err)
+			}
+			dep := result.Dependencies[0]
+			if dep.Raw != raw || dep.Name != "" || dep.OriginKind != "" || len(dep.Attributes) != 0 {
+				t.Fatalf("dependency = %+v", dep)
+			}
+		})
+	}
+}
+
+func TestPyRequirementsParserRecoversAnOperandAfterOneHash(t *testing.T) {
+	parser, _ := newPyRequirementsMatcher(pyRequirementsMatcherConfig{})
+	hash := "sha384:" + strings.Repeat("12", 48)
+	raw := "demo==1 --hash " + hash + " 'stray text'"
+	result, err := parser.Analyze("requirements.txt", []byte(raw+"\n"))
+	if err != nil || len(result.Dependencies) != 1 || len(result.Diagnostics) != 1 ||
+		result.Analysis.Extraction != ExtractionPartial || result.Diagnostics[0].Code != "ignored-python-requirement-operands" {
+		t.Fatalf("result = %+v, error = %v", result, err)
+	}
+	dep := result.Dependencies[0]
+	if dep.Raw != raw || dep.Name != "demo" || dep.VersionConstraint != "==1" || dep.Attributes["hashes"] != hash {
+		t.Fatalf("dependency = %+v", dep)
 	}
 }
 

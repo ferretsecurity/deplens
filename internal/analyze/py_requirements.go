@@ -60,14 +60,13 @@ func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnaly
 		}
 		return sourceAnalyzerResult{Recognized: true, Analysis: completeAnalysis(deps), Dependencies: deps}, nil
 	}
-	deps, diagnosticMessages := m.collectDependencies(path, content, map[string]bool{})
+	deps, diagnostics := m.collectDependencies(path, content, map[string]bool{})
 	if m.requireVersionConstraint && !slices.ContainsFunc(deps, func(dep DependencyReference) bool {
 		return dep.OriginKind == OriginRegistry && dep.VersionConstraint != "" && dep.Attributes["editable"] == ""
 	}) {
 		return sourceAnalyzerResult{}, nil
 	}
 	if len(deps) > 0 {
-		diagnostics := diagnosticsFromMessages(DiagnosticWarning, "included-requirement-unreadable", diagnosticMessages)
 		for _, dep := range deps {
 			if dep.Name == "" && dep.OriginKind == "" {
 				diagnostics = append(diagnostics, Diagnostic{
@@ -92,10 +91,13 @@ func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnaly
 			Recognized:  true,
 		}, nil
 	}
-	if len(diagnosticMessages) > 0 {
+	if len(diagnostics) > 0 {
+		for i := range diagnostics {
+			diagnostics[i].Severity = DiagnosticError
+		}
 		return sourceAnalyzerResult{
 			Analysis:    failedAnalysis(),
-			Diagnostics: diagnosticsFromMessages(DiagnosticError, "included-requirement-unreadable", diagnosticMessages),
+			Diagnostics: diagnostics,
 			Recognized:  true,
 		}, nil
 	}
@@ -112,13 +114,17 @@ func decodePyRequirementsContent(content []byte) ([]byte, error) {
 	return content, nil
 }
 
-func (m pyRequirementsMatcher) collectDependencies(path string, content []byte, active map[string]bool) ([]DependencyReference, []string) {
+func pyRequirementsIncludeWarning(message string) Diagnostic {
+	return Diagnostic{Severity: DiagnosticWarning, Code: "included-requirement-unreadable", Message: message}
+}
+
+func (m pyRequirementsMatcher) collectDependencies(path string, content []byte, active map[string]bool) ([]DependencyReference, []Diagnostic) {
 	content, err := decodePyRequirementsContent(content)
 	if err != nil {
-		return nil, []string{fmt.Sprintf("could not decode requirements file %q: %v", path, err)}
+		return nil, []Diagnostic{pyRequirementsIncludeWarning(fmt.Sprintf("could not decode requirements file %q: %v", path, err))}
 	}
 	var dependencies []DependencyReference
-	diagnosticMessages := make([]string, 0)
+	var diagnostics []Diagnostic
 
 	cleanPath := filepath.Clean(path)
 	active[cleanPath] = true
@@ -133,29 +139,37 @@ func (m pyRequirementsMatcher) collectDependencies(path string, content []byte, 
 		if includeTarget, ok := parsePyRequirementsInclude(trimmed); ok {
 			includedPath := filepath.Clean(filepath.Join(filepath.Dir(cleanPath), includeTarget))
 			if active[includedPath] {
-				diagnosticMessages = append(diagnosticMessages, fmt.Sprintf("detected requirements include cycle for %q via %q", includedPath, includeTarget))
+				diagnostics = append(diagnostics, pyRequirementsIncludeWarning(fmt.Sprintf("detected requirements include cycle for %q via %q", includedPath, includeTarget)))
 				continue
 			}
 
 			includedContent, err := os.ReadFile(includedPath)
 			if err != nil {
-				diagnosticMessages = append(diagnosticMessages, fmt.Sprintf("could not read included requirements file %q: %v", includeTarget, err))
+				diagnostics = append(diagnostics, pyRequirementsIncludeWarning(fmt.Sprintf("could not read included requirements file %q: %v", includeTarget, err)))
 				continue
 			}
 
 			includedDependencies, includedDiagnostics := m.collectDependencies(includedPath, includedContent, active)
 			dependencies = append(dependencies, includedDependencies...)
-			diagnosticMessages = append(diagnosticMessages, includedDiagnostics...)
+			diagnostics = append(diagnostics, includedDiagnostics...)
 			continue
 		}
 		_, editable := pyRequirementsEditableTarget(trimmed)
 		if strings.HasPrefix(trimmed, "-") && !editable {
 			continue
 		}
-		dependencies = append(dependencies, parsePyRequirementsDependency(strings.Clone(line)))
+		dep, discarded := parsePyRequirementsLine(strings.Clone(line), !m.requireCompiledLock)
+		dependencies = append(dependencies, dep)
+		if len(discarded) > 0 {
+			diagnostics = append(diagnostics, Diagnostic{
+				Severity: DiagnosticWarning,
+				Code:     "ignored-python-requirement-operands",
+				Message:  fmt.Sprintf("ignored positional operands %q in Python requirement %q", discarded, dep.Raw),
+			})
+		}
 	}
 
-	return dependencies, diagnosticMessages
+	return dependencies, diagnostics
 }
 
 // pyRequirementsLines joins continuations and preserves the indentation of
@@ -218,10 +232,16 @@ func pyRequirementsEditableTarget(line string) (string, bool) {
 }
 
 func parsePyRequirementsDependency(raw string) DependencyReference {
-	declaration, options := splitPyRequirementsOptions(stripPyRequirementsComment(raw))
-	attributes, valid := parsePyRequirementsOptions(options)
-	if !valid {
-		return DependencyReference{Raw: raw}
+	dep, _ := parsePyRequirementsLine(raw, false)
+	return dep
+}
+
+func parsePyRequirementsLine(raw string, allowDiscardedOperands bool) (DependencyReference, []string) {
+	line := stripPyRequirementsComment(raw)
+	declaration, options := splitPyRequirementsOptions(line)
+	attributes, discarded, valid := parsePyRequirementsOptions(options, allowDiscardedOperands)
+	if !valid || len(discarded) > 0 && options != pipRequirementsOptionTail(line) {
+		return DependencyReference{Raw: raw}, nil
 	}
 	declaration, editable := pyRequirementsEditableTarget(declaration)
 	if editable {
@@ -234,7 +254,7 @@ func parsePyRequirementsDependency(raw string) DependencyReference {
 	if parsed.originKind == "" {
 		parsed = parsePEP508Dep(declaration)
 		if !validPyRequirementsDeclaration(parsed, declaration) {
-			return DependencyReference{Raw: raw}
+			return DependencyReference{Raw: raw}, nil
 		}
 	}
 	if parsed.originKind == "" {
@@ -246,7 +266,7 @@ func parsePyRequirementsDependency(raw string) DependencyReference {
 	if len(attributes) == 0 {
 		attributes = nil
 	}
-	return DependencyReference{Raw: raw, Name: parsed.name, VersionConstraint: parsed.versionConstraint, OriginKind: parsed.originKind, Attributes: attributes}
+	return DependencyReference{Raw: raw, Name: parsed.name, VersionConstraint: parsed.versionConstraint, OriginKind: parsed.originKind, Attributes: attributes}, discarded
 }
 
 func validPyRequirementsDeclaration(parsed pep508Dependency, declaration string) bool {
@@ -323,33 +343,53 @@ func splitPyRequirementsOptions(line string) (string, string) {
 	return line, ""
 }
 
-func parsePyRequirementsOptions(options string) (map[string]string, bool) {
+// pip starts option parsing at the first space-delimited token beginning with
+// a dash. Check that boundary before recovering any positional operands.
+func pipRequirementsOptionTail(line string) string {
+	for token := range strings.SplitSeq(line, " ") {
+		if strings.HasPrefix(token, "-") {
+			return line
+		}
+		line = strings.TrimPrefix(line[len(token):], " ")
+	}
+	return ""
+}
+
+func parsePyRequirementsOptions(options string, allowDiscardedOperands bool) (map[string]string, []string, bool) {
 	attributes := make(map[string]string)
 	words, valid := splitPyRequirementsOptionWords(options)
 	if !valid {
-		return nil, false
+		return nil, nil, false
 	}
+	var discarded []string
+	validHashSequence := allowDiscardedOperands
 	for i := 0; i < len(words); i++ {
 		key, value, assigned := strings.Cut(words[i], "=")
 		switch key {
 		case "--hash", "--config-settings", "--global-option", "--install-option":
 		default:
-			return nil, false
+			// pip discards positional leftovers after parsing the options.
+			if validHashSequence && attributes["hashes"] != "" && !strings.HasPrefix(words[i], "-") {
+				discarded = append(discarded, words[i])
+				continue
+			}
+			return nil, nil, false
 		}
 		if !assigned {
 			i++
 			if i >= len(words) || strings.HasPrefix(words[i], "--") {
-				return nil, false
+				return nil, nil, false
 			}
 			value = words[i]
 		}
 		if value == "" {
-			return nil, false
+			return nil, nil, false
 		}
+		validHashSequence = validHashSequence && key == "--hash" && pyRequirementsLockHash.MatchString(value)
 		if key == "--hash" {
 			algorithm, digest, ok := strings.Cut(value, ":")
 			if !ok || algorithm == "" || digest == "" {
-				return nil, false
+				return nil, nil, false
 			}
 			if attributes["hashes"] != "" {
 				attributes["hashes"] += ","
@@ -357,7 +397,10 @@ func parsePyRequirementsOptions(options string) (map[string]string, bool) {
 			attributes["hashes"] += value
 		}
 	}
-	return attributes, true
+	if len(discarded) > 0 && !validHashSequence {
+		return nil, nil, false
+	}
+	return attributes, discarded, true
 }
 
 func splitPyRequirementsOptionWords(options string) ([]string, bool) {

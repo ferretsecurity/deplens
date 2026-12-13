@@ -390,6 +390,14 @@ reports `unsupported`. Shell wrappers and other executables are ignored.
 `{envpython} -m pytest`. Installs with a substituted executable are left
 unresolved.
 
+### Pip requirements with stray operands
+
+When a valid pip requirement has a sequence of valid `--hash` options, pip
+ignores stray positional operands after the first hash. DepLens extracts the
+preceding requirement and its hashes, keeps the full logical line in `raw`,
+and marks extraction partial with an `ignored-python-requirement-operands`
+warning. Compiled locks and plain pin lists still require clean declarations.
+
 ### Compiled Python requirements locks
 
 The `python-compiled-requirements-lock` detector reports pip-format `.lock`
