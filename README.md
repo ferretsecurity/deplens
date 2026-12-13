@@ -63,6 +63,7 @@ The path defaults to the current directory. Run `deplens --help` for all options
 - [What do the JSON dependency fields mean?](docs/dependency-reference.md)
 - [What can deplens extract from each format?](docs/extraction-notes.md)
 - [How do I add my own rules?](docs/custom-rules.md)
+- [How do I turn found dependencies into files my scanner can read?](docs/generation.md)
 - [How do I generate Python requirements for CI?](docs/generated-requirements-vendor-ci.md)
 - [How do I find gaps in my SCA scanner's coverage?](docs/coverage-presets.md)
 - [How is the code organized?](ARCHITECTURE.md)

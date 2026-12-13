@@ -1,6 +1,6 @@
 # Scan generated Python requirements in CI
 
-This recipe keeps deplens independent of Socket and Snyk. deplens writes requirements files and JSON metadata; CI owns vendor calls, installation, and resolution.
+This recipe keeps deplens independent of Socket and Snyk. deplens writes requirements files and JSON metadata; CI owns vendor calls, installation, and resolution. For how generation works, see [Generate dependency sources](generation.md).
 
 The inputs in [`examples/vendor-ci`](../examples/vendor-ci) cover custom YAML, TypeScript CDK Glue, and Python CDK Glue. Each source has independent groups with incompatible `urllib3` constraints. The YAML input also has empty and missing groups, which are valid zero-output cases.
 
