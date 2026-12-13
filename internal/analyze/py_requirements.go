@@ -3,14 +3,16 @@ package analyze
 import (
 	"bytes"
 	"fmt"
+	"iter"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/git-pkgs/vers"
-	"golang.org/x/text/encoding/unicode"
+	textunicode "golang.org/x/text/encoding/unicode"
 )
 
 type pyRequirementsMatcherConfig struct {
@@ -39,7 +41,7 @@ func newPyRequirementsMatcher(raw pyRequirementsMatcherConfig) (sourceAnalyzer, 
 func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	if m.requireCompiledLock {
 		decoded, err := decodePyRequirementsContent(content)
-		if err != nil || !isCompiledPyRequirementsLock(string(decoded)) {
+		if err != nil || !isCompiledPyRequirementsLock(decoded) {
 			return sourceAnalyzerResult{}, nil
 		}
 		content = decoded
@@ -91,7 +93,7 @@ func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnaly
 
 func decodePyRequirementsContent(content []byte) ([]byte, error) {
 	if bytes.HasPrefix(content, []byte{0xff, 0xfe}) || bytes.HasPrefix(content, []byte{0xfe, 0xff}) {
-		return unicode.UTF16(unicode.LittleEndian, unicode.ExpectBOM).NewDecoder().Bytes(content)
+		return textunicode.UTF16(textunicode.LittleEndian, textunicode.ExpectBOM).NewDecoder().Bytes(content)
 	}
 	return content, nil
 }
@@ -101,15 +103,15 @@ func (m pyRequirementsMatcher) collectDependencies(path string, content []byte, 
 	if err != nil {
 		return nil, []string{fmt.Sprintf("could not decode requirements file %q: %v", path, err)}
 	}
-	logicalLines := joinPyRequirementsContinuations(string(content))
-	dependencies := make([]DependencyReference, 0, len(logicalLines))
+	var dependencies []DependencyReference
 	diagnosticMessages := make([]string, 0)
 
 	cleanPath := filepath.Clean(path)
 	active[cleanPath] = true
 	defer delete(active, cleanPath)
 
-	for _, line := range logicalLines {
+	for line := range pyRequirementsLines(string(content)) {
+		line = strings.TrimSpace(line)
 		trimmed := stripPyRequirementsComment(line)
 		if trimmed == "" {
 			continue
@@ -136,51 +138,43 @@ func (m pyRequirementsMatcher) collectDependencies(path string, content []byte, 
 		if strings.HasPrefix(trimmed, "-") && !editable {
 			continue
 		}
-		dependencies = append(dependencies, parsePyRequirementsDependency(strings.TrimSpace(line)))
+		dependencies = append(dependencies, parsePyRequirementsDependency(strings.Clone(line)))
 	}
 
 	return dependencies, diagnosticMessages
 }
 
-func joinPyRequirementsContinuations(content string) []string {
-	lines := strings.Split(content, "\n")
-	joined := make([]string, 0, len(lines))
-	var current strings.Builder
-
-	flushCurrent := func() {
-		if current.Len() == 0 {
-			joined = append(joined, "")
-			return
+// pyRequirementsLines joins continuations and preserves the indentation of
+// each logical line so the compiled lock guard can reject indented examples.
+func pyRequirementsLines(content string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		var current strings.Builder
+		for line := range strings.SplitSeq(content, "\n") {
+			line = strings.TrimRight(strings.TrimSuffix(line, "\r"), " \t")
+			part, continued := strings.CutSuffix(line, `\`)
+			if current.Len() == 0 {
+				if !continued {
+					if !yield(part) {
+						return
+					}
+					continue
+				}
+				current.WriteString(strings.TrimRightFunc(part, unicode.IsSpace))
+			} else if part := strings.TrimSpace(part); part != "" {
+				current.WriteByte(' ')
+				current.WriteString(part)
+			}
+			if !continued {
+				if !yield(current.String()) {
+					return
+				}
+				current.Reset()
+			}
 		}
-		joined = append(joined, current.String())
-		current.Reset()
+		if current.Len() > 0 {
+			yield(current.String())
+		}
 	}
-
-	for _, line := range lines {
-		line = strings.TrimSuffix(line, "\r")
-		trimmedRight := strings.TrimRight(line, " \t")
-		continued := strings.HasSuffix(trimmedRight, `\`)
-		if continued {
-			trimmedRight = strings.TrimSuffix(trimmedRight, `\`)
-		}
-
-		part := strings.TrimSpace(trimmedRight)
-		if current.Len() > 0 && part != "" {
-			current.WriteByte(' ')
-		}
-		current.WriteString(part)
-
-		if continued {
-			continue
-		}
-		flushCurrent()
-	}
-
-	if current.Len() > 0 {
-		flushCurrent()
-	}
-
-	return joined
 }
 
 func parsePyRequirementsInclude(line string) (string, bool) {

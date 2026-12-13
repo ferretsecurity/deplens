@@ -1168,3 +1168,21 @@ and 131 new files. Of 1,243 range identities, 348 had new candidate
 files in scope and 895 had none. Across 248 offline scans at `60557dfd`,
 no independent exact pin matched. Strict **13,287**, conservative
 **13,335**.
+
+## 15:22 UTC · Accept compiled lock validation and extension priority
+
+Validate the whole file, require the uv compile command after a uv
+banner, and run the built-in fallback after custom extensions. The
+4,213-lock replay kept all 105 positives. The synthetic checks now
+reject embedded YAML and Markdown examples, trailing prose and unrelated
+uv commands. Indented standalone pins can be skipped. The scanner still
+reads unmatched files in full.
+
+Ran `bash commands.sh` and `bash test.sh` in guard-regression.
+All 2,143 paired CLI runs against `f744b0e5` had byte-identical stdout
+and empty stderr. All 12 strict gains retained their 18 witnesses.
+On 4,014 cached ordinary requirements paths, all 39,463 references
+survived. Sixteen listed paths were unavailable in that cache. The
+extension selector control retained priority. Local
+`GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...`
+passed. Strict **13,287**, conservative **13,335**.

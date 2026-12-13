@@ -61,6 +61,21 @@ func TestScanCompiledPyRequirementsLocks(t *testing.T) {
 	}
 }
 
+func TestScanCompiledRequirementsLockRetainsIncludeDiagnostic(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "requirements.lock"),
+		pipCompileBanner+"\n-r missing.txt\nexample==1.0\n")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 || result.Sources[0].Analysis.Extraction != ExtractionPartial ||
+		len(result.Sources[0].Diagnostics) != 1 ||
+		result.Sources[0].Diagnostics[0].Code != "included-requirement-unreadable" {
+		t.Fatalf("sources = %+v, want the included file diagnostic", result.Sources)
+	}
+}
+
 func TestScanCompiledRequirementsLockRequiresReadableContent(t *testing.T) {
 	root := t.TempDir()
 	missing := filepath.Join(root, "missing")
