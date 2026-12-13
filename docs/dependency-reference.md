@@ -174,7 +174,7 @@ list or direct versus indirect requirements.
 
 ## NuGet MSBuild files
 
-`Directory.Build.props`, `Directory.Build.targets`, and
+MSBuild project files, `Directory.Build.props`, `Directory.Build.targets`, and
 `Directory.Packages.props` emit explicit NuGet `PackageReference` items from
 item groups, including groups inside `Choose` branches and `Target` elements.
 `Directory.Packages.props` also emits `PackageVersion` catalog entries.
@@ -183,9 +183,13 @@ direct. Update references and catalog entries have an inconclusive relationship.
 
 Versions are declaration constraints, including any NuGet range syntax. The
 analyzer reads local unconditional property values and records conditions on
-items and their enclosing elements in `attributes.condition`. The inventory
-describes the XML in each file independently of MSBuild evaluation, imports,
-target execution, and item removals.
+items and their enclosing elements below `Project` in `attributes.condition`.
+A child `Version` or `VersionOverride` condition goes in
+`attributes.version_condition` and applies to that version metadata. If the
+item has any such conditions,
+each distinct declared version and predicate produces a reference with the
+same item condition. These references describe declarations and leave version
+selection, imports, target execution, and item removals to MSBuild.
 
 ## NuGet runtime dependency manifests
 

@@ -862,3 +862,17 @@ All six appeared in a renamed requirements.txt control. No filename
 control earns credit. Lock SHA-256
 `846324b39e951a7abfd34c011b54f0df2e36e6c59b9d46fd6da24f4ab9cbe691`.
 Strict gap **13,299**, conservative count **13,319**.
+
+## 14:50 UTC · Preserve NuGet version conditions
+
+A condition on a child Version or VersionOverride applies to the version
+metadata. Preserve it separately from the package item's own condition.
+For multiple conditional declarations, retain distinct values and
+predicates without choosing an effective version.
+
+Ran `bash nuget-condition/commands.sh "$repo"` against `0c21b294`
+before and after the patch on 344 cached files at 152 pins. Only ABP's
+coverlet.collector 6.0.4 gained a version predicate. The 457 matching
+identities and 524 matching evidence paths were unchanged. XML tests
+cover multiple declarations. Tests and vet passed on the staged tree.
+Strict gap **13,299**, conservative count **13,319**.
