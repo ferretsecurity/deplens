@@ -1243,3 +1243,12 @@ remaining cases cite separate requirements files for cua-driver and
 bisheng-sdk. Keep them open pending those checks. Input manifest SHA-256
 `198ab266e0ab538ece7c6e28293c641d7cbc349c92eebffcbf136fe8ba174e4f`.
 No new gap credit. Strict **13,281**, conservative **13,330**.
+
+## 15:35 UTC · Python ranks 374–523
+
+Ran `./commands.sh 374 523` in python-trees-5. All 150 trees verified.
+The 100 eligible files covered 191 target identities. Another 476
+had no new file under the install-directory filter. The 250 offline
+scans at `60557dfd` produced no new exact matches. Test whether compiler
+annotations link files across directories in earlier trees. Strict
+**13,281**, conservative **13,330**.
