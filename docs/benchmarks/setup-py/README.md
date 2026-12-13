@@ -1,6 +1,6 @@
 # setup.py extraction experiment
 
-Grow the percentage of reviewed Python requirements that a downstream tool can read from deplens JSON using the package name and declared constraint. Run the existing CLI against one release file at a time. Every trial uses the same inputs and evaluator.
+Grow the percentage of reviewed Python requirements that a downstream tool can read from deplens JSON using the package name and declared constraint. Run the existing CLI against one release file at a time. Each trial compares two binaries on the same frozen inputs and evaluator.
 
 ## Baseline
 
@@ -116,6 +116,34 @@ and control reports matched trial four byte for byte. The holdout still has
 four misses, all in Beautiful Soup (9 of 13 references recovered overall).
 See the [per-project results](trial-5.txt).
 
+## Trial 6
+
+**Kept `e88d4dd7`.** Beautiful Soup 4.9.3 imports `setup` from setuptools
+with a parenthesized import spanning multiple lines. Recognizing the imported
+name recovered both Python-version-specific `soupsieve` declarations, plus
+`lxml` and `html5lib`. Its extraction state changed from unrecognized to complete.
+
+Beautiful Soup moved into the development set, bringing it to 17 projects.
+The fresh holdout contains Babel 2.9.1, humanize 3.13.1, isort 4.3.21, and
+requests-toolbelt 0.9.1. We reviewed the source files and froze their labels
+in `dede1d67` before editing the detector. The three other former holdout
+projects (HTTP Core, Kombu, and websocket-client) were retired from the active
+split. A separate regression check reproduced their trial-five scores and states.
+
+| Metric on the trial-six split | Trial 5 | Trial 6 |
+| --- | ---: | ---: |
+| Development structured references | 72 of 76 | 76 of 76 |
+| Development structured recall, averaged per project | 93.33% | 100.00% |
+| Fresh holdout structured references | 9 of 9 | 9 of 9 |
+| Development projects with an unexpected extraction state | 1 | 0 |
+
+All 72 earlier development references still matched. Both binaries recovered
+every reviewed holdout reference. The humanize file calls `setup()` without
+dependency keywords and correctly produced no source. Both splits and the
+controls recorded zero false references or incorrect claims of complete
+extraction. The [trial report](trial-6.txt) includes both development runs and
+the identical holdout scores.
+
 ## Reproduce
 
 Run from the repository root with Python 3 and `packaging==24.0` installed in your Python environment. Preparation downloads the pinned PyPI source archives, verifies their SHA-256 digests, and caches just the verified top-level setup.py files. Each scan runs offline on an isolated copy of one file. The runner treats the Python files as data.
@@ -128,8 +156,10 @@ python3 "$bench/experiment.py" prepare "$work/cache"
 python3 "$bench/experiment.py" score "$work/cache" "$work/deplens" > "$work/result.txt"
 ```
 
-Compare the output from baseline code `dcde92a6` with `baseline.txt` and
-the output from candidate `43122caf` with the first run in `trial-1.txt`.
+For trial six, build binaries from `de7030ea` and `e88d4dd7` and score both
+with the manifests from `dede1d67`. Add `--split holdout` for the fresh holdout.
+To reproduce trials one through five, use the scorer and manifests from
+`a6c6b73b`, which contain the original split.
 
 ## Corpus and scoring
 
