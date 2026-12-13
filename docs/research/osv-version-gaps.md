@@ -1957,3 +1957,21 @@ were separate fixtures. None of the 15 nearby manifests supplied an
 independent exact match. All 19 raw responses matched their Git blobs.
 No added target witnesses or coordinate losses. Current remainders
 stay at **13,246 strict** and **13,291 conservative**.
+
+## 17:33 UTC · Historical matches at risk of npm renames
+
+In overlap-pixi-scope, network-isolated `python3 -B replay_cached.py`,
+`scope.py` and `verify_audit.py` checked which unstaged sources could
+lose a historical match after a parser change. The 321055e6 comparison
+retained all staged OSV identities. Another 173 cached files across 64
+pins restored 17,489 existing matches. The accepted Poetry parser kept
+both scalar controls, and archived source groups cleared 236 flagged
+identities.
+
+Of 449,320 historical matches still absent from that staged comparison,
+253,495 cite 1,747 unavailable npm locks. For 249,789 we lack a recorded
+stable alternative. These are potential exposures pending inspection of
+the link records. They are separate from the frozen gap. Prioritize
+the 1,700 locks without a stable witness first. The priority TSV has
+SHA-256 `3db729b3c42cd46671bec281a3cc35f18c75234774439ea996aba9d3c92ed075`.
+Strict **13,246**, conservative **13,291**.
