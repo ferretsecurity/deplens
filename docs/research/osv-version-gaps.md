@@ -705,3 +705,21 @@ The only additional entity failure was an IntelliJ Plexus fixture with
 intersection grew from 1,532 to 1,537, exactly reproducing the five
 earlier Maven gains. Zero losses and zero additional credits. Working
 gap **13,299**.
+
+## 14:34 UTC · Syft file-list roots and durable checkpoint
+
+Ran `bash syft-paths/commands.sh` against the archived Syft metadata.
+Its 24 setup.py hints were relative to installed package roots. One
+Twisted entry occurred in two fixtures. Of the 25 mapped paths, 23
+fell under the original venv exclusion. Both others were absent from
+the complete pinned Conda tree, whose 644 subtree IDs verified. No
+eligible file remained to replay. All three archived DepLens inventories
+reconciled. Mapping SHA-256 `123b7a74d46b50fcadf2eeeb4e47c3cf2652b2f476f8905079d8999c0e9937fe`.
+The working gap stays **13,299**.
+
+Saved the freeze and 21 ordered gain inputs through `f30156da` locally
+under `~/.local/share/deplens/osv-5ce84b9f`, preserving cache-relative
+paths. The frozen manifest matches the tracked one. Verified all nine
+frozen files with `sha256sum -c SHA256SUMS` and all gain files with
+`sha256sum -c gains-f30156da.sha256`. The latter manifest is sorted by
+path for integrity checks. Apply gains in experiment order for scoring.
