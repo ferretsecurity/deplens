@@ -49,3 +49,4 @@ github	sub-store-org/Sub-Store	1c9b0365db49975e69eb0c3fb1dc139c793b778d	npm	shou
 github	transitive-bullshit/agentic	beffa8ecfaffcf2e2435b077d5b7cd2dc33298bb	npm	json-schema-test-suite	0.1.0	pnpm-manifest	lock_only
 github	rocketride-org/rocketride-server	69abf1c763072b85c147f6420224f5eaf9bc20ba	pypi	langchain-text-splitters	1.1.3	annotations-simple	annotation_cites_another_input
 github	apache/beam	dfa76d747fa258ed4b343b3630007be32cb768e0	pypi	tensorflow	2.12.0	beam-scope	separate_test_installation
+github	kyegomez/OpenMythos	155430a88d2a98322fc4c79b2a067792c3c9579a	pypi	torch	2.11.0	poetry-final	training_environment_link_unverified

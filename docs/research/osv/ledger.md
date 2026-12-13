@@ -1,4 +1,4 @@
-# OSV gain ledger through 60d265c6
+# OSV gain ledger through fe301493
 
 The [ordered manifest](gains.tsv) extends the [`f30156da` ledger](ledger-f30156da.md)
 with eight compiled-lock gains at `60557dfd` and four more at `f744b0e5`.
@@ -9,21 +9,24 @@ at `3c4567d8` add 23 to each count. Four manifest-confirmed Bifrost
 links at `bfb3ce6f` and two ONNX Pixi selections at `321055e6` also
 count in both sets. Tox at `60d265c6` adds Servo to both sets and Beam
 to strict only because its test installation differs from Dataflow.
+Poetry at `fe301493` adds three Flower pins to both sets and the
+OpenMythos root torch pin to strict only.
 
 | Set | Identities | Pins | Identity SHA-256 |
 | --- | ---: | ---: | --- |
-| Strict remainder | 13,250 | 1,430 | `f312a6cbc2f37d8a704d53a03a4209f528c79bf002b2eaa7b3234b5c6432b041` |
-| Withheld | 50 | 18 | `725201f907206db3f93d2b52913498ce4f40a6cf59126a907e1d943c4d7f1509` |
-| Conservative remainder | 13,300 | 1,440 | `0a8f7efb19fe350640a9574ce5c7c81700fa51f3ea92354bf747bf078536b9c9` |
+| Strict remainder | 13,246 | 1,430 | `adff1f578f6a4811d03d237ce13cc766beb444bc2325265d804f0bf2b55ed7de` |
+| Withheld | 51 | 19 | `5a7bd4fdecc71530245ba83dc78e94a03156c209265548db42801564905f90ea` |
+| Conservative remainder | 13,297 | 1,440 | `6c0e4616005e80182cf2b735237f50e64926dde46ab090e7a4b4e58591314703` |
 
 ## Evidence
 
 The [withholding list](withhold.tsv) records each exact identity and its
 audit label and reason. Its file SHA-256 is
-`3753ef9b5e234d2725f5ee91ef70bd6bb066a8e3d20ee635c1efc50cfe317152`.
+`95ddd0f0e65abe5eabbe7d346553cd620909bafadf75925ca337116d6fda8ac7`.
 The conservative remainder includes three compiled-lock matches attributed
 to other subprojects at the same repository pin, one RocketRide pin
-whose annotation cites a different input, one Beam test pin, 20 pnpm literal `0.0.0`
+whose annotation cites a different input, one Beam test pin,
+one OpenMythos runtime pin, 20 pnpm literal `0.0.0`
 matches, and 25 pnpm matches for other versions.
 
 The [pnpm archive follow-up](../osv-version-gaps.md#1519-utc--independent-archive-evidence-restores-17-conservative-credits)

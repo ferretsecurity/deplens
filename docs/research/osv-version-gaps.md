@@ -1913,3 +1913,9 @@ The three Flower development pins match in the same project. Withhold
 OpenMythos torch 2.11.0 from the conservative count because the training
 install has no established link to the root pin. Strict **13,250 → 13,246**,
 conservative **13,300 → 13,297**.
+
+## 17:23 UTC · Poetry checkpoint
+
+The documented `ledger.py --manifest` run on the durable inputs through
+fe301493 reproduced 5,155 strict credits, including 51 withheld.
+The combined CLI replay will check the two parsers together.

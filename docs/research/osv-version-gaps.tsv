@@ -166,3 +166,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 17:22	PyPI	Nox and setup.cfg	audit	0	0.00	13250	13300	340 files yielded 68 literal pins outside the residuals, seven fixtures deferred
 2026-12-13 17:23	PyPI	Poetry tables	rejected	0	0.00	13250	13300	First parser misrepresented ranges and local files and lost two synthetic coordinates
 2026-12-13 17:23	PyPI	Poetry tables	accepted	4	0.03	13246	13297	4231 files retained prior scores, three Flower dev pins and one strict-only OpenMythos pin
+2026-12-13 17:23	All	gain ledger	verified	0	0.00	13246	13297	5155 strict credits with 51 withheld after Poetry and Tox
