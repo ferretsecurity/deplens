@@ -112,7 +112,7 @@ func (resolver *mavenParentResolver) inheritedModel(path string, model mavenPOMM
 		{"project.version", model.Parent.Version},
 	}
 	for _, coordinate := range coordinates {
-		candidate := parentProperties[coordinate.field]
+		candidate := parentProperties[coordinate.field].text
 		if coordinate.field == "project.version" && strings.TrimSpace(coordinate.requested) == candidate && mavenPropertyExpression.MatchString(candidate) {
 			// A shared version expression may be defined only in the parent.
 			for name, value := range parentProperties {

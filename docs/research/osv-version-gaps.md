@@ -386,3 +386,17 @@ passed, then passed again on the staged checkout. The detector count
 now reflects the actual default rules. Working gap **13,783 to 13,769**
 (0.10%). Gains SHA-256
 `aee4cddfb725218fff9435e39fe756548af5ce56d5a1f706a5c0bfae72c761b3`.
+
+## 14:05 UTC · Explicitly empty Maven property accepted
+
+An explicit empty property contributes an empty string. Missing model
+fields and undeclared variables remain unresolved. The isolated suite
+passed. Network-isolated CLI replay of 56 files across 18 pins resolved
+the same Hudi artifact in the declaring Docker POM and 12 child paths.
+An unavailable external parent still produces its diagnostic.
+
+The slice stayed at 454 coordinates. One unresolved name was replaced
+by the correct name at the same version. The other 31 Maven misses
+remained unchanged. No OSV matches were lost. Working gap **13,769
+to 13,768** (0.01%). Gains SHA-256
+`bd725bdd5b8186f7dcc17527a164a86cf013f8b0c80765b455bbbe1652ac75c6`.

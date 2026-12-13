@@ -454,9 +454,11 @@ work the same way. The unprefixed aliases `${parent.groupId}`,
 POM's `<parent>` element. An explicit property with the same name takes
 precedence over an unprefixed alias.
 
-The `raw` field keeps the original declaration. An unresolved
-coordinate or version keeps its source expression and produces an extraction
-warning.
+An explicitly empty property contributes an empty string, including when
+inherited or used to override a parent property. A version expression that
+resolves to an empty string leaves the dependency without a version constraint.
+The `raw` field keeps the original declaration. An unresolved coordinate or
+version keeps its source expression and produces an extraction warning.
 
 During a directory scan, each child also reports dependencies declared in its
 local ancestors' project-level `dependencies`. The nearest declaration wins
