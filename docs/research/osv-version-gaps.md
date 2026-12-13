@@ -3,6 +3,7 @@
 Start 2026-12-13 13:28:55 UTC. Hard deadline 2026-12-13 19:28:55 UTC.
 Branch base `eaacb696cf91f1c524ce566c1cd7bcf29ab6017e`.
 [Experiment results (TSV)](osv-version-gaps.tsv) lists each trial and decision.
+[Gap sources and examples](osv-version-sources.md) compares the 13,330 checkpoint with the latest counts.
 Strict gains use the previous strict gap as the percentage denominator.
 Blank counts precede the freeze. Conservative totals reflect the evidence
 available at each step and can rise after an audit.
@@ -2410,3 +2411,11 @@ builds retained 6,242 native identities and 6,240 native path matches.
 The offline Go suite and vet passed. The integrated files match the tested
 prototype. The portable full replay remains at 5f01f217. This later
 change was verified on these five locks only and earns zero credit.
+
+## 19:27 UTC · Reconstruct the 13,330 checkpoint
+
+The [source breakdown](osv-version-sources.md) uses the 13,258 strict
+classification plus the 23 earlier plain pin list gains. Joining those
+keys to the 4803b59b classification confirmed 23 range endpoints. The
+49 holds at 3e8bce1b bring the total to 13,330. Both the category and
+ecosystem totals reconcile with the current 13,292. No scoring changes.

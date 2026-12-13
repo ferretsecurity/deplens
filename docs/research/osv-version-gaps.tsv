@@ -207,3 +207,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 19:06	All	combined offline replay	verified	0	0.00	13245	13292	20329 paths, 5156 strict credits, zero native OSV losses, 15510 auxiliary paths unavailable
 2026-12-13 19:15	All	removed coordinates	audit	0	0.00	13245	13292	All 4470 removed path pairs have replacements, 2152 pnpm references lost mirror hostname metadata
 2026-12-13 19:23	npm	pnpm v5/v6 registry hosts	accepted	0	0.00	13245	13292	2003 missing hosts restored, 60 structured from raw, 149 ambiguous, all five lock scores unchanged
+2026-12-13 19:27	All	gap sources	audit	0	0.00	13245	13292	Reconstructed 13330 checkpoint and compared both totals by cause and ecosystem with pinned examples
