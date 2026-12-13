@@ -1508,3 +1508,12 @@ Of 584 targets, 39 also appeared in ranges or unversioned declarations.
 Every matching exact value was the project's own version. No independent
 exact dependency or new score credit. Two offline runs agreed.
 Strict **13,258**, conservative **13,307**.
+
+## 16:18 UTC · Wider Bun lockfile replay
+
+In bun-wide, `bash commands.sh --verify` and a second offline replay
+checked 195 previously missing locks from 59 pins. Both builds reproduced
+72,623 native coordinate–path matches. All 195 locks used versions 1–3.
+Version 0 coverage still rests on the original control, which reproduced
+all 156 credits against explicit package tuples. No losses or additional
+credits. Strict **13,258**, conservative **13,307**.
