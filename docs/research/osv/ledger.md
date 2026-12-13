@@ -15,19 +15,19 @@ OpenMythos root torch pin to strict only.
 | Set | Identities | Pins | Identity SHA-256 |
 | --- | ---: | ---: | --- |
 | Strict remainder | 13,246 | 1,430 | `adff1f578f6a4811d03d237ce13cc766beb444bc2325265d804f0bf2b55ed7de` |
-| Withheld | 51 | 19 | `5a7bd4fdecc71530245ba83dc78e94a03156c209265548db42801564905f90ea` |
-| Conservative remainder | 13,297 | 1,440 | `6c0e4616005e80182cf2b735237f50e64926dde46ab090e7a4b4e58591314703` |
+| Withheld | 45 | 16 | `ddb8ea6e79331872f70545e9ff4fd00c36c5c4ab6b4157e39b2a1f079c0c1e8c` |
+| Conservative remainder | 13,291 | 1,438 | `7ae8ebe96b3d2e7fdd138c1640ca701a1df631db6c78772d1cfe10645db7c612` |
 
 ## Evidence
 
 The [withholding list](withhold.tsv) records each exact identity and its
 audit label and reason. Its file SHA-256 is
-`95ddd0f0e65abe5eabbe7d346553cd620909bafadf75925ca337116d6fda8ac7`.
+`113cc22d964b9fc07d834996a51ab61ec715a5ae7b857b82cec795719604d6a0`.
 The conservative remainder includes three compiled-lock matches attributed
 to other subprojects at the same repository pin, one RocketRide pin
 whose annotation cites a different input, one Beam test pin,
 one OpenMythos runtime pin, 20 pnpm literal `0.0.0`
-matches, and 25 pnpm matches for other versions.
+matches, and 19 pnpm matches for other versions.
 
 The [pnpm archive follow-up](../osv-version-gaps.md#1519-utc--independent-archive-evidence-restores-17-conservative-credits)
 at `2770eadc` confirmed 17 previously withheld identities. Twelve local
@@ -48,6 +48,7 @@ byte-identical.
 | `pnpm-manifest/classifications.jsonl` | `69dd60a67ce25b5951b17cd65fcb645f05012bd7790e05411d6a7600948c7c80` |
 | `pnpm-local-proof/classifications.jsonl` | `4df21af0cb3e4bae9c94e401aed10b09842502534db81414bdf5ee6bb2ed411a` |
 | `pnpm-local-proof/shared-digest.jsonl` | `fb27a9e4d174a90c0b398ee2de1b9b747844cebc6f96607fd05c210cf96ec4b0` |
+| `pnpm-release-proof/restorations.tsv` | `64b7d5145031a2438bf0d9aab06ece30b3e62bfd97398ae518d6a34815a13cf4` |
 | `trees3-current/gained.jsonl` and `trees3-current/strict-intersection.jsonl` | `879f1c28277d35c42861e1342ad5605bc31592dab45a2d535f630dd261cb8de5` |
 
 ## Offline replay

@@ -1919,3 +1919,18 @@ conservative **13,300 → 13,297**.
 The documented `ledger.py --manifest` run on the durable inputs through
 fe301493 reproduced 5,155 strict credits, including 51 withheld.
 The combined CLI replay will check the two parsers together.
+
+## 17:27 UTC · pnpm release archives
+
+In pnpm-release-proof, `unshare -Urn -- python3 -B verify.py` checked
+whether published release assets independently support the lock records.
+Two Stremio packages, one Aptos package and three Teleport packages
+matched both the locked SHA-512 and the name and version in the archived
+package.json. Six other candidates lacked strong lock digests and stay
+withheld. The acquisition used 18 requests including six redirect retries.
+
+The ledger replay on d0e179da removed only these six withholding rows.
+The strict remainder stayed byte-identical at **13,246**. Conservative
+**13,297 → 13,291** with 45 withheld. The earlier integrated replay
+uses the previous withholding list. The local checkpoint retains the
+release proofs and both versions of the ledger.
