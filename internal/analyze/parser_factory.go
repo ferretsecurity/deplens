@@ -20,6 +20,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 	}
 
 	switch raw.Analyzer.Type {
+	case "terraform-providers":
+		return decodeAndCreate(raw.Analyzer, newTerraformProvidersParser)
 	case "terraform-lock":
 		return decodeAndCreate(raw.Analyzer, newTerraformLockParser)
 	case "banner-regex":
