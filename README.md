@@ -59,7 +59,7 @@ The path defaults to the current directory. Run `deplens --help` for all options
 
 ## Documentation
 
-- [Which files can deplens detect?](DEPENDENCY_COVERAGE.md)
+- [Which files can deplens detect?](docs/dependency-coverage.md)
 - [What do the JSON dependency fields mean?](docs/dependency-reference.md)
 - [What can deplens extract from each format?](docs/extraction-notes.md)
 - [How do I add my own rules?](docs/custom-rules.md)

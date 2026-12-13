@@ -31,7 +31,7 @@ For architecture, data flow, core types, parser patterns, and testing convention
    d. Add a rule with explicit `id`, `form`, and `roles` to `default_rules.yaml`
 3. Add fixture files under `testdata/<ecosystem>/`
 4. Add unit tests in `<name>_test.go` and scan integration tests in `<name>_scan_test.go`
-5. Add the detector and its capabilities to [Dependency coverage](DEPENDENCY_COVERAGE.md). Document new or changed dependency fields in the [dependency reference](docs/dependency-reference.md).
+5. Add the detector and its capabilities to [Dependency coverage](docs/dependency-coverage.md). Document new or changed dependency fields in the [dependency reference](docs/dependency-reference.md).
 
 ## PR requirements
 
