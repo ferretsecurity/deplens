@@ -16,6 +16,8 @@ The `js-npm-shrinkwrap` analyzer supports legacy `npm-shrinkwrap.json` files wit
 
 The npm v2/v3 lockfile analyzers also extract non-root local package records outside `node_modules` when they have an explicit `name` and are not targets of installed links. This includes records marked `extraneous`. These references preserve recorded versions and have no root dependency group. They are lockfile evidence, not proof of installation or direct dependency status. Unnamed directory keys and root identity are excluded.
 
+The npm v1 dependency tree extracts exact registry aliases as the target name and selected version. The original alias entry is preserved in `raw`, and `attributes.declared_name` records a differing install name.
+
 For v2 and v3 npm lockfiles, installed entries with `link: true` use the name and version from their `resolved` target in the same `packages` map. Missing targets retain the installed entry's fields. An unnamed target keeps the install name. Differing target names use the existing alias convention in `raw` and `attributes.declared_name`.
 
 The `js-pnpm-lock` analyzer extracts package-store references using lockfile schema v5 `/name/version`, v6 `/name@version`, and v9 `name@version` keys. In v5 and v6 it also normalizes registry-qualified keys using their matching package-store name and exact version. Scoped names remain intact. Root importer and legacy top-level resolutions separate selected versions from peer context, normalize alias target names while retaining declared names, and classify link/file paths without a selected version. Workspace declarations resolved through links retain workspace origin. Package-store references are deduplicated against normalized root dependency identities.

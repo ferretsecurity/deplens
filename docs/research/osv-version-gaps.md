@@ -355,3 +355,16 @@ Of 61 slice additions, 42 were already present elsewhere on their pin.
 The 19 remaining identities matched the target, with no losses. Tests
 and vet passed. Working gap **13,808 to 13,789** (0.14%).
 Gains SHA-256 `0a23086715d1c805a2f050b4a3841325aea47b281b8cd612f5010a8768bbc206`.
+
+## 14:03 UTC · npm v1 aliases accepted
+
+Only exact registry aliases yield a target name and selected version.
+The raw alias and install name stay available. Range and tag locators keep
+their existing representation. Replaying `deplens --json` on 176 cached
+files at 64 pins changed ten references. Each change matched its source.
+There were seven additional coordinates and no losses. One addition,
+wp-prettier 2.0.5, was outside the target. Six matched across five pins.
+The isolated Go tests passed. Two GitLab files and eleven context paths
+were unavailable in that replay. Working gap **13,789 to 13,783**
+(0.04%). Gains SHA-256
+`e0878df8e705153f5c318b7f4c888706ce1c5baa3bdb8e0e82211619cc812422`.

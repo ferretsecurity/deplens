@@ -108,6 +108,60 @@ func TestDefaultRulesScanNestedNPMLockDependencies(t *testing.T) {
 	}
 }
 
+func TestDefaultRulesScanPackageLockV1Aliases(t *testing.T) {
+	ruleset := mustLoadDefaultRules(t)
+	const dependencies = `"dependencies": {
+		"@vue/vue-loader-v15": {"version": "npm:vue-loader@15.11.1"},
+		"another-loader": {"version": "npm:vue-loader@15.11.1"},
+		"malformed": {"version": "npm:owner/loader@1.2.3"},
+		"parent": {"version": "1.0.0", "dependencies": {
+			"@vue/vue-loader-v15": {"version": "npm:vue-loader@15.11.1"},
+			"scoped-alias": {"version": "npm:@scope/target@2.0.0-beta.1+build.5"}
+		}},
+		"partial": {"version": "npm:vue-loader@15.11"},
+		"range": {"version": "npm:vue-loader@^15.11.1"},
+		"tag": {"version": "npm:vue-loader@latest"},
+		"vue-loader": {"version": "15.11.1"},
+		"wildcard": {"version": "npm:vue-loader@15.11.x"}
+	}`
+	want := []DependencyReference{
+		{PackageType: "npm", Raw: "@vue/vue-loader-v15@npm:vue-loader@15.11.1", Name: "vue-loader", Version: "15.11.1", Attributes: map[string]string{"declared_name": "@vue/vue-loader-v15"}},
+		{PackageType: "npm", Raw: "another-loader@npm:vue-loader@15.11.1", Name: "vue-loader", Version: "15.11.1", Attributes: map[string]string{"declared_name": "another-loader"}},
+		{PackageType: "npm", Raw: "malformed@npm:owner/loader@1.2.3", Name: "malformed", Version: "npm:owner/loader@1.2.3"},
+		{PackageType: "npm", Raw: "parent@1.0.0", Name: "parent", Version: "1.0.0"},
+		{PackageType: "npm", Raw: "scoped-alias@npm:@scope/target@2.0.0-beta.1+build.5", Name: "@scope/target", Version: "2.0.0-beta.1+build.5", Attributes: map[string]string{"declared_name": "scoped-alias"}},
+		{PackageType: "npm", Raw: "partial@npm:vue-loader@15.11", Name: "partial", Version: "npm:vue-loader@15.11"},
+		{PackageType: "npm", Raw: "range@npm:vue-loader@^15.11.1", Name: "range", Version: "npm:vue-loader@^15.11.1"},
+		{PackageType: "npm", Raw: "tag@npm:vue-loader@latest", Name: "tag", Version: "npm:vue-loader@latest"},
+		{PackageType: "npm", Raw: "vue-loader@15.11.1", Name: "vue-loader", Version: "15.11.1"},
+		{PackageType: "npm", Raw: "wildcard@npm:vue-loader@15.11.x", Name: "wildcard", Version: "npm:vue-loader@15.11.x"},
+	}
+	for _, tc := range []struct {
+		name     string
+		filename string
+		version  string
+	}{
+		{"package lock", "package-lock.json", `"lockfileVersion": 1,`},
+		{"shrinkwrap", "npm-shrinkwrap.json", `"lockfileVersion": 1,`},
+		{"legacy shrinkwrap", "npm-shrinkwrap.json", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, tc.filename), "{"+tc.version+dependencies+"}")
+			result, err := Scan(root, nil, ruleset)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Sources) != 1 {
+				t.Fatalf("expected one source, got %+v", result.Sources)
+			}
+			if got := result.Sources[0].Dependencies; !reflect.DeepEqual(got, want) {
+				t.Fatalf("dependencies mismatch:\n got: %+v\nwant: %+v", got, want)
+			}
+		})
+	}
+}
+
 func TestDefaultRulesScanPackageLockNamedLocalRecords(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	fixture, err := os.ReadFile(filepath.Join("..", "..", "testdata", "javascript", "package-lock-v3-named-local", "package-lock.json"))
