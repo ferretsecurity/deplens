@@ -1,0 +1,47 @@
+version: 7
+platforms:
+- name: linux-64
+- name: osx-arm64
+environments:
+  default:
+    channels:
+    - url: https://conda.example/channel/
+    indexes:
+    - https://packages.example/simple/
+    packages:
+      linux-64:
+      - pypi: https://packages.example/example_lib-1.0-cp311-cp311-manylinux_x86_64.whl
+      - pypi: https://packages.example/dependency-2.0.tar.gz
+      - pypi: ./
+      - conda: https://conda.example/channel/linux-64/conda-only-1.0-0.conda
+      osx-arm64:
+      - pypi: https://packages.example/example_lib-1.0-cp311-cp311-macosx_arm64.whl
+      - pypi: https://packages.example/dependency-2.0.tar.gz
+  newest:
+    channels: []
+    packages:
+      linux-64:
+      - pypi: https://packages.example/example_lib-1.1-py3-none-any.whl
+packages:
+- pypi: https://packages.example/example_lib-1.1-py3-none-any.whl
+  name: example-lib
+  version: '1.1'
+- pypi: https://packages.example/example_lib-1.0-cp311-cp311-manylinux_x86_64.whl
+  name: example-lib
+  version: '1.0'
+- pypi: https://packages.example/example_lib-1.0-cp311-cp311-macosx_arm64.whl
+  name: example-lib
+  version: '1.0'
+- pypi: https://packages.example/dependency-2.0.tar.gz
+  name: dependency
+  version: '2.0'
+- pypi: https://packages.example/orphan-8.0-py3-none-any.whl
+  name: orphan
+  version: '8.0'
+- pypi: ./
+  name: local-project
+  version: '4.0'
+  editable: true
+- conda: https://conda.example/channel/linux-64/conda-only-1.0-0.conda
+  name: conda-only
+  version: '1.0'

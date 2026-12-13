@@ -93,6 +93,13 @@ rules:
     filename-regex: '^pylock\.([^.]+\.)?toml$'
     analyzer:
       type: pylock
+  - id: python-pixi-lock
+    form: lockfile
+    roles: [resolution, integrity]
+    package-type: pypi
+    filename-regex: '^pixi\.lock$'
+    analyzer:
+      type: pixi-lock
   - id: python-conda-lock
     form: lockfile
     roles: [resolution, integrity]
