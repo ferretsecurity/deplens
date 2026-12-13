@@ -1538,3 +1538,14 @@ Output was byte-identical across all 50 pins. Both builds retained
 105,792 historical OSV matches. Input hashes came from exact raw URLs
 without independent tree verification. These selected locks give no
 population estimate. Strict **13,258**, conservative **13,307**.
+
+## 16:21 UTC · Missing npm target manifests
+
+In npm-link-risk, `./reproduce.sh` replayed the first prototype on
+38 risk locks, controls and the previous cohort. All 152 at-risk
+identities survived across 161 paths, including all 140 without another
+established witness. For 95 paths the name and version matched, 33 had a
+different version and 33 lacked a manifest in the pinned tree. Seven
+alternate paths remained uncached. The four Bifrost substitutions were
+the sole changes. No credit pending the indexed resolver replay.
+Strict **13,258**, conservative **13,307**.
