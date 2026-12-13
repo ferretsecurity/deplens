@@ -140,3 +140,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:35	PyPI	pixi.lock	trial	0	0.00	13254	13303	Two ONNX matches in isolation, checking policy findings and ambiguous records
 2026-12-13 16:35	All	inventory	verified	0	0.00	13254	13303	15751 paths reproduced all 5143 pre-npm credits with no native identity losses
 2026-12-13 16:35	npm	package-lock.json	audit	0	0.00	13254	13303	299 sampled locks retained 110724 matches, one Wasp target manifest unverified
+2026-12-13 16:40	PyPI	tox.ini	audit	0	0.00	13254	13303	222 inputs checked for 106 targets, html5lib explicitly installs six==1.9 under six19

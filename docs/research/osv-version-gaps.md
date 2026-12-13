@@ -1665,3 +1665,15 @@ pin. No project code ran. Strict **13,254**, conservative **13,303**.
   fully assessed draws and one pending a Git tree check.
 
 No additional credits. Strict **13,254**, conservative **13,303**.
+
+## 16:40 UTC · Vendored and fixture inputs
+
+In python-scope-tail, `./reproduce.sh` verified all 15 trees and 222
+scoped inputs for the 106 targets. The original CLI matched none.
+Servo's vendored html5lib lists the six19 factor in its Tox environment
+matrix. Its test command explicitly installs `six==1.9`, and the same
+test environment includes the original requirements file through
+`requirements-test.txt`. This is a conditional test dependency.
+No credit pending actual extraction. Unrelated examples and a gRPC
+packaging inventory were excluded from evidence. Strict **13,254**,
+conservative **13,303**.
