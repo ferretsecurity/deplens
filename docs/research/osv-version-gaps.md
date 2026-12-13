@@ -2371,3 +2371,25 @@ out=$(mktemp -d)
 tar --zstd -xf "$checkpoint/$archive" -C "$out"
 (cd "$out/bundle" && ./reproduce.sh recheck)
 ```
+
+## 19:15 UTC · Account for removed coordinates
+
+The offline `removal-audit/reproduce.sh` audit matched each removed
+coordinate and path pair to a replacement on the same path in 345 files.
+
+| Change | Removed coordinates | Removed path pairs |
+| --- | ---: | ---: |
+| pnpm registry prefix | 2,212 | 2,212 |
+| pnpm Rivet URL versions | 3 | 3 |
+| Bundler platform split | 1,286 | 1,725 |
+| Yarn alias targets | 443 | 513 |
+| Bifrost npm local links | 4 | 4 |
+| Hudi Maven interpolation | 1 | 13 |
+| Total | 3,949 | 4,470 |
+
+None of the removed coordinates matched the native OSV or SBOM inventory.
+The two former Yarn paths declared aliases. Turborepo still reports
+typescript 6.0.2 in Bun and HHVM reports react-helmet-async 1.3.0
+in Watchman's Yarn lock. Of 2,212 pnpm keys with a registry prefix,
+60 preserve the host in the importer text. The other 2,152 corrected
+references keep the version but omit the mirror hostname from CLI output.
