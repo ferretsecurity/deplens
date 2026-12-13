@@ -2279,3 +2279,20 @@ Replaying the [ledger](osv/ledger.md) with both holds leaves the strict
 file byte-identical at 13,245. The conservative remainder rises from
 13,290 to **13,292** with 47 holds. The 18:35 classification snapshot
 predates these two holds.
+
+## 18:38 UTC · Historical npm link coverage
+
+Would adding the missing locks reveal a regression in local link names?
+The offline `npm-overlap-wide/reproduce.sh` replay compared 946d9a91
+and fe301493 across 426 pins. Both reproduced all 630,511 historical
+coordinate and path pairs on 1,747 queued locks, covering the 253,495
+previously unverified identities. No native match was lost. Only the
+four known Bifrost names changed. No additional frozen credits.
+
+The saved overlay contains those locks and 90 manifests. Git IDs verified
+1,036 paths. Exact-commit receipts and SHA-256 cover the other 801.
+The copied overlay passed `sha256sum --quiet -c SHA256SUMS`. Its
+`stages-additions.jsonl.gz` hash is
+`5f28b28ffa82c79ef6d8e66bb93eac43bc58326baf1e16bb639827959ac7e739`.
+Three target manifests returned 404 at NixOS and Bun. The staged
+matches survived, pending a check of the tracked trees.

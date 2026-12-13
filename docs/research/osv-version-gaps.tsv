@@ -199,3 +199,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 18:30	All	gain ledger	verified	0	0.00	13245	13290	30 gain files verified, 5156 distinct strict credits with 45 withheld
 2026-12-13 18:35	All	residual classification	verified	0	0.00	13245	13290	Only O3DE removed, 3 legacy pip cases separated, 2 extraction leads and 45 holds remain
 2026-12-13 18:36	PyPI	alternate paths	audit	0	0.00	13245	13292	54 credits reproduced, 46 corroborated, 6 prior holds and 2 new setup.py holds for project scope
+2026-12-13 18:38	npm	local link overlap	verified	0	0.00	13245	13292	1747 locks retained 630511 historical pairs, no native losses, 3 target manifests pending tree checks
