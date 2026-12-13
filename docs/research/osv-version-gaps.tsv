@@ -137,3 +137,6 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:32	PyPI	pyproject.toml	audit	0	0.00	13254	13303	312 manifests yielded only project metadata for 71 observations, 887 remain unchecked
 2026-12-13 16:33	PyPI	installer scripts	verified	0	0.00	13254	13303	All 99 unread paths checked, no exact match for 107 targets
 2026-12-13 16:33	PyPI	generated requirements	verified	0	0.00	13254	13303	DeepTutor module declarations reproduced 28 files and confirmed 42 bounds
+2026-12-13 16:35	PyPI	pixi.lock	trial	0	0.00	13254	13303	Two ONNX matches in isolation, checking policy findings and ambiguous records
+2026-12-13 16:35	All	inventory	verified	0	0.00	13254	13303	15751 paths reproduced all 5143 pre-npm credits with no native identity losses
+2026-12-13 16:35	npm	package-lock.json	audit	0	0.00	13254	13303	299 sampled locks retained 110724 matches, one Wasp target manifest unverified

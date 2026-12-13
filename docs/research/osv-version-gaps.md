@@ -1646,3 +1646,22 @@ A static comparison of DeepTutor's 25 module manifests reproduced all
 28 generated requirements files byte for byte. The 42 targets traced
 to 46 bound declarations in seven manifests. None supplied an exact
 pin. No project code ran. Strict **13,254**, conservative **13,303**.
+
+## 16:35 UTC · Pixi trial, expanded inputs and npm sample
+
+- In pixi-trial, `./reproduce.sh` replayed nine locks. Five schema 7
+  inputs added 393 PyPI references and 388 scored versions. Only the
+  two ONNX targets closed frozen gaps in isolation. Five new CODEOWNERS
+  findings and incomplete artifact selections need review before adoption.
+- In integrated-aux, `./verify.sh` and `./reproduce.sh rerun-aux`
+  checked 15,751 files including 4,744 additions. Both runs reproduced
+  all 5,143 credits at the earlier `946d9a91` checkpoint across 1,665
+  pins. No native identity losses. The 17,867 unavailable auxiliary
+  paths include 20 new Maven parent requests. This replay predates
+  the Servo follow-up and four npm gains.
+- In npm-link-sample, `./reproduce.sh` checked 299 prespecified locks at
+  239 pins. All 110,724 recorded same-path matches survived. Output
+  was identical. One Wasp target manifest returned 404, leaving 298
+  fully assessed draws and one pending a Git tree check.
+
+No additional credits. Strict **13,254**, conservative **13,303**.
