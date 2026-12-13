@@ -143,3 +143,11 @@ python3 "$work/base-expanded/setup_inputs.py" compare
 
 The SHA-256 of the five gained identities is
 `54cdcbbda4eb4368af30285c2eb461c9f028ffb08069e5cc15943034254d10ac`.
+
+## 13:45 UTC · Gradle accepted
+
+The [isolated CLI replay](osv/gradle.md) recovered all 103 rejected
+files on eight pins. Six pins contributed 1,853 distinct target matches
+and there were no lost versions. These Maven identities are disjoint
+from the five baseline PyPI additions. The remaining global gap fell
+from **18,396 to 16,543** (10.07%). The isolated Go suite passed.
