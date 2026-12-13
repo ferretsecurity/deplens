@@ -2244,3 +2244,19 @@ The documented ledger command verified the 30 gain files through
 5f01f217. All 5,156 strict credits are distinct, including five from
 the branch baseline. The 45 holds are unchanged. The new gain closes
 one pin, leaving 1,429 strict and 1,437 conservative pins with gaps.
+
+## 18:35 UTC · Reconcile the remaining identities after O3DE
+
+The [updated breakdown](osv/residual-5f01f217.json) assigns one primary
+reason to each of 13,245 strict gaps. Of these, 9,700 are range endpoints,
+2,175 already appear under another spelling or field, and 1,298 describe
+projects. The other 72 include 39 malformed tokens, 20 non-package
+records, eight local version conflicts, three legacy pip equalities and
+two extraction leads. MetaGPT's computed extras failed mutation controls.
+GitHub Docs keeps the target manifest under the excluded vendor directory.
+
+The offline audit ran `sh reproduce.sh` in `residual-pip`. The gain and
+withholding manifests, ledger and both remainder hashes match the saved
+checkpoint. Only O3DE left the strict set. Three surviving rows moved to
+legacy syntax. The same 45 withheld identities bring the conservative
+remainder to 13,290.

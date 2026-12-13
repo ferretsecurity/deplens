@@ -1,0 +1,245 @@
+{
+  "classification_stability": {
+    "other_identity_changes": 0,
+    "prior_strict": 13246,
+    "same_previous_primary_class_for_all_survivors_with_legacy_as_a_refinement": true,
+    "strict_rows_credited": 1,
+    "strict_rows_refined_as_legacy": 3,
+    "strict_rows_unchanged": 13242,
+    "withheld_rows_unchanged": 45
+  },
+  "conservative_credited_identities": 5111,
+  "conservative_remainder": {
+    "ecosystems": {
+      "golang": 3,
+      "hex": 11,
+      "maven": 26,
+      "npm": 85,
+      "nuget": 22,
+      "pypi": 11179,
+      "swift": 1964
+    },
+    "identities": 13290,
+    "identity_sha256": "59714606cd95fd9fe5f9377c6e93b4fa1d842e4564c2806751851997fadd1b11",
+    "pins": 1437
+  },
+  "extraction_leads": [
+    {
+      "cause": "setuptools_explicit_test_extra_omitted",
+      "commit": "11cdf466d042aece04fc6cfd13b28e1a70341b1f",
+      "ecosystem": "pypi",
+      "followup": "scratch_setup_syntax_trial_scores_exact_identity",
+      "host": "github",
+      "name": "pylint",
+      "repo": "FoundationAgents/MetaGPT",
+      "version": "3.0.3"
+    },
+    {
+      "cause": "npm_missing_canonical_local_link_name",
+      "commit": "65078419f0c9041fbb2540a2d561b490af7d558c",
+      "ecosystem": "npm",
+      "followup": "target_manifest_under_vendor_skipped_by_default_scan",
+      "host": "github",
+      "name": "apache-arrow-stub",
+      "repo": "github/docs",
+      "version": "0.0.0"
+    }
+  ],
+  "frozen": {
+    "ecosystems": {
+      "gem": 128,
+      "golang": 3,
+      "hackage": 9,
+      "hex": 11,
+      "maven": 1885,
+      "npm": 2929,
+      "nuget": 200,
+      "pypi": 11272,
+      "swift": 1964
+    },
+    "identities": 18401,
+    "identity_sha256": "dcaa7318b95d4d0bbad32d033fb39495506b8c4d6944ea4a3be977ef62dfe52a",
+    "pins": 1665
+  },
+  "hashes_sha256": {
+    "conservative-remaining.jsonl.gz": "8465bf57839593df64d950add434eb54f62a233910e920f352447bbd9a4f0330",
+    "frozen_gap": "a84d7c714ebf4e88e99e2243f79629ad4b981616ef84021c8cdc488c50d2a0d8",
+    "gains.tsv": "d1af026825700488e5235223401fec34576017422cefb1f6fe3e16b09b31b0c8",
+    "ledger.json": "45554c109921652a24f9cd520b6ce9149c7167054a12bdd8a59e2ca3d6b814d8",
+    "remaining.jsonl.gz": "b18d046d700229f031c9180fc35021a7bc7f94567a5b46f19185d0bcb628a86d",
+    "strict-classifications.jsonl.gz": "977ee64aa2cd50996fc591f0affe79ec5ea1e1cc5444d9e838fec3d65f31b426",
+    "strict-followup-links.jsonl.gz": "1c68ff3753e2232a4f1a525b1239d6cf040b4b6ea4ab31542e6c7c36f08b0b95",
+    "syntax-adjudications.jsonl": "f82c49f698d5269bf2ed461afca9ab8e677a97e5042f4ebf00a5f08b658bb707",
+    "withheld-classifications.jsonl": "47b98333b714e96ac176cbc5dea1c529e6c40a8d7058dd564763ee46a159692e",
+    "withhold.tsv": "113cc22d964b9fc07d834996a51ab61ec715a5ae7b857b82cec795719604d6a0"
+  },
+  "ledger_revision": "173d1161d31b8f0c1fcedcaa1d8d7830b2c2d47f",
+  "legacy_cases": [
+    {
+      "commit": "eda08baa24dcedf02a6a78ba7b14dc6e66ed8b32",
+      "ecosystem": "pypi",
+      "host": "github",
+      "line": 42,
+      "name": "jsonmerge",
+      "path": "requirements.txt",
+      "project_context": "Conda config uses the pip 20.3 series for this requirements file.",
+      "repo": "Sygil-Dev/sygil-webui",
+      "version": "1.8."
+    },
+    {
+      "commit": "eda08baa24dcedf02a6a78ba7b14dc6e66ed8b32",
+      "ecosystem": "pypi",
+      "host": "github",
+      "line": 43,
+      "name": "matplotlib",
+      "path": "requirements.txt",
+      "project_context": "Conda config uses the pip 20.3 series for this requirements file.",
+      "repo": "Sygil-Dev/sygil-webui",
+      "version": "3.6."
+    },
+    {
+      "commit": "9392ad98aabadd2bc2feab65b91881918dfe560e",
+      "ecosystem": "pypi",
+      "host": "github",
+      "line": 3,
+      "name": "watchdog",
+      "path": "preview/requirements.txt",
+      "project_context": "Cloud Function config uses Python 3.7 and leaves pip unspecified.",
+      "repo": "cp-algorithms/cp-algorithms",
+      "version": "2.1."
+    }
+  ],
+  "malformed_token_reasons": {
+    "Closing selector quote is part of Yarn syntax and absent from the alias target name": 6,
+    "Local version label can only be used with `==` or `!=` operators": 5,
+    "OSV formed the package name by deleting whitespace or extras from malformed input": 9,
+    "OSV token is not a valid PyPI version": 19
+  },
+  "o3de": {
+    "decision": "credited_in_both_ledgers",
+    "discarded": [
+      "atomicwrites==1.4.1"
+    ],
+    "gain_artifact": "pip-tail/gained.jsonl",
+    "gain_sha256": "87dc54bb8d7f9babfed50438ea493e0e863574dad3df980ab9c270da88cef748",
+    "identity": {
+      "commit": "b0c6bb95e3e76e09c49c6df1ffa45613e0cdc1df",
+      "ecosystem": "pypi",
+      "host": "github",
+      "name": "pluggy",
+      "repo": "o3de/o3de",
+      "version": "1.6.0"
+    },
+    "path": "python/requirements.txt",
+    "physical_lines": [
+      1,
+      5
+    ]
+  },
+  "previous_replay_revision": "fe301493262e635894c2862b00ddd2f953feb32a",
+  "replay_revision": "5f01f217a0c3cd47236ad938c27279c03e970868",
+  "scope": "Saved evidence and six-field identities. Recomputed all residual identity hashes and checked the 30 ledger receipts against the tracked manifest. Rehashed the final gain. Frozen and credited identity hashes come from the saved ledger. No new scans.",
+  "strict_credits": {
+    "ecosystems": {
+      "gem": 128,
+      "hackage": 9,
+      "maven": 1859,
+      "npm": 2883,
+      "nuget": 178,
+      "pypi": 99
+    },
+    "identities": 5156,
+    "identity_sha256": "f69f173d08c400a6db26e5524b1209b83d0676eae5ef67315ff0051a91bedd12",
+    "pins": 322
+  },
+  "strict_remainder": {
+    "category_by_ecosystem": {
+      "golang": {
+        "already_present": 3
+      },
+      "hex": {
+        "already_present": 11
+      },
+      "maven": {
+        "range_endpoint": 26
+      },
+      "npm": {
+        "already_present": 13,
+        "extraction_miss": 1,
+        "local_version_conflict": 8,
+        "malformed_token": 6,
+        "non_package_record": 18
+      },
+      "nuget": {
+        "already_present": 4,
+        "non_package_record": 2,
+        "own_project": 16
+      },
+      "pypi": {
+        "already_present": 180,
+        "extraction_miss": 1,
+        "legacy_requirement_syntax": 3,
+        "malformed_token": 33,
+        "own_project": 1282,
+        "range_endpoint": 9674
+      },
+      "swift": {
+        "already_present": 1964
+      }
+    },
+    "category_counts": {
+      "already_present": 2175,
+      "extraction_miss": 2,
+      "legacy_requirement_syntax": 3,
+      "local_version_conflict": 8,
+      "malformed_token": 39,
+      "non_package_record": 20,
+      "own_project": 1298,
+      "range_endpoint": 9700
+    },
+    "ecosystems": {
+      "golang": 3,
+      "hex": 11,
+      "maven": 26,
+      "npm": 46,
+      "nuget": 22,
+      "pypi": 11173,
+      "swift": 1964
+    },
+    "identities": 13245,
+    "identity_sha256": "4c62508fe911a3fa3dd42117e1768fde8c55cb272419ae23ec18b1c6798221a0",
+    "pins": 1429
+  },
+  "withheld": {
+    "category_counts": {
+      "withheld_pnpm_literal_zero": 20,
+      "withheld_pnpm_manifest_proof": 19,
+      "withheld_python_other_input": 1,
+      "withheld_python_other_subproject": 3,
+      "withheld_python_other_test_installation": 1,
+      "withheld_python_training_link_unverified": 1
+    },
+    "ecosystems": {
+      "npm": 39,
+      "pypi": 6
+    },
+    "identities": 45,
+    "identity_sha256": "ddb8ea6e79331872f70545e9ff4fd00c36c5c4ab6b4157e39b2a1f079c0c1e8c",
+    "pins": 16,
+    "reason_counts": {
+      "annotation_cites_another_input": 1,
+      "archive_name_conflict": 1,
+      "complete_git_root_without_npm_manifest": 1,
+      "different Co-creation project from the frozen range declaration": 3,
+      "generated_rush_private_stub": 10,
+      "lock_only": 6,
+      "pinned_manifest_exists_without_version": 8,
+      "preview_archive_unverified_source_manifest_matches": 1,
+      "separate_test_installation": 1,
+      "source_short_ref_match": 1,
+      "source_version_conflict": 1,
+      "training_environment_link_unverified": 1,
+      "unsupported_name": 10
+    }
+  }
+}
