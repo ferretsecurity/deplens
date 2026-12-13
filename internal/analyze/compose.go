@@ -8,8 +8,8 @@ import (
 )
 
 // ComposeRules loads a replacement base, or the embedded defaults when basePath
-// is empty, then appends extension documents in occurrence order. The
-// built-in Python requirements lock fallbacks run after the extensions.
+// is empty, then adds extension documents in occurrence order. The built-in
+// Python requirements fallbacks run after the extensions.
 func ComposeRules(basePath string, extensionPaths []string) (Ruleset, error) {
 	origin := basePath
 	var result Ruleset
@@ -30,6 +30,20 @@ func ComposeRules(basePath string, extensionPaths []string) (Ruleset, error) {
 	}
 	for _, c := range result.checks {
 		checkOrigins[c.ID] = origin
+	}
+	var fallbacks []detector
+	if basePath == "" && len(extensionPaths) > 0 {
+		builtins := result.detectors
+		result.detectors = make([]detector, 0, len(builtins))
+		for _, d := range builtins {
+			switch d.ID {
+			case "python-compiled-requirements-lock", "python-annotated-constraints-lock",
+				"python-requirements-pin-lock", "python-requirements-pin-list":
+				fallbacks = append(fallbacks, d)
+			default:
+				result.detectors = append(result.detectors, d)
+			}
+		}
 	}
 	for _, path := range extensionPaths {
 		data, err := os.ReadFile(path)
@@ -55,16 +69,7 @@ func ComposeRules(basePath string, extensionPaths []string) (Ruleset, error) {
 		result.detectors = append(result.detectors, extension.detectors...)
 		result.checks = append(result.checks, extension.checks...)
 	}
-	if basePath == "" && len(extensionPaths) > 0 {
-		for _, id := range []DetectorID{"python-compiled-requirements-lock", "python-annotated-constraints-lock"} {
-			index := slices.IndexFunc(result.detectors, func(d detector) bool { return d.ID == id })
-			if index >= 0 {
-				fallback := result.detectors[index]
-				copy(result.detectors[index:], result.detectors[index+1:])
-				result.detectors[len(result.detectors)-1] = fallback
-			}
-		}
-	}
+	result.detectors = append(result.detectors, fallbacks...)
 	result.detectorIDs = detectorIDsFromDetectors(result.detectors)
 	slices.SortFunc(result.checks, func(a, b check) int { return strings.Compare(string(a.ID), string(b.ID)) })
 	return result, nil

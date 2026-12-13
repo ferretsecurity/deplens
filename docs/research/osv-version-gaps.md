@@ -1252,3 +1252,19 @@ had no new file under the install-directory filter. The 250 offline
 scans at `60557dfd` produced no new exact matches. Test whether compiler
 annotations link files across directories in earlier trees. Strict
 **13,281**, conservative **13,330**.
+
+## 15:38 UTC · Accept plain Python pin lists
+
+Ran `./commands.sh` in pin-final against `3e8bce1b`. Named requirements
+locks and extensionless requirements files qualify only when every
+active line contains one plain registry equality pin. Custom extensions
+keep priority over all four default fallbacks. Mixed files remain
+outside these two new rules.
+
+QuantDinger supplied 18 new exact versions and DeepFace supplied five.
+The offline CLI retained all 18 earlier strict compiled and annotated
+matches. No matched losses or new false positives in the tested controls.
+Local `GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...`
+passed. Strict **13,281 to 13,258**, conservative **13,330 to 13,307**
+(0.17% each). Gain file SHA-256
+`68d50ceee95e60acfa0b4daa2f445354a762c2f7924eb2a8c2cb2dfa7ecaa7cd`.

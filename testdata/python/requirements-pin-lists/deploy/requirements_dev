@@ -1,0 +1,2 @@
+# sample-lib>=1
+sample_lib==2.0.0 # Install with the test runner.

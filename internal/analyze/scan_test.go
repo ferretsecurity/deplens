@@ -4251,6 +4251,8 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python.cdk.aws_glue_job.python"),
 		DetectorID("python-compiled-requirements-lock"),
 		DetectorID("python-annotated-constraints-lock"),
+		DetectorID("python-requirements-pin-lock"),
+		DetectorID("python-requirements-pin-list"),
 	}
 	got := ruleset.DetectorIDs()
 	if !slices.Equal(got, want) {

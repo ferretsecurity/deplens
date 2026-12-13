@@ -483,6 +483,9 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 		if !contentLoaded {
 			data, err := os.ReadFile(filePath)
 			if err != nil {
+				if _, ok := d.Analyzer.(pyRequirementsPinListAnalyzer); ok {
+					continue
+				}
 				if matcher, ok := d.Analyzer.(pyRequirementsMatcher); ok && matcher.requireCompiledLock {
 					continue
 				}

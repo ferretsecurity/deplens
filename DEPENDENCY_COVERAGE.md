@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 197 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 150 have content analyzers and 47 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 200 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 153 have content analyzers and 47 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
@@ -24,6 +24,12 @@ uses the existing pip requirements parser.
 The `python-annotated-constraints-lock` fallback recognizes `constraints.lock`
 with a leading pip index URL, exact registry pins, and indented `# via`
 annotations that name a pip `-r` input. It checks the lock file itself.
+
+The `python-requirements-pin-lock` and `python-requirements-pin-list`
+fallbacks recognize plain pip pin lists. They require every active line to
+be an unindented, exact registry declaration. The lock detector selects
+`requirements.lock` and qualified names such as `requirements.prod.lock`.
+The list detector selects extensionless names such as `requirements_dev`.
 
 `python-setup-cfg` reads inline semicolon-separated requirements and indented continuation values. It normalizes supported package names, constraints, extras, and multiline environment markers. It does not expand `file:` directives or interpolation.
 
@@ -64,6 +70,8 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `python-requirements-camelcase` | `requirements` | `declaration, constraint` | `py-requirements` | select, recognize, extract, normalize |
 | `python-compiled-requirements-lock` | `lockfile` | `resolution, integrity` | `py-requirements` | select, recognize, extract, normalize |
 | `python-annotated-constraints-lock` | `lockfile` | `constraint, resolution` | `py-requirements` | select, recognize, extract, normalize |
+| `python-requirements-pin-lock` | `lockfile` | `resolution` | `py-requirements-pin-list` | select, recognize, extract, normalize |
+| `python-requirements-pin-list` | `requirements` | `declaration, constraint` | `py-requirements-pin-list` | select, recognize, extract, normalize |
 | `python-uv` | `lockfile` | `resolution, integrity` | `uv-lock` | select, recognize, extract, normalize |
 | `python-poetry-lock` | `lockfile` | `resolution, integrity` | `poetry-lock` | select, recognize, extract, normalize |
 | `python-pipfile-lock` | `lockfile` | `resolution, integrity` | `pipfile-lock` | select, recognize, extract, normalize |

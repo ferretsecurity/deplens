@@ -1328,6 +1328,7 @@ rules:
         extract:
           key: --additional-python-modules
           split: comma
+  # Python fallbacks run in this order, after extensions when using these defaults.
   - id: python-compiled-requirements-lock
     form: lockfile
     roles: [resolution, integrity]
@@ -1344,6 +1345,20 @@ rules:
     analyzer:
       type: py-requirements
       require-annotated-lock: true
+  - id: python-requirements-pin-lock
+    form: lockfile
+    roles: [resolution]
+    package-type: pypi
+    filename-regex: '^requirements(?:[._-][A-Za-z0-9]+)*\.lock$'
+    analyzer:
+      type: py-requirements-pin-list
+  - id: python-requirements-pin-list
+    form: requirements
+    roles: [declaration, constraint]
+    package-type: pypi
+    filename-regex: '^requirements(?:[_-][A-Za-z0-9]+)*$'
+    analyzer:
+      type: py-requirements-pin-list
 
 checks:
   - id: javascript-npm-lockfile-missing

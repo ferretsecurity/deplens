@@ -332,8 +332,8 @@ list.
 ### Compiled Python requirements locks
 
 The `python-compiled-requirements-lock` detector reports pip-format `.lock`
-files with the `lockfile` form after other built-in and extension detectors
-have had a chance to recognize them. Registry requirements keep the original
+files with the `lockfile` form. It runs after extension detectors and before the
+annotated constraints and plain pin list fallbacks. Registry requirements keep the original
 `version_constraint` and derive `vers` when possible. The parser preserves
 environment markers in `attributes.marker` and pip artifact hashes in
 `attributes.hashes` as comma-separated `algorithm:digest` values. Direct
@@ -347,6 +347,22 @@ with indented `# via` annotations. At least one annotation must name a pip
 `version_constraint`, `vers`, and environment markers. The selected versions
 record the lock's solve. Installs under different inputs or environments can
 select different versions.
+
+### Plain Python pin lists
+
+The `python-requirements-pin-lock` fallback selects `requirements.lock` and
+qualified names such as `requirements.prod.lock`. It reports the `lockfile`
+form with the `resolution` role. The `python-requirements-pin-list` fallback
+selects extensionless names such as `requirements` and `requirements-dev`
+and reports the `requirements` form with the `declaration` and `constraint`
+roles.
+
+Both require at least one unindented `name == version` registry declaration.
+They allow blank lines and pip comments. Each active line must contain one
+plain equality pin with a PEP 440 version. The scanner preserves `raw` and
+`version_constraint` and derives `vers` using the regular Python requirements
+fields. A range, wildcard, marker, extra, option, include, direct reference or
+invalid line disqualifies the entire list.
 
 ### Poetry Git lockfile records
 
