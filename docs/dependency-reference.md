@@ -64,6 +64,24 @@ written in the manifest. A version-specific match takes precedence over a
 replacement for all versions of that module. Unmatched directives add no
 dependency entries.
 
+## Terraform and OpenTofu providers
+
+The `terraform-providers` rule reads native HCL in `.tf` and `.tofu` files.
+Each `required_providers` entry uses its lowercase source address as `name`,
+including the registry hostname when present. For example, a local name of
+`vcs` with source `integrations/github` and version `~> 6.0` produces
+`raw` of `integrations/github@~> 6.0`, `attributes.declared_name` of `vcs`,
+and `version_constraint` of `~> 6.0`. The lockfile supplies selected versions.
+A missing source defaults to `hashicorp/<local-name>`.
+
+During a directory scan, explicit requirements take precedence over implied
+providers across files in the same module directory. Provider configurations,
+resources, and data sources can imply a provider through a local name or the
+prefix of a resource type. These references use `source_group` of
+`implied_providers` and the local name as `raw`. The built-in Terraform
+provider uses `terraform.io/builtin/terraform` and has no registry origin.
+Deplens reads modules present in the scan tree without downloading modules.
+
 ## Pylock packages
 
 The `python-pylock` rule selects `pylock.toml` and `pylock.<name>.toml`, where

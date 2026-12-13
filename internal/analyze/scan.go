@@ -206,8 +206,12 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	}
 	defer parentRoot.Close()
 	parents := mavenParentResolver{root: parentRoot, ignored: ignoreSet, models: make(map[string]mavenParentModelResult)}
+	var providerRules Ruleset
 	ruleset.detectors = slices.Clone(ruleset.detectors)
 	for index := range ruleset.detectors {
+		if _, ok := ruleset.detectors[index].Analyzer.(terraformProvidersParser); ok {
+			providerRules.detectors = append(providerRules.detectors, ruleset.detectors[index])
+		}
 		if parser, ok := ruleset.detectors[index].Analyzer.(mavenPOMParser); ok {
 			parser.parents = &parents
 			ruleset.detectors[index].Analyzer = parser
@@ -250,6 +254,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		discoveredPaths[relPath] = struct{}{}
 
 		var source DependencySourceResult
+		var content []byte
 		var ok bool
 		if d.Name() == "pyproject.toml" {
 			content, readErr := os.ReadFile(path)
@@ -260,13 +265,23 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 				source, ok, _, err = ruleset.analyzeDependencySource(path, d.Name(), relPath)
 			}
 		} else {
-			source, ok, _, err = ruleset.analyzeDependencySource(path, d.Name(), relPath)
+			source, ok, content, err = ruleset.analyzeDependencySource(path, d.Name(), relPath)
 		}
 		if err != nil {
 			return err
 		}
 		if ok {
 			result.Sources = append(result.Sources, source)
+		}
+		// A Glue job can declare both Python packages and Terraform providers.
+		if source.Detector == "terraform.aws_glue_job.python" && source.Analysis.Extraction != ExtractionFailed {
+			providers, found, _, err := providerRules.analyzeDependencySourceWithContent(path, d.Name(), relPath, content, true)
+			if err != nil {
+				return err
+			}
+			if found {
+				result.Sources = append(result.Sources, providers)
+			}
 		}
 		return nil
 	})
@@ -284,6 +299,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		return 1
 	})
 
+	result.Sources = resolveTerraformProviders(result.Sources)
 	javascript := readJavaScriptProjects(result.Sources)
 	resolveJavaScriptCatalogs(result.Sources, javascript)
 	ctx := buildEvaluationContext(result.Sources, policyInputs, discoveredPaths, javascript)

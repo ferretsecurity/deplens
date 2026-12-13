@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclparse"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/zclconf/go-cty/cty"
@@ -155,4 +156,13 @@ func matchesTerraformCondition(body *hclsyntax.Body, cond terraformCondition) (b
 	}
 
 	return value.AsString() == *cond.equals, nil
+}
+
+func terraformLiteralString(expression hcl.Expression) (string, bool) {
+	value, diags := expression.Value(nil)
+	if diags.HasErrors() || !value.IsKnown() || value.IsNull() || value.Type() != cty.String {
+		return "", false
+	}
+	value, _ = value.Unmark()
+	return value.AsString(), true
 }

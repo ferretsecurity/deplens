@@ -1260,6 +1260,13 @@ rules:
     generate: python-requirements
     analyzer:
       type: terraform-glue-python
+  - id: terraform-providers
+    form: manifest
+    roles: [declaration, constraint]
+    package-type: generic
+    filename-regex: '.*\.(tf|tofu)$'
+    analyzer:
+      type: terraform-providers
   - id: databricks.bundle.task.python
     form: manifest
     roles: [declaration, usage, inventory]
