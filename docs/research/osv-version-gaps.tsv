@@ -112,3 +112,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:01	PyPI	requirements	audit	0	0.00	13258	13307	Ranks 674–823 yielded no new matches across 62 eligible files
 2026-12-13 16:01	PyPI	pin lists	verified	0	0.00	13258	13307	Two extra locks added 158 declarations, one match already credited
 2026-12-13 16:01	All	inventory	verified	0	0.00	13258	13307	All 5143 credits reproduced on 1665 pins, 22483 auxiliary paths unavailable
+2026-12-13 16:05	npm	package-lock.json	trial	0	0.00	13258	13307	Four Bifrost names recovered in isolation, awaiting wider alias and manifest checks

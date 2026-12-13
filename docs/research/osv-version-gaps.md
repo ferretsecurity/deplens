@@ -1406,3 +1406,17 @@ Strict **13,258**, conservative **13,307**.
   `9f6bac5f3b3ad4c7b6c0b457eb512e7431be5724c372a322d4c7ad1cdcffcae7`.
 
 Strict **13,258**, conservative **13,307** throughout.
+
+## 16:05 UTC · Local npm link names
+
+Ran `./reproduce.sh` in npm-link-trial on 37 lock occurrences across 28
+pins and 21 controls. The prototype recovered four Bifrost names from
+version-matched local manifests while preserving install aliases and raw
+values. None of the four displaced alias coordinates matched OSV.
+Removing the manifests restored baseline output. The GitHub Docs target
+under ignored `vendor` stayed excluded. Tests and vet passed.
+
+The trial parses the same manifest once per link and keeps a second
+manifest index. Check reuse of the existing JavaScript index and wider
+overlap coverage before adoption. No credit yet. Strict **13,258**,
+conservative **13,307**.
