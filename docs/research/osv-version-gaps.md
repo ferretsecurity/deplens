@@ -561,3 +561,23 @@ zero losses. Maven confirmed all eight additions. Five match frozen OSV
 identities and three are build plugins. Offline tests and vet passed.
 Working gap **13,306 to 13,301** (0.04%). Gains SHA-256
 `3daa5abdcd9c146884dd095dca66aecf23c918373a56791c19377e05db22c7b1`.
+
+## 14:21 UTC · Integrated replay through Poetry and uv cost check
+
+Ran `./commands.sh "$repo"` in ledger-poetry. At `7399f5c7` all 4,743
+credits reproduced across 493 verified files at 156 pins. The remaining
+count at that checkpoint was 13,658. No credited or previously matched
+OSV identity was lost relative to `70c8b75d`. Of 9,368 frozen evidence
+occurrences, 13 fell outside the staged paths. Seven were alternatives
+for setup.py credits and six were Yarn alternatives for Rubick. Two extra
+setup.py probes returned 404. The ledger rejected duplicate credits.
+Credited identity SHA-256 `9161a4028203f752f7e9f59682b4a409f88d301ef54d790ae26381f46e7b2c7a`.
+
+Measured uv parser overhead across six exact lockfiles with
+`GOMAXPROCS=2` and six runs of `-test.bench=^BenchmarkUVLockCost$ -test.benchmem -test.benchtime=500ms`.
+The root check in `361daba0` increased cumulative allocated bytes by
+1.0–4.5% over `383ca006`. A trial using dynamic maps for dependency edges
+saved 1.29 MB per WhisperLiveKit parse and preserved all 1,311 lockfile
+outputs. Timing ranges overlapped. Kept typed decoding because the trial
+required manual type checks and showed no clear runtime benefit. These
+checks add no credits. Current working gap **13,301**.
