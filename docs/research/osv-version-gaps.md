@@ -1527,3 +1527,14 @@ Servo matches and resolved every local include in scope. Each gained
 or new credits. Both builds still lack historical inputs for 1,274
 Servo and 21 Great Expectations matches. These were absent from the
 earlier replay as well. Strict **13,258**, conservative **13,307**.
+
+## 16:20 UTC · Ranked npm overlap controls
+
+In npm-link-50, `./reproduce.sh` compared the indexed candidate with
+`946d9a91` on 50 ranked locks and 29 exact-commit manifests. Of 553
+links, 532 already named their targets and two lacked exact versions.
+The remaining 19 had 18 matching names and one empty manifest name.
+Output was byte-identical across all 50 pins. Both builds retained
+105,792 historical OSV matches. Input hashes came from exact raw URLs
+without independent tree verification. These selected locks give no
+population estimate. Strict **13,258**, conservative **13,307**.
