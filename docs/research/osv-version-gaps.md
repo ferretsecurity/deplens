@@ -992,3 +992,23 @@ The existing parser already recognizes copies of extras groups as a
 static declaration. Test whether that rule can cover a flattened copy
 without interpreting unrelated code. Keep the MetaGPT pin unresolved.
 Strict **13,291**, conservative **13,314**.
+
+## 15:02 UTC · Compiled lock negative controls
+
+In compiled-wide, compared `98d04a90` with `60557dfd` using
+`unshare -Urn python3 -B wide.py --inventory wide-inputs.jsonl`,
+`unshare -Urn python3 -B wide-score.py`, and
+`unshare -nUr --map-current-user python3 -B edge.py`. All 4,071
+existing sources retained their detectors and dependency data across
+4,213 lock paths. The 105 additions included the 101 previously tested
+locks, three positive fixtures and one ColossalAI lock with no new
+matches. The eight strict and five corroborated gains reproduced.
+
+Synthetic controls exposed two regressions. A custom enterprise.lock
+selector lost priority under --extend-rules. Embedded hashed examples
+in Markdown and YAML triggered the fallback. The guard stops at the
+first hashed pin and skips unrelated leading dash lines. The bench.py
+stress test with 128 unmatched 1 MiB inputs raised median time from
+23 to 159 ms. Ordinary scan times overlapped. Fix priority and whole-file
+validation before expanding detection. No new credit. Strict **13,291**,
+conservative **13,314**.
