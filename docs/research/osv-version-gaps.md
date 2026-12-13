@@ -1231,3 +1231,15 @@ compiled-lock matches survived. All 42 control pairs passed and none of
 conflicts with the more recent annotated constraints detector. Test the
 four fallbacks together at `3e8bce1b` before credit. Strict **13,281**,
 conservative **13,330**.
+
+## 15:33 UTC · Verify 954 additional Python lockfiles
+
+Ran `bash reproduce.sh` in overlap-python on 186 exact revisions.
+Compared `eaacb696` with `8b7ae742`. All 67,443 uv and 27,154 Poetry
+coordinate-path pairs survived. The 13 new OSV path matches represented
+11 versions already found elsewhere on their pins. Adding the missing
+files reproduced 29,704 historical overlaps in both builds. The two
+remaining cases cite separate requirements files for cua-driver and
+bisheng-sdk. Keep them open pending those checks. Input manifest SHA-256
+`198ab266e0ab538ece7c6e28293c641d7cbc349c92eebffcbf136fe8ba174e4f`.
+No new gap credit. Strict **13,281**, conservative **13,330**.

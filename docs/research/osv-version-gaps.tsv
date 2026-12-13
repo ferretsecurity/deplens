@@ -94,3 +94,5 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 15:24	PyPI	constraints.lock	accepted	6	0.05	13281	13330	Six RocketRide CI pins matched, five cite the original inputs
 2026-12-13 15:26	All	ledger	verified	0	0.00	13281	13330	Confirmed exact 17-key restoration and 49 remaining withholdings
 2026-12-13 15:30	PyPI	requirements	trial	0	0.00	13281	13330	Guarded baseline retained 12 matches and found 23 pending integration with annotated locks
+2026-12-13 15:33	PyPI	uv.lock	verified	0	0.00	13281	13330	636 locks retained 67443 path matches and added 10 for previously covered versions
+2026-12-13 15:33	PyPI	poetry.lock	verified	0	0.00	13281	13330	318 locks retained 27154 path matches and added three for previously covered versions
