@@ -1343,3 +1343,13 @@ and hashed without independent Git tree verification.
 Test only accessible local targets with matching versions and retain
 the original alias. Check prior overlap before accepting. No score
 change. Strict **13,258**, conservative **13,307**.
+
+## 15:50 UTC · Reject standalone installer detector
+
+Ran `bash reproduce.sh` in shell-trial against `946d9a91`. The prototype
+added six usage references from three scripts across 208 cached paths.
+Its only exact pin was PyTorch's cmake 3.18.4.post1, outside the frozen
+gap. The 80 control paths, Go tests and vet passed. No regressions.
+Ajenti's interpreter variable crosses intervening shell code and the
+cloned revision is unspecified. Keep gevent<=25.5.1 as an upper bound.
+No detector added. Strict **13,258**, conservative **13,307**.
