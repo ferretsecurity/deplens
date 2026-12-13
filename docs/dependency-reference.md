@@ -82,6 +82,14 @@ prefix of a resource type. These references use `source_group` of
 provider uses `terraform.io/builtin/terraform` and has no registry origin.
 Deplens reads modules present in the scan tree without downloading modules.
 
+## Bundler lockfile gems
+
+`Gemfile.lock` and `Gemfile.next.lock` record the selected gem release in
+`version`. For a platform-specific spec such as `ffi (1.17.4-x86_64-linux-gnu)`,
+`raw` retains `ffi@1.17.4-x86_64-linux-gnu` and `attributes.platform` retains
+`x86_64-linux-gnu`. Each platform variant keeps its own reference. The
+`PLATFORMS` list describes the bundle's target platforms.
+
 ## Pylock packages
 
 The `python-pylock` rule selects `pylock.toml` and `pylock.<name>.toml`, where
