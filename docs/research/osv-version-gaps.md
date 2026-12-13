@@ -1677,3 +1677,16 @@ test environment includes the original requirements file through
 No credit pending actual extraction. Unrelated examples and a gRPC
 packaging inventory were excluded from evidence. Strict **13,254**,
 conservative **13,303**.
+
+## 16:42 UTC · Completed npm sample
+
+In npm-wasp, `bash reproduce.sh` verified Wasp's pinned Git tree
+`cd0ece612f2ca97af508e3a1b3bffbe7adda562c`. The Kitchen Sink example
+has no tracked `.wasp` directory or gitlink. Both builds retained
+wasp 1.0.0 on the sampled path and six other locks. A generated local
+directory would change the inputs.
+
+Replaying `bfb3ce6f` against `946d9a91` produced byte-identical output
+on all 239 sampled pins. All 299 draws are now resolved and all 110,724
+archived same-path matches survived. This sample covers only part of
+the 5,499 remaining lock paths. Strict **13,254**, conservative **13,303**.
