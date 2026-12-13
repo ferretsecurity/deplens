@@ -1221,3 +1221,13 @@ the manifest and the one unconfirmed attribution to the withholding list.
 Running `ledger.py --withhold` with the saved inputs through `dae782b6`
 reproduced **13,281 strict** across 1,431 pins and **13,330 conservative**
 across 1,441 pins. The 49 withheld identities are 45 npm and four PyPI.
+
+## 15:30 UTC · Plain pins with the guarded lock detector
+
+Ran `./commands.sh` in pin-integrated. The guarded version reproduced
+23 incremental PyPI matches across 4,828 staged paths. All 12 earlier
+compiled-lock matches survived. All 42 control pairs passed and none of
+137 foreign-format fixtures matched. Tests and vet passed. The patch
+conflicts with the more recent annotated constraints detector. Test the
+four fallbacks together at `3e8bce1b` before credit. Strict **13,281**,
+conservative **13,330**.
