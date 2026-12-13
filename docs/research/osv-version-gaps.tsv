@@ -142,3 +142,5 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:35	npm	package-lock.json	audit	0	0.00	13254	13303	299 sampled locks retained 110724 matches, one Wasp target manifest unverified
 2026-12-13 16:40	PyPI	tox.ini	audit	0	0.00	13254	13303	222 inputs checked for 106 targets, html5lib explicitly installs six==1.9 under six19
 2026-12-13 16:42	npm	package-lock.json	verified	0	0.00	13254	13303	Wasp tree confirms absent manifest, all 299 sampled locks verified with no changes
+2026-12-13 16:45	PyPI	pyproject.toml	verified	0	0.00	13254	13303	352 manifests yielded no uv gains, dynamic input restored 11 dependencies
+2026-12-13 16:45	PyPI	Poetry dev-dependencies	audit	0	0.00	13254	13303	17 Flower manifests contain 50 declarations for three exact target versions

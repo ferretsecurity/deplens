@@ -1690,3 +1690,18 @@ Replaying `bfb3ce6f` against `946d9a91` produced byte-identical output
 on all 239 sampled pins. All 299 draws are now resolved and all 110,724
 archived same-path matches survived. This sample covers only part of
 the 5,499 remaining lock paths. Strict **13,254**, conservative **13,303**.
+
+## 16:45 UTC · Python sibling manifests and Flower development tools
+
+In uv-consumer-tail, `bash ./offline.sh --rebuild` verified the remaining
+352 selected manifests plus semantic-router's requirements input. The
+latter supplied 11 dependencies and cleared the partial extraction.
+None of 163 uv targets had an independent exact match. Another 535
+manifest candidates remain outside this particular review.
+
+The wider ledger check found 50 explicit Poetry development declarations
+for flake8 3.9.2, types-requests 2.27.7 and pylint 2.8.2 in 17 Flower
+manifests. The CLI skips the legacy table. The original requirements
+file uses spaced equality operators. Verify the subproject relationship
+and actual extraction before credit. Strict **13,254**, conservative
+**13,303**.
