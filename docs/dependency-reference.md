@@ -367,6 +367,13 @@ ecosystem identifiers such as `uuid`, `channel`, or `package_id`. All attribute
 values remain strings even when the source represents a number, Boolean, or
 list.
 
+### Meteor npm shrinkwrap dependencies
+
+For versions 4 and 5 of `npm-shrinkwrap.json` inside a `.npm` directory,
+DepLens reads the nested `dependencies` tree when the file has no `packages`
+map. Each entry supplies the dependency name and version. Repeated name
+and version pairs appear once per file.
+
 ### npm local lockfile records
 
 For npm lockfile versions 2 and 3, non-root local records outside `node_modules`

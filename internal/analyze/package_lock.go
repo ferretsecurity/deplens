@@ -62,9 +62,15 @@ func (p packageLockParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		return matchPackageLockV1Dependencies(file.Dependencies), nil
 	case 2, 3:
 		return matchPackageLockV2V3(file), nil
-	default:
-		return sourceAnalyzerResult{}, nil
+	case 4, 5:
+		// Meteor uses these versions for nested shrinkwrap dependency trees.
+		if file.Dependencies != nil && file.Packages == nil &&
+			filepath.Base(path) == "npm-shrinkwrap.json" &&
+			slices.Contains(strings.Split(filepath.ToSlash(filepath.Dir(path)), "/"), ".npm") {
+			return matchPackageLockV1Dependencies(file.Dependencies), nil
+		}
 	}
+	return sourceAnalyzerResult{}, nil
 }
 
 func matchPackageLockV1Dependencies(dependencies map[string]json.RawMessage) sourceAnalyzerResult {
