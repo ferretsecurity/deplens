@@ -1948,3 +1948,12 @@ Among 67 probes, a duplicate ignored key, duplicate unrelated section
 and malformed section header each allowed a false pytest pin. Leading
 options on pip and Python also caused silent misses. No credit for
 synthetic cases. Strict **13,246**, conservative **13,291**.
+
+## 17:31 UTC · Deferred Python neighbors
+
+In python-neighbor-tail, `./reproduce.sh` replayed the 22 remaining
+paths across 14 commits on 60d265c6. The seven Nox and setup.cfg paths
+were separate fixtures. None of the 15 nearby manifests supplied an
+independent exact match. All 19 raw responses matched their Git blobs.
+No added target witnesses or coordinate losses. Current remainders
+stay at **13,246 strict** and **13,291 conservative**.

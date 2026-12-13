@@ -170,3 +170,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 17:27	npm	pnpm-lock.yaml	revised	0	0.00	13246	13291	Six release archives matched SHA-512 and package manifests, restoring six conservative credits
 2026-12-13 17:31	PyPI	tox.ini	audit	0	0.00	13246	13291	120 more configs added three unrelated versions, all 584 references in 240 files had literal support
 2026-12-13 17:31	PyPI	tox.ini	trial	0	0.00	13246	13291	67 probes exposed three malformed INI false pins and silent misses with leading options
+2026-12-13 17:31	PyPI	neighbor manifests	verified	0	0.00	13246	13291	Closed 22 deferred paths at 14 commits, no new exact matches or coordinate losses
