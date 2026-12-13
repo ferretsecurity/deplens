@@ -324,3 +324,23 @@ lockfile specs. The isolated `go test ./...` run passed. All 128 target
 misses matched, including the formerly unavailable GitLab pin recovered
 from the exact Git tree. Working gap **13,945 to 13,817** (0.92%).
 Gains SHA-256 `c7eb50789a564d31c9dd1a9d11e796fec6fd0b9a7322ab999edb2d5bbc84ef4b`.
+
+## 13:59 UTC · Yarn alias candidate rejected
+
+Offline comparison of 119 lockfiles recovered 186 targets but removed
+two prior matches in giscus and scaffold-eth. A third loss in HHVM was
+unresolved at repository scope. All 381 changed references kept their
+versions. The issue involved shorthand alias selectors without a range.
+Retest complete selectors separately and expand the sample to historical
+lockfiles outside the gap set. Working gap unchanged at 13,817.
+
+## 14:02 UTC · Hackage Stack suffixes accepted
+
+Extract the Hackage release before a valid SHA-256 digest and size suffix
+and keep the full coordinate in raw. Malformed suffixes remain diagnostics.
+Replayed the isolated patch against `6b2e7039` with `deplens --json` on
+176 cached files at 64 pins. Scored identities in the slice rose from
+25,658 to 25,667. All nine additions were target matches in two pins,
+with no losses. Tests and vet passed. Working gap **13,817 to 13,808**
+(0.07%). Gains SHA-256
+`0ad2f410fc66e3be40f6c6c2821915a6d1f23c0efc800f2f20409fcd2cd5e52b`.

@@ -29,19 +29,31 @@ func TestHaskellStackLockFixturesExtractDependencyReferences(t *testing.T) {
 			}},
 		},
 		{
-			name:     "Hackage package",
+			name:     "plain and hash-pinned Hackage packages",
 			fixture:  "stack-lock-hackage-package",
 			analysis: SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-			want: []DependencyReference{{
-				PackageType:  "hackage",
-				Raw:          "terminal-ui@0.2.16",
-				Name:         "terminal-ui",
-				Version:      "0.2.16",
-				SourceGroup:  "packages",
-				OriginKind:   OriginRegistry,
-				Relationship: RelationshipInconclusive,
-				Scope:        ScopeRuntime,
-			}},
+			want: []DependencyReference{
+				{
+					PackageType:  "hackage",
+					Raw:          "Audio-Wave-1.2.3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789ABCDEF,1234",
+					Name:         "Audio-Wave",
+					Version:      "1.2.3",
+					SourceGroup:  "packages",
+					OriginKind:   OriginRegistry,
+					Relationship: RelationshipInconclusive,
+					Scope:        ScopeRuntime,
+				},
+				{
+					PackageType:  "hackage",
+					Raw:          "terminal-ui@0.2.16",
+					Name:         "terminal-ui",
+					Version:      "0.2.16",
+					SourceGroup:  "packages",
+					OriginKind:   OriginRegistry,
+					Relationship: RelationshipInconclusive,
+					Scope:        ScopeRuntime,
+				},
+			},
 		},
 		{
 			name:     "no packages",
@@ -64,6 +76,30 @@ func TestHaskellStackLockFixturesExtractDependencyReferences(t *testing.T) {
 			}
 			if !equalDependencies(source.Dependencies, tc.want) {
 				t.Fatalf("dependencies = %#v, want %#v", source.Dependencies, tc.want)
+			}
+		})
+	}
+}
+
+func TestHaskellStackLockRejectsMalformedHackageSuffix(t *testing.T) {
+	const digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	tests := map[string]string{
+		"empty suffix":               "pkg-1.2@",
+		"unsupported hash algorithm": "pkg-1.2@sha512:" + digest + ",12",
+		"short digest":               "pkg-1.2@sha256:" + digest[:63] + ",12",
+		"non-hex digest":             "pkg-1.2@sha256:" + digest[:63] + "z,12",
+		"missing size":               "pkg-1.2@sha256:" + digest,
+		"empty size":                 "pkg-1.2@sha256:" + digest + ",",
+		"negative size":              "pkg-1.2@sha256:" + digest + ",-12",
+		"extra component":            "pkg-1.2@sha256:" + digest + ",12,34",
+		"whitespace before suffix":   "pkg-1.2 @sha256:" + digest + ",12",
+		"malformed version":          "pkg-1.2beta@sha256:" + digest + ",12",
+	}
+	for name, value := range tests {
+		t.Run(name, func(t *testing.T) {
+			dependency, message := haskellStackLockHackageDependency(value)
+			if message == "" || dependency.Name != "" {
+				t.Fatalf("dependency = %#v, diagnostic = %q", dependency, message)
 			}
 		})
 	}

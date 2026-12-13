@@ -54,6 +54,14 @@ preserves the package UUID. Manifest metadata and nested extension or weak
 dependency tables are not separate package references. Origin, scope, and
 relationship are omitted because the manifest alone does not establish them.
 
+## Stack lockfile packages
+
+Hackage entries in `stack.yaml.lock` take their name and resolved version from
+`packages[].original.hackage`. For a `name-version@sha256:<digest>,<size>`
+coordinate, `raw` keeps the full value and `version` contains only the package
+version. The suffix must contain a 64-digit hexadecimal digest and a decimal
+byte size. Malformed coordinates produce an extraction diagnostic.
+
 ## Go module replacements
 
 Each `go.mod` requirement keeps its declared `name` and `version`. When the same
