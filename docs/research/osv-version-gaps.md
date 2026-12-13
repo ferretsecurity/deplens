@@ -1745,3 +1745,14 @@ No other verified file independently selected a target version.
 ConstLib-1.4.jar lacked matching Maven metadata and the nearby install
 configuration used different coordinates. The OpenAPI workflow covered
 other samples. Strict **13,252**, conservative **13,301**.
+
+## 16:53 UTC · Conditional Tox command trial
+
+In tox-trial, `./reproduce.sh` replayed Servo's six original files with
+and without html5lib's Tox configuration. The prototype recovered
+six 1.9 only from the Tox command and preserved its six19 factor,
+test scope and source group. It reported partial extraction for
+includes and substitutions. Five negative controls emitted no
+references. Tests and vet passed on the isolated revision. The Pixi
+rule list changed after that revision, so integration and broader
+checks remain pending. Strict **13,252**, conservative **13,301**.

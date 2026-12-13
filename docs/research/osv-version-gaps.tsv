@@ -148,3 +148,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:48	PyPI	pixi.lock	accepted	2	0.02	13252	13301	393 schema 7 PyPI references verified, two selected ONNX releases recovered
 2026-12-13 16:49	All	ledger	verified	0	0.00	13252	13301	Both compressed remainders matched the isolated Pixi replay, 5149 strict credits
 2026-12-13 16:49	Maven	JVM resolution files	audit	0	0.00	13252	13301	No independent exact versions for 26 bounds on 16 pins, all POM controls retained
+2026-12-13 16:53	PyPI	tox.ini	trial	0	0.00	13252	13301	Servo trial recovered six==1.9 with its test factor, five negative controls passed
