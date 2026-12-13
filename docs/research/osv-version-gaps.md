@@ -673,3 +673,19 @@ pins reconciled. The three setup files, seven CI files, Dockerfile and
 Pipfile yielded no independent exact matches or baseline changes. The
 working gap stays **13,299**. Provenance manifest SHA-256
 `780219746379571572b3b87e11d08e61d66bc1ed4c03060012fccc767e2136cb`.
+
+## 14:30 UTC · Ambiguous npm records
+
+Ran the archived `b542fb7a --json` CLI and `node arborist.cjs` and
+`node pnpm-fallback.cjs` probes under `unshare -Urn` in npm-ambiguous.
+No installation or repository code ran. Arborist 10.0.3 reached 1,299
+of 1,300 nodes in Karma's virtual graph. Only the bare extraneous
+follow-redirects 1.15.4 was unreachable. The http-proxy edge selects
+1.15.5, which DepLens reports. Three synthetic controls confirmed how
+an explicit link changes reachability.
+
+Catppuccin's importer and snapshot point to the same Git locator. With
+no manifest response, pnpm 10.10.0 reproduced the commit-bearing token
+and 0.0.0. The consumer declares 10.9.0. Three target manifest probes
+returned 404, leaving the canonical name and version unverified. Keep
+both strict misses. No score change, **13,299** remaining.
