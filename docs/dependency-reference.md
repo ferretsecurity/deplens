@@ -299,6 +299,7 @@ Common cross-ecosystem conventions include:
 | `source_path` | Path within a repository, archive, or local source. |
 | `source_ref` | Branch, tag, revision, or other source reference. |
 | `source_ref_kind` | Kind of `source_ref`, such as `branch`, `tag`, `commit`, `revision`, or `ref`. |
+| `source_requested_ref` | Requested branch, tag, or other ref when the lockfile also records a resolved revision. |
 | `version_comment` | Unverified version label from the whole trailing YAML comment on a SHA-pinned GitHub Actions `uses` value. Preserves the spelling in the file, including major-only and four-part labels. |
 | `checksum` | Ecosystem-native checksum. |
 | `digest` | Content or image digest, including its algorithm when available. |
@@ -311,6 +312,16 @@ Docker `platform` and `stage`, Gradle `classifier` and `version_ref`, and
 ecosystem identifiers such as `uuid`, `channel`, or `package_id`. All attribute
 values remain strings even when the source represents a number, Boolean, or
 list.
+
+### Poetry Git lockfile records
+
+For Git packages in `poetry.lock`, `origin_kind` is `git` and
+`attributes.source_url` records the repository URL when present. A nonempty
+`resolved_reference` is reported as `attributes.source_ref` with
+`attributes.source_ref_kind` set to `revision`. The requested `reference`
+appears in `attributes.source_requested_ref` when present. The `version` field
+comes from the package's explicit `version` entry. With no resolved revision,
+`version` is omitted and the requested ref stays in `attributes.source_ref`.
 
 ### Meteor npm shrinkwrap dependencies
 

@@ -433,3 +433,15 @@ OSV coverage. It also collapsed six references from distinct origins,
 accepted conflicting locations in synthetic fixtures, and inferred a
 different name from one tarball URL. Require source agreement and
 preserve distinct origins. No credit for the trial.
+
+## 14:09 UTC · Poetry Git versions
+
+A Git package with a resolved revision can also have an explicit package
+version. Retain both, including the requested ref. Leave the version unset
+for unresolved Git entries. Ran `unshare -Urn python3 audit.py` in the
+local poetry-bench archive with both CLIs built from `57a044fa` before
+and after the patch. Ten exact revisions yielded 11 new target identities
+and no lost source, Git origin, name or version paths. Another coordinate
+already appeared in uv.lock on the same pin. Staged tests and vet passed.
+Working gap **13,669 to 13,658** (0.08%). Gains SHA-256
+`3cfcb4dedc0aeebdadda10e1903b10814057a300d7f9945433e3bb281d8b7e99`.
