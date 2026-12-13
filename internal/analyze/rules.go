@@ -263,7 +263,8 @@ type rootSourceAnalyzer interface {
 }
 
 type sourceAnalyzerResult struct {
-	constraintsOnly bool
+	constraintsOnly  bool
+	packageLockLinks []packageLockLink
 
 	Recognized   bool
 	Projects     []ProjectIdentity
@@ -529,6 +530,10 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 			base.Diagnostics = result.Diagnostics
 			base.Groups = result.Groups
 			base.constraintsOnly = result.constraintsOnly
+			base.packageLockLinks = result.packageLockLinks
+			if name == "package.json" {
+				_, base.packageJSON = d.Analyzer.(packageJSONParser)
+			}
 			if needsPolicyContent(d.ID) {
 				base.content = append([]byte(nil), content...)
 			}

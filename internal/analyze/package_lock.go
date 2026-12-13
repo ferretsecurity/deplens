@@ -3,9 +3,12 @@ package analyze
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 
 	"golang.org/x/mod/semver"
 )
@@ -33,12 +36,18 @@ type packageLockV1Dependency struct {
 	Dependencies map[string]packageLockV1Dependency `json:"dependencies"`
 }
 
+type packageLockLink struct {
+	dependency int
+	target     string
+}
+
 type packageLockDependency struct {
 	Name         string
 	DeclaredName string
 	Version      string
 	RawVersion   string
 	SourceGroup  string
+	LocalTarget  string
 }
 
 func newPackageLockParser(raw packageLockMatcherConfig) (sourceAnalyzer, error) {
@@ -120,8 +129,7 @@ func packageLockV1Reference(name, version string) packageLockDependency {
 	}
 	target, selected := parseNPMAlias(spec)
 	// Go's semver validator also accepts bare major and major.minor versions.
-	if !npmOverrideName.MatchString(target) || strings.Count(selected, ".") < 2 ||
-		!semver.IsValid("v"+strings.TrimPrefix(selected, "v")) {
+	if !npmOverrideName.MatchString(target) || !packageLockExactVersion(selected) {
 		return dep
 	}
 	dep.Name = target
@@ -131,6 +139,10 @@ func packageLockV1Reference(name, version string) packageLockDependency {
 		dep.DeclaredName = name
 	}
 	return dep
+}
+
+func packageLockExactVersion(version string) bool {
+	return strings.Count(version, ".") >= 2 && semver.IsValid("v"+strings.TrimPrefix(version, "v"))
 }
 
 func mapKeysV1ChildDeps(dependencies map[string]packageLockV1Dependency) []string {
@@ -266,14 +278,20 @@ func matchPackageLockV2V3(file packageLockFile) sourceAnalyzerResult {
 			}
 			continue
 		}
+		var localTarget string
 		if pkg.Link && pkg.Resolved != "" {
 			if target, ok := file.Packages[pkg.Resolved]; ok {
+				if pkg.Name == "" && target.Name == "" && !target.Link && packageLockExactVersion(target.Version) &&
+					isPackageLockInstallPath(path, name) && isPackageLockLocalTarget(pkg.Resolved) {
+					localTarget = pkg.Resolved
+				}
 				pkg = target
 			}
 		}
 		dep := packageLockDependency{
-			Name:    name,
-			Version: pkg.Version,
+			Name:        name,
+			Version:     pkg.Version,
+			LocalTarget: localTarget,
 		}
 		if pkg.Name != "" && pkg.Name != name {
 			dep.Name = pkg.Name
@@ -287,6 +305,35 @@ func matchPackageLockV2V3(file packageLockFile) sourceAnalyzerResult {
 	return packageLockResultFromDependencies(resolved)
 }
 
+func isPackageLockInstallPath(installPath, name string) bool {
+	if !npmOverrideName.MatchString(name) || !fs.ValidPath(installPath) ||
+		strings.ContainsAny(installPath, "\\:") || strings.ContainsFunc(installPath, unicode.IsControl) {
+		return false
+	}
+	installed := "node_modules/" + name
+	return installPath == installed || strings.HasSuffix(installPath, "/"+installed)
+}
+
+func isPackageLockLocalTarget(target string) bool {
+	return target != "." && !path.IsAbs(target) && path.Clean(target) == target &&
+		!strings.ContainsAny(target, "\\:") && !strings.ContainsFunc(target, unicode.IsControl) &&
+		packageNameFromNodeModulesPath(target) == ""
+}
+
+func resolvePackageLockLinks(source *DependencySourceResult, manifests map[string]javascriptManifest) {
+	for _, link := range source.packageLockLinks {
+		manifestPath := path.Join(path.Dir(source.Path), link.target, "package.json")
+		manifest := manifests[repositoryParent(manifestPath)]
+		dependency := &source.Dependencies[link.dependency]
+		if manifest.localName == "" || manifest.localName == dependency.Name || manifest.localVersion != dependency.Version {
+			continue
+		}
+		dependency.Attributes = map[string]string{"declared_name": dependency.Name}
+		dependency.Name = manifest.localName
+	}
+	source.packageLockLinks = nil
+}
+
 func packageLockResultFromDependencies(resolved []packageLockDependency) sourceAnalyzerResult {
 	if len(resolved) == 0 {
 		return sourceAnalyzerResult{
@@ -296,6 +343,7 @@ func packageLockResultFromDependencies(resolved []packageLockDependency) sourceA
 	}
 
 	deps := make([]DependencyReference, 0, len(resolved))
+	var links []packageLockLink
 	for _, r := range resolved {
 		if r.Name == "" {
 			continue
@@ -317,12 +365,16 @@ func packageLockResultFromDependencies(resolved []packageLockDependency) sourceA
 			}
 			dep.Raw += "@" + rawVersion
 		}
+		if r.LocalTarget != "" {
+			links = append(links, packageLockLink{dependency: len(deps), target: r.LocalTarget})
+		}
 		deps = append(deps, dep)
 	}
 	return sourceAnalyzerResult{
-		Dependencies: deps,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
+		Dependencies:     deps,
+		Recognized:       true,
+		Analysis:         SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
+		packageLockLinks: links,
 	}
 }
 

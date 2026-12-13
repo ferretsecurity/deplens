@@ -420,11 +420,18 @@ recorded version string.
 ### npm lockfile links
 
 In v2 and v3 npm lockfiles, an installed `link: true` entry reads `name` and
-`version` from its `resolved` target in the same `packages` map. An unnamed target
-keeps the install name. If the target name differs, `raw` uses the install name
-and selected version, and `attributes.declared_name` retains the install name.
+`version` from its `resolved` target in the same `packages` map. When neither
+record supplies a name, DepLens can use the `name` in the target directory's
+`package.json`. The scan must read the regular file with the `js` detector's
+`package-json` analyzer. Its `version` must exactly match the complete version
+in the lock record. Targets outside the scan root, in skipped directories, or
+reached through a symlink keep the install name, as do missing or invalid
+manifests. If the target name differs, `raw` uses the install name and selected
+version, and `attributes.declared_name` retains the install name.
 The source group still comes from the root declaration under the install name.
 Missing targets or empty `resolved` paths retain the installed entry's fields.
+The recovered name describes the local package. Registry provenance requires
+separate evidence.
 
 ### Yarn Classic lockfile entries
 
