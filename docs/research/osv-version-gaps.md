@@ -2338,3 +2338,36 @@ gain files. The [updated classification](osv/residual-d958facf.json)
 preserves every strict classification and all 45 earlier holds. Only
 dm-sonnet and cloudpickle joined the conservative remainder. The
 5,156 strict credits include 5,109 with corroborating evidence.
+
+## 19:06 UTC · Combined offline replay
+
+The archive combines 20,329 paths across all 1,665 gap pins, including
+the 1,837 npm additions. A fresh extraction reproduced the three builds,
+replay reports, 30 gain files and repacked archive byte for byte.
+All 29,318 frozen gap pairs were staged. Of 5,156 strict matches, 5,102
+match an original path and 54 match another path at the same pin. The
+47 holds leave 5,109 conservative matches. No new credit.
+
+Compared with eaacb696 on identical files, 5f01f217 retained all native
+OSV identities and exact native path matches. Two Yarn references moved
+off other paths while the original OSV paths retained both matches.
+The unfiltered comparison removed 3,949 coordinates and 4,470 path
+pairs. The overlay itself lost no scored matches.
+
+The replay lacks 15,510 auxiliary paths at 1,041 pins. There are 195,522
+historical overlaps without a staged historical witness that the candidate
+did not reproduce. Every overlap with a staged historical witness still
+matched somewhere at its pin. This limits conclusions about full scans.
+
+The saved archive is `deplens-osv-5f01f217-final.tar.zst` in the
+[local checkpoint](osv/ledger.md#offline-replay). Its SHA-256 is
+`5c53865a7595383e82285fbe474dcbdaf1abb2a37c8e00f622ddd9b5de66ac33`.
+
+```sh
+checkpoint="$HOME/.local/share/deplens/osv-5ce84b9f"
+archive=deplens-osv-5f01f217-final.tar.zst
+(cd "$checkpoint" && sha256sum --strict -c "$archive.sha256")
+out=$(mktemp -d)
+tar --zstd -xf "$checkpoint/$archive" -C "$out"
+(cd "$out/bundle" && ./reproduce.sh recheck)
+```
