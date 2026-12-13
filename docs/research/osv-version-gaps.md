@@ -1081,3 +1081,23 @@ corroborating packages, so the same lock can disappear when scanned
 alone. Its starting count also omits three strict matches. Reject this
 implementation. Test a simpler file-only rule after the format and
 selector regressions are fixed. No credit.
+
+## 15:14 UTC · Four additional compiled lock matches
+
+Ran `./commands.sh` in trees3-current on 204 verified paths across
+61 pins with `98d04a90` and `60557dfd`. Of 216 added coordinates,
+three already matched historically and 209 fell outside the target.
+Four new pins directly cite the frozen requirements inputs. Serial
+Studio supplies memory-profiler 0.61.0. gRPC supplies
+googleapis-common-protos 1.74.0, protobuf 7.35.1 and setuptools 77.0.1.
+No losses or duplicate credits. The two gain files are identical,
+SHA-256 `879f1c28277d35c42861e1342ad5605bc31592dab45a2d535f630dd261cb8de5`.
+The strict gap falls from **13,291 to 13,287**. Apply the four credits
+to the updated conservative tally, **13,356 to 13,352** (0.03%).
+The scratch conservative baseline predated the latest 42 withholdings.
+
+In python-nongithub, `./commands.sh` verified 32 GitLab and four
+Codeberg trees, 336 range files and 22 candidates for 122 uncovered
+identities. No additional pins. Leave Ajenti's shell command unresolved.
+It uses a variable as the executable. The install argument alone
+does not establish which program runs.
