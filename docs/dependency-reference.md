@@ -370,6 +370,15 @@ Aliases support modern `name@version` and scoped coordinates, older
 bare selected version. The original `specifier` remains an attribute when a
 resolution is present.
 
+Registry-qualified package keys in v5 (`host/name/version`) and v6
+(`host/name@version`) use the package's recorded name and exact version when
+both match the key. A root dependency that references that key keeps the full
+locator in `raw` and reports `origin_kind: "registry"` with the literal host
+and optional port in `attributes.registry`. Package-store references keep
+`name@version` in `raw` and carry the same registry fields when all store
+keys deduplicated into the reference agree on the host. A duplicate with a
+different host or an unqualified key leaves those registry fields unset.
+
 `link:` and `file:` resolutions omit `version` and use `origin_kind: "path"`.
 Their `protocol` and `path` attributes retain the protocol without the colon
 and the path after it. A `workspace:` specifier resolved through `link:` uses
