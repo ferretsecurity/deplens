@@ -4260,6 +4260,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("databricks.bundle.task.python"),
 		DetectorID("typescript.cdk.aws_glue_job.python"),
 		DetectorID("python.cdk.aws_glue_job.python"),
+		DetectorID("python-compiled-requirements-lock"),
 	}
 	got := ruleset.DetectorIDs()
 	if !slices.Equal(got, want) {

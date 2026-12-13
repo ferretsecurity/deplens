@@ -368,6 +368,16 @@ ecosystem identifiers such as `uuid`, `channel`, or `package_id`. All attribute
 values remain strings even when the source represents a number, Boolean, or
 list.
 
+### Compiled Python requirements locks
+
+The `python-compiled-requirements-lock` detector reports pip-format `.lock`
+files with the `lockfile` form after other built-in and extension detectors
+have had a chance to recognize them. Registry requirements keep the original
+`version_constraint` and derive `vers` when possible. The parser preserves
+environment markers in `attributes.marker` and pip artifact hashes in
+`attributes.hashes` as comma-separated `algorithm:digest` values. Direct
+references keep their URL, Git, or local path origin.
+
 ### Poetry Git lockfile records
 
 For Git packages in `poetry.lock`, `origin_kind` is `git` and

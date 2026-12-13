@@ -1327,6 +1327,14 @@ rules:
         extract:
           key: --additional-python-modules
           split: comma
+  - id: python-compiled-requirements-lock
+    form: lockfile
+    roles: [resolution, integrity]
+    package-type: pypi
+    filename-regex: '\.lock$'
+    analyzer:
+      type: py-requirements
+      require-compiled-lock: true
 
 checks:
   - id: javascript-npm-lockfile-missing
