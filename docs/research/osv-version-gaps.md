@@ -445,3 +445,30 @@ and no lost source, Git origin, name or version paths. Another coordinate
 already appeared in uv.lock on the same pin. Staged tests and vet passed.
 Working gap **13,669 to 13,658** (0.08%). Gains SHA-256
 `3cfcb4dedc0aeebdadda10e1903b10814057a300d7f9945433e3bb281d8b7e99`.
+
+## 14:10 UTC · Integrated replay through `70c8b75d`
+
+Tested whether the first ten fixes retain their gains together. Build
+the archived revision with `GOPROXY=off go build -o deplens ./cmd/deplens`.
+Run the local ledger-check replay with `unshare -Urn python3 replay-check.py`.
+The CLI reproduced 4,618 distinct credits across 112 pins from 384 verified
+files with cached context. All 4,613 post-baseline credits appeared on
+frozen evidence paths. Five baseline credits came from setup.py files on
+the same pins. Two extra root probes returned 404. This checks credited
+inputs only. Tests and vet passed. No change to the current 13,658 estimate.
+
+Reproduce the accounting from the cache root with the research directory
+in `$scripts`. The ledger rejects duplicate or out-of-target credits and
+verifies the frozen gap hash. Repeated outputs matched byte for byte.
+
+```sh
+python3 -B "$scripts/ledger.py" --gap freeze/historical-gap.jsonl.gz --output check \
+  baseline=base-expanded/gained.jsonl gradle=gradle-bench/gained-osv.jsonl \
+  bun=bun-bench/gained.jsonl yarn=yarn-bench/gained.jsonl pnpm=pnpm-bench/gained.jsonl \
+  nuget=nuget-final/gained.jsonl marker=marker-bench/gained.jsonl ruby=ruby-bench/gained.jsonl \
+  stack=stack-bench/gained.jsonl meteor=meteor-bench/gained.jsonl npm-alias=npm-alias-bench/gained.jsonl
+```
+
+At that revision the historical gap fell from 18,401 to 13,783.
+Credited identity SHA-256 `5d35a990ef4fce213bf65c1d9e8c85465efed2a755f640cbb8b9b830557d7ef4`.
+Remaining identity SHA-256 `e761499751a9661f4200f80060a83564774764c7fdbdb32b0bf4fc34ce97d9c9`.
