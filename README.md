@@ -67,6 +67,8 @@ The path defaults to the current directory. Run `deplens --help` for all options
 - [How do I generate Python requirements for CI?](docs/generated-requirements-vendor-ci.md)
 - [How do I find gaps in my SCA scanner's coverage?](docs/coverage-presets.md)
 - [How do I contribute?](CONTRIBUTING.md)
+- [Who maintains deplens?](MAINTAINERS.md)
+- [How do I report a security vulnerability?](SECURITY.md)
 - [How is the code organized?](ARCHITECTURE.md)
 - [What do the terms in these docs mean?](GLOSSARY.md)
 
