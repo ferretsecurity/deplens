@@ -1154,3 +1154,17 @@ to the conservative count, **13,352 to 13,335**. All 17 already count
 in the strict gap calculation, which stays at **13,287**. No scanner
 change. The durable copy passed SHA-256 verification. Local evidence
 files are classifications.jsonl and shared-digest.jsonl in pnpm-local-proof.
+
+## 15:21 UTC · Ledger compatibility and ranks 224–373
+
+In ledger-current, the optional `ledger.py --withhold` replay through
+`f744b0e5` reproduced the pre-archive strict and conservative sets of
+13,287 and 13,352. The strict-only output was byte-identical and eight
+invalid-input checks passed. Refresh the withholding list with the 17
+archive restorations before publishing it.
+
+Ran `./commands.sh 224 373` in python-trees-4. Verified 150 Git trees
+and 131 new files. Of 1,243 range identities, 348 had new candidate
+files in scope and 895 had none. Across 248 offline scans at `60557dfd`,
+no independent exact pin matched. Strict **13,287**, conservative
+**13,335**.
