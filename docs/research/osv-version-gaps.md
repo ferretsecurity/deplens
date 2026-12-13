@@ -1318,3 +1318,13 @@ literal, setuptools 77.0.1 in a gRPC documentation lock, already earned
 credit from the Bazel lock. The 24 offline scans at `3e8bce1b` found
 zero new matches. Recheck with the updated pin-list detector. Strict
 **13,258**, conservative **13,307**.
+
+## 15:48 UTC · Python ranks 524–673
+
+Ran `./commands.sh 524 673` in python-trees-6. All 150 trees verified.
+The 55 eligible blobs covered 95 of 384 identities. The remaining 289
+had no new file in scope. Two offline replays at `3e8bce1b` found
+no new exact matches. Delta's lock cites dev/requirements.txt and
+resolves googleapis-common-protos to 1.73.0 and both grpcio packages
+to 1.78.0. The respective OSV range operands were 1.65.0 and 1.67.0.
+Keep these distinct. Strict **13,258**, conservative **13,307**.
