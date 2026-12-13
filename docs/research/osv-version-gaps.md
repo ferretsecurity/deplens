@@ -1872,3 +1872,14 @@ both. Strict **13,252 → 13,250** and conservative **13,301 → 13,300**.
 passed. The documented `ledger.py --manifest` replay with the updated
 withholding list verified 5,151 strict credits including 50 withheld
 through 60d265c6. The prior 49 withheld identities remain unchanged.
+
+## 17:20 UTC · Independent pins in the remaining Python trees
+
+In python-last-followup, `bash reproduce.sh` checked all 164 candidates
+for independent pins matching 122 targets across 48 commits. Seven paths
+came from cache and 157 fresh responses matched their Git blobs. The
+offline 321055e6 CLI reproduced all 48 starting inventories. The added
+files supplied 59 other coordinates and zero target matches. Neither
+xberg benchmark lock contained a target name. LangBot's plugin dependency
+is a separate package from its editable project root. No change to the
+current totals of **13,250 strict** and **13,300 conservative**.
