@@ -472,3 +472,20 @@ python3 -B "$scripts/ledger.py" --gap freeze/historical-gap.jsonl.gz --output ch
 At that revision the historical gap fell from 18,401 to 13,783.
 Credited identity SHA-256 `5d35a990ef4fce213bf65c1d9e8c85465efed2a755f640cbb8b9b830557d7ef4`.
 Remaining identity SHA-256 `e761499751a9661f4200f80060a83564774764c7fdbdb32b0bf4fc34ce97d9c9`.
+
+## 14:12 UTC · Referenced uv editable roots
+
+Tested whether another locked package explicitly depends on the editable
+project at the root. Replaced the first trial with typed source parsing
+and a conservative rule requiring a unique normalized name, an explicit
+locked version and agreement with every supplied source and version
+selector. Self-edges and declaration metadata do not qualify.
+
+Ran `unshare -Urn python3 audit.py` in uv-final against two builds from
+`0aa54952` before and after the patch. Across all 1,311 cited lockfiles
+at 322 commits, 282 incoming edges supported 17 new identities. Zero
+references or coordinates were lost. No further root matched. The other
+1,282 identities represent virtual projects or unreferenced roots.
+Rebuilt binaries matched byte for byte. Staged tests and vet passed.
+Working gap **13,658 to 13,641** (0.12%). Gains SHA-256
+`58b55d913865ba5a2e45908704b7023c4a0162b0b283849194171441a5559e8d`.

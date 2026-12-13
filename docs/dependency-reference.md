@@ -96,6 +96,18 @@ dependency links and artifact metadata are not separate references. Empty
 package arrays produce no source result. Invalid TOML produces a failed source
 with a diagnostic.
 
+## uv.lock editable roots
+
+An editable project at `.` or `./` is reported when it has a recorded version
+and a resolved dependency edge from another package uniquely selects it.
+Matching uses the normalized Python package name and any exact version or
+source selector on the edge. Package dependency lists, optional dependencies,
+and development groups can supply edges. Metadata declarations and self-edges
+do not qualify. Virtual projects and explicit workspace sources are excluded.
+
+The reference has `origin_kind: "path"`, `raw` in `name==version` form, and
+the name, version, and any resolution markers from the selected package entry.
+
 ## Fields
 
 Most fields hold strings. `resolution_markers` is an array of strings and
