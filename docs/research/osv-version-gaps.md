@@ -413,3 +413,23 @@ the verified total for that fix from six to seven. The original commit
 records the six known at the time. This evidence-only update changes
 the working estimate from **13,768 to 13,767** without a code change.
 Gains SHA-256 `18044eac6476b3af505deccf7883534ccee1aabca1225310b4e88715249a0df6`.
+
+## 14:06 UTC · Runtime manifests accepted
+
+Replayed `--path '\.deps\.json$'` on 19 pinned manifests from seven
+repositories. All 360 new references matched typed package records
+with exact versions in runtime targets. The 330 matching identity/path
+pairs represent 98 distinct new target identities. No project or assembly
+references were added and no versions were lost. The parser inventories
+the typed libraries table, including packages from other targets when
+present. Both isolated builds and the staged tree passed tests and vet.
+Working gap **13,767 to 13,669** (0.71%). Gains SHA-256
+`8da3dc1ca8fd15034cbf458d7af50ae4a752f8f892b3cad6893dc5b90ee76816`.
+
+## 14:06 UTC · pnpm non-registry trial rejected
+
+The candidate recovered 150 matches across 99 locks and preserved prior
+OSV coverage. It also collapsed six references from distinct origins,
+accepted conflicting locations in synthetic fixtures, and inferred a
+different name from one tarball URL. Require source agreement and
+preserve distinct origins. No credit for the trial.

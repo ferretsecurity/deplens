@@ -4120,6 +4120,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("haskell-package-yaml"),
 		DetectorID("dotnet-packages-config"),
 		DetectorID("dotnet-packages-lock"),
+		DetectorID("dotnet-deps-json"),
 		DetectorID("dotnet-directory-packages-props"),
 		DetectorID("dotnet-paket-dependencies"),
 		DetectorID("dotnet-paket-lock"),

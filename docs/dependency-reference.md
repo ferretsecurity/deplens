@@ -175,6 +175,14 @@ items and their enclosing elements in `attributes.condition`. The inventory
 describes the XML in each file independently of MSBuild evaluation, imports,
 target execution, and item removals.
 
+## NuGet runtime dependency manifests
+
+In `*.deps.json`, each `libraries` entry with `type: "package"` and a valid
+`PackageId/version` key produces one NuGet reference. The manifest must name
+a runtime target present in `targets`. The full key is preserved in `raw`,
+its package ID in `name`, and its selected version in `version`. The
+`source_group` is `libraries`. Project and assembly references are excluded.
+
 ## VERS normalization
 
 `vers` is derived only from `version_constraint`; it is not derived from

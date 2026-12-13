@@ -553,6 +553,13 @@ rules:
     filename-regex: '^packages\.lock\.json$'
     analyzer:
       type: dotnet-packages-lock
+  - id: dotnet-deps-json
+    package-type: nuget
+    form: manifest
+    roles: [resolution, inventory]
+    filename-regex: '^.+\.deps\.json$'
+    analyzer:
+      type: dotnet-deps-json
   - id: dotnet-directory-packages-props
     package-type: nuget
     form: version-catalog
