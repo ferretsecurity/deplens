@@ -1294,3 +1294,16 @@ Ajenti assigns an absolute python3 path before its gevent 25.5.1
 command. The installer clones an unpinned project revision. Test
 whether a narrow syntax check can capture explicit installer usage
 without making runtime claims. Strict **13,258**, conservative **13,307**.
+
+## 15:45 UTC · Check independent evidence for uv project versions
+
+Ran `bash commands.sh` in uv-independent. The offline CLI at
+`3e8bce1b` reproduced all 17 prior uv gains. Across 3,532 cached files
+at 312 commits, including 598 additional uv locks, no independent
+exact dependency declaration supported any of 1,282 residual project
+versions. For 94 identities, references lacked an exact attributable
+version. For 83, a different version appeared. These groups can overlap.
+
+Only 62 commits had complete cached tree listings. The 10,146 candidate
+paths without cached bytes include 49 uv locks. Investigate those first.
+Strict **13,258**, conservative **13,307**.
