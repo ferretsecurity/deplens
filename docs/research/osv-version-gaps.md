@@ -31,3 +31,53 @@ of repositories where OSV had higher totals suggests these are useful
 places to look. That subset is excluded from all progress calculations
 as a standalone benchmark. Check whether requirements differences reflect
 ranges and whether missing Gradle records are valid locked modules.
+
+## 13:33 UTC · Gradle candidate
+
+The saved DataHub scan rejected 69 of 72 lockfiles. The parser recognized
+only a bare `empty=` marker. Populated markers list configurations with no
+locked dependencies. Skip the reserved key after splitting the line.
+A pinned smoke test recovered `jakarta.annotation:jakarta.annotation-api@3.0.0`.
+A marker alone produced no dependencies. The implementation run passed
+`go test ./...`. Global credit awaits comparison with the frozen set.
+
+## 13:35 UTC · Python requirements triage
+
+Examined 13 pinned files. The inline find-links candidate passed
+`go test ./...` and recovered two declarations in offline CLI tests
+(torchvision 0.5.0 and jax 0.4.25). The corresponding OSV values include
+the option and URL, so neither is a countable target under the frozen
+scorer. Shelved the patch with zero credited gains.
+
+OSV also reports the lower bound of `accelerate>=1.8.1` as a version.
+Keep the range intact. DepLens already records the exact constraint in
+`scikit-learn == 1.0.1`, but the scorer leaves a space after removing
+the operator. Leave the scorer unchanged. The discovery rules explicitly
+exclude joined names such as `requirementsdev.txt`, so broadening the
+match needs separate evidence about false positives.
+
+## 13:38 UTC · Historical inventory frozen
+
+`python3 docs/research/osv/freeze.py` reproduced both tools’ source,
+reference and version totals on all 11,000 scored pins. Removing SBOM
+evidence eliminated 5,958 identities and retained 3,844 that also had
+independent support. The result is 4,695,629 OSV identities. Historical
+DepLens reported 5,413,540, including 4,677,228 in the target. That leaves
+18,401 misses across 1,665 pins, including 7,227 misses where DepLens
+reported at least as many versions as OSV before SBOM filtering.
+
+The [checksums](osv/frozen.sha256) pin the local artifacts. The
+[replay tool](osv/replay.py) compares offline CLI runs on identical
+inputs. Its synthetic tests exercised cumulative credit, regression
+rejection, missing sources, baseline mismatch and cache tampering.
+Historical counts remain separate from the branch baseline until the
+setup.py replay is reconciled.
+
+## 13:39 UTC · uv.lock origin change rejected
+
+Replayed 17 exact lockfiles from seven pins. All 584 LlamaIndex misses
+in these locks were editable project roots at `.`. Six Stagehand records
+were virtual workspace projects. Counting them as dependencies would
+change the meaning of the inventory. A trial corrected six directory
+origins and changed no versions. Shelved it. Focused uv tests passed.
+A concurrent Yarn regression test failed during the combined suite.
