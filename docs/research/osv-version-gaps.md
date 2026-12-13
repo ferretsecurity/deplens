@@ -112,3 +112,34 @@ Swift tests passed. DepLens uses the SwiftPM identity and stores the
 URL separately, while OSV names the package by URL. Documented that
 difference. Retain all 1,964 misses under the frozen rules. No aliases
 were added and the provisional gap remains 18,401.
+
+## 13:44 UTC · Expanded branch baseline
+
+Replayed 1,244 exact-commit setup.py files across 688 pins, including all
+1,140 paths in the historical DepLens inventory. Both CLIs ran offline.
+The historical source records matched. The branch base added 350 versions
+across 91 pins, including the eight found locally, and lost none. Five
+additions were in the frozen target, so the **working starting gap is
+18,396**. These five came from OpenAPI Generator (two), ElastAlert,
+Google Research and Spinning Up. They were already present at branch base.
+
+We reused 15 files and fetched 1,229 at full commit IDs. Of 1,032 additional
+root probes, 950 returned HTTP 404. Another 24 paths suggested by Syft
+were unavailable. Unobserved nested manifests are possible. No credit
+was given for unavailable sources. This is a differential baseline, with
+unchanged sources carried forward from the original reports.
+
+Run from the worktree root after the local replay, using its output
+under `$work/base/final` and binary at `$work/base/deplens-eaacb696`.
+
+```sh
+work=/tmp/deplens-osv-5ce84b9f
+mkdir -p "$work/base-expanded"
+cp docs/research/osv/setup_inputs.py "$work/base-expanded/"
+python3 "$work/base-expanded/setup_inputs.py" prepare --workers 20
+python3 "$work/base-expanded/setup_inputs.py" score --workers 8
+python3 "$work/base-expanded/setup_inputs.py" compare
+```
+
+The SHA-256 of the five gained identities is
+`54cdcbbda4eb4368af30285c2eb461c9f028ffb08069e5cc15943034254d10ac`.
