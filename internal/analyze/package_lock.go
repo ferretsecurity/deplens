@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"golang.org/x/mod/semver"
 )
 
 type packageLockParser struct{}
@@ -35,6 +37,7 @@ type packageLockDependency struct {
 	Name         string
 	DeclaredName string
 	Version      string
+	RawVersion   string
 	SourceGroup  string
 }
 
@@ -93,7 +96,7 @@ func matchPackageLockV1Dependencies(dependencies map[string]json.RawMessage) sou
 		}
 		if _, ok := seen[key]; !ok {
 			seen[key] = struct{}{}
-			resolved = append(resolved, packageLockDependency{Name: name, Version: dep.Version})
+			resolved = append(resolved, packageLockV1Reference(name, dep.Version))
 		}
 		for _, n := range mapKeysV1ChildDeps(dep.Dependencies) {
 			visit(n, dep.Dependencies[n])
@@ -107,6 +110,27 @@ func matchPackageLockV1Dependencies(dependencies map[string]json.RawMessage) sou
 		visit(name, parsed)
 	}
 	return packageLockResultFromDependencies(resolved)
+}
+
+func packageLockV1Reference(name, version string) packageLockDependency {
+	dep := packageLockDependency{Name: name, Version: version}
+	spec, ok := strings.CutPrefix(version, "npm:")
+	if !ok {
+		return dep
+	}
+	target, selected := parseNPMAlias(spec)
+	// Go's semver validator also accepts bare major and major.minor versions.
+	if !npmOverrideName.MatchString(target) || strings.Count(selected, ".") < 2 ||
+		!semver.IsValid("v"+strings.TrimPrefix(selected, "v")) {
+		return dep
+	}
+	dep.Name = target
+	dep.Version = selected
+	dep.RawVersion = version
+	if target != name {
+		dep.DeclaredName = name
+	}
+	return dep
 }
 
 func mapKeysV1ChildDeps(dependencies map[string]packageLockV1Dependency) []string {
@@ -279,6 +303,7 @@ func packageLockResultFromDependencies(resolved []packageLockDependency) sourceA
 		dep := DependencyReference{
 			Raw:         r.Name,
 			Name:        r.Name,
+			Version:     r.Version,
 			SourceGroup: r.SourceGroup,
 		}
 		if r.DeclaredName != "" {
@@ -286,8 +311,11 @@ func packageLockResultFromDependencies(resolved []packageLockDependency) sourceA
 			dep.Attributes = map[string]string{"declared_name": r.DeclaredName}
 		}
 		if r.Version != "" {
-			dep.Raw += "@" + r.Version
-			dep.Version = r.Version
+			rawVersion := r.Version
+			if r.RawVersion != "" {
+				rawVersion = r.RawVersion
+			}
+			dep.Raw += "@" + rawVersion
 		}
 		deps = append(deps, dep)
 	}

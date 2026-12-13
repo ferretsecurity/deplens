@@ -387,6 +387,15 @@ root dependency map. Records marked `extraneous` remain lockfile evidence.
 Their inclusion does not establish installation, reachability, or direct
 dependency status. Different recorded versions remain separate references.
 
+### npm v1 lockfile aliases
+
+A v1 tree entry such as `loader` with `version: "npm:vue-loader@15.11.1"`
+emits `name: "vue-loader"` and `version: "15.11.1"`. Its `raw` is
+`loader@npm:vue-loader@15.11.1` and `attributes.declared_name` is `loader`.
+This applies to exact versions of scoped and unscoped targets in root and
+nested entries. Ranges, tags, and other specs keep the install name and the
+recorded version string.
+
 ### npm lockfile links
 
 In v2 and v3 npm lockfiles, an installed `link: true` entry reads `name` and
