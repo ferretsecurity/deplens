@@ -2140,3 +2140,16 @@ operands, nine have names assembled from separate words and six Yarn
 alias names contain a trailing quote. The valid alias targets and five
 untagged exact versions differ from the frozen coordinates. No credits.
 Strict **13,246**, conservative **13,291**.
+
+## 18:15 UTC · Nearby Poetry tables
+
+In poetry-neighbors, `./reproduce.sh` inventoried 5,307 pyproject.toml
+paths in 1,229 trees. Of the paths outside both prior replays, 344 were
+inspected, including 228 verified raw responses. No legacy development
+tables were found. One file had invalid TOML. The 297 paired scans with
+60d265c6 and fe301493 produced identical JSON. The Flower controls
+reproduced. The OpenMythos environment link remains unverified.
+
+Defer 479 uncached manifests linked only to uv project or workspace
+records. The remaining search also excluded unrelated directories.
+No new credits or regressions. Strict **13,246**, conservative **13,291**.
