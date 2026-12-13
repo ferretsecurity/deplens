@@ -2185,3 +2185,14 @@ three zero-credit rows using the saved report times, rounded down
 to UTC minutes. Marked the uv allocation and initial Yarn guard
 variants rejected. Clarified the Tox controls and residual leads.
 The totals remain **13,246 strict** and **13,291 conservative**.
+
+## 18:22 UTC · Legacy equality syntax
+
+In legacy-scope, `bash reproduce.sh` checked 32 files and confirmed
+all three trailing dots in their pinned Git blobs. Sygil's Conda file
+specifies pip 20.3 and includes the requirements for jsonmerge and
+matplotlib. CP Algorithms specifies Python 3.7 for the preview using
+watchdog. The exact installers and selected artifacts are unknown.
+Pip 24.0 accepted the three legacy comparisons. Pip 26.1.2 rejected
+them and cf27e152 reported diagnostics. Keep the existing grammar.
+No inferred versions. Strict **13,246**, conservative **13,291**.

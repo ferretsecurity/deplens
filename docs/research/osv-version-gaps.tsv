@@ -192,3 +192,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 18:14	npm	Yarn alias syntax	audit	0	0.00	13246	13291	Six canonical alias targets lack the closing quote in frozen names
 2026-12-13 18:15	PyPI	pyproject.toml	audit	0	0.00	13246	13291	344 additional manifests yielded no legacy tables or gains, 479 project-only candidates deferred
 2026-12-13 18:17	All	experiment log	verified	0	0.00	13246	13291	Reconciled 29 gain files, restored three missing audit and pilot rows and clarified two rejections
+2026-12-13 18:22	PyPI	requirements.txt	rejected	0	0.00	13246	13291	Three trailing dots verified in Git, pip versions disagree and selected releases remain unknown
