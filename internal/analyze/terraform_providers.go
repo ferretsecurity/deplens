@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/hashicorp/hcl/v2"
@@ -22,8 +23,13 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 	}
 	var deps []DependencyReference
 	var incomplete []string
+	declared := make(map[string]bool)
+	implied := make(map[string]DependencyReference)
 	for _, block := range file.Body.(*hclsyntax.Body).Blocks {
 		if block.Type != "terraform" || len(block.Labels) != 0 {
+			if local := terraformProviderLocalName(block); local != "" {
+				implied[local] = impliedTerraformProvider(local)
+			}
 			continue
 		}
 		for _, required := range block.Body.Blocks {
@@ -31,6 +37,7 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 				continue
 			}
 			for local, attr := range required.Body.Attributes {
+				declared[local] = true
 				dep, err := terraformRequirement(local, attr.Expr)
 				if err != nil {
 					incomplete = append(incomplete, fmt.Sprintf("required_providers.%s: %v", local, err))
@@ -40,6 +47,12 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 			}
 		}
 	}
+	for local, dep := range implied {
+		if !declared[local] {
+			deps = append(deps, dep)
+		}
+	}
+	slices.Sort(incomplete)
 	if len(deps) == 0 && len(incomplete) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
@@ -84,4 +97,77 @@ func terraformRequirement(local string, expr hclsyntax.Expression) (DependencyRe
 		SourceGroup: "required_providers", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime,
 		Attributes: map[string]string{"declared_name": local},
 	}, nil
+}
+
+func terraformProviderLocalName(block *hclsyntax.Block) string {
+	switch block.Type {
+	case "provider":
+		if len(block.Labels) == 1 {
+			return block.Labels[0]
+		}
+	case "resource", "data", "ephemeral":
+		if len(block.Labels) != 2 {
+			return ""
+		}
+		if attr := block.Body.Attributes["provider"]; attr != nil {
+			traversal, diags := hcl.AbsTraversalForExpr(attr.Expr)
+			if !diags.HasErrors() {
+				return traversal.RootName()
+			}
+			if ref, ok := terraformLiteralString(attr.Expr); ok {
+				local, _, _ := strings.Cut(ref, ".")
+				return local
+			}
+			return ""
+		}
+		local, _, _ := strings.Cut(block.Labels[0], "_")
+		return local
+	}
+	return ""
+}
+
+func impliedTerraformProvider(local string) DependencyReference {
+	dep := DependencyReference{
+		PackageType: "generic", Raw: local, Name: "hashicorp/" + local, SourceGroup: "implied_providers",
+		OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime,
+		Attributes: map[string]string{"declared_name": local},
+	}
+	if local == "terraform" {
+		dep.Name = "terraform.io/builtin/terraform"
+		dep.OriginKind = ""
+	}
+	return dep
+}
+
+// Provider local names are scoped to a module, which can span sibling files.
+func resolveTerraformProviders(sources []DependencySourceResult) []DependencySourceResult {
+	type key struct{ dir, local string }
+	declared := make(map[key]bool)
+	for _, source := range sources {
+		if source.Detector != "terraform-providers" {
+			continue
+		}
+		for _, dep := range source.Dependencies {
+			if dep.SourceGroup == "required_providers" {
+				declared[key{repositoryParent(source.Path), dep.Attributes["declared_name"]}] = true
+			}
+		}
+	}
+	kept := sources[:0]
+	for i := range sources {
+		source := &sources[i]
+		if source.Detector == "terraform-providers" && len(source.Dependencies) > 0 {
+			source.Dependencies = slices.DeleteFunc(source.Dependencies, func(dep DependencyReference) bool {
+				return dep.SourceGroup == "implied_providers" && declared[key{repositoryParent(source.Path), dep.Attributes["declared_name"]}]
+			})
+			if len(source.Dependencies) == 0 {
+				if len(source.Diagnostics) == 0 {
+					continue
+				}
+				source.Analysis.Extraction = ExtractionUnsupported
+			}
+		}
+		kept = append(kept, *source)
+	}
+	return kept
 }

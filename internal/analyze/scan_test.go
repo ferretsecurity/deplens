@@ -2637,7 +2637,7 @@ resource "aws_glue_job" "python_shell_example" {
 	}
 }
 
-func TestScanDoesNotMatchTerraformWithoutPythonLanguage(t *testing.T) {
+func TestScanReportsOnlyAWSForScalaGlueJob(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	root := t.TempDir()
 	mustWriteFile(t, filepath.Join(root, "job.tf"), `
@@ -2653,12 +2653,12 @@ resource "aws_glue_job" "scala_job" {
 	if err != nil {
 		t.Fatalf("scan failed: %v", err)
 	}
-	if len(result.Sources) != 0 {
+	if len(result.Sources) != 1 || result.Sources[0].Detector != "terraform-providers" || len(result.Sources[0].Dependencies) != 1 || result.Sources[0].Dependencies[0].Name != "hashicorp/aws" {
 		t.Fatalf("expected no dependency sources, got %+v", result.Sources)
 	}
 }
 
-func TestScanDoesNotMatchNonGlueTerraformResource(t *testing.T) {
+func TestScanReportsOnlyAWSForNonGlueTerraformResource(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	root := t.TempDir()
 	mustWriteFile(t, filepath.Join(root, "main.tf"), `
@@ -2678,7 +2678,7 @@ locals {
 	if err != nil {
 		t.Fatalf("scan failed: %v", err)
 	}
-	if len(result.Sources) != 0 {
+	if len(result.Sources) != 1 || result.Sources[0].Detector != "terraform-providers" || len(result.Sources[0].Dependencies) != 1 || result.Sources[0].Dependencies[0].Name != "hashicorp/aws" {
 		t.Fatalf("expected no dependency sources, got %+v", result.Sources)
 	}
 }

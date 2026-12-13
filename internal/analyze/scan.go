@@ -284,6 +284,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		return 1
 	})
 
+	result.Sources = resolveTerraformProviders(result.Sources)
 	javascript := readJavaScriptProjects(result.Sources)
 	resolveJavaScriptCatalogs(result.Sources, javascript)
 	ctx := buildEvaluationContext(result.Sources, policyInputs, discoveredPaths, javascript)
