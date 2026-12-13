@@ -196,6 +196,13 @@ string value `"true"`. Named direct references retain their declared package
 name. Bare URLs and local paths omit `name` when no package name is declared.
 Neither paths nor URLs become version constraints or VERS values.
 
+For `setup.py`, readable `install_requires` and `extras_require` strings retain
+their original `raw` value. Supported registry requirements also carry `name`,
+`version_constraint` when declared, and `attributes.extras` or
+`attributes.marker` when present. For example, `requests[socks]>=2` has name
+`requests`, constraint `>=2` and extras `socks`. Unsupported literals such
+as direct URLs retain their raw representation.
+
 ### Relationship
 
 - `direct`: declared or referenced directly by the project or source.
