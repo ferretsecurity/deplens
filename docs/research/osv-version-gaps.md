@@ -1353,3 +1353,14 @@ gap. The 80 control paths, Go tests and vet passed. No regressions.
 Ajenti's interpreter variable crosses intervening shell code and the
 cloned revision is unspecified. Keep gevent<=25.5.1 as an upper bound.
 No detector added. Strict **13,258**, conservative **13,307**.
+
+## 15:52 UTC · Additional setup.py baseline coverage
+
+Using the setup-tree-baseline scratch directory as `$out`, ran
+`"$out/build.sh" "$PWD"` and `"$out/reproduce.sh" "$PWD"` from the
+worktree. Verified 223 additional paths at 88 commits, including 17
+outside earlier install-directory checks. All three builds (`dcde92a6`,
+`eaacb696`, `946d9a91`) emitted no dependency sources at these paths.
+No losses or new matches. The five branch baseline credits stand.
+The saved listings cover 569 pins, leaving full-tree coverage incomplete.
+Strict **13,258**, conservative **13,307**.
