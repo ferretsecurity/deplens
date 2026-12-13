@@ -799,3 +799,33 @@ cannot establish runtime reachability. ABP's build props also exposed
 a missing condition on a child Version element. The catalog independently
 covers that version. Investigate condition preservation with no new credit.
 Working gap stays **13,299**.
+
+## 14:46 UTC · Integrated replay and pnpm provenance correction
+
+Ran `./run.sh --out rerun` and `python3 -B audit_output.py --out rerun --verify-bytes`
+in integrated-gap. The offline comparison of `eaacb696` and `b542fb7a`
+covered all 29,318 frozen gap occurrences across 1,665 pins on 9,439
+staged paths. Five baseline credits and 5,095 subsequent credits reproduced
+at that checkpoint, leaving 13,301 before the two headerless Yarn gains.
+All 699,182 native OSV identities emitted by the base survived. Two changed
+Yarn paths retained alternate evidence. The 23,468 unavailable auxiliary
+paths limit regression coverage. Both builds missed 597,472 historical
+overlaps on these staged trees. The reports reproduced byte for byte
+after sorting diagnostic order. Summary SHA-256
+`dc6af24dc03ffe97149969078f7a33e45db290e82b1179e464b152b9b3457c72`.
+
+The earlier pnpm credit count measured explicit lock fields. It overstated
+how many versions had independent support. Ran `bash commands.sh` in
+pnpm-zero for all 29 non-registry gains with version 0.0.0. Nine source
+manifests explicitly declared the version. Eight omitted it and one
+lacked an npm manifest. Ten were generated Rush install stubs. The
+remaining preview package had a matching source manifest but unverified
+archive contents. No scanner output or frozen rule changed.
+
+The strict gap through `f30156da` remains **13,299**. Withhold the
+nine defaults, ten stubs and one preview from the conservative count,
+leaving **13,319** unresolved pending independent evidence. That gives
+131 conservative gains from the 151 non-registry lock matches. Keep
+the original ledger for reproducible strict comparisons. The durable
+pnpm-zero classifications SHA-256 is
+`ff6c63f7817e0574f7d92a81ebd429e4adcc4aceefd4cd88660d54a17cab4100`.
