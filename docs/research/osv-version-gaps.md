@@ -1452,3 +1452,13 @@ eligible file. The repeat matched hashes. The combined receipts now
 cover every rank from 1 to 923 exactly once, including the three skipped
 ranks recovered separately. This establishes tree coverage for the
 ranking only. Strict **13,258**, conservative **13,307**.
+
+## 16:09 UTC · Historical Python matches with incomplete inputs
+
+In overlap-five, `bash commands.sh verify` restored six exact requirements
+files in Servo and Great Expectations. Both bundled builds recovered the
+five historical matches missed during the expanded replay, plus seven
+others. Together they supplied 50 additional native path matches per
+build. No losses and no new gap credits. Servo's MyPy file references
+19 more unstaged includes. Another 19 previously matched identities have
+partial evidence there. Strict **13,258**, conservative **13,307**.
