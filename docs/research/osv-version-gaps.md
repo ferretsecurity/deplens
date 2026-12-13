@@ -1307,3 +1307,14 @@ version. For 83, a different version appeared. These groups can overlap.
 Only 62 commits had complete cached tree listings. The 10,146 candidate
 paths without cached bytes include 49 uv locks. Investigate those first.
 Strict **13,258**, conservative **13,307**.
+
+## 15:47 UTC · Cross-directory compiler inputs
+
+Ran `bash commands.sh` in compiler-citations on 56 new paths from the
+first 523 ranked GitHub trees. All 55 distinct blobs matched the saved
+Git IDs. Eleven vLLM citations and one DataHub citation crossed directory
+boundaries. None linked to the frozen range inputs. The sole matching
+literal, setuptools 77.0.1 in a gRPC documentation lock, already earned
+credit from the Bazel lock. The 24 offline scans at `3e8bce1b` found
+zero new matches. Recheck with the updated pin-list detector. Strict
+**13,258**, conservative **13,307**.
