@@ -3509,7 +3509,7 @@ func TestDefaultRulesScanPoetryLockEmptyFixture(t *testing.T) {
 	}
 }
 
-func TestDefaultRulesScanPoetryLockFilteredFixture(t *testing.T) {
+func TestDefaultRulesScanPoetryLockGitDependencyFixture(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
 	result, err := Scan(filepath.Join("..", "..", "testdata", "python", "poetry-lock-git-dependency"), nil, ruleset)
@@ -3526,6 +3526,14 @@ func TestDefaultRulesScanPoetryLockFilteredFixture(t *testing.T) {
 	}
 	if got := dependencyNames(source.Dependencies); !slices.Equal(got, []string{"internal-lib", "requests==2.32.3"}) {
 		t.Fatalf("unexpected dependencies: got %+v", got)
+	}
+	git := source.Dependencies[0]
+	if git.PackageType != "pypi" || git.Version != "1.4.2" || git.OriginKind != OriginGit ||
+		git.Attributes["source_url"] != "https://github.com/example/internal-lib.git" ||
+		git.Attributes["source_ref"] != "abc123def456" ||
+		git.Attributes["source_ref_kind"] != "revision" ||
+		git.Attributes["source_requested_ref"] != "main" {
+		t.Fatalf("unexpected Git dependency: %+v", git)
 	}
 	if source.Analysis.Presence != PresencePresent {
 		t.Fatalf("expected presence=present, got %+v", source.Analysis)
