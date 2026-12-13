@@ -1012,3 +1012,17 @@ stress test with 128 unmatched 1 MiB inputs raised median time from
 23 to 159 ms. Ordinary scan times overlapped. Fix priority and whole-file
 validation before expanding detection. No new credit. Strict **13,291**,
 conservative **13,314**.
+
+## 15:03 UTC · Complete the first 73 ranked GitHub trees
+
+Earlier archive records for ranks 34, 63 and 65 covered individual
+uv.lock files. Checked their full trees for other dependency sources
+near the 99 reviewed Python range identities. Recovered six eligible
+files, eight unresolved first-batch files and the Wechaty Makefile.
+All 15 matched their Git blob IDs.
+
+Ran `./build-cli.sh` and `./commands.sh` in python-skipped. Nine
+candidate-only scans at `60557dfd` returned zero sources. Three paired
+runs with 37 original requirements files produced identical source
+records and scores. No new explicit pins in these install scopes.
+Strict **13,291**, conservative **13,314**.
