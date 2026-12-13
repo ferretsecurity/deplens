@@ -1328,3 +1328,18 @@ no new exact matches. Delta's lock cites dev/requirements.txt and
 resolves googleapis-common-protos to 1.73.0 and both grpcio packages
 to 1.78.0. The respective OSV range operands were 1.65.0 and 1.67.0.
 Keep these distinct. Strict **13,258**, conservative **13,307**.
+
+## 15:49 UTC · Canonical names behind npm links
+
+Ran `./reproduce.sh --build` in npm-local-residual. At `946d9a91`,
+35 path-derived target names across 28 pins and 37 lock occurrences
+included five installed packages with different canonical names confirmed
+by their own manifests. Four are Bifrost compatibility packages. The
+GitHub Docs stub lies under an ignored vendor directory. Preserve that
+exclusion. Seven other canonical names already appeared, eight versions
+differed and 15 records lacked install links. The raw files were pinned
+and hashed without independent Git tree verification.
+
+Test only accessible local targets with matching versions and retain
+the original alias. Check prior overlap before accepting. No score
+change. Strict **13,258**, conservative **13,307**.
