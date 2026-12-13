@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -91,5 +92,66 @@ func TestScanCompiledRequirementsLockRequiresReadableContent(t *testing.T) {
 	if len(result.Sources) != 1 || result.Sources[0].Detector != "rust-cargo-lock" ||
 		result.Sources[0].Analysis != failedAnalysis() {
 		t.Fatalf("sources = %+v, want only the existing Cargo read diagnostic", result.Sources)
+	}
+}
+
+func TestScanAnnotatedConstraintsLock(t *testing.T) {
+	root := t.TempDir()
+	fixture := filepath.Join("..", "..", "testdata", "python", "annotated-constraints-lock", "constraints.lock")
+	content, err := os.ReadFile(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock := string(content)
+	mustWriteFile(t, filepath.Join(root, "constraints.lock"), lock)
+	mustWriteFile(t, filepath.Join(root, "plain", "requirements.lock"), lock)
+	mustWriteFile(t, filepath.Join(root, "compiled", "constraints.lock"), pipCompileBanner+"\n"+lock)
+	for _, tc := range []struct{ name, old, new string }{
+		{"missing-index", "--index-url https://pypi.org/simple", "# index omitted"},
+		{"invalid-index", "https://pypi.org/simple", "https:///simple"},
+		{"unattached-annotation", "library==1.0\n", "    # via -r orphan.in\nlibrary==1.0\n"},
+		{"unindented-annotation", "    # via application", "# via application"},
+		{"missing-annotation", "    # via application", ""},
+		{"empty-annotation", "    # via application", "    # via"},
+		{"invalid-inputs", "-r inputs/", "-r -inputs/"},
+		{"missing-input", "-r inputs/base.in", "-r"},
+		{"comment-input", "-r inputs/base.in", "-r #"},
+		{"without-inputs", "    #   -r inputs/base.in\n    #   -r inputs/extra.in", "    #   parent"},
+		{"ranged", "library==1.0", "library>=1.0"},
+		{"wildcard", "library==1.0", "library==1.*"},
+		{"invalid-version", "library==1.0", "library==never"},
+		{"top-level-include", "library==1.0", "-r inputs/library.in\nlibrary==1.0"},
+		{"inline-options", "library==1.0", "library==1.0 --hash=sha256:invalid"},
+		{"indented-pin", "library==1.0", "    library==1.0"},
+		{"trailing-prose", "    # via application", "    # via application\n[metadata]"},
+	} {
+		mustWriteFile(t, filepath.Join(root, tc.name, "constraints.lock"), strings.ReplaceAll(lock, tc.old, tc.new))
+	}
+	mustWriteFile(t, filepath.Join(root, "single", "constraints.lock"),
+		"--index-url=https://pypi.org/simple\nsample==1.0\n    # via -r base.in\n")
+
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 3 {
+		t.Fatalf("unexpected sources: %+v", result.Sources)
+	}
+	for _, source := range result.Sources {
+		if source.Path == "compiled/constraints.lock" {
+			if source.Detector != "python-compiled-requirements-lock" {
+				t.Fatalf("unexpected compiled lock source: %+v", source)
+			}
+			continue
+		}
+		if source.Detector != "python-annotated-constraints-lock" || source.Form != FormLockfile ||
+			!slices.Equal(source.Roles, []SourceRole{RoleConstraint, RoleResolution}) ||
+			source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 {
+			t.Fatalf("unexpected annotated lock source: %+v", source)
+		}
+		if source.Path == "constraints.lock" && (len(source.Dependencies) != 2 ||
+			source.Dependencies[0].VERS != "vers:pypi/2.0" || source.Dependencies[0].Attributes["marker"] != "python_version >= '3.10'") {
+			t.Fatalf("unexpected dependencies: %+v", source.Dependencies)
+		}
 	}
 }

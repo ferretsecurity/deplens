@@ -1,0 +1,8 @@
+--index-url https://pypi.org/simple
+
+application==2.0 ; python_version >= '3.10'
+    # via
+    #   -r inputs/base.in
+    #   -r inputs/extra.in
+library==1.0
+    # via application

@@ -1186,3 +1186,28 @@ survived. Sixteen listed paths were unavailable in that cache. The
 extension selector control retained priority. Local
 `GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...`
 passed. Strict **13,287**, conservative **13,335**.
+
+## 15:24 UTC · Complete historical pnpm evidence
+
+A public fork of OpenFilm supplied commit `3512d4b777c573d98bbcad6ec8acc5f4b05781af`.
+The commit, root tree and pnpm-lock.yaml blob hashes matched. Ran
+`unshare -Urn python3 replay_exact.py` in openfilm. Both offline
+binaries reproduced all 898 matches with identical output. This
+completes 1,975 historical pnpm paths across 1,017 pins. No new credit.
+
+## 15:24 UTC · Accept annotated constraints locks
+
+Ran `./commands.sh` in annotations-simple against the guarded baseline.
+The fallback checks the index directive, exact registry pins and compiler
+annotations in constraints.lock without opening referenced paths.
+It rejected 150 negative controls and retained 12 prior strict matches.
+Local tests and vet passed. One real positive limits generalization.
+A handwritten file with the same syntax could qualify.
+
+RocketRide supplied 407 exact CI pins. Six match the frozen target.
+Withhold langchain-text-splitters 1.1.3 from the conservative count
+because its annotation cites another input. Runtime use remains unknown.
+Strict **13,287 to 13,281** (0.05%). Conservative **13,335 to 13,330**
+(0.04%) after the archive audit. The scratch report used the earlier
+conservative baseline. Gain SHA-256
+`9471eba724e8f75fa1214d178105d1840b068636f8a9f79a1eaf689ac082ccc0`.

@@ -9,7 +9,7 @@ import (
 
 // ComposeRules loads a replacement base, or the embedded defaults when basePath
 // is empty, then appends extension documents in occurrence order. The
-// built-in compiled requirements lock fallback runs after the extensions.
+// built-in Python requirements lock fallbacks run after the extensions.
 func ComposeRules(basePath string, extensionPaths []string) (Ruleset, error) {
 	origin := basePath
 	var result Ruleset
@@ -56,13 +56,13 @@ func ComposeRules(basePath string, extensionPaths []string) (Ruleset, error) {
 		result.checks = append(result.checks, extension.checks...)
 	}
 	if basePath == "" && len(extensionPaths) > 0 {
-		index := slices.IndexFunc(result.detectors, func(d detector) bool {
-			return d.ID == "python-compiled-requirements-lock"
-		})
-		if index >= 0 {
-			fallback := result.detectors[index]
-			copy(result.detectors[index:], result.detectors[index+1:])
-			result.detectors[len(result.detectors)-1] = fallback
+		for _, id := range []DetectorID{"python-compiled-requirements-lock", "python-annotated-constraints-lock"} {
+			index := slices.IndexFunc(result.detectors, func(d detector) bool { return d.ID == id })
+			if index >= 0 {
+				fallback := result.detectors[index]
+				copy(result.detectors[index:], result.detectors[index+1:])
+				result.detectors[len(result.detectors)-1] = fallback
+			}
 		}
 	}
 	result.detectorIDs = detectorIDsFromDetectors(result.detectors)

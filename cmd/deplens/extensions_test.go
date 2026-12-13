@@ -136,6 +136,19 @@ func TestRunExtensionsBeforeDefaultCompiledRequirementsLock(t *testing.T) {
 	}
 }
 
+func TestRunExtensionsBeforeDefaultAnnotatedConstraintsLock(t *testing.T) {
+	dir := t.TempDir()
+	project := filepath.Join(dir, "project")
+	writeFile(t, filepath.Join(project, "constraints.lock"),
+		"--index-url https://pypi.org/simple\nexample==1.0\n    # via -r project.in\n")
+	extension := filepath.Join(dir, "extension.yaml")
+	writeFile(t, extension, "rules:\n"+extensionDetector("custom-constraints", `^constraints\.lock$`))
+	result := runComposedJSON(t, "--extend-rules", extension, project)
+	if len(result.Sources) != 1 || result.Sources[0].Detector != "custom-constraints" {
+		t.Fatalf("sources: %+v", result.Sources)
+	}
+}
+
 func TestRunInvalidExtensionsFailBeforeScan(t *testing.T) {
 	rule := "rules:\n" + extensionDetector("bad-rule", "^deps$")
 	check := "checks:\n" + extensionCheck("bad-check")

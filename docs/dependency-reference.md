@@ -339,6 +339,15 @@ environment markers in `attributes.marker` and pip artifact hashes in
 `attributes.hashes` as comma-separated `algorithm:digest` values. Direct
 references keep their URL, Git, or local path origin.
 
+The `python-annotated-constraints-lock` fallback reports `constraints.lock`
+with the `lockfile` form and both the `constraint` and `resolution` roles. It
+requires a leading HTTP or HTTPS `--index-url` followed by exact registry pins
+with indented `# via` annotations. At least one annotation must name a pip
+`-r` input. DepLens extracts pins from the lock file and preserves their
+`version_constraint`, `vers`, and environment markers. The selected versions
+record the lock's solve. Installs under different inputs or environments can
+select different versions.
+
 ### Poetry Git lockfile records
 
 For Git packages in `poetry.lock`, `origin_kind` is `git` and

@@ -2,6 +2,8 @@ package analyze
 
 import (
 	"bytes"
+	"iter"
+	"net/url"
 	"regexp"
 	"strings"
 )
@@ -82,14 +84,97 @@ func isCompiledPyRequirementsLock(content []byte) bool {
 		if dep.OriginKind != OriginRegistry || (!hasCompilerBanner && !hasSHA256) {
 			continue
 		}
-		constraint := strings.TrimSpace(dep.VersionConstraint)
-		constraint = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(constraint, "("), ")"))
-		pin := pyRequirementConstraintPattern.FindStringSubmatch(constraint)
-		if pin != nil && pin[1] == "==" && !strings.HasSuffix(pin[2], ".*") {
-			hasEvidence = true
-		}
+		hasEvidence = hasEvidence || exactPyRequirementsPin(dep.VersionConstraint)
 	}
 	return hasEvidence
+}
+
+func exactPyRequirementsPin(constraint string) bool {
+	constraint = strings.TrimSpace(constraint)
+	constraint = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(constraint, "("), ")"))
+	pin := pyRequirementConstraintPattern.FindStringSubmatch(constraint)
+	return pin != nil && pin[1] == "==" && !strings.HasSuffix(pin[2], ".*")
+}
+
+// annotatedPyRequirementsPins checks the layout emitted by pip compilers with
+// a suppressed banner. Annotations are evidence only, so no inputs are opened.
+func annotatedPyRequirementsPins(content string) []DependencyReference {
+	next, stop := iter.Pull(pyRequirementsLines(content))
+	defer stop()
+
+	line, ok := next()
+	for ok && (line == "" || strings.HasPrefix(line, "#")) {
+		line, ok = next()
+	}
+	if !annotatedPyRequirementsIndex(line) {
+		return nil
+	}
+
+	var deps []DependencyReference
+	hasInput := false
+	for line, ok := next(); ok; {
+		if line == "" {
+			line, ok = next()
+			continue
+		}
+		dep := parsePyRequirementsDependency(strings.Clone(line))
+		_, options := splitPyRequirementsOptions(stripPyRequirementsComment(line))
+		if line != strings.TrimSpace(line) || options != "" || dep.OriginKind != OriginRegistry ||
+			!exactPyRequirementsPin(dep.VersionConstraint) {
+			return nil
+		}
+		deps = append(deps, dep)
+
+		annotation, _ := next()
+		if target, single := strings.CutPrefix(annotation, "    # via "); single {
+			input, valid := annotatedPyRequirementsTarget(target)
+			if !valid {
+				return nil
+			}
+			hasInput = hasInput || input
+			line, ok = next()
+			continue
+		}
+		line, ok = next()
+		if annotation != "    # via" || !strings.HasPrefix(line, "    #   ") {
+			return nil
+		}
+		for target, entry := strings.CutPrefix(line, "    #   "); entry; target, entry = strings.CutPrefix(line, "    #   ") {
+			input, valid := annotatedPyRequirementsTarget(target)
+			if !valid {
+				return nil
+			}
+			hasInput = hasInput || input
+			line, ok = next()
+		}
+	}
+	if !hasInput {
+		return nil
+	}
+	return deps
+}
+
+func annotatedPyRequirementsIndex(line string) bool {
+	value, ok := strings.CutPrefix(line, "--index-url ")
+	if !ok {
+		value, ok = strings.CutPrefix(line, "--index-url=")
+	}
+	if !ok {
+		return false
+	}
+	words, ok := splitPyRequirementsOptionWords(stripPyRequirementsComment(value))
+	if !ok || len(words) != 1 {
+		return false
+	}
+	index, err := url.Parse(words[0])
+	return err == nil && (index.Scheme == "https" || index.Scheme == "http") && index.Hostname() != ""
+}
+
+func annotatedPyRequirementsTarget(target string) (input, valid bool) {
+	if strings.HasPrefix(target, "-r ") && stripPyRequirementsComment(target) == target && validPyRequirementsFileOption(target) {
+		return true, true
+	}
+	return false, pyRequirementNamePattern.MatchString(target)
 }
 
 func validPyRequirementsFileOption(line string) bool {

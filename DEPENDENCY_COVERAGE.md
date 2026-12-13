@@ -21,6 +21,10 @@ pip syntax throughout the file and a registry pin with a pip-compile or
 `uv pip compile` header, or a pin carrying a pip SHA-256 hash. The source
 uses the existing pip requirements parser.
 
+The `python-annotated-constraints-lock` fallback recognizes `constraints.lock`
+with a leading pip index URL, exact registry pins, and indented `# via`
+annotations that name a pip `-r` input. It checks the lock file itself.
+
 `python-setup-cfg` reads inline semicolon-separated requirements and indented continuation values. It normalizes supported package names, constraints, extras, and multiline environment markers. It does not expand `file:` directives or interpolation.
 
 `python-uv` includes an explicitly versioned editable root when a resolved dependency edge from another package uniquely selects it. The reference keeps its local path origin.
@@ -59,6 +63,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `python-requirements-dir` | `requirements` | `declaration, constraint` | `py-requirements` | select, recognize, extract, normalize |
 | `python-requirements-camelcase` | `requirements` | `declaration, constraint` | `py-requirements` | select, recognize, extract, normalize |
 | `python-compiled-requirements-lock` | `lockfile` | `resolution, integrity` | `py-requirements` | select, recognize, extract, normalize |
+| `python-annotated-constraints-lock` | `lockfile` | `constraint, resolution` | `py-requirements` | select, recognize, extract, normalize |
 | `python-uv` | `lockfile` | `resolution, integrity` | `uv-lock` | select, recognize, extract, normalize |
 | `python-poetry-lock` | `lockfile` | `resolution, integrity` | `poetry-lock` | select, recognize, extract, normalize |
 | `python-pipfile-lock` | `lockfile` | `resolution, integrity` | `pipfile-lock` | select, recognize, extract, normalize |

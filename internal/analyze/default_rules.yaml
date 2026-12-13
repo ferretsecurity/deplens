@@ -1336,6 +1336,14 @@ rules:
     analyzer:
       type: py-requirements
       require-compiled-lock: true
+  - id: python-annotated-constraints-lock
+    form: lockfile
+    roles: [constraint, resolution]
+    package-type: pypi
+    filename-regex: '^constraints\.lock$'
+    analyzer:
+      type: py-requirements
+      require-annotated-lock: true
 
 checks:
   - id: javascript-npm-lockfile-missing

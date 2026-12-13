@@ -18,11 +18,13 @@ import (
 type pyRequirementsMatcherConfig struct {
 	RequireVersionConstraint bool `yaml:"require-version-constraint"`
 	RequireCompiledLock      bool `yaml:"require-compiled-lock"`
+	RequireAnnotatedLock     bool `yaml:"require-annotated-lock"`
 }
 
 type pyRequirementsMatcher struct {
 	requireVersionConstraint bool
 	requireCompiledLock      bool
+	requireAnnotatedLock     bool
 }
 
 var pyRequirementConstraintPattern = regexp.MustCompile(`^(===|==|!=|~=|<=|>=|<|>)\s*([^\s,;()]+)$`)
@@ -35,6 +37,7 @@ func newPyRequirementsMatcher(raw pyRequirementsMatcherConfig) (sourceAnalyzer, 
 	return pyRequirementsMatcher{
 		requireVersionConstraint: raw.RequireVersionConstraint,
 		requireCompiledLock:      raw.RequireCompiledLock,
+		requireAnnotatedLock:     raw.RequireAnnotatedLock,
 	}, nil
 }
 
@@ -45,6 +48,17 @@ func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnaly
 			return sourceAnalyzerResult{}, nil
 		}
 		content = decoded
+	}
+	if m.requireAnnotatedLock {
+		decoded, err := decodePyRequirementsContent(content)
+		if err != nil {
+			return sourceAnalyzerResult{}, nil
+		}
+		deps := annotatedPyRequirementsPins(string(decoded))
+		if len(deps) == 0 {
+			return sourceAnalyzerResult{}, nil
+		}
+		return sourceAnalyzerResult{Recognized: true, Analysis: completeAnalysis(deps), Dependencies: deps}, nil
 	}
 	deps, diagnosticMessages := m.collectDependencies(path, content, map[string]bool{})
 	if m.requireVersionConstraint && !slices.ContainsFunc(deps, func(dep DependencyReference) bool {
