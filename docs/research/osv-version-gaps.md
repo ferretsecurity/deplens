@@ -597,3 +597,30 @@ The synthetic positive control reproduced the expected baseline change.
 All 36,969 historical identities at these pins reconciled. Zero new
 matches or losses. The working gap stays **13,301**. Follow-up checks
 target exact Git objects and confirmed paths in pinned tree listings.
+
+## 14:25 UTC · Disjoint classification of every remaining identity
+
+The [checkpoint summary](osv/residual-4803.json) assigns one cause to
+each of 13,306 identities across 1,433 pins at `4803b59b`. Ran
+`bash reproduce.sh` in residual-4803 with networking disabled. Both the
+ledger and the evidence partition reproduced byte for byte. The checkpoint
+used an earlier XML diagnosis. Maven's own parser subsequently confirmed
+the five POM declarations and `b542fb7a` recovered them. Removing those
+five already credited entries gives the following current breakdown.
+
+| Primary explanation | Remaining identities |
+| --- | ---: |
+| Comparison operands or range endpoints, including 26 Maven bounds | 9,746 |
+| Equivalent metadata stored with a different name, format or field | 2,171 |
+| Own projects, workspace members or project references | 1,298 |
+| Malformed declarations or scanner tokens | 43 |
+| Path-derived names, extraneous local entries or assembly references | 38 |
+| Verified misses in headerless Yarn fixtures and a setuptools extra | 3 |
+| Ambiguous Karma and Catppuccin lock entries | 2 |
+| **Total** | **13,301** |
+
+All identities have evidence in the assembled audits. That does not
+establish complete repository coverage. Alternate exact sources can change
+a classification. For example, the MetaGPT test extra takes precedence over
+its requirements bound. Equivalent metadata includes 1,964 Swift URLs and
+183 spaced Python constraints. These remain strict misses. No score change.

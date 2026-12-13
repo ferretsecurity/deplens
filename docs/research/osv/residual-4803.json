@@ -1,0 +1,180 @@
+{
+  "ambiguous": 2,
+  "audit_scopes": {
+    "minor-audit/classified.jsonl": {
+      "identities": 118,
+      "remaining": 82
+    },
+    "minor-audit/comparison.jsonl": {
+      "identities": 118,
+      "remaining": 82
+    },
+    "nuget-residual/classifications.jsonl": {
+      "identities": 120,
+      "remaining": 22
+    },
+    "pnpm-revised/outstanding.jsonl": {
+      "identities": 6,
+      "remaining": 6
+    },
+    "pypi-independent/setup-static-replay.jsonl": {
+      "identities": 4,
+      "remaining": 4
+    },
+    "pypi-independent/verified-exact.jsonl": {
+      "identities": 2,
+      "remaining": 2
+    },
+    "pypi-other/classified.jsonl": {
+      "identities": 57,
+      "remaining": 46
+    },
+    "recovery/npm-results.jsonl": {
+      "identities": 2,
+      "remaining": 1
+    },
+    "recovery/requirements-results.jsonl": {
+      "identities": 65,
+      "remaining": 65
+    },
+    "requirements-audit/classifications.jsonl.gz": {
+      "identities": 9917,
+      "remaining": 9896
+    },
+    "uv-audit/findings.jsonl": {
+      "identities": 1299,
+      "remaining": 1282
+    },
+    "yarn-header/gained.jsonl": {
+      "identities": 2,
+      "remaining": 2
+    },
+    "yarn-recovery/cohort/outstanding.jsonl": {
+      "identities": 9,
+      "remaining": 9
+    }
+  },
+  "category_by_ecosystem": {
+    "golang": {
+      "already_present": 3
+    },
+    "hex": {
+      "already_present": 11
+    },
+    "maven": {
+      "malformed_source": 5,
+      "range_endpoint": 26
+    },
+    "npm": {
+      "already_present": 6,
+      "ambiguous": 2,
+      "extraction_miss": 2,
+      "malformed_token": 6,
+      "non_package_record": 36
+    },
+    "nuget": {
+      "already_present": 4,
+      "non_package_record": 2,
+      "own_project": 16
+    },
+    "pypi": {
+      "already_present": 183,
+      "extraction_miss": 1,
+      "malformed_token": 37,
+      "own_project": 1282,
+      "range_endpoint": 9720
+    },
+    "swift": {
+      "already_present": 1964
+    }
+  },
+  "causes": {
+    "go_replacement_attributes": 3,
+    "hex_registry_name_vs_alias": 11,
+    "maven_range_lower_bound": 26,
+    "maven_undeclared_xml_entity": 5,
+    "npm_dotdot_path_basename": 14,
+    "npm_extraneous_unlinked_local_record": 1,
+    "npm_local_record_path_basename": 21,
+    "npm_orphan_registry_record": 1,
+    "nuget_assembly_reference": 2,
+    "nuget_local_project_dependency": 6,
+    "nuget_project_build_output": 10,
+    "nuget_trimmed_name": 4,
+    "pnpm_git_locator_without_canonical_name": 1,
+    "pnpm_node_runtime_locator": 5,
+    "pypi_invalid_requirement_or_token": 37,
+    "pypi_other_comparison": 46,
+    "pypi_requirements_comparison": 9674,
+    "pypi_spaced_equality": 183,
+    "setuptools_explicit_test_extra_omitted": 1,
+    "swift_url_attribute": 1964,
+    "uv_project_root_metadata": 1251,
+    "uv_referenced_virtual_project": 3,
+    "uv_virtual_project_metadata": 1,
+    "uv_workspace_member_metadata": 27,
+    "yarn_classic_alias_trailing_quote": 6,
+    "yarn_classic_headerless_fixture": 2,
+    "yarn_workspace_resolution_name": 1
+  },
+  "classification_counts": {
+    "already_present": 2171,
+    "ambiguous": 2,
+    "extraction_miss": 3,
+    "malformed_source": 5,
+    "malformed_token": 43,
+    "non_package_record": 38,
+    "own_project": 1298,
+    "range_endpoint": 9746
+  },
+  "follow_up_count": 10,
+  "ledger": {
+    "credited": {
+      "ecosystems": {
+        "gem": 128,
+        "hackage": 9,
+        "maven": 1854,
+        "npm": 2877,
+        "nuget": 178,
+        "pypi": 49
+      },
+      "identities": 5095,
+      "identity_sha256": "b16eb4072a2414f0072a0bf665242a6f22a1a63527a931f17e2f7b2bec931181",
+      "pins": 307
+    },
+    "historical": {
+      "ecosystems": {
+        "gem": 128,
+        "golang": 3,
+        "hackage": 9,
+        "hex": 11,
+        "maven": 1885,
+        "npm": 2929,
+        "nuget": 200,
+        "pypi": 11272,
+        "swift": 1964
+      },
+      "identities": 18401,
+      "identity_sha256": "dcaa7318b95d4d0bbad32d033fb39495506b8c4d6944ea4a3be977ef62dfe52a",
+      "pins": 1665
+    },
+    "remaining": {
+      "ecosystems": {
+        "golang": 3,
+        "hex": 11,
+        "maven": 31,
+        "npm": 52,
+        "nuget": 22,
+        "pypi": 11223,
+        "swift": 1964
+      },
+      "identities": 13306,
+      "identity_sha256": "9a49c6ae6dc95001736d16316849046c3d561bb5b666900bea947405c2dc1f38",
+      "pins": 1433
+    }
+  },
+  "revision": "4803b59b6fef87dc16495fd50776e62732b73abc",
+  "score_changes": 0,
+  "unavailable": 0,
+  "unresolved": 2
+}
