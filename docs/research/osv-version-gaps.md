@@ -2082,3 +2082,15 @@ its list. Blocking calls in sibling arguments lost the MetaGPT gain
 because its setup call uses find_packages. Rebinding remained unsafe.
 Reject the change despite passing Go tests and vet. Strict **13,246**,
 conservative **13,291**.
+
+## 18:02 UTC · Complete the Tox context replay
+
+In tox-context, `./reproduce.sh recheck` restored 31 missing inputs
+across 26 pins. All matched the recorded Git blobs. Both eaacb696
+and fe301493 ran offline. Twelve new coordinate and path observations
+yielded zero new target identities and no losses. All 239 prior credits
+and 67 claimed paths in scope reproduced, including both Tox gains.
+The 19 output files matched a fresh replay byte for byte. The durable
+overlay's stages-additions.jsonl.gz SHA-256 is
+`f549cde0b5d0572bb97b39a680fbe04ed1f0957cafed05bb99a2b540c67c3c39`.
+Strict **13,246**, conservative **13,291**.
