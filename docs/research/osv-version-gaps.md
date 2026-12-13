@@ -1047,3 +1047,37 @@ inputs, five from DeepFace's Docker requirements and one from an Ajenti
 development installer. Two other installers repeated that same pin.
 Recheck at `60557dfd` before assigning any credit. Strict **13,291**,
 conservative **13,314**.
+
+## 15:10 UTC · Bound overlap risk and verify nonzero pnpm evidence
+
+Ran `python3 -B scope.py` and `python3 -B verify_scope.py` in overlap-scope.
+At `b542fb7a`, 597,472 historical overlaps were absent from both staged
+outputs. The later Yarn fixture replay accounted for one. Missing input
+coverage prevents a regression verdict on the others. Prioritize 3,342
+POMs, 636 uv locks and 318 Poetry locks where parser changes could
+affect 36,135–36,148 of those identities. The prioritized manifest
+SHA-256 is `b5b9f74e9a2c18646af9e3cf6c765df343f1c98f4512fbe7cffd542b1d574202`.
+
+Ran `./commands.sh verify` in pnpm-manifest for 122 nonzero pnpm
+non-registry gains. Keep 79 exact source matches and one registry
+artifact metadata match with matching URL and integrity. Withhold 42
+more for the conservative count. These include 28 lock-only records,
+ten unverified fixture names, two weaker source links and two conflicts.
+An archive with matching SHA-512 identifies zod443 as zod. The Castlabs
+source and Cider declaration include +wvcus where the lock omits it.
+Preserve the actual offline lock values. The durable classifications.jsonl
+SHA-256 is `69dd60a67ce25b5951b17cd65fcb645f05012bd7790e05411d6a7600948c7c80`.
+
+No strict change at **13,291**. The conservative remainder increases
+from 13,314 to **13,356** for evidence quality. It withholds 62 pnpm
+credits and three Python subproject matches.
+
+## 15:10 UTC · Reject annotation lookup as a detection requirement
+
+Ran `./commands.sh` in compiled-annotations. Offline replay extracted
+407 RocketRide pins including six candidate matches. Go tests and vet
+passed. The trial reads files named by comments and requires two
+corroborating packages, so the same lock can disappear when scanned
+alone. Its starting count also omits three strict matches. Reject this
+implementation. Test a simpler file-only rule after the format and
+selector regressions are fixed. No credit.
