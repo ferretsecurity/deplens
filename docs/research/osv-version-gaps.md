@@ -659,3 +659,17 @@ fixtures contributed 16 verified rows. The only new frozen identities
 were mime-db 1.0.1 and 1.0.3. All 52 CLI probes, tests and vet passed.
 Working gap **13,301 to 13,299** (0.02%). Gains SHA-256
 `f2e70dc47c9995f236b35326056456875f8a303c13a6a511f546fd6d3a22b4e4`.
+
+## 14:29 UTC · GitLab Python source recovery
+
+Retrieved all 12 rate-limited files from exact Git trees. Verified each
+Git blob ID and SHA-256. The nested pilot now covers 44 recovered files
+and the independent Python sample has all 342 requested files. The 156
+nested pilot requests that returned 404 remain outside verified coverage.
+
+Ran `bash python-recovery/reproduce.sh "$repo"` with `dcde92a6`,
+`eaacb696` and `b542fb7a`. All 4,954 archived identities at these 12
+pins reconciled. The three setup files, seven CI files, Dockerfile and
+Pipfile yielded no independent exact matches or baseline changes. The
+working gap stays **13,299**. Provenance manifest SHA-256
+`780219746379571572b3b87e11d08e61d66bc1ed4c03060012fccc767e2136cb`.
