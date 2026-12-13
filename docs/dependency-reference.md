@@ -208,6 +208,25 @@ a runtime target present in `targets`. The full key is preserved in `raw`,
 its package ID in `name`, and its selected version in `version`. The
 `source_group` is `libraries`. Project entries appear in `projects`. Assembly references are excluded.
 
+## NuGet MSBuild files
+
+MSBuild project files, `Directory.Build.props`, `Directory.Build.targets`, and
+`Directory.Packages.props` emit explicit NuGet `PackageReference` items from
+item groups, including groups inside `Choose` branches and `Target` elements.
+`Directory.Packages.props` also emits `PackageVersion` catalog entries.
+Each item's XML element name is its `source_group`. Include references are
+direct. Update references and catalog entries have an inconclusive relationship.
+
+Versions are declaration constraints, including any NuGet range syntax. The
+analyzer reads local unconditional property values and records conditions on
+items and their enclosing elements below `Project` in `attributes.condition`.
+A child `Version` or `VersionOverride` condition goes in
+`attributes.version_condition` and applies to that version metadata. If the
+item has any such conditions,
+each distinct declared version and predicate produces a reference with the
+same item condition. These references describe declarations and leave version
+selection, imports, target execution, and item removals to MSBuild.
+
 ## VERS normalization
 
 `vers` is derived only from `version_constraint`; it is not derived from

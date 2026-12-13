@@ -72,9 +72,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "CMakeLists.txt", want: DetectorID("cpp-cmake")},
 		{name: "configure.ac", want: DetectorID("cpp-autotools")},
 		{name: "configure.in", want: DetectorID("cpp-autotools")},
-		// Group 1e: .NET ecosystem extensions
-		{name: "Directory.Build.props", want: DetectorID("dotnet-directory-build")},
-		{name: "Directory.Build.targets", want: DetectorID("dotnet-directory-build")},
 		// Group 1f: JavaScript/Node ecosystem extensions
 		{name: ".pnp.cjs", want: DetectorID("js-pnp")},
 		{name: ".pnp.loader.mjs", want: DetectorID("js-pnp")},
