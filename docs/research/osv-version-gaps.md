@@ -1797,3 +1797,13 @@ separate test requirements declare a lower bound. The first prototype
 does not support this section syntax. Seven other matches were spaced
 pins already emitted from included files. No credits yet.
 Strict **13,252**, conservative **13,301**.
+
+## 17:03 UTC · Tox integration controls
+
+In tox-review, `./reproduce.sh` verified the revised prototype on
+`321055e6`. The updated detector list retained Pixi, and all 698 prior
+fixture sources agreed after diagnostic ordering was normalized.
+Indented peer options no longer extend earlier values. Five negative
+controls produced zero references. The Servo six19 pin survived.
+Tests and vet passed. The full Tox cohort and literal brace lists
+remain to be checked. Strict **13,252**, conservative **13,301**.
