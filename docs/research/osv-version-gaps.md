@@ -782,3 +782,20 @@ counts failed verification.
 The 5,102 historical credits include five at branch base and 5,097
 subsequent matches. **13,299** strict identities remain at 1,431 pins.
 This verifies accounting. The combined CLI replay is a separate check.
+
+## 14:43 UTC · NuGet coverage outside positive cases
+
+Ran `bash commands.sh` in nuget-wide to compare `eaacb696` and
+`f30156da`. Indexed all 11,000 scored pins and replayed 344 exact
+files across 152 pins. Seven requests returned 429. Reproduced all 178
+credits with no losses. Another 23 previously covered identities gained
+45 evidence paths. No additional exact package source was found for the
+22 remaining identities in the reviewed files.
+
+All 360 runtime references had typed package records and incoming edges
+in the selected target. A synthetic control confirmed that the parser
+also inventories typed libraries outside that target. The output alone
+cannot establish runtime reachability. ABP's build props also exposed
+a missing condition on a child Version element. The catalog independently
+covers that version. Investigate condition preservation with no new credit.
+Working gap stays **13,299**.
