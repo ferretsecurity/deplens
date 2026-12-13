@@ -914,3 +914,17 @@ Adding the files as auxiliary context cleared two warnings and added eight
 references. Both `dcde92a6` and `f30156da` matched zero of the five
 target identities in either configuration. The scored scope stays
 unchanged. Strict gap **13,291**, conservative count **13,314**.
+
+## 14:52 UTC · Narrow setuptools trial rejected
+
+Ran `./commands.sh` in setup-small against `f30156da`. Across 1,244
+files the only changed source was MetaGPT. Its test extra supplied one
+new exact pin, pylint 3.0.3. All 21 additional mutation controls yielded
+zero references. The earlier setup-review candidate had accepted three
+indirect rebinding cases.
+
+The smaller trial required an unrelated plain import to be subprocess,
+with further restrictions on path reads and command classes. Those tests
+tie recognition to incidental features of a single input. Rejected both
+candidates. Test a rule based on the bindings that actually influence the
+setup call. No credit. Strict gap **13,291**, conservative count **13,314**.
