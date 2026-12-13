@@ -400,3 +400,16 @@ by the correct name at the same version. The other 31 Maven misses
 remained unchanged. No OSV matches were lost. Working gap **13,769
 to 13,768** (0.01%). Gains SHA-256
 `bd725bdd5b8186f7dcc17527a164a86cf013f8b0c80765b455bbbe1652ac75c6`.
+
+## 14:06 UTC · GitLab evidence recovered
+
+Recovered all 18 previously unavailable requirements and npm paths
+from the ten exact commit trees. Verified Git blob IDs and SHA-256.
+Of 65 distinct Python identities, 63 were comparison operands and two
+were spaced pins already extracted. An unlinked extraneous local npm
+record remains unresolved. The npm v1 alias fix also recovered
+`@gitterhq/mongoose@4.6.8-updated-mongodb.2` in Gitter. This raises
+the verified total for that fix from six to seven. The original commit
+records the six known at the time. This evidence-only update changes
+the working estimate from **13,768 to 13,767** without a code change.
+Gains SHA-256 `18044eac6476b3af505deccf7883534ccee1aabca1225310b4e88715249a0df6`.
