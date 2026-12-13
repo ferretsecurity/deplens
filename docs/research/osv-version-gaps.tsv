@@ -121,3 +121,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:12	All	inventory	verified	0	0.00	13258	13307	Disjoint counts include 9705 range endpoints and six extraction misses
 2026-12-13 16:12	PyPI	requirements	audit	0	0.00	13258	13307	107 omitted targets across 14 pins had no exact match on 136 cached paths
 2026-12-13 16:13	PyPI	requirements	verified	0	0.00	13258	13307	All 183 spaced pins extracted correctly across 225 occurrences, scorer rejects whitespace
+2026-12-13 16:17	PyPI	pyproject.toml	audit	0	0.00	13258	13307	All 612 LlamaIndex manifests checked, 584 matches were own project versions

@@ -1498,3 +1498,13 @@ Among 36 cached locks or snapshots, Servo selected distro 1.4.0 for
 the declared 1.4. The two versions compare equal under PEP 440, but
 only 1.4.0 already has literal credit. Two Feast Pixi locks lacked
 cached bytes. Strict **13,258**, conservative **13,307**.
+
+## 16:17 UTC · LlamaIndex sibling manifests
+
+In uv-llama, `bash ./offline.sh --rebuild` checked all 612 manifests at
+`abf5e30743f8c2c46fce69c9a935091e10423fb9`. All 502 additional files
+matched their Git blobs. Extras and dependency groups were included.
+Of 584 targets, 39 also appeared in ranges or unversioned declarations.
+Every matching exact value was the project's own version. No independent
+exact dependency or new score credit. Two offline runs agreed.
+Strict **13,258**, conservative **13,307**.
