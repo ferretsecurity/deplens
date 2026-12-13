@@ -2070,3 +2070,15 @@ In tox-revised, `sh reproduce.sh` preserved all 303 cached configs and
 tested 82 synthetic controls. The three invalid inputs emitted no pins.
 Offline tests and vet passed. The candidate duplicates INI traversal.
 Try a single pass before adoption. Strict **13,246**, conservative **13,291**.
+
+## 17:55 UTC · Reject partial literal extraction beside unpacking
+
+In setup-literals, `bash evidence/reproduce.sh` tested whether the
+existing access checks suffice to retain literals beside an unresolved
+unpack. Of 1,244 setup files only MetaGPT changed, adding 58 references
+including pylint 3.0.3. All 315 control inputs stayed unchanged.
+The trial also emitted a dependency after a later argument cleared
+its list. Blocking calls in sibling arguments lost the MetaGPT gain
+because its setup call uses find_packages. Rebinding remained unsafe.
+Reject the change despite passing Go tests and vet. Strict **13,246**,
+conservative **13,291**.

@@ -179,3 +179,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 17:47	All	residual inventory	verified	0	0.00	13246	13291	9700 range endpoints, 2175 already represented, 1298 project records, 71 other cases and two extraction leads
 2026-12-13 17:53	All	integrated replay	verified	0	0.00	13246	13291	5155 credits and 3639 credited paths reproduced, release evidence restored six conservative credits
 2026-12-13 17:53	PyPI	tox.ini	trial	0	0.00	13246	13291	Revised validation preserved 303 configs and rejected three malformed controls, simplify double scan
+2026-12-13 17:55	PyPI	setup.py	rejected	0	0.00	13246	13291	One apparent MetaGPT gain, but later argument mutation left false pins
