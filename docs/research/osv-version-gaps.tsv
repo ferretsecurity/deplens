@@ -25,6 +25,7 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 13:58	PyPI	requirements	rejected	0	0.00	13945	13945	Broad filename match admitted prose and changed detector priority
 2026-12-13 13:59	RubyGems	Gemfile.lock	accepted	128	0.92	13817	13817	Separate platform from release and retain raw variants
 2026-12-13 13:59	npm	yarn.lock	rejected	0	0.00	13817	13817	Alias rewrite lost two prior matches on shorthand selectors
+2026-12-13 14:00	PyPI	includes and poetry.lock	audit	0	0.00	13817	13817	57 residuals across 13 commits contained 46 comparison bounds and 11 Poetry Git pins
 2026-12-13 14:02	Hackage	stack.yaml.lock	accepted	9	0.07	13808	13808	Read versions before validated digest and size suffixes
 2026-12-13 14:02	npm	npm-shrinkwrap.json	accepted	19	0.14	13789	13789	Support nested Meteor formats 4 and 5
 2026-12-13 14:03	npm	package-lock.json	accepted	6	0.04	13783	13783	Extract exact v1 alias targets
@@ -33,6 +34,7 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 14:06	Multiple	GitLab	verified	1	0.01	13767	13767	Recovered 18 files and confirmed another npm alias
 2026-12-13 14:06	NuGet	.deps.json	accepted	98	0.71	13669	13669	Extract typed package records and exclude project outputs
 2026-12-13 14:06	npm	pnpm-lock.yaml	rejected	0	0.00	13669	13669	Deduplication lost six origins and conflicts passed validation
+2026-12-13 14:07	npm	yarn.lock	trial	0	0.00	13669	13669	Narrowed aliases yielded 186 candidate matches on 1851 locks, 42 unavailable
 2026-12-13 14:09	PyPI	poetry.lock	accepted	11	0.08	13658	13658	Keep Git versions and resolved revisions
 2026-12-13 14:10	All	replay	verified	0	0.00	13658	13658	Reproduced 4618 credits without duplicates at 70c8b75d
 2026-12-13 14:12	PyPI	uv.lock	accepted	17	0.12	13641	13641	Include editable roots with verified incoming edges
@@ -40,13 +42,14 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 14:15	npm	yarn.lock	trial	0	0.00	13490	13490	Recovered 42 unavailable locks for full alias replay
 2026-12-13 14:15	npm	yarn.lock	accepted	184	1.36	13306	13306	Explicit aliases recovered 186 matches including two prior credits
 2026-12-13 14:16	PyPI	manifests	audit	0	0.00	13306	13306	Found one spaced pin and one missed test extra
+2026-12-13 14:18	npm	yarn.lock	trial	0	0.00	13306	13306	Headerless pilot recovered two mime-db versions on 1851 locks, 42 unavailable
 2026-12-13 14:19	Maven	pom.xml	accepted	5	0.04	13301	13301	Support named entities accepted by Maven
 2026-12-13 14:21	All	replay	verified	0	0.00	13301	13301	Reproduced 4743 credits through Poetry
-2026-12-13 14:21	PyPI	uv.lock	trial	0	0.00	13301	13301	Reduced allocations on large locks with inconclusive timing
+2026-12-13 14:21	PyPI	uv.lock	rejected	0	0.00	13301	13301	Reduced allocations on large locks with inconclusive timing
 2026-12-13 14:22	PyPI	setup.py	audit	0	0.00	13301	13301	No added matches in 41 recovered nested files
 2026-12-13 14:25	All	inventory	audit	0	0.00	13301	13301	Classified 13306 remaining identities including 9746 range endpoints
 2026-12-13 14:26	Swift	Package.resolved	verified	0	0.00	13301	13301	All 3164 URL occurrences reproduced across 346 locks
-2026-12-13 14:27	npm	yarn.lock	trial	0	0.00	13301	13301	Initial fallback accepted conflicting selectors and boolean locators
+2026-12-13 14:27	npm	yarn.lock	rejected	0	0.00	13301	13301	Initial fallback accepted conflicting selectors and boolean locators
 2026-12-13 14:27	npm	yarn.lock	accepted	2	0.02	13299	13299	Guard headerless Classic stanzas across 1893 locks
 2026-12-13 14:29	PyPI	GitLab	verified	0	0.00	13299	13299	Recovered 12 files without new exact pins
 2026-12-13 14:30	npm	package-lock.json	audit	0	0.00	13299	13299	Karma entry was extraneous and unreachable
@@ -188,3 +191,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 18:14	PyPI	requirements syntax	audit	0	0.00	13246	13291	Pip confirms O3DE pluggy pin, three trailing-dot equalities depend on legacy parsing
 2026-12-13 18:14	npm	Yarn alias syntax	audit	0	0.00	13246	13291	Six canonical alias targets lack the closing quote in frozen names
 2026-12-13 18:15	PyPI	pyproject.toml	audit	0	0.00	13246	13291	344 additional manifests yielded no legacy tables or gains, 479 project-only candidates deferred
+2026-12-13 18:17	All	experiment log	verified	0	0.00	13246	13291	Reconciled 29 gain files, restored three missing audit and pilot rows and clarified two rejections

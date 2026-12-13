@@ -339,6 +339,13 @@ versions. The issue involved shorthand alias selectors without a range.
 Retest complete selectors separately and expand the sample to historical
 lockfiles outside the gap set. Working gap unchanged at 13,817.
 
+## 14:00 UTC · Other Python sources
+
+In pypi-other, `commands.sh` checked 57 identities at 13 commits.
+Includes preserved 46 lower bounds. Eleven Git package versions were
+present in Poetry locks. Defer credit until the parser replay.
+Gap unchanged at **13,817**.
+
 ## 14:02 UTC · Hackage Stack suffixes accepted
 
 Extract the Hackage release before a valid SHA-256 digest and size suffix
@@ -438,6 +445,13 @@ OSV coverage. It also collapsed six references from distinct origins,
 accepted conflicting locations in synthetic fixtures, and inferred a
 different name from one tarball URL. Require source agreement and
 preserve distinct origins. No credit for the trial.
+
+## 14:07 UTC · Narrowed Yarn alias pilot
+
+In yarn-final, `./reproduce.sh` found 186 candidate matches on 1,851
+of 1,893 paths using selectors with explicit constraints. Check the
+42 unavailable paths and remove overlaps before counting gains.
+Gap unchanged at **13,669**.
 
 ## 14:09 UTC · Poetry Git versions
 
@@ -549,6 +563,13 @@ Investigate that static entry separately. The requirements declaration
 truncated CUDA suffixes, and unrelated project metadata. No credit here.
 Working gap stays **13,306**. Verified evidence SHA-256
 `586e75642bd096a675b753f24c70c1d776530ce5010c6756fcd8c3ae89a913e9`.
+
+## 14:18 UTC · Headerless Yarn pilot
+
+In yarn-header, `./reproduce.sh` recovered two mime-db versions in
+fixtures on the same 1,851-path cache. Hold credit until the full
+replay and negative controls are complete.
+Gap unchanged at **13,306**.
 
 ## 14:19 UTC · Maven named entities
 
@@ -1482,8 +1503,8 @@ and one MetaGPT extra. Adding 49 withheld matches gives **13,307**.
 The original 9,720 Python range endpoints included 9,507 represented
 in the ranking. A uv root with a second range witness brought that
 selection to 9,508. Of 213 omitted endpoints, 106 were outside the
-tree study's search scope and 107 came from includes or a separate
-audit. All remain in the score. Checking 136 cached paths at 14 pins
+tree study's search scope and 107 came from includes or the 14:00
+Python source audit. All remain in the score. Checking 136 cached paths at 14 pins
 yielded no exact match for the latter 107. No credit changes.
 
 ## 16:13 UTC · Spaced Python equality constraints
@@ -2034,9 +2055,9 @@ to 13,291. Each strict identity has one primary explanation.
 | Malformed declaration or scanner token | 43 |
 | Local, orphan, fallback or assembly record | 20 |
 | Linked manifest and lock versions disagree | 8 |
-| Confirmed extraction opportunity | 2 |
+| Extraction lead | 2 |
 
-The two opportunities are MetaGPT's explicit pylint test extra and
+The two leads are MetaGPT's explicit pylint test extra and
 the GitHub Docs local stub. The stub's canonical manifest is under
 the original vendor exclusion. Keep that exclusion. A narrower test
 of literal items alongside unpacking may help MetaGPT. The categories
@@ -2120,8 +2141,9 @@ two continuation states because comments can change field boundaries.
 It added 11 production lines and deferred errors across the loop.
 
 Accept the separate validation pass from tox-revised. It rejects the
-three malformed controls, avoids new duplicate checks for ambiguous
-headers and Unicode option names, and preserves both Tox gains.
+six malformed controls and retains the valid Unicode-indented pin.
+It avoids new duplicate checks for ambiguous headers and Unicode
+option names and preserves both Tox gains.
 `GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...`
 passed. Strict **13,246**, conservative **13,291**.
 
@@ -2153,3 +2175,13 @@ reproduced. The OpenMythos environment link remains unverified.
 Defer 479 uncached manifests linked only to uv project or workspace
 records. The remaining search also excluded unrelated directories.
 No new credits or regressions. Strict **13,246**, conservative **13,291**.
+
+
+## 18:17 UTC · Experiment log reconciliation
+
+The independent review through cf27e152 matched all 29 gain files
+to their hashes and recalculated the strict percentages. Backfilled
+three zero-credit rows using the saved report times, rounded down
+to UTC minutes. Marked the uv allocation and initial Yarn guard
+variants rejected. Clarified the Tox controls and residual leads.
+The totals remain **13,246 strict** and **13,291 conservative**.
