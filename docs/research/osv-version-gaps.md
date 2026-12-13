@@ -846,3 +846,19 @@ through the three requirements roots. The constraint excludes OSV's
 would misrepresent the source. Kept the original scoring. All three
 legacy marker controls preserved comparison operators after the marker
 fix. Strict gap **13,299**, conservative count **13,319**.
+
+## 14:49 UTC · Second Python tree batch
+
+Ran `./commands.sh` in python-trees-2. Verified 50 complete trees
+from ranks 21–73, skipping three previously acquired archives.
+Of 104 original paths inspected at 27 pins, RocketRide's constraints.lock
+has five equality pins attributed to the same files as the frozen ranges.
+A sixth cites another node in that workspace. The file begins with an
+index directive and lacks a compiler header. Verify generation and scope
+before treating its contents as dependency evidence.
+
+The archived `f30156da` CLI found none of the six at the original path.
+All six appeared in a renamed requirements.txt control. No filename
+control earns credit. Lock SHA-256
+`846324b39e951a7abfd34c011b54f0df2e36e6c59b9d46fd6da24f4ab9cbe691`.
+Strict gap **13,299**, conservative count **13,319**.
