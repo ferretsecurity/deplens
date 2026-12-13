@@ -28,6 +28,8 @@ The `js-bun-lock` analyzer extracts package tuples from Bun text lockfiles with 
 
 The `java` analyzer reads `pom.xml` and published `*.pom` files. It inventories dependencies, managed dependencies, build plugins, managed plugins, and reporting plugins at the project and profile level. It also reads dependencies declared inside build and managed plugins, and project build extensions. Direct dependencies can take their version from matching project or profile dependency management. Directory scans include dependencies inherited from local parent POMs, record where each was declared, and apply local dependency management and inherited properties. Profile references retain their ID and activation declarations without evaluating profile activity. See [Maven profiles](docs/dependency-reference.md#maven-profiles) for groups, attributes, and property handling.
 
+POMs and their local parents also support Maven's built-in HTML 4 named entities, such as `&ndash;` and `&copy;`. Unknown entity references still produce a parse error.
+
 The `python-pyproject` analyzer follows explicit setuptools dynamic dependency files within the scan root. Unreadable or unsupported declarations produce incomplete extraction diagnostics. The `python-setup-py` analyzer extracts inline and locally assigned literal collections and reports unresolved expressions, even when literal extras are readable. See [Python declarations](docs/extraction-notes.md#python-declarations) for supported syntax and limits.
 
 The `go-mod` analyzer records matching module or local directory replacements on the declared requirement.

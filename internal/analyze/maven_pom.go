@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"bytes"
 	"encoding/xml"
 	"fmt"
 	"path/filepath"
@@ -107,9 +108,16 @@ func newMavenPOMParser(mavenPOMMatcherConfig) (sourceAnalyzer, error) {
 	return mavenPOMParser{}, nil
 }
 
+func unmarshalMavenPOM(content []byte, target any) error {
+	decoder := xml.NewDecoder(bytes.NewReader(content))
+	// Maven's model reader recognizes the HTML 4 named entities by default.
+	decoder.Entity = xml.HTMLEntity
+	return decoder.Decode(target)
+}
+
 func (parser mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	var pom mavenPOM
-	if err := xml.Unmarshal(content, &pom); err != nil {
+	if err := unmarshalMavenPOM(content, &pom); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Maven POM %q: %w", path, err)
 	}
 	if pom.XMLName.Local != "project" {
