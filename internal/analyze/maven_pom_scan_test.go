@@ -139,6 +139,45 @@ func TestScanMavenPOMInheritedProperties(t *testing.T) {
 	}
 }
 
+func TestScanMavenPOMInheritedEmptyProperty(t *testing.T) {
+	const parent = `<parent><groupId>example</groupId><artifactId>base</artifactId><version>1.3.0-SNAPSHOT</version></parent>`
+	const middle = `<project>` + parent + `<artifactId>middle</artifactId>
+  <dependencies>
+    <dependency>
+      <groupId>example</groupId><artifactId>bundle${suffix}_${scala.version}</artifactId><version>${project.version}</version>
+    </dependency>
+  </dependencies>
+</project>`
+	const child = `<parent><groupId>example</groupId><artifactId>middle</artifactId><version>1.3.0-SNAPSHOT</version></parent>`
+	rules := mustLoadDefaultRules(t)
+	for _, tc := range []struct {
+		name, parentSuffix, childSuffix, wantName string
+		extraction                                ExtractionState
+	}{
+		{"inherited empty", "<suffix/>", "", "example:bundle_2.12", ExtractionComplete},
+		{"child empty override", "<suffix>3</suffix>", "<suffix/>", "example:bundle_2.12", ExtractionComplete},
+		{"missing in chain", "", "", "example:bundle${suffix}_${scala.version}", ExtractionPartial},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "pom.xml"), `<project><groupId>example</groupId><artifactId>base</artifactId><version>1.3.0-SNAPSHOT</version>
+  <properties><scala.version>2.12</scala.version>`+tc.parentSuffix+`</properties></project>`)
+			mustWriteFile(t, filepath.Join(root, "middle/pom.xml"), middle)
+			mustWriteFile(t, filepath.Join(root, "middle/child/pom.xml"), "<project>"+child+"<artifactId>child</artifactId><properties>"+tc.childSuffix+"</properties></project>")
+			result, err := Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := sourceForPath(t, result, "middle/child/pom.xml")
+			dep := dependencyByName(t, source.Dependencies, tc.wantName)
+			assertDependency(t, dep, tc.wantName, "[1.3.0-SNAPSHOT]", "inherited.dependencies", RelationshipDirect, ScopeRuntime)
+			if dep.Attributes["maven_declared_in"] != "middle/pom.xml" || source.Analysis.Extraction != tc.extraction {
+				t.Fatalf("dependency = %+v, analysis = %+v, diagnostics = %+v", dep, source.Analysis, source.Diagnostics)
+			}
+		})
+	}
+}
+
 func TestScanMavenInheritedDependencies(t *testing.T) {
 	root := filepath.Join("..", "..", "testdata", "java", "maven-pom-inheritance")
 	result, err := Scan(root, nil, mustLoadDefaultRules(t))
@@ -333,6 +372,7 @@ func TestScanMavenManagedVersionWithSharedParentVersion(t *testing.T) {
 	for _, tc := range []struct{ name, version, parent, child, requested, want string }{
 		{"parent revision", "${revision}", "<revision>1</revision>", "", "${revision}", "[2]"},
 		{"conflicting revision", "${revision}", "<revision>1</revision>", "<revision>3</revision>", "${revision}", ""},
+		{"empty revision override", "${revision}", "<revision>1</revision>", "<revision/>", "${revision}", ""},
 		{"unresolved revision", "${revision}", "", "", "${revision}", ""},
 		{"from parent", "${release}", "<release>1</release>", "", "${release}", "[2]"},
 		{"conflicting property", "${release}", "<release>1</release>", "<release>3</release>", "${release}", ""},

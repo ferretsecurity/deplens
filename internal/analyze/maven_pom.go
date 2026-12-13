@@ -3,7 +3,6 @@ package analyze
 import (
 	"encoding/xml"
 	"fmt"
-	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -174,7 +173,7 @@ func (declarations mavenDeclarations) referenceCount() int {
 	return len(declarations.Dependencies) + len(declarations.DependencyManagement.Dependencies) + len(declarations.BuildPlugins) + len(declarations.ManagedPlugins) + len(declarations.ReportingPlugins)
 }
 
-func (declarations mavenDeclarations) appendReferences(dependencies []DependencyReference, incomplete []string, prefix string, properties map[string]string, management []mavenDependencySource) ([]DependencyReference, []string) {
+func (declarations mavenDeclarations) appendReferences(dependencies []DependencyReference, incomplete []string, prefix string, properties mavenInterpolationProperties, management []mavenDependencySource) ([]DependencyReference, []string) {
 	if len(declarations.Dependencies) > 0 {
 		versions := mavenManagedVersions(management, properties)
 		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, declarations.Dependencies, prefix+"dependencies", RelationshipDirect, "", properties, versions)
@@ -185,36 +184,51 @@ func (declarations mavenDeclarations) appendReferences(dependencies []Dependency
 	return appendMavenBuildReferences(dependencies, incomplete, declarations.ReportingPlugins, prefix+"reporting.plugins", RelationshipDirect, "org.apache.maven.plugins", false, properties)
 }
 
-func mavenPOMProperties(pom mavenPOMModel, inherited, overrides mavenProperties) map[string]string {
-	properties := make(map[string]string, len(inherited)+len(pom.Properties)+len(overrides)+15)
+type mavenInterpolationProperties map[string]mavenPropertyValue
+
+type mavenPropertyValue struct {
+	text      string
+	available bool
+}
+
+func (properties mavenInterpolationProperties) setModelValue(key, value string) {
+	value = strings.TrimSpace(value)
+	// Keep model aliases reserved when matching a shared parent version expression.
+	properties[key] = mavenPropertyValue{text: value, available: value != ""}
+}
+
+func mavenPOMProperties(pom mavenPOMModel, inherited, overrides mavenProperties) mavenInterpolationProperties {
+	properties := make(mavenInterpolationProperties, len(inherited)+len(pom.Properties)+len(overrides)+15)
 	// Maven checks explicit properties before unprefixed model expressions.
-	properties["parent.groupId"] = strings.TrimSpace(pom.Parent.GroupID)
-	properties["parent.artifactId"] = strings.TrimSpace(pom.Parent.ArtifactID)
-	properties["parent.version"] = strings.TrimSpace(pom.Parent.Version)
-	maps.Copy(properties, inherited)
-	maps.Copy(properties, pom.Properties)
-	maps.Copy(properties, overrides)
+	properties.setModelValue("parent.groupId", pom.Parent.GroupID)
+	properties.setModelValue("parent.artifactId", pom.Parent.ArtifactID)
+	properties.setModelValue("parent.version", pom.Parent.Version)
+	for _, declarations := range []mavenProperties{inherited, pom.Properties, overrides} {
+		for key, value := range declarations {
+			properties[key] = mavenPropertyValue{text: value, available: true}
+		}
+	}
 	groupID := strings.TrimSpace(pom.GroupID)
 	if groupID == "" {
-		groupID = strings.TrimSpace(pom.Parent.GroupID)
+		groupID = pom.Parent.GroupID
 	}
 	version := strings.TrimSpace(pom.Version)
 	if version == "" {
-		version = strings.TrimSpace(pom.Parent.Version)
+		version = pom.Parent.Version
 	}
 	for _, key := range []string{"project.groupId", "pom.groupId"} {
-		properties[key] = groupID
+		properties.setModelValue(key, groupID)
 	}
 	for _, key := range []string{"project.artifactId", "pom.artifactId"} {
-		properties[key] = strings.TrimSpace(pom.ArtifactID)
+		properties.setModelValue(key, pom.ArtifactID)
 	}
 	for _, key := range []string{"project.version", "pom.version"} {
-		properties[key] = version
+		properties.setModelValue(key, version)
 	}
 	for _, prefix := range []string{"project.parent.", "pom.parent."} {
-		properties[prefix+"groupId"] = strings.TrimSpace(pom.Parent.GroupID)
-		properties[prefix+"artifactId"] = strings.TrimSpace(pom.Parent.ArtifactID)
-		properties[prefix+"version"] = strings.TrimSpace(pom.Parent.Version)
+		properties.setModelValue(prefix+"groupId", pom.Parent.GroupID)
+		properties.setModelValue(prefix+"artifactId", pom.Parent.ArtifactID)
+		properties.setModelValue(prefix+"version", pom.Parent.Version)
 	}
 	return properties
 }
@@ -233,7 +247,7 @@ type mavenManagedVersion struct {
 	location   string
 }
 
-func mavenManagedVersions(sources []mavenDependencySource, properties map[string]string) map[mavenDependencyKey]mavenManagedVersion {
+func mavenManagedVersions(sources []mavenDependencySource, properties mavenInterpolationProperties) map[mavenDependencyKey]mavenManagedVersion {
 	versions := make(map[mavenDependencyKey]mavenManagedVersion)
 	for _, source := range sources {
 		for _, declaration := range source.dependencies {
@@ -252,7 +266,7 @@ func mavenManagedVersions(sources []mavenDependencySource, properties map[string
 	return versions
 }
 
-func mavenDependencyIdentity(dependency mavenDependency, properties map[string]string) (mavenDependencyKey, bool) {
+func mavenDependencyIdentity(dependency mavenDependency, properties mavenInterpolationProperties) (mavenDependencyKey, bool) {
 	group, groupOK := resolveMavenValue(dependency.GroupID, properties)
 	artifact, artifactOK := resolveMavenValue(dependency.ArtifactID, properties)
 	packageType, typeOK := resolveMavenValue(dependency.Type, properties)
@@ -263,7 +277,7 @@ func mavenDependencyIdentity(dependency mavenDependency, properties map[string]s
 	return mavenDependencyKey{group, artifact, packageType, classifier}, groupOK && artifactOK && typeOK && classifierOK && group != "" && artifact != ""
 }
 
-func appendMavenInheritedDependencies(dependencies []DependencyReference, incomplete []string, local []mavenDependency, sources []mavenDependencySource, properties map[string]string, management []mavenDependencySource) ([]DependencyReference, []string) {
+func appendMavenInheritedDependencies(dependencies []DependencyReference, incomplete []string, local []mavenDependency, sources []mavenDependencySource, properties mavenInterpolationProperties, management []mavenDependencySource) ([]DependencyReference, []string) {
 	if len(sources) == 0 {
 		return dependencies, incomplete
 	}
@@ -308,7 +322,7 @@ func appendMavenInheritedDependencies(dependencies []DependencyReference, incomp
 	return dependencies, incomplete
 }
 
-func appendMavenDependencies(dependencies []DependencyReference, incomplete []string, values []mavenDependency, group string, relationship Relationship, plugin string, properties map[string]string, managedVersions map[mavenDependencyKey]mavenManagedVersion) ([]DependencyReference, []string) {
+func appendMavenDependencies(dependencies []DependencyReference, incomplete []string, values []mavenDependency, group string, relationship Relationship, plugin string, properties mavenInterpolationProperties, managedVersions map[mavenDependencyKey]mavenManagedVersion) ([]DependencyReference, []string) {
 	ordered := slices.Clone(values)
 	slices.SortFunc(ordered, func(a, b mavenDependency) int {
 		return strings.Compare(strings.TrimSpace(a.GroupID)+":"+strings.TrimSpace(a.ArtifactID), strings.TrimSpace(b.GroupID)+":"+strings.TrimSpace(b.ArtifactID))
@@ -349,7 +363,7 @@ func appendMavenDependencies(dependencies []DependencyReference, incomplete []st
 	return dependencies, incomplete
 }
 
-func appendMavenBuildReferences(dependencies []DependencyReference, incomplete []string, values []mavenBuildDeclaration, group string, relationship Relationship, defaultGroup string, includeDependencies bool, properties map[string]string) ([]DependencyReference, []string) {
+func appendMavenBuildReferences(dependencies []DependencyReference, incomplete []string, values []mavenBuildDeclaration, group string, relationship Relationship, defaultGroup string, includeDependencies bool, properties mavenInterpolationProperties) ([]DependencyReference, []string) {
 	ordered := slices.Clone(values)
 	for index := range ordered {
 		if strings.TrimSpace(ordered[index].GroupID) == "" {
@@ -374,17 +388,17 @@ func appendMavenBuildReferences(dependencies []DependencyReference, incomplete [
 	return dependencies, incomplete
 }
 
-func appendMavenReference(dependencies []DependencyReference, incomplete []string, value mavenCoordinate, dependency DependencyReference, properties map[string]string) ([]DependencyReference, []string) {
+func appendMavenReference(dependencies []DependencyReference, incomplete []string, value mavenCoordinate, dependency DependencyReference, properties mavenInterpolationProperties) ([]DependencyReference, []string) {
 	rawGroup := strings.TrimSpace(value.GroupID)
 	rawArtifact := strings.TrimSpace(value.ArtifactID)
 	rawVersion := strings.TrimSpace(value.Version)
 	group := dependency.SourceGroup
-	if rawGroup == "" || rawArtifact == "" {
+	resolvedGroup, groupOK := resolveMavenValue(rawGroup, properties)
+	resolvedArtifact, artifactOK := resolveMavenValue(rawArtifact, properties)
+	if (groupOK && resolvedGroup == "") || (artifactOK && resolvedArtifact == "") {
 		incomplete = append(incomplete, fmt.Sprintf("%s contains a dependency without both groupId and artifactId", group))
 		return dependencies, incomplete
 	}
-	resolvedGroup, groupOK := resolveMavenValue(rawGroup, properties)
-	resolvedArtifact, artifactOK := resolveMavenValue(rawArtifact, properties)
 	dependency.Name = resolvedGroup + ":" + resolvedArtifact
 	if !groupOK || !artifactOK {
 		dependency.Name = rawGroup + ":" + rawArtifact
@@ -404,20 +418,20 @@ func appendMavenReference(dependencies []DependencyReference, incomplete []strin
 	return append(dependencies, dependency), incomplete
 }
 
-func resolveMavenValue(value string, properties map[string]string) (string, bool) {
+func resolveMavenValue(value string, properties mavenInterpolationProperties) (string, bool) {
 	current := strings.TrimSpace(value)
 	for range 16 {
 		unresolved := false
 		changed := false
 		next := mavenPropertyExpression.ReplaceAllStringFunc(current, func(expression string) string {
 			match := mavenPropertyExpression.FindStringSubmatch(expression)
-			replacement, ok := properties[match[1]]
-			if !ok || replacement == "" {
+			replacement := properties[match[1]]
+			if !replacement.available {
 				unresolved = true
 				return expression
 			}
 			changed = true
-			return replacement
+			return replacement.text
 		})
 		current = next
 		if unresolved {
