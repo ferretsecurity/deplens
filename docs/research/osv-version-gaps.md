@@ -1604,3 +1604,20 @@ pytest 6.1.0 scored through `pytest-min/constraints.txt`. Its two OSV
 paths supplied a lower bound and a spaced equality, both rejected by
 the scorer. The repeat matched hashes. No losses or new gap credits.
 Strict **13,258**, conservative **13,307**.
+
+## 16:31 UTC · Accepted npm local link resolution
+
+For v2/v3 links without an explicit name, use the existing JavaScript
+manifest index to look up the target of an installed link. Require an
+in-scope regular manifest with the same exact version. Preserve the
+install alias in `declared_name` and the original `raw` value.
+Bifrost's four required local compatibility packages at 1.0.0 now use
+their declared names. No registry provenance is inferred.
+
+The npm-link-final `./reproduce.sh` replay used 443 files at 59 pins,
+including all 38 risk locks. All 152 at-risk matches and their 161
+path witnesses survived. The four replaced names matched no frozen
+identity. All 28 controls retained policy results. The separate random
+sample is still pending. On the integrated branch,
+`GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...`
+passed. Strict **13,258 → 13,254** and conservative **13,307 → 13,303**.

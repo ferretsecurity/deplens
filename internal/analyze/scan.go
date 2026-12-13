@@ -127,7 +127,9 @@ type DependencySourceResult struct {
 	Generate     GenerationFormat      `json:"-"`
 	content      []byte
 
-	constraintsOnly bool
+	constraintsOnly  bool
+	packageLockLinks []packageLockLink
+	packageJSON      bool
 }
 
 type FindingSubject struct {
@@ -246,7 +248,9 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		if err != nil {
 			return fmt.Errorf("relative path for %s: %w", path, err)
 		}
+		slashPath := filepath.ToSlash(relPath)
 		relPath = normalizeRelativePath(relPath)
+		regularPath := d.Type().IsRegular() && slashPath == relPath
 		discoveredPaths[relPath] = struct{}{}
 
 		var source DependencySourceResult
@@ -266,6 +270,10 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 			return err
 		}
 		if ok {
+			if !regularPath {
+				source.packageLockLinks = nil
+				source.packageJSON = false
+			}
 			result.Sources = append(result.Sources, source)
 		}
 		return nil
@@ -285,6 +293,9 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	})
 
 	javascript := readJavaScriptProjects(result.Sources)
+	for index := range result.Sources {
+		resolvePackageLockLinks(&result.Sources[index], javascript.manifests)
+	}
 	resolveJavaScriptCatalogs(result.Sources, javascript)
 	ctx := buildEvaluationContext(result.Sources, policyInputs, discoveredPaths, javascript)
 	mapCandidateLockfiles(result.Sources, ctx, discoveredPaths)
