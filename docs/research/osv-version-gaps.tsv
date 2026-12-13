@@ -135,3 +135,5 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:31	npm	package-lock.json	accepted	4	0.03	13254	13303	Four required Bifrost links resolved from target manifests, all 152 at-risk matches retained
 2026-12-13 16:32	All	ledger	verified	0	0.00	13254	13303	Both saved remainders matched the npm replay byte for byte, 49 credits withheld
 2026-12-13 16:32	PyPI	pyproject.toml	audit	0	0.00	13254	13303	312 manifests yielded only project metadata for 71 observations, 887 remain unchecked
+2026-12-13 16:33	PyPI	installer scripts	verified	0	0.00	13254	13303	All 99 unread paths checked, no exact match for 107 targets
+2026-12-13 16:33	PyPI	generated requirements	verified	0	0.00	13254	13303	DeepTutor module declarations reproduced 28 files and confirmed 42 bounds

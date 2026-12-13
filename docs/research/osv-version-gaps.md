@@ -1635,3 +1635,14 @@ All 71 matching version observations were project metadata. One
 dynamic requirements input was unavailable, and 887 lower-ranked
 manifests remain unchecked. No additional credit. Strict **13,254**,
 conservative **13,303**.
+
+## 16:33 UTC · Remaining installer files and DeepTutor declarations
+
+In python-omitted-tail, `./reproduce.sh` closed all 99 unread paths
+including the 11 reprioritized ones. Across 409 staged files at 14 pins,
+42 offline scans with `946d9a91` produced no exact hits for 107 targets.
+
+A static comparison of DeepTutor's 25 module manifests reproduced all
+28 generated requirements files byte for byte. The 42 targets traced
+to 46 bound declarations in seven manifests. None supplied an exact
+pin. No project code ran. Strict **13,254**, conservative **13,303**.
