@@ -208,3 +208,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 19:15	All	removed coordinates	audit	0	0.00	13245	13292	All 4470 removed path pairs have replacements, 2152 pnpm references lost mirror hostname metadata
 2026-12-13 19:23	npm	pnpm v5/v6 registry hosts	accepted	0	0.00	13245	13292	2003 missing hosts restored, 60 structured from raw, 149 ambiguous, all five lock scores unchanged
 2026-12-13 19:27	All	gap sources	audit	0	0.00	13245	13292	Reconstructed 13330 checkpoint and compared both totals by cause and ecosystem with pinned examples
+2026-12-13 19:28:55	All	six-hour closeout	verified	0	0.00	13245	13292	5151 new strict matches from branch baseline, 5156 total including 5 baseline matches, 47 held

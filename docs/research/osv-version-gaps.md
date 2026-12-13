@@ -9,6 +9,22 @@ Blank counts precede the freeze. Conservative totals reflect the evidence
 available at each step and can rise after an audit.
 
 
+## Six-hour result
+
+The experiment ended at 19:28:55 UTC with **13,245 strict gaps** and
+**13,292 conservative gaps**. The historical comparison across 11,000
+pins had 18,401 gaps. Five already matched on the starting branch.
+The changes recovered 5,151 more, closing 28.00% of the 18,396 starting
+strict gaps. The [ledger](osv/ledger.md) records 5,156 strict matches
+and 47 holds. The [remaining identities by cause](osv/residual-d958facf.json)
+include 9,700 range endpoints.
+
+The [combined replay](#1906-utc--combined-offline-replay) verified all
+29,318 gap evidence pairs at 1,665 pins and lost no staged native OSV
+matches. It lacked 15,510 auxiliary paths. The archive covers 5f01f217.
+The subsequent pnpm metadata change at b5095f51 preserved all scores
+on the five affected locks. The full replay was not repeated for it.
+
 ## 13:28:55 UTC · Baseline design
 
 Freeze OSV 2.4.0 application identities by host, repository, commit,
@@ -2419,3 +2435,9 @@ classification plus the 23 earlier plain pin list gains. Joining those
 keys to the 4803b59b classification confirmed 23 range endpoints. The
 49 holds at 3e8bce1b bring the total to 13,330. Both the category and
 ecosystem totals reconcile with the current 13,292. No scoring changes.
+
+## 19:28:55 UTC · Closeout
+
+All delegated work finished before the cutoff. The watchdog is disabled.
+The [gain manifest](osv/gains.tsv) and [withholding list](osv/withhold.tsv)
+record the final accounting. No additional score changes.
