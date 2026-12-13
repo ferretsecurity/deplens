@@ -1364,3 +1364,18 @@ outside earlier install-directory checks. All three builds (`dcde92a6`,
 No losses or new matches. The five branch baseline credits stand.
 The saved listings cover 569 pins, leaving full-tree coverage incomplete.
 Strict **13,258**, conservative **13,307**.
+
+## 15:55 UTC · Maven overlap replay with local parents
+
+Ran `bash reproduce.sh` in overlap-maven for `eaacb696` and `8b7ae742`.
+All 3,342 priority 1a and 80 priority 2 POMs were available. Adding
+those files and 119 context paths across 93 pins restored 6,716
+historical overlaps in both builds. All 85,569 baseline OSV matches
+and 204 previous credits survived. No new credit.
+
+Verified 2,478 parent edge occurrences per CLI. Another 291 parent
+links remained unavailable. The older benchmark cache supplied 1,345
+files. The 184 duplicate downloads agreed byte for byte. Integration
+manifest SHA-256
+`33814d720b5da731542feb2dc25abb1acc19ce39e6265abcbc0c44a7a0478d47`.
+Strict **13,258**, conservative **13,307**.
