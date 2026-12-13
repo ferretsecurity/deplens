@@ -1780,3 +1780,20 @@ requirements declare a lower bound and name open-mythos without a
 version. A shared environment remains unverified. Of 82 manifests
 with same-name references, 38 had only archived rows available.
 No credit. Strict **13,252**, conservative **13,301**.
+
+## 16:58 UTC · Legacy Poetry trial and Tox coverage
+
+In poetry-dev, `./reproduce.sh` replayed 1,379 manifests at 78 pins.
+The isolated patch recovered all three Flower versions without losing
+prior references. It derives keys by splitting serialized text, which
+can misread quoted keys containing the separator. Use the original
+TOML keys and values for modern and legacy tables before accepting.
+
+In tox-scope, `unshare -Urn python3 -B replay.py` checked 1,746 inputs
+out of 4,440 candidates, including all 120 scoped tox.ini files.
+Besides Servo's conditional command, Beam's Python SDK declares
+tensorflow 2.12.0 under `[testenv:py{311,313}-vertex-ai]`. Its
+separate test requirements declare a lower bound. The first prototype
+does not support this section syntax. Seven other matches were spaced
+pins already emitted from included files. No credits yet.
+Strict **13,252**, conservative **13,301**.

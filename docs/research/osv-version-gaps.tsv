@@ -151,3 +151,5 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:53	PyPI	tox.ini	trial	0	0.00	13252	13301	Servo trial recovered six==1.9 with its test factor, five negative controls passed
 2026-12-13 16:56	PyPI	Poetry dev-dependencies	verified	0	0.00	13252	13301	Owning Flower manifest confirms three matching development pins across 92 manifests reviewed
 2026-12-13 16:56	PyPI	Poetry dependency tables	audit	0	0.00	13252	13301	1381 raw entries yielded one exact unscored OpenMythos torch pin
+2026-12-13 16:58	PyPI	Poetry dev-dependencies	trial	0	0.00	13252	13301	Three Flower matches on 1379 manifests, revise handling of serialized keys
+2026-12-13 16:58	PyPI	tox.ini	audit	0	0.00	13252	13301	120 Tox files include two direct pins, Beam uses a brace expression in its section name
