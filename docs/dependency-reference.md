@@ -350,6 +350,37 @@ ecosystem identifiers such as `uuid`, `channel`, or `package_id`. All attribute
 values remain strings even when the source represents a number, Boolean, or
 list.
 
+### Tox test environments
+
+`python-tox` reads `deps`, `commands_pre`, `commands`, and `commands_post` in
+`[testenv]` and literal `[testenv:name]` sections of `tox.ini`. It accepts
+unindented section headers, including compact brace alternatives such as
+`[testenv:py{311,313}-vertex-ai]`. Each brace group must contain at least two
+literal, comma-separated alternatives. The `source_group` keeps the original
+section name with its braces. Continuation values must be indented deeper than
+the option. The analyzer extracts literal PyPI registry
+requirements and package arguments of direct `pip install` and
+`python -m pip install` commands. It accepts bare versioned executable names
+such as `pip3.11` and `python3.11`, common pip flags, and literal `-r` or `-c`
+operands alongside package arguments. `--dry-run` invocations are skipped.
+
+Each reference has `scope: test` and a `source_group` such as
+`testenv:lint.commands_pre`. `attributes.tox_factor` preserves a condition such
+as `!py310,py311-lint`. Python extras and environment markers keep their usual
+attributes. Version pins stay in `version_constraint` and receive the usual
+PyPI `vers` normalization.
+
+The references describe declarations, with no evaluation of factors,
+inheritance, substitutions, or command execution. Requirement and constraint
+file operands are skipped and produce an incomplete extraction diagnostic.
+Multiline expressions, backslash continuations, and unclosed command quotes
+leave their option unresolved. Mixed supported and unsupported declarations
+produce `partial` extraction. A source with only unsupported declarations
+reports `unsupported`. Shell wrappers and other executables are ignored.
+`{envpython}` is only used to recognize non-install commands such as
+`{envpython} -m pytest`. Installs with a substituted executable are left
+unresolved.
+
 ### Compiled Python requirements locks
 
 The `python-compiled-requirements-lock` detector reports pip-format `.lock`

@@ -147,14 +147,8 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 
 func installPackage(packageType, raw string) (DependencyReference, bool) {
 	if packageType == "pypi" {
-		if strings.ContainsAny(raw, "$`\\") {
+		if strings.ContainsAny(raw, "$`\\") || isPythonArchive(raw) {
 			return DependencyReference{}, false
-		}
-		lower := strings.ToLower(raw)
-		for _, suffix := range []string{".zip", ".whl", ".tar.bz2", ".tbz", ".tar.gz", ".tgz", ".tar", ".tar.xz", ".txz", ".tlz", ".tar.lz", ".tar.lzma"} {
-			if strings.HasSuffix(lower, suffix) {
-				return DependencyReference{}, false
-			}
 		}
 		dep, err := parsePythonRequirement(raw)
 		return dep, err == nil
@@ -168,6 +162,16 @@ func installPackage(packageType, raw string) (DependencyReference, bool) {
 		return DependencyReference{}, false
 	}
 	return DependencyReference{PackageType: PackageType(packageType), Raw: raw, Name: match[1], VersionConstraint: match[2], OriginKind: OriginRegistry}, true
+}
+
+func isPythonArchive(raw string) bool {
+	lower := strings.ToLower(raw)
+	for _, suffix := range []string{".zip", ".whl", ".tar.bz2", ".tbz", ".tar.gz", ".tgz", ".tar", ".tar.xz", ".txz", ".tlz", ".tar.lz", ".tar.lzma"} {
+		if strings.HasSuffix(lower, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 func goInstallPackages(words []shellWord, group string) []DependencyReference {

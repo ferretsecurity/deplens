@@ -33,6 +33,8 @@ The list detector selects extensionless names such as `requirements_dev`.
 
 `python-setup-cfg` reads inline semicolon-separated requirements and indented continuation values. It normalizes supported package names, constraints, extras, and multiline environment markers. It does not expand `file:` directives or interpolation.
 
+`python-tox` extracts literal registry requirements and direct pip installs from `tox.ini` test environments. It preserves the declaring section, option, and factor condition. See [Tox test environments](docs/dependency-reference.md#tox-test-environments).
+
 `python-uv` includes an explicitly versioned editable root when a resolved dependency edge from another package uniquely selects it. The reference keeps its local path origin.
 
 JavaScript scans also resolve used `package.json` catalog references through the owning pnpm workspace configuration, Yarn `.yarnrc.yml`, or Bun root `package.json`, independently of policy checks. Default and named catalogs enrich the manifest references with normalized targets and catalog provenance. Explicit workspace membership and nested project boundaries constrain ownership. Missing, ambiguous, malformed, or unsupported targets produce partial extraction and diagnostics. The `js-pnpm-workspace` and `js-yarnrc` sources remain identification-only and do not emit unused catalog definitions as dependencies.
@@ -72,6 +74,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `python-annotated-constraints-lock` | `lockfile` | `constraint, resolution` | `py-requirements` | select, recognize, extract, normalize |
 | `python-requirements-pin-lock` | `lockfile` | `resolution` | `py-requirements-pin-list` | select, recognize, extract, normalize |
 | `python-requirements-pin-list` | `requirements` | `declaration, constraint` | `py-requirements-pin-list` | select, recognize, extract, normalize |
+| `python-tox` | `automation-definition` | `declaration, usage` | `tox` | select, recognize, extract, normalize |
 | `python-uv` | `lockfile` | `resolution, integrity` | `uv-lock` | select, recognize, extract, normalize |
 | `python-poetry-lock` | `lockfile` | `resolution, integrity` | `poetry-lock` | select, recognize, extract, normalize |
 | `python-pipfile-lock` | `lockfile` | `resolution, integrity` | `pipfile-lock` | select, recognize, extract, normalize |

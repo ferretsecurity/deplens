@@ -1849,3 +1849,19 @@ A fresh extraction reproduced the results with `./verify.sh` and
 `./reproduce.sh recheck` in the bundle directory. The durable local copy
 of `deplens-osv-321055e6-pixi.tar.zst` passed SHA-256 verification against
 `9f0fcc34b643f87b61c6c56caceb43e8d6dea9e1b9f090439b370e8e1ad0b76e`.
+
+## 17:14 UTC · Literal Tox test dependencies
+
+Test whether literal registry declarations and pip arguments in test
+environments supply independent pins. In tox-final, `./reproduce.sh`
+compared 321055e6 with the candidate on 120 pinned INI files. All 465
+references matched literal lines, with zero scored path losses. Forty
+context paths were unavailable. The 112 detected sources also triggered
+112 CODEOWNERS findings on the staged inputs. Of those sources, 51 had
+unsupported extraction and 38 were partial. The parser preserves factors
+and brace lists without evaluating substitutions or running commands.
+
+Servo's six19 factor pins six 1.9 in the same test installation. Beam
+pins TensorFlow 2.12.0 in a separate Tox environment. Withhold Beam in
+the conservative count, correcting the provisional replay that credited
+both. Strict **13,252 → 13,250** and conservative **13,301 → 13,300**.

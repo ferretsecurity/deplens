@@ -66,6 +66,13 @@ rules:
     analyzer:
       type: py-requirements
       require-version-constraint: true
+  - id: python-tox
+    package-type: pypi
+    form: automation-definition
+    roles: [declaration, usage]
+    filename-regex: '^tox\.ini$'
+    analyzer:
+      type: tox
   - id: python-uv
     form: lockfile
     roles: [resolution, integrity]
