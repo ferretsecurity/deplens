@@ -2305,3 +2305,13 @@ path. The Makefile runs Sphinx and the docs requirements omit the root
 package. All four files matched the pinned Git blobs. The command
 `sha256sum -c SHA256SUMS` passed in `docs-build-proof`.
 Keep cloudpickle 1.2.1 strict only. The hosted build remains unverified.
+
+## 18:42 UTC · Resolve the three npm target requests
+
+The pinned Git trees lack both NixOS package directories and Bun's
+resolved fixture directory. All three archived lockfiles match the
+tracked blobs. The previous replay retained all 1,170 historical pairs
+on these locks. This closes the three 404s without adding generated
+files or changing either score. The tree verification commands are in
+`npm-tree-closeout/commands.sh`. The saved `evidence.json` SHA-256 is
+`1b92098bc40d62540d3a04d97901467ebc14faa5d0782c7f7469ced5fcaecfb3`.
