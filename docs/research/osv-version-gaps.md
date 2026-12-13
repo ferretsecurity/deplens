@@ -1934,3 +1934,17 @@ The strict remainder stayed byte-identical at **13,246**. Conservative
 **13,297 → 13,291** with 45 withheld. The earlier integrated replay
 uses the previous withholding list. The local checkpoint retains the
 release proofs and both versions of the ledger.
+
+## 17:31 UTC · Wider Tox replay and malformed input controls
+
+In tox-wide, `./reproduce.sh` compared 321055e6 and 60d265c6 on 120
+additional INI files. Three added versions were outside the remaining
+gap. All 584 references across 240 files had literal support. The
+unsupported brace factor in Beam repeated a NumPy version already found
+in another section. File operands caused 80 of 123 original warnings.
+A further 63 files in separate projects remain unchecked.
+
+Among 67 probes, a duplicate ignored key, duplicate unrelated section
+and malformed section header each allowed a false pytest pin. Leading
+options on pip and Python also caused silent misses. No credit for
+synthetic cases. Strict **13,246**, conservative **13,291**.

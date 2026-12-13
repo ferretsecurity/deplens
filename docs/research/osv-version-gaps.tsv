@@ -168,3 +168,5 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 17:23	PyPI	Poetry tables	accepted	4	0.03	13246	13297	4231 files retained prior scores, three Flower dev pins and one strict-only OpenMythos pin
 2026-12-13 17:23	All	gain ledger	verified	0	0.00	13246	13297	5155 strict credits with 51 withheld after Poetry and Tox
 2026-12-13 17:27	npm	pnpm-lock.yaml	revised	0	0.00	13246	13291	Six release archives matched SHA-512 and package manifests, restoring six conservative credits
+2026-12-13 17:31	PyPI	tox.ini	audit	0	0.00	13246	13291	120 more configs added three unrelated versions, all 584 references in 240 files had literal support
+2026-12-13 17:31	PyPI	tox.ini	trial	0	0.00	13246	13291	67 probes exposed three malformed INI false pins and silent misses with leading options
