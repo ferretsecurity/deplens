@@ -737,3 +737,34 @@ is missing. Both match the recorded locator. The archive SHA-256 is
 Historical lock generation was not executed. This explains the second
 ambiguous npm record without establishing a declared package version.
 Working gap stays **13,299**.
+
+## 14:36 UTC · Range and independent source checks
+
+Ran `sh reproduce.sh` in range-review. Across 13,803 sites for 9,746
+identities the readable requirements trees and Maven parents supplied
+no additional exact pins for the literal target versions. Open lower
+bounds exclude two Maven endpoints. Eight Python endpoints were excluded
+on one branch and admitted on another. Historical DepLens preserved full
+ranges for 9,744 identities. The earlier marker fix also structured the
+jsonnet and winkerberos declarations without dropping the operators.
+Another 29 PEP 440 equivalent pins in separate files already appear in
+DepLens. Kept original version spellings. Follow up on 32 missing linked
+paths affecting 169 identities. Findings SHA-256
+`d8a3422cec44b1f04716e01847a5b05ca2d5374b9f520959cde1bd179e77c2ee`.
+
+## 14:37 UTC · Generated locks and partial extras trials
+
+The python-trees experiment verified 20 complete GitHub trees and 146
+new files. Three CLI builds missed five exact versions on their original
+paths. All three extracted them when replayed as requirements.txt. Two
+pins come from a FitHealthAgent compiled lock and three from Ray locks,
+including a CI variant. Test content-based recognition on original paths.
+Excluded an equivalent mlflow version with different spelling. No credit
+for controls or unrelated subproject coincidences.
+
+The first setup-mixed patch recovered one target and 58 literal references
+in 1,244 files. Rejected it after mutation and rebinding probes showed
+false positives and an unrelated eval caused two lost references. The
+setup-review replacement passed 24 probes and the same replay. Its 269
+new production lines prompted a smaller implementation trial before
+acceptance. Working gap remains **13,299**.
