@@ -876,3 +876,28 @@ coverlet.collector 6.0.4 gained a version predicate. The 457 matching
 identities and 524 matching evidence paths were unchanged. XML tests
 cover multiple declarations. Tests and vet passed on the staged tree.
 Strict gap **13,299**, conservative count **13,319**.
+
+## 14:51 UTC · Compiled Python requirements locks
+
+Tested whether .lock files with a compiler banner or a pip SHA-256 hash
+on a parsed registry pin can safely use the requirements parser. The
+fallback runs after existing detectors. Ran `./commands.sh` in
+compiled-lock with both builds from `274c3071`. Replayed 146 paths at
+14 pins. All 101 new locks matched the parser control, including 23,690
+registry and 22 Git references. All 691 previously recognized fixture
+sources survived. Staged tests and vet passed.
+
+The original six-field comparison found eight matches. FitHealthAgent's
+lock pins fitfile and fitparse. Four Ray LLM locks pin jsonref and
+prometheus-fastapi-instrumentator. A Ray Data CI variant pins pyarrow.
+These five reduce the conservative count **13,319 to 13,314** (0.04%).
+The commit reports this corroborated reduction. Three other exact pins
+in FitHealthAgent match FastAPI, Pydantic and Sniffio versions attributed
+to different Hello Agents subprojects. Keep them out of the corroborated
+count. The literal repository-level gap moves **13,299 to 13,291**
+(0.06%). Neither count credits mlflow 3.18.0 for the frozen 3.18 spelling.
+
+The local compiled-lock directory preserves both inputs. SHA-256 values
+for gained.jsonl and strict-intersection.jsonl respectively are
+`ec3a6ffdec95ec847f89d5c2a81f04bea189985a5d0bf77516c9c819e462f7fe`
+and `b54500857aee3932182124e4692462250dc84ad8fd7b5e1ef6f6c31a36f061d1`.

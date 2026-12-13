@@ -15,10 +15,12 @@ import (
 
 type pyRequirementsMatcherConfig struct {
 	RequireVersionConstraint bool `yaml:"require-version-constraint"`
+	RequireCompiledLock      bool `yaml:"require-compiled-lock"`
 }
 
 type pyRequirementsMatcher struct {
 	requireVersionConstraint bool
+	requireCompiledLock      bool
 }
 
 var pyRequirementConstraintPattern = regexp.MustCompile(`^(===|==|!=|~=|<=|>=|<|>)\s*([^\s,;()]+)$`)
@@ -28,10 +30,20 @@ var pyRequirementNamePattern = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9._-]
 var pyRequirementCompatibleReleasePattern = regexp.MustCompile(`^[0-9]+(?:![0-9]+)?\.[0-9]`)
 
 func newPyRequirementsMatcher(raw pyRequirementsMatcherConfig) (sourceAnalyzer, error) {
-	return pyRequirementsMatcher{requireVersionConstraint: raw.RequireVersionConstraint}, nil
+	return pyRequirementsMatcher{
+		requireVersionConstraint: raw.RequireVersionConstraint,
+		requireCompiledLock:      raw.RequireCompiledLock,
+	}, nil
 }
 
 func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	if m.requireCompiledLock {
+		decoded, err := decodePyRequirementsContent(content)
+		if err != nil || !isCompiledPyRequirementsLock(string(decoded)) {
+			return sourceAnalyzerResult{}, nil
+		}
+		content = decoded
+	}
 	deps, diagnosticMessages := m.collectDependencies(path, content, map[string]bool{})
 	if m.requireVersionConstraint && !slices.ContainsFunc(deps, func(dep DependencyReference) bool {
 		return dep.OriginKind == OriginRegistry && dep.VersionConstraint != "" && dep.Attributes["editable"] == ""
@@ -77,13 +89,17 @@ func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnaly
 	}, nil
 }
 
-func (m pyRequirementsMatcher) collectDependencies(path string, content []byte, active map[string]bool) ([]DependencyReference, []string) {
+func decodePyRequirementsContent(content []byte) ([]byte, error) {
 	if bytes.HasPrefix(content, []byte{0xff, 0xfe}) || bytes.HasPrefix(content, []byte{0xfe, 0xff}) {
-		decoded, err := unicode.UTF16(unicode.LittleEndian, unicode.ExpectBOM).NewDecoder().Bytes(content)
-		if err != nil {
-			return nil, []string{fmt.Sprintf("could not decode requirements file %q: %v", path, err)}
-		}
-		content = decoded
+		return unicode.UTF16(unicode.LittleEndian, unicode.ExpectBOM).NewDecoder().Bytes(content)
+	}
+	return content, nil
+}
+
+func (m pyRequirementsMatcher) collectDependencies(path string, content []byte, active map[string]bool) ([]DependencyReference, []string) {
+	content, err := decodePyRequirementsContent(content)
+	if err != nil {
+		return nil, []string{fmt.Sprintf("could not decode requirements file %q: %v", path, err)}
 	}
 	logicalLines := joinPyRequirementsContinuations(string(content))
 	dependencies := make([]DependencyReference, 0, len(logicalLines))

@@ -483,6 +483,9 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 		if !contentLoaded {
 			data, err := os.ReadFile(filePath)
 			if err != nil {
+				if matcher, ok := d.Analyzer.(pyRequirementsMatcher); ok && matcher.requireCompiledLock {
+					continue
+				}
 				base.Analysis = failedAnalysis()
 				base.Diagnostics = []Diagnostic{{Severity: DiagnosticError, Code: "source-read-failed", Message: fmt.Sprintf("read candidate file %q: %v", filePath, err)}}
 				return base, true, nil, nil

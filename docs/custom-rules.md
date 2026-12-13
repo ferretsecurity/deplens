@@ -60,6 +60,12 @@ non-editable registry requirement with a version constraint such as
 `requests>=2`. Once recognized, the file uses ordinary pip extraction.
 The setting defaults to false.
 
+Set `require-compiled-lock: true` under `py-requirements` to require a
+non-editable registry pin of the form `name==version` in the candidate file
+itself. The file also needs a leading pip-compile or uv compiler comment, or
+a pip `--hash` option with a complete SHA-256 digest on a qualifying pin.
+Recognized files use ordinary pip extraction. The setting defaults to false.
+
 ## Generate dependency manifests
 
 Generation is opt-in and works without a vendor preset. The built-in `python-setup-cfg`, native Terraform, Python CDK, and TypeScript CDK Glue detectors are eligible. Custom YAML rules can opt in with `generate: python-requirements` and grouped extraction:
