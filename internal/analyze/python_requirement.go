@@ -31,6 +31,7 @@ var pep508MarkerVariables = map[string]struct{}{
 	"platform_system": {}, "platform_version": {}, "python_full_version": {},
 	"python_version": {}, "sys_platform": {}, "extra": {}, "extras": {},
 	"dependency_groups": {},
+	"sys.platform":      {}, // Legacy spelling accepted by Python packaging.
 }
 
 type pep508MarkerParser struct {
@@ -115,7 +116,7 @@ func (p *pep508MarkerParser) value() bool {
 		return false
 	}
 	start := p.pos
-	for p.pos < len(p.input) && (p.input[p.pos] == '_' || p.input[p.pos] >= 'a' && p.input[p.pos] <= 'z') {
+	for p.pos < len(p.input) && (p.input[p.pos] == '.' || p.input[p.pos] == '_' || p.input[p.pos] >= 'a' && p.input[p.pos] <= 'z') {
 		p.pos++
 	}
 	_, ok := pep508MarkerVariables[p.input[start:p.pos]]

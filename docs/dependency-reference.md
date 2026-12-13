@@ -279,6 +279,11 @@ string value `"true"`. Named direct references retain their declared package
 name. Bare URLs and local paths omit `name` when no package name is declared.
 Neither paths nor URLs become version constraints or VERS values.
 
+Requirements files accept the legacy `sys.platform` environment marker.
+For `demo>=1; sys.platform == 'win32'`, `version_constraint` is `>=1` and
+`attributes.marker` preserves `sys.platform == 'win32'`. The scanner records
+the condition for every platform without evaluating it.
+
 For `setup.py`, readable `install_requires` and `extras_require` strings retain
 their original `raw` value. Supported registry requirements also carry `name`,
 `version_constraint` when declared, and `attributes.extras` or
