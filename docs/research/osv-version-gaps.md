@@ -1549,3 +1549,15 @@ different version and 33 lacked a manifest in the pinned tree. Seven
 alternate paths remained uncached. The four Bifrost substitutions were
 the sole changes. No credit pending the indexed resolver replay.
 Strict **13,258**, conservative **13,307**.
+
+## 16:23 UTC · Python inputs omitted from the direct-path ranking
+
+In python-omitted, `./reproduce.sh` replayed 107 targets at 14 pins
+with `946d9a91`. Three saved trees and 11 additional verified trees
+supplied 151 candidate paths. Neither static inspection nor the CLI
+found an exact match. All selected packaging manifests and requirement
+files were verified. The 150-request cap left 99 install paths unread.
+An incorrect directory priority affected acquisition order. Correcting
+it promoted 11 unread paths without changing the candidate set.
+Follow up on the remaining files and DeepTutor's generator as data.
+Strict **13,258**, conservative **13,307**.

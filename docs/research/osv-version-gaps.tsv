@@ -126,3 +126,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:20	PyPI	requirements	verified	0	0.00	13258	13307	23 files resolved all scoped includes and restored 19 Servo matches in both builds
 2026-12-13 16:20	npm	package-lock.json	verified	0	0.00	13258	13307	Indexed trial retained 105792 matches on 50 ranked locks with all 19 eligible links checked
 2026-12-13 16:21	npm	package-lock.json	verified	0	0.00	13258	13307	First prototype retained 152 at-risk identities on 161 paths including 140 without alternatives
+2026-12-13 16:23	PyPI	requirements	audit	0	0.00	13258	13307	151 candidates yielded no exact matches for 107 targets, 99 installer paths unread
