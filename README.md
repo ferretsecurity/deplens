@@ -66,6 +66,7 @@ The path defaults to the current directory. Run `deplens --help` for all options
 - [How do I turn found dependencies into files my scanner can read?](docs/generation.md)
 - [How do I generate Python requirements for CI?](docs/generated-requirements-vendor-ci.md)
 - [How do I find gaps in my SCA scanner's coverage?](docs/coverage-presets.md)
+- [How do I contribute?](CONTRIBUTING.md)
 - [How is the code organized?](ARCHITECTURE.md)
 - [What do the terms in these docs mean?](GLOSSARY.md)
 
