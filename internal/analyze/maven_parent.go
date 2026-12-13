@@ -89,7 +89,7 @@ func (resolver *mavenParentResolver) inheritedModel(path string, model mavenPOMM
 			mavenPOMModel
 		}
 		if err == nil {
-			err = xml.Unmarshal(content, &parsed)
+			err = unmarshalMavenPOM(content, &parsed)
 		}
 		parent.model = parsed.mavenPOMModel
 		parent.management = parsed.DependencyManagement

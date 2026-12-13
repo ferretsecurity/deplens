@@ -8,6 +8,35 @@ import (
 	"testing"
 )
 
+func TestMavenPOMDecodesNamedEntities(t *testing.T) {
+	const pom = `<project><description>A&ndash;B&copy;&Alpha;&amp;&#x2013;<![CDATA[&ndash;]]></description></project>`
+	var parsed struct {
+		Description string `xml:"description"`
+	}
+	if err := unmarshalMavenPOM([]byte(pom), &parsed); err != nil {
+		t.Fatal(err)
+	}
+	if want := "A–B©Α&–&ndash;"; parsed.Description != want {
+		t.Fatalf("description = %q, want %q", parsed.Description, want)
+	}
+}
+
+func TestMavenPOMRejectsInvalidXML(t *testing.T) {
+	for _, tc := range []struct{ name, pom, message string }{
+		{"unknown entity", `<project><description>&unknownEntity;</description></project>`, "invalid character entity"},
+		{"HTML5-only entity", `<project><description>&NoBreak;</description></project>`, "invalid character entity"},
+		{"missing semicolon", `<project><description>&ndash</description></project>`, "invalid character entity"},
+		{"malformed XML", `<project><description>A&ndash;B</project>`, "closed by"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(tc.pom))
+			if err == nil || !strings.Contains(err.Error(), tc.message) {
+				t.Fatalf("Analyze error = %v, want %q", err, tc.message)
+			}
+		})
+	}
+}
+
 func TestMavenPOMEmptyAndMissingProperties(t *testing.T) {
 	const project = `<project><properties><suffix/><empty.version> </empty.version><alias>${suffix}</alias></properties>`
 	for _, tc := range []struct {

@@ -102,6 +102,36 @@ func TestScanMavenPOMBuildPlugins(t *testing.T) {
 	}
 }
 
+func TestScanMavenPOMNamedEntities(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "pom.xml"), `<project>
+  <groupId>example</groupId><artifactId>base</artifactId><version>1</version>
+  <description>Base &mdash; shared dependencies</description>
+  <properties><library.version>2.0</library.version></properties>
+</project>`)
+	mustWriteFile(t, filepath.Join(root, "child", "pom.xml"), `<project>
+  <parent><groupId>example</groupId><artifactId>base</artifactId><version>1</version></parent>
+  <artifactId>child</artifactId>
+  <dependencies><dependency>
+    <groupId>example</groupId><artifactId>library</artifactId><version>${library.version}</version>
+  </dependency></dependencies>
+  <build><plugins><plugin>
+    <artifactId>maven-war-plugin</artifactId>
+    <configuration><message>A &ndash; B</message></configuration>
+  </plugin></plugins></build>
+</project>`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "child/pom.xml")
+	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 {
+		t.Fatalf("analysis = %+v, diagnostics = %+v", source.Analysis, source.Diagnostics)
+	}
+	assertDependency(t, dependencyByName(t, source.Dependencies, "example:library"),
+		"example:library", "[2.0]", "dependencies", RelationshipDirect, ScopeRuntime)
+}
+
 func TestScanMavenPOMInheritedProperties(t *testing.T) {
 	root := filepath.Join("..", "..", "testdata", "java", "maven-pom-inheritance")
 	result, err := Scan(root, nil, mustLoadDefaultRules(t))

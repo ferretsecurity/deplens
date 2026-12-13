@@ -544,3 +544,20 @@ Investigate that static entry separately. The requirements declaration
 truncated CUDA suffixes, and unrelated project metadata. No credit here.
 Working gap stays **13,306**. Verified evidence SHA-256
 `586e75642bd096a675b753f24c70c1d776530ce5010c6756fcd8c3ae89a913e9`.
+
+## 14:19 UTC · Maven named entities
+
+Revisited the earlier classification of the ng-file-upload POM as malformed.
+Maven 3.9.9's native model reader accepts both `&ndash;` references in its
+plugin configuration. The [Maven reader](https://maven.apache.org/ref/3.9.9/maven-model/xref/org/apache/maven/model/io/xpp3/MavenXpp3Reader.html#88)
+enables named entities by default. All 248 entries matched Go's table.
+Use that table only for POMs and local parents. The strict decoder still
+rejects unknown entities, missing semicolons and mismatched tags.
+
+Ran `unshare -Urn python3 audit.py "$run/before"` in maven-entities,
+comparing builds from `7399f5c7` with and without the patch. Across 56
+exact POMs at 18 pins, the replay went from 454 to 462 coordinates with
+zero losses. Maven confirmed all eight additions. Five match frozen OSV
+identities and three are build plugins. Offline tests and vet passed.
+Working gap **13,306 to 13,301** (0.04%). Gains SHA-256
+`3daa5abdcd9c146884dd095dca66aecf23c918373a56791c19377e05db22c7b1`.
