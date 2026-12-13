@@ -151,3 +151,25 @@ files on eight pins. Six pins contributed 1,853 distinct target matches
 and there were no lost versions. These Maven identities are disjoint
 from the five baseline PyPI additions. The remaining global gap fell
 from **18,396 to 16,543** (10.07%). The isolated Go suite passed.
+
+## 13:45 UTC · Bun format version zero accepted
+
+A missing format field decoded to the same integer as an explicit zero.
+Distinguish null or absent fields from a supported format number.
+The only affected pin was github-linguist/linguist at
+`a222cb962aa0ee107021a2a5f612e37b2dca8383`. Its sample
+`samples/JSON/filenames/bun.lock` is in scope. Offline CLI replay went
+from zero to 156 versions with no losses. All 156 are unique target
+matches. The working gap fell from **16,543 to 16,387** (0.94%).
+The isolated Go suite passed. This measures coverage of a sample file.
+
+Reproduce with `replay.py prepare` and `replay.py compare` as in the
+[Gradle replay](osv/gradle.md), using `--path '(^|/)bun\.lock$'`.
+The isolated comparison used the Gradle gains as prior matches. Its raw
+remaining count of 16,392 includes the five baseline PyPI matches.
+Subtract those once to get the working gap. The source SHA-256 was
+`0301aa0b840369b4fa279897e567b29752aaf8420267b79cab946d3e2dd27393`.
+The gained JSONL SHA-256 was
+`2348048b6caac3169b3e82c07789da457155f3661b02ffb61546d9e1a799ffcf`.
+The same audit confirmed the earlier 1,853 matches exactly equal the
+full frozen Gradle gap.

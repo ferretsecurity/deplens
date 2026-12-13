@@ -13,6 +13,16 @@ func TestBunLockFixturesExtractResolvedDependencies(t *testing.T) {
 		want       []DependencyReference
 	}{
 		{
+			name:       "version 0",
+			fixtureDir: "bun-lock-v0",
+			want: []DependencyReference{
+				{PackageType: "npm", Raw: "@jridgewell/gen-mapping@0.3.5", Name: "@jridgewell/gen-mapping", Version: "0.3.5"},
+				{PackageType: "npm", Raw: "mime@1.6.0", Name: "mime", Version: "1.6.0", SourceGroup: "dependencies"},
+				{PackageType: "npm", Raw: "mime@3.0.0", Name: "mime", Version: "3.0.0", SourceGroup: "dependencies"},
+				{PackageType: "npm", Raw: "@types/bun@1.1.13", Name: "@types/bun", Version: "1.1.13", SourceGroup: "devDependencies"},
+			},
+		},
+		{
 			name:       "runtime and development dependencies",
 			fixtureDir: "bun-lock-runtime-and-dev",
 			want: []DependencyReference{
@@ -102,12 +112,25 @@ func TestBunLockParserReturnsConclusiveEmptyForEmptyPackages(t *testing.T) {
 	}
 }
 
-func TestBunLockParserIgnoresUnsupportedVersion(t *testing.T) {
-	result, err := (bunLockParser{}).Analyze("bun.lock", []byte(`{"lockfileVersion": 4, "packages": {"foo": ["foo@1.0.0", "", {}]}}`))
-	if err != nil {
-		t.Fatalf("Analyze: %v", err)
+func TestBunLockParserRequiresSupportedVersion(t *testing.T) {
+	tests := []struct {
+		name         string
+		versionField string
+	}{
+		{name: "missing"},
+		{name: "null", versionField: `"lockfileVersion": null, `},
+		{name: "unsupported", versionField: `"lockfileVersion": 4, `},
 	}
-	if result.Recognized || len(result.Dependencies) != 0 {
-		t.Fatalf("result = %+v, want unrecognized source with no dependencies", result)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			content := []byte(`{` + tt.versionField + `"packages": {"foo": ["foo@1.0.0", "", {}]}}`)
+			result, err := (bunLockParser{}).Analyze("bun.lock", content)
+			if err != nil {
+				t.Fatalf("Analyze: %v", err)
+			}
+			if result.Recognized || len(result.Dependencies) != 0 {
+				t.Fatalf("result = %+v, want unrecognized source with no dependencies", result)
+			}
+		})
 	}
 }
