@@ -1,0 +1,252 @@
+{
+  "conservative_remainder": {
+    "identities": 13291,
+    "identity_sha256": "7ae8ebe96b3d2e7fdd138c1640ca701a1df631db6c78772d1cfe10645db7c612",
+    "pins": 1438
+  },
+  "credit_changes": 0,
+  "frozen": {
+    "identities": 18401,
+    "identity_sha256": "dcaa7318b95d4d0bbad32d033fb39495506b8c4d6944ea4a3be977ef62dfe52a",
+    "pins": 1665
+  },
+  "gain_manifest_through": "fe301493262e635894c2862b00ddd2f953feb32a",
+  "hashes_sha256": {
+    "conservative_jsonl_gz": "e11553dd49c8f360c90ac5a332e97a6192577e4b3f7b20d134e56b6329e3ab0e",
+    "frozen_gap": "a84d7c714ebf4e88e99e2243f79629ad4b981616ef84021c8cdc488c50d2a0d8",
+    "gains_tsv": "713ff37809a11d68d11d5ab2807c6b6673c381c85571b2fb5422319719810c27",
+    "ledger_json": "2004c35fa804ecdb901427f2bd1860582996805a2dc41f8d94d84b3ca7c84f90",
+    "original_normalizer": "f875041172971278756928c42143092147f2075b197db7a08c8b5d72b3e34a7e",
+    "original_scorer": "8d7d48102e2b635c309897aa5be5db59fbb7a242dd04c074178f3cf757ee49cd",
+    "pnpm_restorations_tsv": "64b7d5145031a2438bf0d9aab06ece30b3e62bfd97398ae518d6a34815a13cf4",
+    "strict_classifications_jsonl_gz": "f56f772de8a13852506138745f4b1aaa2a44e548d9c920a8b58d70fd35115755",
+    "strict_jsonl_gz": "ea2dd89dd53406a67a7a6ac919fe2a9e580cc1dd8e7d730beb6c040c6203a576",
+    "withheld_classifications_jsonl": "47b98333b714e96ac176cbc5dea1c529e6c40a8d7058dd564763ee46a159692e",
+    "withhold_tsv": "113cc22d964b9fc07d834996a51ab61ec715a5ae7b857b82cec795719604d6a0"
+  },
+  "invalid_python_reason_counts": {
+    "Local version label can only be used with `==` or `!=` operators": 5,
+    "OSV formed the package name by deleting whitespace or extras from malformed input": 9,
+    "OSV token is not a valid PyPI version": 22,
+    "unsupported per-requirement option atomicwrites": 1
+  },
+  "ledger_revision": "f7b0a76f5d201f887d2877fb8c7e3f8d4c8ae71f",
+  "limits": [
+    "Original literal scorer and application filters. Range endpoints, alternate version spellings and extracted metadata retain their frozen identities.",
+    "Saved evidence covers the frozen witnesses and specified alternate files. Dynamic, untracked and uninspected inputs can still supply evidence.",
+    "Integrated results were read from the saved replay. No CLI scan, project code or network acquisition ran in this audit."
+  ],
+  "new_tree_acquisitions": 0,
+  "previous_replay_revision": "946d9a918405c442349b76e4e9f942546c27b231",
+  "prioritized_leads": [
+    {
+      "coordinate": "pylint@3.0.3",
+      "ecosystem": "pypi",
+      "evidence": "setup-syntax/gained-evidence.jsonl",
+      "lead": "MetaGPT setuptools test extra",
+      "status": "one exact match in a saved older-base candidate"
+    },
+    {
+      "coordinate": "apache-arrow-stub@0.0.0",
+      "ecosystem": "npm",
+      "evidence": "npm-local-residual/cohort-evidence.jsonl",
+      "lead": "GitHub Docs local npm link",
+      "status": "Exact reachable local package. The default scan skips its vendor manifest and has zero measured matches."
+    },
+    {
+      "ecosystem": "npm",
+      "evidence": [
+        "pnpm-manifest/classifications.jsonl",
+        "pnpm-zero/classifications.jsonl"
+      ],
+      "identities": 2,
+      "lead": "Rivet locked preview archive attribution",
+      "status": "Conditional conservative proof. The locked previews need independent binding to the matching source manifests."
+    },
+    {
+      "ecosystem": "maven",
+      "endpoints_excluded_by_pom": 2,
+      "evidence": "maven-independent/per-target-evidence.jsonl.gz",
+      "identities_reviewed": 26,
+      "lead": "JVM resolution artifacts for Maven range witnesses",
+      "status": "Zero independent exact pins in the checked inputs. Pinned build outputs could establish a selected version."
+    },
+    {
+      "ecosystem": "pypi",
+      "evidence": "ci-pin-scope/followup-shortlist.tsv",
+      "lead": "Uninspected CI and Docker paths near Python witnesses",
+      "shortlist_paths": 120,
+      "status": "Tree metadata and path proximity only. The cached sample found zero residual matches."
+    }
+  ],
+  "pypi": {
+    "cached_ci_paths_reviewed": 353,
+    "current_endpoints": 9674,
+    "deferred_tox_exact_matches": 0,
+    "deferred_tox_files_reviewed": 63,
+    "expanded_tox_files_reviewed": 120,
+    "non_github_ranked_endpoints": 198,
+    "nox_and_spaced_tail_files_reviewed": 22,
+    "omitted_in_scope_reviewed": {
+      "exact_matches": 0,
+      "identities": 107,
+      "paths_inspected": 409,
+      "pins": 14
+    },
+    "previously_unlisted_scope": {
+      "followup_paths_reviewed": 164,
+      "identities": 425,
+      "identities_by_category": {
+        "already_present": 45,
+        "malformed_token": 19,
+        "own_project": 361
+      },
+      "pins": 242
+    },
+    "ranked_endpoints_retained": 9462,
+    "ranks_824_923_completed_without_match": 100,
+    "remaining_ranking_omissions": {
+      "intentionally_excluded_source_paths": 105,
+      "nested_include_witness_omitted": 61,
+      "separate_pypi_other_audit": 46
+    },
+    "spaced_neighbor_exact_declarations_rejected_by_scorer": 3
+  },
+  "replay_revision": "fe301493262e635894c2862b00ddd2f953feb32a",
+  "restored_conservative_credits_at_f7b0a76f": 6,
+  "saved_integrated_replay": {
+    "archived_withheld_before_restorations": 51,
+    "frozen_path_pairs_staged": 29318,
+    "revision": "fe301493262e635894c2862b00ddd2f953feb32a",
+    "staged_files": 17980,
+    "strict_residuals_emitted": 0,
+    "strict_targets_emitted": 5155,
+    "withheld_emissions_checked": 45
+  },
+  "spaced_exact_emission_paths": 222,
+  "strict_credits": {
+    "identities": 5155,
+    "identity_sha256": "17d219ab99d212ea1ba9a4c4dba8ee3f7a32684ba9cfaa1952924c19c593b24c",
+    "pins": 321
+  },
+  "strict_remainder": {
+    "category_by_ecosystem": {
+      "golang": {
+        "already_present": 3
+      },
+      "hex": {
+        "already_present": 11
+      },
+      "maven": {
+        "range_endpoint": 26
+      },
+      "npm": {
+        "already_present": 13,
+        "extraction_miss": 1,
+        "local_version_conflict": 8,
+        "malformed_token": 6,
+        "non_package_record": 18
+      },
+      "nuget": {
+        "already_present": 4,
+        "non_package_record": 2,
+        "own_project": 16
+      },
+      "pypi": {
+        "already_present": 180,
+        "extraction_miss": 1,
+        "malformed_token": 37,
+        "own_project": 1282,
+        "range_endpoint": 9674
+      },
+      "swift": {
+        "already_present": 1964
+      }
+    },
+    "category_counts": {
+      "already_present": 2175,
+      "extraction_miss": 2,
+      "local_version_conflict": 8,
+      "malformed_token": 43,
+      "non_package_record": 20,
+      "own_project": 1298,
+      "range_endpoint": 9700
+    },
+    "cause_counts": {
+      "go_replacement_attributes": 3,
+      "hex_registry_name_vs_alias": 11,
+      "maven_range_lower_bound": 26,
+      "npm_canonical_local_coordinate_already_emitted": 7,
+      "npm_extraneous_unlinked_local_record": 1,
+      "npm_extraneous_unreachable_registry_record": 1,
+      "npm_linked_manifest_disagrees_with_lock": 8,
+      "npm_local_record_without_install_link": 15,
+      "npm_missing_canonical_local_link_name": 1,
+      "nuget_assembly_reference": 2,
+      "nuget_local_project_dependency": 6,
+      "nuget_project_build_output": 10,
+      "nuget_trimmed_name": 4,
+      "pnpm_git_resolver_manifest_fallback": 1,
+      "pnpm_node_runtime_locator": 5,
+      "pypi_invalid_requirement_or_token": 37,
+      "pypi_other_comparison": 46,
+      "pypi_requirements_comparison": 9628,
+      "pypi_spaced_equality": 180,
+      "setuptools_explicit_test_extra_omitted": 1,
+      "swift_url_attribute": 1964,
+      "uv_project_root_metadata": 1251,
+      "uv_referenced_virtual_project": 3,
+      "uv_virtual_project_metadata": 1,
+      "uv_workspace_member_metadata": 27,
+      "yarn_classic_alias_trailing_quote": 6,
+      "yarn_workspace_resolution_name": 1
+    },
+    "identities": 13246,
+    "identity_sha256": "adff1f578f6a4811d03d237ce13cc766beb444bc2325265d804f0bf2b55ed7de",
+    "pins": 1430,
+    "same_primary_class_as_prior_for_all_survivors": true
+  },
+  "transitions": {
+    "npm-local-links": 4,
+    "pixi-pypi": 2,
+    "poetry-tables": 4,
+    "tox-test-dependencies": 2
+  },
+  "trial_exact_matches": {
+    "ajenti_shell_trial_after": 0,
+    "ajenti_shell_trial_before": 0,
+    "bifrost_trial_after": 4,
+    "bifrost_trial_before": 0,
+    "bifrost_trial_without_manifests": 0,
+    "metagpt_setup_trial_after": 1,
+    "metagpt_setup_trial_before": 0
+  },
+  "withheld": {
+    "category_counts": {
+      "withheld_pnpm_literal_zero": 20,
+      "withheld_pnpm_manifest_proof": 19,
+      "withheld_python_other_input": 1,
+      "withheld_python_other_subproject": 3,
+      "withheld_python_other_test_installation": 1,
+      "withheld_python_training_link_unverified": 1
+    },
+    "identities": 45,
+    "identity_sha256": "ddb8ea6e79331872f70545e9ff4fd00c36c5c4ab6b4157e39b2a1f079c0c1e8c",
+    "pins": 16,
+    "reason_counts": {
+      "annotation_cites_another_input": 1,
+      "archive_name_conflict": 1,
+      "complete_git_root_without_npm_manifest": 1,
+      "different Co-creation project from the frozen range declaration": 3,
+      "generated_rush_private_stub": 10,
+      "lock_only": 6,
+      "pinned_manifest_exists_without_version": 8,
+      "preview_archive_unverified_source_manifest_matches": 1,
+      "separate_test_installation": 1,
+      "source_short_ref_match": 1,
+      "source_version_conflict": 1,
+      "training_environment_link_unverified": 1,
+      "unsupported_name": 10
+    }
+  }
+}

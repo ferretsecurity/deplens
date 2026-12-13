@@ -176,3 +176,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 17:40	PyPI	tox.ini	trial	0	0.00	13246	13291	Rejected three malformed inputs and preserved all 584 references in the first 240 configs
 2026-12-13 17:44	PyPI	CI and Docker	audit	0	0.00	13246	13291	353 cached paths revealed 19 missed pins outside the target, 120 paths shortlisted
 2026-12-13 17:45	PyPI	tox.ini	rejected	0	0.00	13246	13291	63 files unchanged but Unicode and DEFAULT controls lost valid pins
+2026-12-13 17:47	All	residual inventory	verified	0	0.00	13246	13291	9700 range endpoints, 2175 already represented, 1298 project records, 71 other cases and two extraction leads

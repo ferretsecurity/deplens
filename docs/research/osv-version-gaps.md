@@ -2017,3 +2017,27 @@ dropped a valid pin. It conflated I and İ as option names and misread
 nonbreaking spaces in two continuations. A fourth failure involved a
 DEFAULT header with a bracketed comment when inline comments were
 enabled. Reject this patch. Strict **13,246**, conservative **13,291**.
+
+## 17:47 UTC · Reconcile strict and conservative discrepancies
+
+In residual-fe301493, `./reproduce.sh` independently subtracted all
+gains from the frozen set and matched the durable f7b0a76f ledger.
+The [disjoint breakdown](osv/residual-fe301493.json) covers all 13,246
+strict residuals. The 45 withheld credits bring the conservative total
+to 13,291. Each strict identity has one primary explanation.
+
+| Explanation | Identities |
+| --- | ---: |
+| Comparison or range endpoint | 9,700 |
+| Already represented under another name, field or spelling | 2,175 |
+| Own project, workspace member or project reference | 1,298 |
+| Malformed declaration or scanner token | 43 |
+| Local, orphan, fallback or assembly record | 20 |
+| Linked manifest and lock versions disagree | 8 |
+| Confirmed extraction opportunity | 2 |
+
+The two opportunities are MetaGPT's explicit pylint test extra and
+the GitHub Docs local stub. The stub's canonical manifest is under
+the original vendor exclusion. Keep that exclusion. A narrower test
+of literal items alongside unpacking may help MetaGPT. The categories
+describe saved evidence and cannot exclude new independent declarations.
