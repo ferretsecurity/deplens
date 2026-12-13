@@ -75,6 +75,35 @@ unversioned@*:
 	}
 }
 
+func TestScanYarnLockClassicQuotedVersionField(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "yarn.lock"), `# yarn lockfile v1
+
+"@babel/code-frame@^7.0.0-beta.35", "@babel/code-frame@7.0.0-beta.44":
+  "version" "7.0.0-beta.44"
+
+example@^1.0.0:
+  dependencies:
+    "version" "^2.0.0"
+
+other@^3.0.0:
+  version "3.1.0"
+`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatalf("Scan failed: %v", err)
+	}
+	want := []DependencyReference{
+		{PackageType: PackageType("npm"), Raw: "@babel/code-frame@7.0.0-beta.44", Name: "@babel/code-frame", Version: "7.0.0-beta.44"},
+		{PackageType: PackageType("npm"), Raw: "example", Name: "example"},
+		{PackageType: PackageType("npm"), Raw: "other@3.1.0", Name: "other", Version: "3.1.0"},
+	}
+	yarnLock := mustFindYarnLockSource(t, result)
+	if !equalDependencies(yarnLock.Dependencies, want) {
+		t.Fatalf("unexpected dependencies: got %+v want %+v", yarnLock.Dependencies, want)
+	}
+}
+
 func TestScanYarnLockModernExtractsDependencies(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 

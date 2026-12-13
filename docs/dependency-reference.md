@@ -349,6 +349,12 @@ and selected version, and `attributes.declared_name` retains the install name.
 The source group still comes from the root declaration under the install name.
 Missing targets or empty `resolved` paths retain the installed entry's fields.
 
+### Yarn Classic lockfile entries
+
+Yarn Classic (`yarn.lock` v1) reads the selected version from the entry's
+`version` field, including when the field name is quoted. A package selector
+can contain a range or tag, so its value is never used as `version`.
+
 ### pnpm lockfile attributes
 
 Root importer declarations and older top-level declarations retain their
