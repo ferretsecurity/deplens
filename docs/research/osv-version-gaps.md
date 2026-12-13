@@ -1996,3 +1996,13 @@ agreed on all 584 references, 365 warnings and scores, including both
 Servo and Beam. Tests and vet passed. The patch applies cleanly. Check
 the remaining 63 files before accepting. Strict **13,246**, conservative
 **13,291**.
+
+## 17:44 UTC · CI and Docker install commands
+
+In ci-pin-scope, `./reproduce.sh` searched the trees of 1,229 PyPI
+pins for independent install declarations. The offline 60d265c6 replay
+covered 353 cached paths at 99 pins. Nine files contained 19 missed
+literal pins, mostly GitHub Actions pip commands and a Docker uv pip
+command. None matched either residual set. The tree survey identified
+120 additional paths for direct inspection. The current gap remains
+**13,246 strict** and **13,291 conservative**.
