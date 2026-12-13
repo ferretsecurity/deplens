@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -12,6 +13,8 @@ import (
 )
 
 type pnpmLockParser struct{}
+
+var pnpmLockRegistryHost = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]+)?$`)
 
 type pnpmLockFile struct {
 	LockfileVersion      string                        `yaml:"lockfileVersion"`
@@ -95,7 +98,8 @@ func newPNPMLockParser(raw pnpmLockMatcherConfig) (sourceAnalyzer, error) {
 func (p pnpmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	decoder := yaml.NewDecoder(bytes.NewReader(content))
 	dependencies := make([]DependencyReference, 0)
-	seen := make(map[pnpmLockPackageID]struct{})
+	// A positive value points to a store dependency (index + 1) whose host must agree across keys.
+	seen := make(map[pnpmLockPackageID]int)
 	recognized := false
 	for {
 		var file pnpmLockFile
@@ -110,16 +114,16 @@ func (p pnpmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		recognized = true
 
 		if importer, ok := file.Importers["."]; ok {
-			dependencies = appendPNPMLockDependencies(dependencies, seen, "dependencies", importer.Dependencies)
-			dependencies = appendPNPMLockDependencies(dependencies, seen, "devDependencies", importer.DevDependencies)
-			dependencies = appendPNPMLockDependencies(dependencies, seen, "optionalDependencies", importer.OptionalDependencies)
+			dependencies = file.appendDependencies(dependencies, seen, "dependencies", importer.Dependencies)
+			dependencies = file.appendDependencies(dependencies, seen, "devDependencies", importer.DevDependencies)
+			dependencies = file.appendDependencies(dependencies, seen, "optionalDependencies", importer.OptionalDependencies)
 		} else {
-			dependencies = appendPNPMLockDependencies(dependencies, seen, "dependencies", file.Dependencies)
-			dependencies = appendPNPMLockDependencies(dependencies, seen, "devDependencies", file.DevDependencies)
-			dependencies = appendPNPMLockDependencies(dependencies, seen, "optionalDependencies", file.OptionalDependencies)
+			dependencies = file.appendDependencies(dependencies, seen, "dependencies", file.Dependencies)
+			dependencies = file.appendDependencies(dependencies, seen, "devDependencies", file.DevDependencies)
+			dependencies = file.appendDependencies(dependencies, seen, "optionalDependencies", file.OptionalDependencies)
 		}
 
-		dependencies = appendPNPMLockTransitiveFromPackages(dependencies, seen, file.Packages, file.LockfileVersion)
+		dependencies = file.appendTransitiveFromPackages(dependencies, seen)
 	}
 
 	if !recognized {
@@ -140,40 +144,96 @@ func (p pnpmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	}, nil
 }
 
-func appendPNPMLockTransitiveFromPackages(dependencies []DependencyReference, seen map[pnpmLockPackageID]struct{}, packages map[string]yaml.Node, lockfileVersion string) []DependencyReference {
-	if len(packages) == 0 {
+func (file pnpmLockFile) appendTransitiveFromPackages(dependencies []DependencyReference, seen map[pnpmLockPackageID]int) []DependencyReference {
+	if len(file.Packages) == 0 {
 		return dependencies
 	}
-	keys := make([]string, 0, len(packages))
-	for k := range packages {
+	keys := make([]string, 0, len(file.Packages))
+	for k := range file.Packages {
 		if k != "" {
 			keys = append(keys, k)
 		}
 	}
 	slices.Sort(keys)
 	for _, key := range keys {
-		packageKey, _, _ := strings.Cut(key, "(")
-		name, version := pnpmLockPackageKeyNameVersion(packageKey, lockfileVersion)
-		version, _ = pnpmLockVersionAndPeerContext(version)
+		id, _, registry := file.registryPackageID(key)
+		if id.name == "" {
+			packageKey, _, _ := strings.Cut(key, "(")
+			id.name, id.version = pnpmLockPackageKeyNameVersion(packageKey, file.LockfileVersion)
+			id.version, _ = pnpmLockVersionAndPeerContext(id.version)
+		}
+		name, version := id.name, id.version
 		if name == "" {
+			continue
+		}
+		if index, ok := seen[id]; ok {
+			if index > 0 {
+				dep := &dependencies[index-1]
+				// The deduplicated reference cannot name a host unless all its store keys agree.
+				if dep.Attributes["registry"] != registry {
+					dep.OriginKind = ""
+					dep.Attributes = nil
+					seen[id] = 0
+				}
+			}
 			continue
 		}
 		raw := name
 		if version != "" {
 			raw = name + "@" + version
 		}
-		id := pnpmLockPackageID{name: name, version: version}
-		if _, ok := seen[id]; ok {
-			continue
+		dep := DependencyReference{Raw: raw, Name: name, Version: version}
+		storeIndex := 0
+		if registry != "" {
+			dep.OriginKind = OriginRegistry
+			dep.Attributes = map[string]string{"registry": registry}
+			storeIndex = len(dependencies) + 1
 		}
-		seen[id] = struct{}{}
-		dep := DependencyReference{Raw: raw, Name: name}
-		if version != "" {
-			dep.Version = version
-		}
+		seen[id] = storeIndex
 		dependencies = append(dependencies, dep)
 	}
 	return dependencies
+}
+
+// Older lockfiles can prefix a package key with the registry host. The store
+// records the package name and version separately for these keys.
+func (file pnpmLockFile) registryPackageID(key string) (id pnpmLockPackageID, peerContext, registry string) {
+	major, _, _ := strings.Cut(file.LockfileVersion, ".")
+	var separator string
+	switch major {
+	case "5":
+		separator = "/"
+	case "6":
+		separator = "@"
+	default:
+		return pnpmLockPackageID{}, "", ""
+	}
+
+	host, locator, ok := strings.Cut(key, "/")
+	if !ok || host == "" || strings.HasPrefix(host, "file:") || strings.HasPrefix(host, "link:") ||
+		!pnpmLockRegistryHost.MatchString(host) {
+		return pnpmLockPackageID{}, "", ""
+	}
+	record := file.Packages[key]
+	if record.Kind != yaml.MappingNode {
+		return pnpmLockPackageID{}, "", ""
+	}
+	var metadata struct {
+		Name    string `yaml:"name"`
+		Version string `yaml:"version"`
+	}
+	if err := record.Decode(&metadata); err != nil {
+		return pnpmLockPackageID{}, "", ""
+	}
+	if !npmOverrideName.MatchString(metadata.Name) || strings.Count(metadata.Version, ".") < 2 ||
+		!semver.IsValid("v"+strings.TrimPrefix(metadata.Version, "v")) {
+		return pnpmLockPackageID{}, "", ""
+	}
+	peerContext, ok = strings.CutPrefix(locator, metadata.Name+separator+metadata.Version)
+	if !ok || (peerContext != "" && peerContext[0] != '(' && peerContext[0] != '_') {
+		return pnpmLockPackageID{}, "", ""
+	}
+	return pnpmLockPackageID{name: metadata.Name, version: metadata.Version}, peerContext, host
 }
 
 func pnpmLockVersionAndPeerContext(version string) (string, string) {
@@ -247,16 +307,16 @@ func pnpmLockLocatorNameVersion(key string) (name, version string) {
 	return key[:i], key[i+1:]
 }
 
-func appendPNPMLockDependencies(dependencies []DependencyReference, seen map[pnpmLockPackageID]struct{}, sourceGroup string, values map[string]pnpmLockDependency) []DependencyReference {
+func (file pnpmLockFile) appendDependencies(dependencies []DependencyReference, seen map[pnpmLockPackageID]int, sourceGroup string, values map[string]pnpmLockDependency) []DependencyReference {
 	for _, name := range sortedPNPMLockDependencyNames(values) {
-		dep := pnpmLockImporterDependency(name, values[name], sourceGroup)
-		seen[pnpmLockPackageID{name: dep.Name, version: dep.Version}] = struct{}{}
+		dep := file.importerDependency(name, values[name], sourceGroup)
+		seen[pnpmLockPackageID{name: dep.Name, version: dep.Version}] = 0
 		dependencies = append(dependencies, dep)
 	}
 	return dependencies
 }
 
-func pnpmLockImporterDependency(name string, value pnpmLockDependency, sourceGroup string) DependencyReference {
+func (file pnpmLockFile) importerDependency(name string, value pnpmLockDependency, sourceGroup string) DependencyReference {
 	dep := DependencyReference{
 		Raw:         formatPNPMLockDependencyName(name, value),
 		Name:        name,
@@ -271,7 +331,13 @@ func pnpmLockImporterDependency(name string, value pnpmLockDependency, sourceGro
 	if value.Specifier != "" {
 		attributes["specifier"] = value.Specifier
 	}
+	registryID, peerContext, registry := file.registryPackageID(value.Version)
 	switch {
+	case registryID.name != "":
+		dep.Name = registryID.name
+		dep.Version = registryID.version
+		dep.OriginKind = OriginRegistry
+		attributes["registry"] = registry
 	case strings.HasPrefix(value.Version, "link:"), strings.HasPrefix(value.Version, "file:"):
 		protocol, path, _ := strings.Cut(value.Version, ":")
 		dep.Version = ""
@@ -282,13 +348,15 @@ func pnpmLockImporterDependency(name string, value pnpmLockDependency, sourceGro
 		attributes["protocol"] = protocol
 		attributes["path"] = path
 	case !strings.Contains(value.Version, ":"):
-		version, peerContext := pnpmLockVersionAndPeerContext(value.Version)
+		var version string
+		version, peerContext = pnpmLockVersionAndPeerContext(value.Version)
 		// A native version can contain peer names with @. Parse aliases only
 		// after ruling out that version prefix, so underscores in names survive.
 		if !semver.IsValid("v" + strings.TrimPrefix(version, "v")) {
 			targetName, targetVersion := pnpmLockLocatorNameVersion(value.Version)
 			version, peerContext = pnpmLockVersionAndPeerContext(targetVersion)
 			if !semver.IsValid("v" + strings.TrimPrefix(version, "v")) {
+				peerContext = ""
 				break
 			}
 			dep.Name = targetName
@@ -299,12 +367,12 @@ func pnpmLockImporterDependency(name string, value pnpmLockDependency, sourceGro
 				dep.Name = targetName
 			}
 		}
-		if dep.Name != name {
-			attributes["declared_name"] = name
-		}
-		if peerContext != "" {
-			attributes["peer_context"] = peerContext
-		}
+	}
+	if dep.Name != name {
+		attributes["declared_name"] = name
+	}
+	if peerContext != "" {
+		attributes["peer_context"] = peerContext
 	}
 	if len(attributes) > 0 {
 		dep.Attributes = attributes

@@ -75,6 +75,92 @@ unversioned@*:
 	}
 }
 
+func TestScanYarnLockClassicQuotedVersionField(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "yarn.lock"), `# yarn lockfile v1
+
+"@babel/code-frame@^7.0.0-beta.35", "@babel/code-frame@7.0.0-beta.44":
+  "version" "7.0.0-beta.44"
+
+example@^1.0.0:
+  dependencies:
+    "version" "^2.0.0"
+
+other@^3.0.0:
+  version "3.1.0"
+`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatalf("Scan failed: %v", err)
+	}
+	want := []DependencyReference{
+		{PackageType: PackageType("npm"), Raw: "@babel/code-frame@7.0.0-beta.44", Name: "@babel/code-frame", Version: "7.0.0-beta.44"},
+		{PackageType: PackageType("npm"), Raw: "example", Name: "example"},
+		{PackageType: PackageType("npm"), Raw: "other@3.1.0", Name: "other", Version: "3.1.0"},
+	}
+	yarnLock := mustFindYarnLockSource(t, result)
+	if !equalDependencies(yarnLock.Dependencies, want) {
+		t.Fatalf("unexpected dependencies: got %+v want %+v", yarnLock.Dependencies, want)
+	}
+}
+
+func TestScanYarnLockClassicNPMAliases(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "yarn.lock"), `# yarn lockfile v1
+
+"react-compat@npm:react@^17", "react-compat@npm:react@~17.0.0":
+  version "17.0.2"
+
+"react-compat@npm:react@17.0.2":
+  version "17.0.2"
+
+"react-compat@npm:react@^18":
+  version "18.3.1"
+
+react-compat@^17:
+  version "17.0.2"
+
+"react-compat@npm:preact@17.0.2":
+  version "17.0.2"
+
+"@local/parser@npm:@typescript-eslint/parser@^3.10.0":
+  "version" "3.10.1"
+
+"range@npm:react@>= 17 <18 || 19.0.0 - 20":
+  version "19.0.0"
+
+"tag@npm:react@latest":
+  version "18.3.1"
+
+"unresolved@npm:react":
+  dependencies:
+    react "^18"
+
+"explicit-unresolved@npm:react@*":
+  dependencies:
+    react "^18"
+`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatalf("Scan failed: %v", err)
+	}
+	want := []DependencyReference{
+		{PackageType: "npm", Raw: "react-compat@17.0.2", Name: "react", Version: "17.0.2", Attributes: map[string]string{"declared_name": "react-compat"}},
+		{PackageType: "npm", Raw: "react-compat@18.3.1", Name: "react", Version: "18.3.1", Attributes: map[string]string{"declared_name": "react-compat"}},
+		{PackageType: "npm", Raw: "react-compat@17.0.2", Name: "react-compat", Version: "17.0.2"},
+		{PackageType: "npm", Raw: "react-compat@17.0.2", Name: "preact", Version: "17.0.2", Attributes: map[string]string{"declared_name": "react-compat"}},
+		{PackageType: "npm", Raw: "@local/parser@3.10.1", Name: "@typescript-eslint/parser", Version: "3.10.1", Attributes: map[string]string{"declared_name": "@local/parser"}},
+		{PackageType: "npm", Raw: "range@19.0.0", Name: "react", Version: "19.0.0", Attributes: map[string]string{"declared_name": "range"}},
+		{PackageType: "npm", Raw: "tag@18.3.1", Name: "react", Version: "18.3.1", Attributes: map[string]string{"declared_name": "tag"}},
+		{PackageType: "npm", Raw: "unresolved", Name: "unresolved"},
+		{PackageType: "npm", Raw: "explicit-unresolved", Name: "react", Attributes: map[string]string{"declared_name": "explicit-unresolved"}},
+	}
+	yarnLock := mustFindYarnLockSource(t, result)
+	if !equalDependencies(yarnLock.Dependencies, want) {
+		t.Fatalf("unexpected dependencies: got %+v want %+v", yarnLock.Dependencies, want)
+	}
+}
+
 func TestScanYarnLockModernExtractsDependencies(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 

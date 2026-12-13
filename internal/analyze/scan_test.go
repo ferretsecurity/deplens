@@ -72,9 +72,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "CMakeLists.txt", want: DetectorID("cpp-cmake")},
 		{name: "configure.ac", want: DetectorID("cpp-autotools")},
 		{name: "configure.in", want: DetectorID("cpp-autotools")},
-		// Group 1e: .NET ecosystem extensions
-		{name: "Directory.Build.props", want: DetectorID("dotnet-directory-build")},
-		{name: "Directory.Build.targets", want: DetectorID("dotnet-directory-build")},
 		// Group 1f: JavaScript/Node ecosystem extensions
 		{name: ".pnp.cjs", want: DetectorID("js-pnp")},
 		{name: ".pnp.loader.mjs", want: DetectorID("js-pnp")},
@@ -1917,11 +1914,11 @@ func TestScanMatchesPyprojectDependenciesFromFixture(t *testing.T) {
 		{PackageType: PackageType("pypi"), Raw: "pytest>=8", Name: "pytest", VersionConstraint: ">=8", VERS: "vers:pypi/>=8", SourceGroup: "project.optional-dependencies.dev"},
 		{PackageType: PackageType("pypi"), Raw: "ruff==0.4.8", Name: "ruff", VersionConstraint: "==0.4.8", VERS: "vers:pypi/0.4.8", SourceGroup: "project.optional-dependencies.dev"},
 		{PackageType: PackageType("pypi"), Raw: "mypy>=1.10", Name: "mypy", VersionConstraint: ">=1.10", VERS: "vers:pypi/>=1.10", SourceGroup: "dependency-groups.lint"},
-		{PackageType: PackageType("pypi"), Raw: "django = \"^5.0\"", SourceGroup: "tool.poetry.dependencies"},
-		{PackageType: PackageType("pypi"), Raw: "httpx = { extras = [\"http2\"], version = \"^0.27\" }", SourceGroup: "tool.poetry.dependencies"},
-		{PackageType: PackageType("pypi"), Raw: "private-lib = { branch = \"main\", git = \"https://github.com/acme/private-lib.git\" }", SourceGroup: "tool.poetry.dependencies"},
-		{PackageType: PackageType("pypi"), Raw: "factory-boy = { markers = \"python_version >= '3.11'\", version = \"^3.3\" }", SourceGroup: "tool.poetry.group.test.dependencies"},
-		{PackageType: PackageType("pypi"), Raw: "pytest-cov = \"^5.0\"", SourceGroup: "tool.poetry.group.test.dependencies"},
+		{PackageType: "pypi", Raw: `django = "^5.0"`, Name: "django", VersionConstraint: "^5.0", SourceGroup: "tool.poetry.dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+		{PackageType: "pypi", Raw: `httpx = { extras = ["http2"], version = "^0.27" }`, Name: "httpx", VersionConstraint: "^0.27", SourceGroup: "tool.poetry.dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+		{PackageType: "pypi", Raw: `private-lib = { branch = "main", git = "https://github.com/acme/private-lib.git" }`, Name: "private-lib", SourceGroup: "tool.poetry.dependencies", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"source_url": "https://github.com/acme/private-lib.git", "source_ref": "main", "source_ref_kind": "branch"}},
+		{PackageType: "pypi", Raw: `factory-boy = { markers = "python_version >= '3.11'", version = "^3.3" }`, Name: "factory-boy", VersionConstraint: "^3.3", SourceGroup: "tool.poetry.group.test.dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest, Attributes: map[string]string{"marker": "python_version >= '3.11'"}},
+		{PackageType: "pypi", Raw: `pytest-cov = "^5.0"`, Name: "pytest-cov", VersionConstraint: "^5.0", SourceGroup: "tool.poetry.group.test.dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
 	}
 	if !equalDependencies(source.Dependencies, want) {
 		t.Fatalf("unexpected dependencies: %+v", source.Dependencies)
@@ -3512,7 +3509,7 @@ func TestDefaultRulesScanPoetryLockEmptyFixture(t *testing.T) {
 	}
 }
 
-func TestDefaultRulesScanPoetryLockFilteredFixture(t *testing.T) {
+func TestDefaultRulesScanPoetryLockGitDependencyFixture(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
 	result, err := Scan(filepath.Join("..", "..", "testdata", "python", "poetry-lock-git-dependency"), nil, ruleset)
@@ -3529,6 +3526,14 @@ func TestDefaultRulesScanPoetryLockFilteredFixture(t *testing.T) {
 	}
 	if got := dependencyNames(source.Dependencies); !slices.Equal(got, []string{"internal-lib", "requests==2.32.3"}) {
 		t.Fatalf("unexpected dependencies: got %+v", got)
+	}
+	git := source.Dependencies[0]
+	if git.PackageType != "pypi" || git.Version != "1.4.2" || git.OriginKind != OriginGit ||
+		git.Attributes["source_url"] != "https://github.com/example/internal-lib.git" ||
+		git.Attributes["source_ref"] != "abc123def456" ||
+		git.Attributes["source_ref_kind"] != "revision" ||
+		git.Attributes["source_requested_ref"] != "main" {
+		t.Fatalf("unexpected Git dependency: %+v", git)
 	}
 	if source.Analysis.Presence != PresencePresent {
 		t.Fatalf("expected presence=present, got %+v", source.Analysis)
@@ -4066,6 +4071,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-pipfile-lock"),
 		DetectorID("python-pdm-lock"),
 		DetectorID("python-pylock"),
+		DetectorID("python-pixi-lock"),
 		DetectorID("python-conda-lock"),
 		DetectorID("python-conda-env-alt"),
 		DetectorID("python-pyproject"),
@@ -4255,6 +4261,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("databricks.bundle.task.python"),
 		DetectorID("typescript.cdk.aws_glue_job.python"),
 		DetectorID("python.cdk.aws_glue_job.python"),
+		DetectorID("python-compiled-requirements-lock"),
 	}
 	got := ruleset.DetectorIDs()
 	if !slices.Equal(got, want) {
@@ -4961,7 +4968,7 @@ channels:
 }
 
 func TestScanMatchesTOMLDependenciesFromCustomRule(t *testing.T) {
-	ruleset, err := loadRules("test.yaml", []byte("rules:\n    - id: python-pyproject\n      filename-regex: '^pyproject\\.toml$'\n      form: other\n      roles:\n        - inventory\n      analyzer:\n        type: toml\n        queries:\n            - build-system.requires[]\n            - project.dependencies[]\n            - project.optional-dependencies.*[]\n            - dependency-groups.*[]\n            - tool.poetry.dependencies\n            - tool.poetry.group.*.dependencies\n"))
+	ruleset, err := loadRules("test.yaml", []byte("rules:\n    - id: python-pyproject\n      filename-regex: '^pyproject\\.toml$'\n      form: other\n      roles:\n        - inventory\n      analyzer:\n        type: toml\n        queries:\n            - build-system.requires[]\n            - project.dependencies[]\n            - project.optional-dependencies.*[]\n            - dependency-groups.*[]\n            - tool.poetry.dependencies\n            - tool.poetry.group.*.dependencies\n            - tool.poetry.dev-dependencies\n            - tool.other.dependencies\n"))
 	if err != nil {
 		t.Fatalf("loadRules failed: %v", err)
 	}
@@ -4987,6 +4994,13 @@ httpx = { version = "^0.27", extras = ["http2"] }
 
 [tool.poetry.group.test.dependencies]
 pytest-cov = "^5.0"
+
+[tool.poetry.dev-dependencies]
+python = "^3.11"
+ruff = "==0.5.0"
+
+[tool.other.dependencies]
+other = "2.11.0"
 `)
 
 	result, err := Scan(root, nil, ruleset)
@@ -5007,6 +5021,9 @@ pytest-cov = "^5.0"
 		{Raw: "django = \"^5.0\"", SourceGroup: "tool.poetry.dependencies"},
 		{Raw: "httpx = { extras = [\"http2\"], version = \"^0.27\" }", SourceGroup: "tool.poetry.dependencies"},
 		{Raw: "pytest-cov = \"^5.0\"", SourceGroup: "tool.poetry.group.test.dependencies"},
+		{Raw: `python = "^3.11"`, SourceGroup: "tool.poetry.dev-dependencies"},
+		{Raw: `ruff = "==0.5.0"`, SourceGroup: "tool.poetry.dev-dependencies"},
+		{Raw: `other = "2.11.0"`, SourceGroup: "tool.other.dependencies"},
 	}
 	if !equalDependencies(result.Sources[0].Dependencies, want) {
 		t.Fatalf("unexpected dependencies: got %+v want %+v", result.Sources[0].Dependencies, want)

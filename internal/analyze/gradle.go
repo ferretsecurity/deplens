@@ -597,12 +597,15 @@ func (gradleLockParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	seen := make(map[string]struct{})
 	for lineNumber, rawLine := range strings.Split(string(content), "\n") {
 		line := strings.TrimSpace(rawLine)
-		if line == "" || strings.HasPrefix(line, "#") || line == "empty=" {
+		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		coordinate, configurations, ok := strings.Cut(line, "=")
 		if !ok {
 			return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle lockfile %q line %d: expected coordinate=configurations", path, lineNumber+1)
+		}
+		if coordinate == "empty" {
+			continue
 		}
 		parts := strings.Split(strings.TrimSpace(coordinate), ":")
 		if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {

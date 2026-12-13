@@ -1,12 +1,18 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 196 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 148 have content analyzers and 48 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 198 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 151 have content analyzers and 47 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
-`ruby-gemfile-lock` extracts resolved gems from both `Gemfile.lock` and `Gemfile.next.lock`. Each lockfile is reported at its own path.
+`ruby-gemfile-lock` extracts resolved gems from both `Gemfile.lock` and `Gemfile.next.lock`. Each lockfile is reported at its own path. The analyzer records a platform suffix separately from the gem version and retains the full spec in `raw`.
 
 `py-requirements` reads UTF-8 and BOM-marked UTF-16 in either byte order, including files loaded through `-r` directives.
+
+The `python-compiled-requirements-lock` fallback scans `.lock` files after
+the other built-in detectors and all extension rules. It requires supported
+pip syntax throughout the file and a registry pin with a pip-compile or
+`uv pip compile` header, or a pin carrying a pip SHA-256 hash. The source
+uses the existing pip requirements parser.
 
 `python-setup-cfg` reads inline semicolon-separated requirements and indented continuation values. It normalizes supported package names, constraints, extras, and multiline environment markers. It does not expand `file:` directives or interpolation.
 
@@ -14,21 +20,27 @@ Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize
 
 JavaScript scans also resolve used `package.json` catalog references through the owning pnpm workspace configuration, Yarn `.yarnrc.yml`, or Bun root `package.json`, independently of policy checks. Default and named catalogs enrich the manifest references with normalized targets and catalog provenance. Explicit workspace membership and nested project boundaries constrain ownership. Missing, ambiguous, malformed, or unsupported targets produce partial extraction and diagnostics. The `js-pnpm-workspace` and `js-yarnrc` sources remain identification-only and do not emit unused catalog definitions as dependencies.
 
-The `js-npm-shrinkwrap` analyzer supports legacy `npm-shrinkwrap.json` files without `lockfileVersion`, as well as versions 1, 2, and 3. Legacy files and v1 lockfiles use the nested `dependencies` tree, including transitive dependencies, deduplicated by name and version. The `js-npm-lock` analyzer requires an explicit supported version. Explicit unsupported versions remain unrecognized.
+The `js-npm-shrinkwrap` analyzer supports legacy `npm-shrinkwrap.json` files without `lockfileVersion`, as well as versions 1, 2, and 3. It also supports Meteor versions 4 and 5 for `npm-shrinkwrap.json` files inside a `.npm` directory with a nested `dependencies` tree and no `packages` map. Legacy files, v1 lockfiles, and these Meteor files include transitive dependencies from that tree, deduplicated by name and version. The `js-npm-lock` analyzer supports explicit versions 1, 2, and 3.
 
 The npm v2/v3 lockfile analyzers also extract non-root local package records outside `node_modules` when they have an explicit `name` and are not targets of installed links. This includes records marked `extraneous`. These references preserve recorded versions and have no root dependency group. They are lockfile evidence, not proof of installation or direct dependency status. Unnamed directory keys and root identity are excluded.
 
-For v2 and v3 npm lockfiles, installed entries with `link: true` use the name and version from their `resolved` target in the same `packages` map. Missing targets retain the installed entry's fields. An unnamed target keeps the install name. Differing target names use the existing alias convention in `raw` and `attributes.declared_name`.
+The npm v1 dependency tree extracts exact registry aliases as the target name and selected version. The original alias entry is preserved in `raw`, and `attributes.declared_name` records a differing install name.
 
-The `js-pnpm-lock` analyzer extracts package-store references using lockfile schema v5 `/name/version`, v6 `/name@version`, and v9 `name@version` keys. Scoped names remain intact. Root importer and legacy top-level resolutions separate selected versions from peer context, normalize alias target names while retaining declared names, and classify link/file paths without a selected version. Workspace declarations resolved through links retain workspace origin. Package-store references are deduplicated against normalized root dependency identities.
+For v2 and v3 npm lockfiles, installed entries with `link: true` use the name and version from their `resolved` target in the same `packages` map. Missing targets retain the installed entry's fields. For an unnamed target, an in-scope, regular `package.json` read by the scan can supply the name when its exact version equals the lock version. Otherwise the install name is retained. Differing target names use the existing alias convention in `raw` and `attributes.declared_name`.
 
-The `js-bun-lock` analyzer extracts package tuples from Bun text lockfile versions 1, 2, and 3. It reads names and selected versions from the first tuple value, including scoped names and nested package keys. Workspace and tarball references retain their locator in the version field. Root workspace declarations supply source groups. Other lockfile versions remain unrecognized; binary `bun.lockb` files are selector-only.
+The `js-pnpm-lock` analyzer extracts package-store references using lockfile schema v5 `/name/version`, v6 `/name@version`, and v9 `name@version` keys. In v5 and v6 it also normalizes registry-qualified keys using their matching package-store name and exact version. Scoped names remain intact. Importer references retain the explicit registry host. Deduplicated store references retain it when all keys agree. Root importer and legacy top-level resolutions separate selected versions from peer context, normalize alias target names while retaining declared names, and classify link/file paths without a selected version. Workspace declarations resolved through links retain workspace origin. Package-store references are deduplicated against normalized root dependency identities.
+
+The `js-bun-lock` analyzer extracts package tuples from Bun text lockfiles with an explicit `lockfileVersion` from 0 through 3. It reads names and selected versions from the first tuple value, including scoped names and nested package keys. Workspace and tarball references retain their locator in the version field. Root workspace declarations supply source groups. Binary `bun.lockb` files are selector-only.
 
 The `java` analyzer reads `pom.xml` and published `*.pom` files. It inventories dependencies, managed dependencies, build plugins, managed plugins, and reporting plugins at the project and profile level. It also reads dependencies declared inside build and managed plugins, and project build extensions. Direct dependencies can take their version from matching project or profile dependency management. Directory scans include dependencies inherited from local parent POMs, record where each was declared, and apply local dependency management and inherited properties. Profile references retain their ID and activation declarations without evaluating profile activity. See [Maven profiles](docs/dependency-reference.md#maven-profiles) for groups, attributes, and property handling.
 
-The `python-pyproject` analyzer follows explicit setuptools dynamic dependency files within the scan root. Unreadable or unsupported declarations produce incomplete extraction diagnostics. The `python-setup-py` analyzer extracts inline and locally assigned literal collections and reports unresolved expressions, even when literal extras are readable. See [Python declarations](docs/extraction-notes.md#python-declarations) for supported syntax and limits.
+POMs and their local parents also support Maven's built-in HTML 4 named entities, such as `&ndash;` and `&copy;`. Unknown entity references still produce a parse error.
+
+The `python-pyproject` analyzer extracts named Poetry dependencies from the main table, named groups, and the legacy development table. It also follows explicit setuptools dynamic dependency files within the scan root. Unreadable or unsupported dynamic declarations produce incomplete extraction diagnostics. The `python-setup-py` analyzer extracts inline and locally assigned literal collections and reports unresolved expressions, even when literal extras are readable. See [Python declarations](docs/extraction-notes.md#python-declarations) for supported syntax and limits.
 
 The `go-mod` analyzer records matching module or local directory replacements on the declared requirement.
+
+The `haskell-stack-lock` analyzer extracts resolved Hackage versions from plain package coordinates and coordinates with a SHA-256 digest and size in `stack.yaml.lock`. See [Stack lockfile packages](docs/dependency-reference.md#stack-lockfile-packages) for the output fields.
 
 The `go-sum` analyzer emits one Go reference per distinct module path and version. Archive and `/go.mod` checksum records collapse into the same reference, including versions with only a `/go.mod` record. Module path suffixes and distinct versions remain intact. These references provide integrity evidence, not the selected build list.
 
@@ -38,11 +50,13 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | --- | --- | --- | --- | --- |
 | `python-requirements` | `requirements` | `declaration, constraint` | `py-requirements` | select, recognize, extract, normalize |
 | `python-requirements-dir` | `requirements` | `declaration, constraint` | `py-requirements` | select, recognize, extract, normalize |
+| `python-compiled-requirements-lock` | `lockfile` | `resolution, integrity` | `py-requirements` | select, recognize, extract, normalize |
 | `python-uv` | `lockfile` | `resolution, integrity` | `uv-lock` | select, recognize, extract, normalize |
 | `python-poetry-lock` | `lockfile` | `resolution, integrity` | `poetry-lock` | select, recognize, extract, normalize |
 | `python-pipfile-lock` | `lockfile` | `resolution, integrity` | `pipfile-lock` | select, recognize, extract, normalize |
 | `python-pdm-lock` | `lockfile` | `resolution, integrity` | `pdm-lock` | select, recognize, extract, normalize |
 | `python-pylock` | `lockfile` | `resolution, integrity` | `pylock` | select, recognize, extract, normalize |
+| `python-pixi-lock` | `lockfile` | `resolution, integrity` | `pixi-lock` | select, recognize, extract selected PyPI artifacts (schema 7), normalize |
 | `python-conda-lock` | `lockfile` | `resolution, integrity` | `yaml` | select, recognize, assess-presence |
 | `python-conda-env-alt` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
 | `python-pyproject` | `manifest` | `declaration, constraint` | `python-pyproject` | select, recognize, extract, normalize |
@@ -116,7 +130,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `dotnet-paket-lock` | `lockfile` | `resolution, integrity` | `dotnet-paket-lock` | select, recognize, extract, normalize, relate |
 | `dotnet-fsproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
 | `dotnet-vbproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
-| `dotnet-directory-build` | `build-definition` | `declaration, constraint, configuration` | — | select |
+| `dotnet-directory-build` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
 | `dotnet-paket-references` | `requirements` | `declaration, constraint` | `dotnet-paket-references` | select, recognize, extract, normalize, relate |
 | `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | — | select |
 | `go-mod` | `manifest` | `declaration, constraint, resolution` | `go-mod` | select, recognize, extract, normalize |
@@ -234,7 +248,7 @@ Gradle version catalogs normalize simple version strings. Rich version tables re
 
 Deplens reads Maven names and exact versions from the component records in `gradle/verification-metadata.xml`. Each component contributes one reference across its artifacts and checksums. Trust rules apply only to verification configuration.
 
-Gradle builds can have both a project lockfile (`gradle.lockfile`) and a buildscript lockfile (`buildscript-gradle.lockfile`). Deplens extracts dependencies from both and lists each local lockfile on the build definition.
+Gradle builds can have both a project lockfile (`gradle.lockfile`) and a buildscript lockfile (`buildscript-gradle.lockfile`). Deplens extracts dependencies from both and lists each local lockfile on the build definition. It skips the `empty=` entry, which lists configurations with no locked dependencies.
 
 Deplens recognizes legacy `Cargo.lock` files without a top-level `version` when at least one `[[package]]` entry has a name and a version.
 

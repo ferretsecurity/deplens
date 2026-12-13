@@ -63,7 +63,7 @@ func TestDefaultRulesScanPackageLockAliases(t *testing.T) {
 	}
 }
 
-func TestDefaultRulesScanLegacyShrinkwrap(t *testing.T) {
+func TestDefaultRulesScanNestedNPMLockDependencies(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	fixture, err := os.ReadFile(filepath.Join("..", "..", "testdata", "javascript", "npm-shrinkwrap-legacy", "npm-shrinkwrap.json"))
 	if err != nil {
@@ -77,17 +77,19 @@ func TestDefaultRulesScanLegacyShrinkwrap(t *testing.T) {
 		{PackageType: "npm", Raw: "shared@2.0.0", Name: "shared", Version: "2.0.0"},
 	}
 	for _, tc := range []struct {
-		filename string
+		path     string
 		version  string
 		detector DetectorID
 	}{
-		{"npm-shrinkwrap.json", "", "js-npm-shrinkwrap"},
-		{"npm-shrinkwrap.json", `"lockfileVersion": 1,`, "js-npm-shrinkwrap"},
-		{"package-lock.json", `"lockfileVersion": 1,`, "js-npm-lock"},
+		{"nested/npm-shrinkwrap.json", "", "js-npm-shrinkwrap"},
+		{"nested/npm-shrinkwrap.json", `"lockfileVersion": 1,`, "js-npm-shrinkwrap"},
+		{"nested/package-lock.json", `"lockfileVersion": 1,`, "js-npm-lock"},
+		{"packages/example/.npm/package/npm-shrinkwrap.json", `"lockfileVersion": 4,`, "js-npm-shrinkwrap"},
+		{"packages/example/.npm/plugin/compiler/npm-shrinkwrap.json", `"lockfileVersion": 5,`, "js-npm-shrinkwrap"},
 	} {
-		t.Run(tc.filename+tc.version, func(t *testing.T) {
+		t.Run(tc.path+tc.version, func(t *testing.T) {
 			root := t.TempDir()
-			mustWriteFile(t, filepath.Join(root, "nested", tc.filename), strings.Replace(string(fixture), "{", "{"+tc.version, 1))
+			mustWriteFile(t, filepath.Join(root, tc.path), strings.Replace(string(fixture), "{", "{"+tc.version, 1))
 			result, err := Scan(root, nil, ruleset)
 			if err != nil {
 				t.Fatal(err)
@@ -96,11 +98,65 @@ func TestDefaultRulesScanLegacyShrinkwrap(t *testing.T) {
 				t.Fatalf("expected one source, got %+v", result.Sources)
 			}
 			source := result.Sources[0]
-			if source.Detector != tc.detector || source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Diagnostics) != 0 {
+			if source.Path != tc.path || source.Detector != tc.detector || source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Diagnostics) != 0 {
 				t.Fatalf("unexpected source: %+v", source)
 			}
 			if !reflect.DeepEqual(source.Dependencies, want) {
 				t.Fatalf("dependencies mismatch:\n got: %+v\nwant: %+v", source.Dependencies, want)
+			}
+		})
+	}
+}
+
+func TestDefaultRulesScanPackageLockV1Aliases(t *testing.T) {
+	ruleset := mustLoadDefaultRules(t)
+	const dependencies = `"dependencies": {
+		"@vue/vue-loader-v15": {"version": "npm:vue-loader@15.11.1"},
+		"another-loader": {"version": "npm:vue-loader@15.11.1"},
+		"malformed": {"version": "npm:owner/loader@1.2.3"},
+		"parent": {"version": "1.0.0", "dependencies": {
+			"@vue/vue-loader-v15": {"version": "npm:vue-loader@15.11.1"},
+			"scoped-alias": {"version": "npm:@scope/target@2.0.0-beta.1+build.5"}
+		}},
+		"partial": {"version": "npm:vue-loader@15.11"},
+		"range": {"version": "npm:vue-loader@^15.11.1"},
+		"tag": {"version": "npm:vue-loader@latest"},
+		"vue-loader": {"version": "15.11.1"},
+		"wildcard": {"version": "npm:vue-loader@15.11.x"}
+	}`
+	want := []DependencyReference{
+		{PackageType: "npm", Raw: "@vue/vue-loader-v15@npm:vue-loader@15.11.1", Name: "vue-loader", Version: "15.11.1", Attributes: map[string]string{"declared_name": "@vue/vue-loader-v15"}},
+		{PackageType: "npm", Raw: "another-loader@npm:vue-loader@15.11.1", Name: "vue-loader", Version: "15.11.1", Attributes: map[string]string{"declared_name": "another-loader"}},
+		{PackageType: "npm", Raw: "malformed@npm:owner/loader@1.2.3", Name: "malformed", Version: "npm:owner/loader@1.2.3"},
+		{PackageType: "npm", Raw: "parent@1.0.0", Name: "parent", Version: "1.0.0"},
+		{PackageType: "npm", Raw: "scoped-alias@npm:@scope/target@2.0.0-beta.1+build.5", Name: "@scope/target", Version: "2.0.0-beta.1+build.5", Attributes: map[string]string{"declared_name": "scoped-alias"}},
+		{PackageType: "npm", Raw: "partial@npm:vue-loader@15.11", Name: "partial", Version: "npm:vue-loader@15.11"},
+		{PackageType: "npm", Raw: "range@npm:vue-loader@^15.11.1", Name: "range", Version: "npm:vue-loader@^15.11.1"},
+		{PackageType: "npm", Raw: "tag@npm:vue-loader@latest", Name: "tag", Version: "npm:vue-loader@latest"},
+		{PackageType: "npm", Raw: "vue-loader@15.11.1", Name: "vue-loader", Version: "15.11.1"},
+		{PackageType: "npm", Raw: "wildcard@npm:vue-loader@15.11.x", Name: "wildcard", Version: "npm:vue-loader@15.11.x"},
+	}
+	for _, tc := range []struct {
+		name     string
+		filename string
+		version  string
+	}{
+		{"package lock", "package-lock.json", `"lockfileVersion": 1,`},
+		{"shrinkwrap", "npm-shrinkwrap.json", `"lockfileVersion": 1,`},
+		{"legacy shrinkwrap", "npm-shrinkwrap.json", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, tc.filename), "{"+tc.version+dependencies+"}")
+			result, err := Scan(root, nil, ruleset)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Sources) != 1 {
+				t.Fatalf("expected one source, got %+v", result.Sources)
+			}
+			if got := result.Sources[0].Dependencies; !reflect.DeepEqual(got, want) {
+				t.Fatalf("dependencies mismatch:\n got: %+v\nwant: %+v", got, want)
 			}
 		})
 	}

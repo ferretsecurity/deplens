@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"maps"
 	"path/filepath"
 	"testing"
 )
@@ -135,9 +136,15 @@ func TestDotnetSemanticFixtures(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Scan MSBuild shapes: %v", err)
 	}
-	shapeDependency := dependenciesForSource(t, msbuildShapes, "app.csproj")[0]
+	shapeDependencies := dependenciesForSource(t, msbuildShapes, "app.csproj")
+	shapeDependency := dependencyByName(t, shapeDependencies, "Contoso.Client")
 	if shapeDependency.VersionConstraint != "[2.3.4]" || shapeDependency.Attributes["condition"] != "'$(OS)' == 'Unix'" {
 		t.Fatalf("MSBuild shape dependency = %+v", shapeDependency)
+	}
+	buildTasks := dependencyByName(t, shapeDependencies, "Contoso.BuildTasks")
+	assertDependency(t, buildTasks, "Contoso.BuildTasks", "3.0.0", "PackageReference", RelationshipDirect, ScopeRuntime)
+	if buildTasks.Attributes["condition"] != "'$(EnableBuildTasks)' == 'true' && '$(Configuration)' == 'Debug' && '$(OS)' == 'Unix'" {
+		t.Fatalf("MSBuild target dependency = %+v", buildTasks)
 	}
 
 	central, err := Scan(filepath.Join("..", "..", "testdata", "dotnet", "central-packages-semantic"), nil, ruleset)
@@ -158,6 +165,75 @@ func TestDotnetSemanticFixtures(t *testing.T) {
 	if len(legacyDependencies) != 2 || dependencyByName(t, legacyDependencies, "Newtonsoft.Json").Version != "13.0.3" ||
 		dependencyByName(t, legacyDependencies, "xunit.runner.visualstudio").Scope != ScopeDevelopment {
 		t.Fatalf("legacy dependencies = %+v", legacyDependencies)
+	}
+}
+
+func TestDotnetDirectoryDependencies(t *testing.T) {
+	root := filepath.Join("..", "..", "testdata", "dotnet", "props-dependencies")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+
+	build := sourceForPath(t, result, "Directory.Build.props")
+	if build.Detector != "dotnet-directory-build" || build.Analysis.Extraction != ExtractionComplete || len(build.Dependencies) != 1 {
+		t.Fatalf("build props = %+v", build)
+	}
+	analyzer := build.Dependencies[0]
+	assertDependency(t, analyzer, "Contoso.Analyzer", "[2.0.0,3.0.0)", "PackageReference", RelationshipDirect, ScopeBuild)
+	if analyzer.PackageType != "nuget" || analyzer.Version != "" || analyzer.Raw != "Contoso.Analyzer@$(AnalyzerVersion)" ||
+		analyzer.Attributes["condition"] != "'$(EnableAnalyzers)' == 'true' && '$(Configuration)' == 'Debug'" {
+		t.Fatalf("analyzer dependency = %+v", analyzer)
+	}
+
+	packages := sourceForPath(t, result, "Directory.Packages.props")
+	if packages.Detector != "dotnet-directory-packages-props" || packages.Analysis.Extraction != ExtractionComplete || len(packages.Dependencies) != 4 {
+		t.Fatalf("packages props = %+v", packages)
+	}
+	assertDependency(t, packages.Dependencies[0], "Contoso.Shared", "", "PackageReference", RelationshipDirect, ScopeRuntime)
+	assertDependency(t, packages.Dependencies[1], "Contoso.Testing", "3.1.0", "PackageReference", RelationshipDirect, ScopeRuntime)
+	assertDependency(t, packages.Dependencies[2], "Contoso.Shared", "[1.0.0,2.0.0)", "PackageVersion", RelationshipInconclusive, ScopeRuntime)
+	tool := packages.Dependencies[3]
+	assertDependency(t, tool, "Contoso.Tool", "4.0.0", "PackageVersion", RelationshipInconclusive, ScopeRuntime)
+	if tool.Attributes["condition"] != "'$(UseTools)' == 'true'" {
+		t.Fatalf("target package version = %+v", tool)
+	}
+	for _, dependency := range packages.Dependencies {
+		if dependency.PackageType != "nuget" || dependency.Version != "" {
+			t.Fatalf("package dependency = %+v", dependency)
+		}
+	}
+
+	targets := sourceForPath(t, result, "Directory.Build.targets")
+	if targets.Detector != "dotnet-directory-build" || targets.Analysis.Extraction != ExtractionComplete || len(targets.Dependencies) != 3 {
+		t.Fatalf("build targets = %+v", targets)
+	}
+	duringBuild := targets.Dependencies[0]
+	assertDependency(t, duringBuild, "Contoso.DuringBuild", "9.9.9", "PackageReference", RelationshipDirect, ScopeRuntime)
+	if duringBuild.Attributes["condition"] != "'$(EnableRuntimeDependencies)' == 'true'" {
+		t.Fatalf("target package reference = %+v", duringBuild)
+	}
+	target := targets.Dependencies[1]
+	assertDependency(t, target, "Contoso.Target", "1.0.0", "PackageReference", RelationshipDirect, ScopeRuntime)
+	if target.PackageType != "nuget" || target.Version != "" {
+		t.Fatalf("target dependency = %+v", target)
+	}
+	update := targets.Dependencies[2]
+	assertDependency(t, update, "Contoso.Update", "2.0.0", "PackageReference", RelationshipInconclusive, ScopeRuntime)
+	if update.Attributes["item_operation"] != "Update" || update.Attributes["condition"] != "'$(Configuration)' == 'Debug'" {
+		t.Fatalf("target update = %+v", update)
+	}
+}
+
+func TestDotnetDirectoryTargetsWithoutDependencies(t *testing.T) {
+	root := filepath.Join("..", "..", "testdata", "dotnet", "directory-build-targets")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	targets := sourceForPath(t, result, "Directory.Build.targets")
+	if targets.Detector != "dotnet-directory-build" || targets.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) || len(targets.Dependencies) != 0 {
+		t.Fatalf("build targets = %+v", targets)
 	}
 }
 
@@ -227,6 +303,117 @@ func TestDotnetProjectSupportsVersionOverrideAndNestedItemGroups(t *testing.T) {
 	}
 	if tool := dependencyByName(t, result.Dependencies, "Fabrikam.Tool"); tool.VersionConstraint != "[1.0.0]" {
 		t.Fatalf("tool dependency = %+v", tool)
+	}
+}
+
+func TestDotnetConditionedVersionDeclarations(t *testing.T) {
+	result, err := (dotnetProjectParser{}).Analyze("app.csproj", []byte(`
+<Project>
+  <PropertyGroup><ClientVersion>[2.0.0]</ClientVersion></PropertyGroup>
+  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+    <PackageReference Include="Contoso.Client" Condition="'$(Configuration)' == 'Debug'" PrivateAssets="all">
+      <Version Condition=" $(MSBuildProjectFullPath.Contains('templates')) ">$(ClientVersion)</Version>
+    </PackageReference>
+    <PackageReference Update="Contoso.Tool" Version="1.0.0">
+      <VersionOverride Condition="'$(TargetFramework)' == 'net8.0'">2.0.0</VersionOverride>
+      <VersionOverride Condition="'$(TargetFramework)' == 'net9.0'">2.0.0</VersionOverride>
+      <VersionOverride Condition="'$(TargetFramework)' == 'net9.0'">2.0.0</VersionOverride>
+      <VersionOverride Condition="'$(TargetFramework)' == 'net10.0'">3.0.0</VersionOverride>
+    </PackageReference>
+    <PackageReference Include="Contoso.Unconditioned" Version="1.0.0">
+      <Version>2.0.0</Version>
+      <VersionOverride>3.0.0</VersionOverride>
+    </PackageReference>
+  </ItemGroup>
+</Project>`))
+	if err != nil {
+		t.Fatalf("Analyze: %v", err)
+	}
+	if len(result.Dependencies) != 6 || result.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("result = %+v", result)
+	}
+	client := dependencyByName(t, result.Dependencies, "Contoso.Client")
+	assertDependency(t, client, "Contoso.Client", "[2.0.0]", "PackageReference", RelationshipDirect, ScopeRuntime)
+	if client.Raw != "Contoso.Client@$(ClientVersion)" || client.Version != "" || !maps.Equal(client.Attributes, map[string]string{
+		"condition":         "'$(IsTestProject)' == 'true' && '$(Configuration)' == 'Debug'",
+		"version_condition": "$(MSBuildProjectFullPath.Contains('templates'))",
+		"private_assets":    "all",
+	}) {
+		t.Fatalf("client dependency = %+v", client)
+	}
+	wantToolVersions := map[string]string{
+		"":                                  "1.0.0",
+		"'$(TargetFramework)' == 'net8.0'":  "2.0.0",
+		"'$(TargetFramework)' == 'net9.0'":  "2.0.0",
+		"'$(TargetFramework)' == 'net10.0'": "3.0.0",
+	}
+	for _, tool := range result.Dependencies {
+		if tool.Name != "Contoso.Tool" {
+			continue
+		}
+		condition := tool.Attributes["version_condition"]
+		version, ok := wantToolVersions[condition]
+		if !ok || tool.Raw != "Contoso.Tool@"+version || tool.Version != "" ||
+			tool.Attributes["condition"] != "'$(IsTestProject)' == 'true'" || tool.Attributes["item_operation"] != "Update" {
+			t.Fatalf("tool dependency = %+v", tool)
+		}
+		assertDependency(t, tool, "Contoso.Tool", version, "PackageReference", RelationshipInconclusive, ScopeRuntime)
+		delete(wantToolVersions, condition)
+	}
+	if len(wantToolVersions) != 0 {
+		t.Fatalf("missing tool version declarations: %v", wantToolVersions)
+	}
+	unconditioned := dependencyByName(t, result.Dependencies, "Contoso.Unconditioned")
+	if unconditioned.VersionConstraint != "1.0.0" || unconditioned.Attributes["version_condition"] != "" {
+		t.Fatalf("unconditioned dependency = %+v", unconditioned)
+	}
+}
+
+func TestDotnetCentralConditionedVersionDeclarations(t *testing.T) {
+	result, err := (dotnetCentralPackagesParser{}).Analyze("Directory.Packages.props", []byte(`
+<Project>
+  <ItemGroup Condition="'$(UseCatalog)' == 'true'">
+    <PackageVersion Include="Contoso.Shared">
+      <Version Condition="'$(TargetFramework)' == 'net8.0'">[1.0.0,2.0.0)</Version>
+      <Version Condition="'$(TargetFramework)' == 'net9.0'">$(UnresolvedVersion)</Version>
+      <Version>0.9.0</Version>
+    </PackageVersion>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Contoso.Client">
+      <VersionOverride Condition="'$(UseOverride)' == 'true'">2.0.0</VersionOverride>
+    </PackageReference>
+  </ItemGroup>
+</Project>`))
+	if err != nil {
+		t.Fatalf("Analyze: %v", err)
+	}
+	if len(result.Dependencies) != 4 || result.Analysis.Extraction != ExtractionPartial || len(result.Diagnostics) != 1 {
+		t.Fatalf("result = %+v", result)
+	}
+	client := dependencyByName(t, result.Dependencies, "Contoso.Client")
+	assertDependency(t, client, "Contoso.Client", "2.0.0", "PackageReference", RelationshipDirect, ScopeRuntime)
+	if !maps.Equal(client.Attributes, map[string]string{"version_condition": "'$(UseOverride)' == 'true'"}) {
+		t.Fatalf("client dependency = %+v", client)
+	}
+	wantCatalogConditions := map[string]string{
+		"0.9.0": "", "[1.0.0,2.0.0)": "'$(TargetFramework)' == 'net8.0'",
+		"$(UnresolvedVersion)": "'$(TargetFramework)' == 'net9.0'",
+	}
+	for _, catalog := range result.Dependencies {
+		if catalog.SourceGroup != "PackageVersion" {
+			continue
+		}
+		condition, ok := wantCatalogConditions[catalog.VersionConstraint]
+		if !ok || catalog.Name != "Contoso.Shared" || catalog.Relationship != RelationshipInconclusive ||
+			catalog.Version != "" || catalog.Attributes["condition"] != "'$(UseCatalog)' == 'true'" ||
+			catalog.Attributes["version_condition"] != condition {
+			t.Fatalf("catalog dependency = %+v", catalog)
+		}
+		delete(wantCatalogConditions, catalog.VersionConstraint)
+	}
+	if len(wantCatalogConditions) != 0 {
+		t.Fatalf("missing catalog version declarations: %v", wantCatalogConditions)
 	}
 }
 

@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -156,7 +157,7 @@ content-hash = "x"
 	}
 }
 
-func TestPoetryLockParserEmitsGitDependencies(t *testing.T) {
+func TestPoetryLockParserEmitsUnresolvedGitDependenciesWithoutVersions(t *testing.T) {
 	parser, _ := newPoetryLockParser(poetryLockMatcherConfig{})
 	result, _ := parser.Analyze("poetry.lock", []byte(`
 [[package]]
@@ -194,6 +195,65 @@ content-hash = "x"
 	}
 	if dep.Attributes["source_ref"] != "abc123" {
 		t.Errorf("Attributes[source_ref]: got %q", dep.Attributes["source_ref"])
+	}
+}
+
+func TestPoetryLockParserKeepsDistinctGitResolutions(t *testing.T) {
+	parser, _ := newPoetryLockParser(poetryLockMatcherConfig{})
+	result, err := parser.Analyze("poetry.lock", []byte(`
+[[package]]
+name = "mylib"
+version = "1.2.0"
+source = {type = "git", url = "https://example.test/mylib.git", reference = "main", resolved_reference = "abc123"}
+
+[[package]]
+name = "mylib"
+version = "1.2.0"
+source = {type = "git", url = "https://example.test/mylib.git", reference = "main", resolved_reference = "abc123"}
+
+[[package]]
+name = "mylib"
+version = "1.2.0"
+source = {type = "git", url = "https://example.test/mylib.git", reference = "main", resolved_reference = "def456"}
+
+[[package]]
+name = "mylib"
+version = "1.3.0"
+source = {type = "git", url = "https://example.test/mylib.git", reference = "main", resolved_reference = "def456"}
+
+[[package]]
+name = "mylib"
+source = {type = "git", url = "https://example.test/mylib.git", reference = "v2.0.0", resolved_reference = "a1b2c3"}
+`))
+	if err != nil {
+		t.Fatalf("Analyze failed: %v", err)
+	}
+	if len(result.Dependencies) != 4 {
+		t.Fatalf("expected 4 distinct Git dependencies, got %+v", result.Dependencies)
+	}
+	for i, want := range []struct {
+		version, requested, resolved string
+	}{
+		{"1.2.0", "main", "abc123"},
+		{"1.2.0", "main", "def456"},
+		{"1.3.0", "main", "def456"},
+		{"", "v2.0.0", "a1b2c3"},
+	} {
+		reference := DependencyReference{
+			Raw:        "mylib",
+			Name:       "mylib",
+			Version:    want.version,
+			OriginKind: OriginGit,
+			Attributes: map[string]string{
+				"source_url":           "https://example.test/mylib.git",
+				"source_ref":           want.resolved,
+				"source_ref_kind":      "revision",
+				"source_requested_ref": want.requested,
+			},
+		}
+		if got := result.Dependencies[i]; !reflect.DeepEqual(got, reference) {
+			t.Errorf("dependency %d: got %+v, want %+v", i, got, reference)
+		}
 	}
 }
 

@@ -29,6 +29,37 @@ react@^18.0.0:
 	}
 }
 
+func TestYarnLockClassicKeepsSelectorNameWithoutAnNPMAliasTarget(t *testing.T) {
+	for _, specifier := range []string{
+		"npm:",
+		"npm:@^1",
+		"npm:^1",
+		"npm:target",
+		"npm:@scope/target",
+		"npm:@scope/@^1",
+		"npm:target@",
+		"npm:target@   ",
+		"npm:target@^",
+		"npm:target@>= <2",
+		"npm:target@^1 || ",
+		"npm:target@file:./target",
+		"npm:target@https://example.com/target.tgz",
+		"npm:target@npm:other@^1",
+		"file:./package@npm:target",
+		"link:./package@npm:target",
+		"workspace:./package@npm:target",
+	} {
+		t.Run(specifier, func(t *testing.T) {
+			content := "# yarn lockfile v1\n\n\"example@" + specifier + "\":\n  version \"1.2.3\"\n"
+			got := parseClassicYarnLockDependencies(content)
+			want := []DependencyReference{{Raw: "example@1.2.3", Name: "example", Version: "1.2.3"}}
+			if !equalDependencies(got, want) {
+				t.Fatalf("unexpected dependencies: got %+v want %+v", got, want)
+			}
+		})
+	}
+}
+
 func TestYarnLockAnalyzeDependencySourceExtractsClassicEntries(t *testing.T) {
 	ruleset := mustLoadYarnLockRules(t)
 	filePath := filepath.Join(t.TempDir(), "yarn.lock")

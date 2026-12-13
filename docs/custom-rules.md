@@ -32,7 +32,7 @@ deplens --rules company-base.yaml --extend-rules team.yaml .
 
 Each occurrence takes one path relative to the current working directory. Put flags before the scan path. Commas are part of filenames, not separators.
 
-An extension uses the same strict YAML schema and contains one document with `rules`, `checks`, or both. A check-only extension is valid; an empty extension is not. A replacement base still requires at least one detector. The base's detectors run first, followed by extensions in flag order and detectors in document order. The first detector that recognizes a file wins. Checks run in stable ID order.
+An extension uses the same strict YAML schema and contains one document with `rules`, `checks`, or both. A check-only extension is valid; an empty extension is not. A replacement base still requires at least one detector. The base's detectors run first, followed by extensions in flag order and detectors in document order. The embedded `python-compiled-requirements-lock` fallback runs after the extensions. The first detector that recognizes a file wins. Checks run in stable ID order.
 
 Detector IDs must be unique across the base and all extensions. Check IDs must also be unique, but a detector and a check may share an ID. Definitions never silently override one another. Invalid definitions and ID collisions fail before scanning, with the file origin and definition ID in the error.
 
@@ -50,6 +50,18 @@ Disabled checks produce no runs or findings and do not change detection. Explici
 Prerequisites include manifest discovery, accepted lockfile alternatives, package-manager evidence, and workspace ownership. Skips are conservative: removing an accepted alternative or competing manager detector skips the affected evaluator even if another lockfile or custom replacement survives. Unrelated evaluators continue. CODEOWNERS still checks surviving sources; when explicit exclusions leave no sources, it reports a skip. Missing detectors in a custom base alone do not cause exclusion skips.
 
 Removing every detector or check is valid. JSON retains empty arrays and the existing schema. Findings and skips keep a successful exit status; configuration errors fail before scanning.
+
+## Detect compiled pip requirements
+
+Set `require-compiled-lock: true` under `py-requirements` to require a
+non-editable registry pin of the form `name==version` in the candidate file
+itself. The file also needs a pip-compile header, a uv header followed by its
+`uv pip compile` command comment, or a pip `--hash` option with a complete
+SHA-256 digest on a qualifying pin. The guard checks every line for supported
+pip requirements syntax. It accepts known file options and include
+directives, and declines standalone lines indented as Markdown code.
+Continuation lines may be indented. Recognized files use ordinary pip
+extraction. The setting defaults to false.
 
 ## Generate dependency manifests
 

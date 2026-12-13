@@ -27,9 +27,18 @@ type poetryLockPackage struct {
 }
 
 type poetryLockSource struct {
-	Type      string `toml:"type"`
-	URL       string `toml:"url"`
-	Reference string `toml:"reference"`
+	Type              string `toml:"type"`
+	URL               string `toml:"url"`
+	Reference         string `toml:"reference"`
+	ResolvedReference string `toml:"resolved_reference"`
+}
+
+type poetryLockGitKey struct {
+	name              string
+	version           string
+	url               string
+	reference         string
+	resolvedReference string
 }
 
 func newPoetryLockParser(raw poetryLockMatcherConfig) (sourceAnalyzer, error) {
@@ -48,30 +57,44 @@ func (p poetryLockParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 
 	dependencies := make([]DependencyReference, 0, len(file.Packages))
 	seen := make(map[string]struct{}, len(file.Packages))
+	seenGit := make(map[poetryLockGitKey]struct{})
 	for _, pkg := range file.Packages {
 		if pkg.Name == "" {
 			continue
 		}
 		if pkg.Source != nil && strings.TrimSpace(pkg.Source.Type) == "git" {
+			key := poetryLockGitKey{
+				name:              pkg.Name,
+				url:               strings.TrimSpace(pkg.Source.URL),
+				reference:         strings.TrimSpace(pkg.Source.Reference),
+				resolvedReference: strings.TrimSpace(pkg.Source.ResolvedReference),
+			}
+			if key.resolvedReference != "" {
+				key.version = strings.TrimSpace(pkg.Version)
+			}
+			if _, ok := seenGit[key]; ok {
+				continue
+			}
+			seenGit[key] = struct{}{}
+
 			dep := DependencyReference{
 				Raw:        pkg.Name,
 				Name:       pkg.Name,
+				Version:    key.version,
 				OriginKind: OriginGit,
 			}
-			if pkg.Source.URL != "" || pkg.Source.Reference != "" {
-				dep.Attributes = make(map[string]string)
-				if u := strings.TrimSpace(pkg.Source.URL); u != "" {
-					dep.Attributes["source_url"] = u
-				}
-				if r := strings.TrimSpace(pkg.Source.Reference); r != "" {
-					dep.Attributes["source_ref"] = r
-				}
+			if key.url != "" {
+				ensureDependencyAttribute(&dep, "source_url", key.url)
 			}
-			key := "git:" + pkg.Name
-			if _, ok := seen[key]; ok {
-				continue
+			if key.resolvedReference != "" {
+				ensureDependencyAttribute(&dep, "source_ref", key.resolvedReference)
+				ensureDependencyAttribute(&dep, "source_ref_kind", "revision")
+				if key.reference != "" {
+					ensureDependencyAttribute(&dep, "source_requested_ref", key.reference)
+				}
+			} else if key.reference != "" {
+				ensureDependencyAttribute(&dep, "source_ref", key.reference)
 			}
-			seen[key] = struct{}{}
 			dependencies = append(dependencies, dep)
 			continue
 		}

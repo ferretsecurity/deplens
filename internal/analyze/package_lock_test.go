@@ -347,7 +347,7 @@ func equalStringSets(got []string, want []string) bool {
 
 func TestPackageLockUnsupportedVersions(t *testing.T) {
 	for _, filename := range []string{"package-lock.json", "npm-shrinkwrap.json"} {
-		for _, version := range []string{"0", "-1", "4", "99", "null"} {
+		for _, version := range []string{"0", "-1", "4", "5", "99", "null"} {
 			t.Run(filename+"/"+version, func(t *testing.T) {
 				content := `{"lockfileVersion": ` + version + `, "dependencies": {"parent": {"version": "1.0.0"}}}`
 				got, err := (packageLockParser{}).Analyze(filename, []byte(content))
@@ -359,6 +359,41 @@ func TestPackageLockUnsupportedVersions(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestMeteorShrinkwrapScopeAndShape(t *testing.T) {
+	const path = ".npm/package/npm-shrinkwrap.json"
+	const tree = `"dependencies":{"parent":{"version":"1.0.0"}}`
+	for _, tc := range []struct {
+		path       string
+		version    string
+		body       string
+		recognized bool
+	}{
+		{".npm/package/package-lock.json", "4", tree, false},
+		{".npm/package/npm-shrinkwrap.json.bak", "5", tree, false},
+		{".npm-backup/package/npm-shrinkwrap.json", "4", tree, false},
+		{path, "6", tree, false},
+		{path, "5", `"meteorNpmDependencies":{}`, false},
+		{path, "5", `"dependencies":null`, false},
+		{path, "4", `"packages":{"node_modules/parent":{"version":"1.0.0"}}`, false},
+		{path, "5", tree + `,"packages":{}`, false},
+		{path, "5", `"dependencies":{},"meteorNpmDependencies":{}`, true},
+	} {
+		t.Run(tc.path+"/"+tc.version+"/"+tc.body, func(t *testing.T) {
+			content := `{"lockfileVersion":` + tc.version + `,` + tc.body + `}`
+			got, err := (packageLockParser{}).Analyze(filepath.FromSlash(tc.path), []byte(content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Recognized != tc.recognized || len(got.Dependencies) != 0 {
+				t.Fatalf("unexpected result: %+v", got)
+			}
+			if tc.recognized && got.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) {
+				t.Fatalf("unexpected analysis for empty tree: %+v", got.Analysis)
+			}
+		})
 	}
 }
 

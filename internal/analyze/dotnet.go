@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
 	"strings"
 )
@@ -74,8 +75,9 @@ func (dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourceA
 		return sourceAnalyzerResult{}, nil
 	}
 	properties := dotnetProperties(root)
-	dependencies, incomplete := dotnetMSBuildItems(root, "PackageVersion", RelationshipInconclusive, properties)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	references, referenceDiagnostics := dotnetMSBuildItems(root, "PackageReference", RelationshipDirect, properties)
+	versions, versionDiagnostics := dotnetMSBuildItems(root, "PackageVersion", RelationshipInconclusive, properties)
+	return semanticAnalyzerResult(append(references, versions...), append(referenceDiagnostics, versionDiagnostics...)), nil
 }
 
 func (dotnetPackagesConfigParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
@@ -249,27 +251,19 @@ func dotnetMSBuildItems(root *dotnetXMLNode, itemName string, defaultRelationshi
 				operation = "Update"
 			}
 			if name == "" {
+				if strings.TrimSpace(item.attributes["Remove"]) != "" {
+					continue
+				}
 				incomplete = append(incomplete, fmt.Sprintf("%s contains an item without Include or Update", itemName))
 				continue
 			}
 
-			rawVersion := dotnetItemVersion(item, itemName)
-			dependency := DependencyReference{
+			base := DependencyReference{
 				Raw:          name,
 				Name:         name,
 				SourceGroup:  itemName,
 				Relationship: relationship,
 				Scope:        dotnetItemScope(item),
-			}
-			if rawVersion != "" {
-				dependency.Raw += "@" + rawVersion
-				resolvedVersion, ok := resolveMSBuildValue(rawVersion, properties)
-				if ok {
-					dependency.VersionConstraint = resolvedVersion
-				} else {
-					dependency.VersionConstraint = rawVersion
-					incomplete = append(incomplete, fmt.Sprintf("%s %s uses unresolved version expression %q", itemName, name, rawVersion))
-				}
 			}
 			attributes := make(map[string]string)
 			if operation == "Update" {
@@ -283,10 +277,27 @@ func dotnetMSBuildItems(root *dotnetXMLNode, itemName string, defaultRelationshi
 					attributes[msbuildAttributeName(field)] = value
 				}
 			}
-			if len(attributes) > 0 {
-				dependency.Attributes = attributes
+			for _, declaration := range dotnetItemVersions(item, itemName) {
+				dependency := base
+				rawVersion := declaration.value
+				if rawVersion != "" {
+					dependency.Raw += "@" + rawVersion
+					resolvedVersion, ok := resolveMSBuildValue(rawVersion, properties)
+					if ok {
+						dependency.VersionConstraint = resolvedVersion
+					} else {
+						dependency.VersionConstraint = rawVersion
+						incomplete = append(incomplete, fmt.Sprintf("%s %s uses unresolved version expression %q", itemName, name, rawVersion))
+					}
+				}
+				if len(attributes) > 0 || declaration.condition != "" {
+					dependency.Attributes = maps.Clone(attributes)
+				}
+				if declaration.condition != "" {
+					dependency.Attributes["version_condition"] = declaration.condition
+				}
+				dependencies = append(dependencies, dependency)
 			}
-			dependencies = append(dependencies, dependency)
 		}
 	}
 	sortDependencyReferences(dependencies)
@@ -312,6 +323,52 @@ func dotnetItemGroups(root *dotnetXMLNode) []dotnetItemGroup {
 	}
 	visit(root, "")
 	return groups
+}
+
+type dotnetVersionDeclaration struct {
+	value     string
+	condition string
+}
+
+func dotnetItemVersions(item *dotnetXMLNode, itemName string) []dotnetVersionDeclaration {
+	fields := []string{"Version"}
+	if itemName == "PackageReference" {
+		fields = append(fields, "VersionOverride")
+	}
+
+	var declarations []dotnetVersionDeclaration
+	hasCondition := false
+	for _, field := range fields {
+		if value := strings.TrimSpace(item.attributes[field]); value != "" {
+			declarations = append(declarations, dotnetVersionDeclaration{value: value})
+		}
+		for _, child := range item.children {
+			if child.name != field {
+				continue
+			}
+			declaration := dotnetVersionDeclaration{
+				value:     strings.TrimSpace(child.text),
+				condition: strings.TrimSpace(child.attributes["Condition"]),
+			}
+			if declaration != (dotnetVersionDeclaration{}) {
+				declarations = append(declarations, declaration)
+				hasCondition = hasCondition || declaration.condition != ""
+			}
+		}
+	}
+	if !hasCondition {
+		return []dotnetVersionDeclaration{{value: dotnetItemVersion(item, itemName)}}
+	}
+
+	seen := make(map[dotnetVersionDeclaration]struct{})
+	unique := declarations[:0]
+	for _, declaration := range declarations {
+		if _, ok := seen[declaration]; !ok {
+			seen[declaration] = struct{}{}
+			unique = append(unique, declaration)
+		}
+	}
+	return unique
 }
 
 func dotnetItemVersion(item *dotnetXMLNode, itemName string) string {

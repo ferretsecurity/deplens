@@ -54,6 +54,14 @@ preserves the package UUID. Manifest metadata and nested extension or weak
 dependency tables are not separate package references. Origin, scope, and
 relationship are omitted because the manifest alone does not establish them.
 
+## Stack lockfile packages
+
+Hackage entries in `stack.yaml.lock` take their name and resolved version from
+`packages[].original.hackage`. For a `name-version@sha256:<digest>,<size>`
+coordinate, `raw` keeps the full value and `version` contains only the package
+version. The suffix must contain a 64-digit hexadecimal digest and a decimal
+byte size. Malformed coordinates produce an extraction diagnostic.
+
 ## Go module replacements
 
 Each `go.mod` requirement keeps its declared `name` and `version`. When the same
@@ -81,6 +89,14 @@ prefix of a resource type. These references use `source_group` of
 `implied_providers` and the local name as `raw`. The built-in Terraform
 provider uses `terraform.io/builtin/terraform` and has no registry origin.
 Deplens reads modules present in the scan tree without downloading modules.
+
+## Bundler lockfile gems
+
+`Gemfile.lock` and `Gemfile.next.lock` record the selected gem release in
+`version`. For a platform-specific spec such as `ffi (1.17.4-x86_64-linux-gnu)`,
+`raw` retains `ffi@1.17.4-x86_64-linux-gnu` and `attributes.platform` retains
+`x86_64-linux-gnu`. Each platform variant keeps its own reference. The
+`PLATFORMS` list describes the bundle's target platforms.
 
 ## Pylock packages
 
@@ -123,6 +139,27 @@ the following source fields when it has no dependencies.
 
 Project identities do not affect dependency counts or presence. Human
 output shows them as `project: name@version` even for project-only sources.
+
+## Pixi lockfile packages
+
+For schema 7 `pixi.lock` files, a PyPI selection under an environment's platform
+must link to exactly one `pypi` record in the top-level `packages` list. The
+artifact URL must match exactly. The record supplies the explicit package name
+and version for a remote wheel or source archive served over HTTP or HTTPS.
+The version keeps its YAML scalar spelling, including trailing zeros in
+unquoted numeric versions. YAML aliases can supply selections and record fields.
+Local and editable projects, Git sources, Conda entries, and unselected package
+records are skipped.
+
+Each name and version pair appears once per lockfile, even when multiple
+platforms select it. Different versions of a package have separate references.
+References have `package_type: "pypi"` and `raw` in `name==version` form.
+
+An unreadable selection or a selected remote artifact with an unusable package
+record produces an extraction diagnostic. Affected scans report `partial`
+when other references are available and `unsupported` when none are available.
+Invalid YAML and duplicate keys in the root, environment, platform, or package
+record mappings report failed extraction.
 
 ## uv.lock editable roots
 
@@ -208,6 +245,25 @@ a runtime target present in `targets`. The full key is preserved in `raw`,
 its package ID in `name`, and its selected version in `version`. The
 `source_group` is `libraries`. Project entries appear in `projects`. Assembly references are excluded.
 
+## NuGet MSBuild files
+
+MSBuild project files, `Directory.Build.props`, `Directory.Build.targets`, and
+`Directory.Packages.props` emit explicit NuGet `PackageReference` items from
+item groups, including groups inside `Choose` branches and `Target` elements.
+`Directory.Packages.props` also emits `PackageVersion` catalog entries.
+Each item's XML element name is its `source_group`. Include references are
+direct. Update references and catalog entries have an inconclusive relationship.
+
+Versions are declaration constraints, including any NuGet range syntax. The
+analyzer reads local unconditional property values and records conditions on
+items and their enclosing elements below `Project` in `attributes.condition`.
+A child `Version` or `VersionOverride` condition goes in
+`attributes.version_condition` and applies to that version metadata. If the
+item has any such conditions,
+each distinct declared version and predicate produces a reference with the
+same item condition. These references describe declarations and leave version
+selection, imports, target execution, and item removals to MSBuild.
+
 ## VERS normalization
 
 `vers` is derived only from `version_constraint`; it is not derived from
@@ -259,6 +315,11 @@ Python local paths use `attributes.source_path`. URL and Git references use
 string value `"true"`. Named direct references retain their declared package
 name. Bare URLs and local paths omit `name` when no package name is declared.
 Neither paths nor URLs become version constraints or VERS values.
+
+Requirements files accept the legacy `sys.platform` environment marker.
+For `demo>=1; sys.platform == 'win32'`, `version_constraint` is `>=1` and
+`attributes.marker` preserves `sys.platform == 'win32'`. The scanner records
+the condition for every platform without evaluating it.
 
 For `setup.py`, readable `install_requires` and `extras_require` strings retain
 their original `raw` value. Supported registry requirements also carry `name`,
@@ -314,6 +375,7 @@ Common cross-ecosystem conventions include:
 | `source_path` | Path within a repository, archive, or local source. |
 | `source_ref` | Branch, tag, revision, or other source reference. |
 | `source_ref_kind` | Kind of `source_ref`, such as `branch`, `tag`, `commit`, `revision`, or `ref`. |
+| `source_requested_ref` | Requested branch, tag, or other ref when the lockfile also records a resolved revision. |
 | `version_comment` | Unverified version label from the whole trailing YAML comment on a SHA-pinned GitHub Actions `uses` value. Preserves the spelling in the file, including major-only and four-part labels. |
 | `checksum` | Ecosystem-native checksum. |
 | `digest` | Content or image digest, including its algorithm when available. |
@@ -326,6 +388,57 @@ Docker `platform` and `stage`, Gradle `classifier` and `version_ref`, and
 ecosystem identifiers such as `uuid`, `channel`, or `package_id`. All attribute
 values remain strings even when the source represents a number, Boolean, or
 list.
+
+### Compiled Python requirements locks
+
+The `python-compiled-requirements-lock` detector reports pip-format `.lock`
+files with the `lockfile` form after other built-in and extension detectors
+have had a chance to recognize them. Registry requirements keep the original
+`version_constraint` and derive `vers` when possible. The parser preserves
+environment markers in `attributes.marker` and pip artifact hashes in
+`attributes.hashes` as comma-separated `algorithm:digest` values. Direct
+references keep their URL, Git, or local path origin.
+
+### Poetry declarations
+
+The built-in `python-pyproject` detector keeps the serialized assignment in
+`raw` and the table path in `source_group`. Structured entries report
+`relationship: "direct"`. Main entries use runtime scope, legacy and other
+named groups use development scope, and groups named `test`, `tests`, or
+`build` use the corresponding scope. An entry or group declared optional uses
+optional scope.
+
+Registry strings and inline `version` fields keep their native pins and ranges
+in `version_constraint`. The detector derives `vers` for plain comparisons and
+`*`. Other Poetry range syntax stays in `version_constraint`. Inline
+`source` values record the named registry in `attributes.registry`. Direct
+Git, URL, and local `path` or `file` dependencies report their `origin_kind` and
+`attributes.source_url` or `attributes.source_path`. A Git revision, branch,
+or tag appears in `attributes.source_ref` with its corresponding
+`attributes.source_ref_kind`. A version field beside a direct locator remains
+in `raw`. Invalid constraints and alternative declaration lists also remain in
+`raw`.
+
+The detector copies `markers`, `python`, and `platform` from inline tables to
+`attributes.marker`, `attributes.python`, and `attributes.platform`. It
+preserves these as declarations without evaluating them.
+
+### Poetry Git lockfile records
+
+For Git packages in `poetry.lock`, `origin_kind` is `git` and
+`attributes.source_url` records the repository URL when present. A nonempty
+`resolved_reference` is reported as `attributes.source_ref` with
+`attributes.source_ref_kind` set to `revision`. The requested `reference`
+appears in `attributes.source_requested_ref` when present. The `version` field
+comes from the package's explicit `version` entry. With no resolved revision,
+`version` is omitted and the requested ref stays in `attributes.source_ref`.
+
+### Meteor npm shrinkwrap dependencies
+
+For versions 4 and 5 of `npm-shrinkwrap.json` inside a `.npm` directory,
+DepLens reads the nested `dependencies` tree when the file has no `packages`
+map. Each entry supplies the dependency name and version. Repeated name
+and version pairs appear once per file.
 
 ### npm local lockfile records
 
@@ -340,14 +453,44 @@ root dependency map. Records marked `extraneous` remain lockfile evidence.
 Their inclusion does not establish installation, reachability, or direct
 dependency status. Different recorded versions remain separate references.
 
+### npm v1 lockfile aliases
+
+A v1 tree entry such as `loader` with `version: "npm:vue-loader@15.11.1"`
+emits `name: "vue-loader"` and `version: "15.11.1"`. Its `raw` is
+`loader@npm:vue-loader@15.11.1` and `attributes.declared_name` is `loader`.
+This applies to exact versions of scoped and unscoped targets in root and
+nested entries. Ranges, tags, and other specs keep the install name and the
+recorded version string.
+
 ### npm lockfile links
 
 In v2 and v3 npm lockfiles, an installed `link: true` entry reads `name` and
-`version` from its `resolved` target in the same `packages` map. An unnamed target
-keeps the install name. If the target name differs, `raw` uses the install name
-and selected version, and `attributes.declared_name` retains the install name.
+`version` from its `resolved` target in the same `packages` map. When neither
+record supplies a name, DepLens can use the `name` in the target directory's
+`package.json`. The scan must read the regular file with the `js` detector's
+`package-json` analyzer. Its `version` must exactly match the complete version
+in the lock record. Targets outside the scan root, in skipped directories, or
+reached through a symlink keep the install name, as do missing or invalid
+manifests. If the target name differs, `raw` uses the install name and selected
+version, and `attributes.declared_name` retains the install name.
 The source group still comes from the root declaration under the install name.
 Missing targets or empty `resolved` paths retain the installed entry's fields.
+The recovered name describes the local package. Registry provenance requires
+separate evidence.
+
+### Yarn Classic lockfile entries
+
+Yarn Classic (`yarn.lock` v1) reads the selected version from the entry's
+`version` field, including when the field name is quoted. A package selector
+can contain a range or tag, so its value is never used as `version`.
+
+An `npm:<target>@<constraint>` alias with a registry version, range, or tag
+uses the target package as `name` and keeps the alias in
+`attributes.declared_name`. A selector of
+`react-17@npm:react@^17` with version `17.0.2` produces `name: react`,
+`raw: react-17@17.0.2`, and `attributes.declared_name: react-17`.
+When the entry has no version, `raw` contains just the alias. A shorthand
+selector such as `react-17@npm:react` keeps `react-17` as its name.
 
 ### pnpm lockfile attributes
 
@@ -363,6 +506,15 @@ Aliases support modern `name@version` and scoped coordinates, older
 `/name/version` and `/name@version` package IDs, and an `npm:` specifier with a
 bare selected version. The original `specifier` remains an attribute when a
 resolution is present.
+
+Registry-qualified package keys in v5 (`host/name/version`) and v6
+(`host/name@version`) use the package's recorded name and exact version when
+both match the key. A root dependency that references that key keeps the full
+locator in `raw` and reports `origin_kind: "registry"` with the literal host
+and optional port in `attributes.registry`. Package-store references keep
+`name@version` in `raw` and carry the same registry fields when all store
+keys deduplicated into the reference agree on the host. A duplicate with a
+different host or an unqualified key leaves those registry fields unset.
 
 `link:` and `file:` resolutions omit `version` and use `origin_kind: "path"`.
 Their `protocol` and `path` attributes retain the protocol without the colon
@@ -450,9 +602,11 @@ work the same way. The unprefixed aliases `${parent.groupId}`,
 POM's `<parent>` element. An explicit property with the same name takes
 precedence over an unprefixed alias.
 
-The `raw` field keeps the original declaration. An unresolved
-coordinate or version keeps its source expression and produces an extraction
-warning.
+An explicitly empty property contributes an empty string, including when
+inherited or used to override a parent property. A version expression that
+resolves to an empty string leaves the dependency without a version constraint.
+The `raw` field keeps the original declaration. An unresolved coordinate or
+version keeps its source expression and produces an extraction warning.
 
 During a directory scan, each child also reports dependencies declared in its
 local ancestors' project-level `dependencies`. The nearest declaration wins

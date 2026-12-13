@@ -3,6 +3,7 @@ package analyze
 import (
 	"maps"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -37,6 +38,38 @@ func TestScanRequirementsSeparatesPipSyntaxFromVersions(t *testing.T) {
 		got := source.Dependencies[i]
 		if got.PackageType != "pypi" || got.Raw != expected.Raw || got.Name != expected.Name || got.VersionConstraint != expected.VersionConstraint || got.VERS != expected.VERS || got.OriginKind != expected.OriginKind || !maps.Equal(got.Attributes, expected.Attributes) {
 			t.Errorf("dependency %d = %+v, want %+v", i, got, expected)
+		}
+	}
+}
+
+func TestScanRequirementsLegacySysPlatformMarker(t *testing.T) {
+	cases := []struct {
+		raw, name, constraint, vers, marker string
+	}{
+		{`demo-pin==1.5.1;sys.platform=='win32'`, "demo-pin", "==1.5.1", "vers:pypi/1.5.1", `sys.platform=='win32'`},
+		{`demo-range >= 0.5.0, < 1 ; ('win32' == sys.platform or sys_platform == "linux")`, "demo-range", ">= 0.5.0, < 1", "vers:pypi/>=0.5.0|<1", `('win32' == sys.platform or sys_platform == "linux")`},
+		{raw: `demo>=1; sys.version == 'win32'`},
+		{raw: `demo>=1; sys.platform.extra == 'win32'`},
+		{raw: `demo>=1; sysXplatform == 'win32'`},
+		{raw: `demo>=1; sys.platform() == 'win32'`},
+	}
+	root := t.TempDir()
+	var requirements strings.Builder
+	for _, tc := range cases {
+		requirements.WriteString(tc.raw + "\n")
+	}
+	mustWriteFile(t, filepath.Join(root, "requirements.txt"), requirements.String())
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 || len(result.Sources[0].Dependencies) != len(cases) {
+		t.Fatalf("expected one source with %d dependencies, got %+v", len(cases), result.Sources)
+	}
+	for i, tc := range cases {
+		got := result.Sources[0].Dependencies[i]
+		if got.Raw != tc.raw || got.Name != tc.name || got.VersionConstraint != tc.constraint || got.VERS != tc.vers || got.Version != "" || got.Attributes["marker"] != tc.marker {
+			t.Errorf("unexpected reference for %q: %+v", tc.raw, got)
 		}
 	}
 }

@@ -24,9 +24,11 @@ type tomlSegment struct {
 }
 
 type tomlQuery struct {
-	segments   []tomlSegment
-	skipPython bool
+	segments []tomlSegment
+	poetry   bool
 }
+
+type tomlTableEntryParser func(dependency *DependencyReference, key string, value any)
 
 type tomlQueryParser struct {
 	queries        []tomlQuery
@@ -110,14 +112,14 @@ func (p tomlQueryParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 	if err := toml.Unmarshal(content, &root); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse toml file %q: %w", path, err)
 	}
-	return p.analyze(root), nil
+	return p.analyze(root, nil), nil
 }
 
-func (p tomlQueryParser) analyze(root map[string]any) sourceAnalyzerResult {
+func (p tomlQueryParser) analyze(root map[string]any, poetryEntry tomlTableEntryParser) sourceAnalyzerResult {
 	dependencies := make([]DependencyReference, 0)
 	for _, query := range p.queries {
 		nodes := evalTOMLQuery([]tomlMatchedValue{{value: root}}, query)
-		dependencies = append(dependencies, extractTOMLDependencies(nodes, query)...)
+		dependencies = append(dependencies, extractTOMLDependencies(nodes, query, poetryEntry)...)
 	}
 	for _, query := range p.tableQueries {
 		tables := evalTOMLTableQuery([]tomlMatchedTable{{value: root}}, query)
@@ -222,8 +224,8 @@ func compileTOMLQuery(raw string) (tomlQuery, error) {
 	}
 
 	return tomlQuery{
-		segments:   segments,
-		skipPython: isPoetryDependencyQuery(segments),
+		segments: segments,
+		poetry:   isPoetryDependencyQuery(segments),
 	}, nil
 }
 
@@ -365,13 +367,16 @@ func isPoetryDependencyQuery(segments []tomlSegment) bool {
 	return false
 }
 
-func extractTOMLDependencies(nodes []tomlMatchedValue, query tomlQuery) []DependencyReference {
+func extractTOMLDependencies(nodes []tomlMatchedValue, query tomlQuery, poetryEntry tomlTableEntryParser) []DependencyReference {
 	dependencies := make([]DependencyReference, 0, len(nodes))
 	allowDependencyTables := allowsTOMLDependencyTables(query.segments)
+	if !query.poetry {
+		poetryEntry = nil
+	}
 	for _, node := range nodes {
 		switch value := node.value.(type) {
 		case string:
-			if value != "" {
+			if value != "" && (poetryEntry == nil || node.sourceGroup != poetryLegacyGroup) {
 				dep := DependencyReference{Raw: value, SourceGroup: node.sourceGroup}
 				// PEP 508 lines (e.g. "requests>=2.31") do not use " = " assignment.
 				// Table serialization uses "name = value" and is not PEP 508.
@@ -390,7 +395,7 @@ func extractTOMLDependencies(nodes []tomlMatchedValue, query tomlQuery) []Depend
 			if !allowDependencyTables {
 				continue
 			}
-			dependencies = append(dependencies, serializeTOMLDependencyTable(value, query.skipPython, node.sourceGroup)...)
+			dependencies = append(dependencies, serializeTOMLDependencyTable(value, query.poetry, node.sourceGroup, poetryEntry)...)
 		}
 	}
 	return dependencies
@@ -413,12 +418,12 @@ func extractTOMLTableDependencies(nodes []tomlMatchedTable, excludeKeys map[stri
 
 	dependencies := make([]DependencyReference, 0, len(filtered))
 	for _, node := range filtered {
-		dependencies = append(dependencies, serializeTOMLDependencyTable(node.value, false, node.sourceGroup)...)
+		dependencies = append(dependencies, serializeTOMLDependencyTable(node.value, false, node.sourceGroup, nil)...)
 	}
 	return dependencies
 }
 
-func serializeTOMLDependencyTable(value map[string]any, skipPython bool, sourceGroup string) []DependencyReference {
+func serializeTOMLDependencyTable(value map[string]any, skipPython bool, sourceGroup string, parseEntry tomlTableEntryParser) []DependencyReference {
 	keys := make([]string, 0, len(value))
 	for key := range value {
 		if skipPython && key == "python" {
@@ -435,14 +440,19 @@ func serializeTOMLDependencyTable(value map[string]any, skipPython bool, sourceG
 
 	dependencies := make([]DependencyReference, 0, len(keys))
 	for _, key := range keys {
-		serialized, ok := serializeTOMLValue(value[key])
+		entry := value[key]
+		serialized, ok := serializeTOMLValue(entry)
 		if !ok {
 			continue
 		}
-		dependencies = append(dependencies, DependencyReference{
+		dependency := DependencyReference{
 			Raw:         fmt.Sprintf("%s = %s", key, serialized),
 			SourceGroup: sourceGroup,
-		})
+		}
+		if parseEntry != nil {
+			parseEntry(&dependency, key, entry)
+		}
+		dependencies = append(dependencies, dependency)
 	}
 	return dependencies
 }

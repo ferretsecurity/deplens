@@ -11,6 +11,8 @@ import (
 type javascriptManifest struct {
 	path           string
 	root           string
+	localName      string
+	localVersion   string
 	hasDeps        bool
 	manager        string
 	managerInvalid bool
@@ -135,6 +137,14 @@ func readJavaScriptManifest(data []byte, source DependencySourceResult) (javascr
 		return javascriptManifest{}, err
 	}
 	manifest := javascriptManifest{path: source.Path, root: repositoryParent(source.Path), hasDeps: source.Analysis.Presence == PresencePresent && !source.constraintsOnly}
+	if source.packageJSON {
+		var name, version string
+		if json.Unmarshal(raw["name"], &name) == nil && npmOverrideName.MatchString(name) &&
+			json.Unmarshal(raw["version"], &version) == nil {
+			manifest.localName = name
+			manifest.localVersion = version
+		}
+	}
 	var packageManager string
 	if value, ok := raw["packageManager"]; ok {
 		if err := json.Unmarshal(value, &packageManager); err != nil {

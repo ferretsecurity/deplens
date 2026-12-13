@@ -93,6 +93,13 @@ rules:
     filename-regex: '^pylock\.([^.]+\.)?toml$'
     analyzer:
       type: pylock
+  - id: python-pixi-lock
+    form: lockfile
+    roles: [resolution, integrity]
+    package-type: pypi
+    filename-regex: '^pixi\.lock$'
+    analyzer:
+      type: pixi-lock
   - id: python-conda-lock
     form: lockfile
     roles: [resolution, integrity]
@@ -586,9 +593,12 @@ rules:
     analyzer:
       type: dotnet-project
   - id: dotnet-directory-build
+    package-type: nuget
     form: build-definition
     roles: [declaration, constraint, configuration]
     filename-regex: '^Directory\.Build\.(props|targets)$'
+    analyzer:
+      type: dotnet-project
   - id: dotnet-paket-references
     form: requirements
     roles: [declaration, constraint]
@@ -1324,6 +1334,14 @@ rules:
         extract:
           key: --additional-python-modules
           split: comma
+  - id: python-compiled-requirements-lock
+    form: lockfile
+    roles: [resolution, integrity]
+    package-type: pypi
+    filename-regex: '\.lock$'
+    analyzer:
+      type: py-requirements
+      require-compiled-lock: true
 
 checks:
   - id: javascript-npm-lockfile-missing

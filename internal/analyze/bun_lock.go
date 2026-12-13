@@ -10,7 +10,7 @@ import (
 type bunLockParser struct{}
 
 type bunLockFile struct {
-	LockfileVersion int                          `json:"lockfileVersion"`
+	LockfileVersion *int                         `json:"lockfileVersion"`
 	Workspaces      map[string]bunLockWorkspace  `json:"workspaces"`
 	Packages        map[string][]json.RawMessage `json:"packages"`
 }
@@ -36,7 +36,7 @@ func (bunLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 	if err := json.Unmarshal(jsonContent, &lock); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Bun lockfile %q: %w", path, err)
 	}
-	if lock.LockfileVersion != 1 && lock.LockfileVersion != 2 && lock.LockfileVersion != 3 {
+	if lock.LockfileVersion == nil || *lock.LockfileVersion < 0 || *lock.LockfileVersion > 3 {
 		return sourceAnalyzerResult{}, nil
 	}
 

@@ -17,18 +17,22 @@ type pythonPyprojectParser struct {
 }
 
 func newPythonPyprojectParser(pythonPyprojectParserConfig) (sourceAnalyzer, error) {
-	queries := make([]tomlQuery, 0, 6)
+	queries := make([]tomlQuery, 0, 7)
 	for _, path := range []string{
 		"build-system.requires[]",
 		"project.dependencies[]",
 		"project.optional-dependencies.*[]",
 		"dependency-groups.*[]",
-		"tool.poetry.dependencies",
+		poetryMainGroup,
 		"tool.poetry.group.*.dependencies",
+		poetryLegacyGroup,
 	} {
 		query, err := compileTOMLQuery(path)
 		if err != nil {
 			return nil, err
+		}
+		if path == poetryLegacyGroup {
+			query.poetry = true
 		}
 		queries = append(queries, query)
 	}
@@ -44,7 +48,9 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 	if err := toml.Unmarshal(content, &document); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse toml file %q: %w", path, err)
 	}
-	result := p.static.analyze(document)
+	result := p.static.analyze(document, func(dependency *DependencyReference, key string, value any) {
+		parsePoetryDeclaration(dependency, key, value, document)
+	})
 	dynamic := pyprojectValue(document, "project", "dynamic")
 	if dynamic == nil {
 		return result, nil

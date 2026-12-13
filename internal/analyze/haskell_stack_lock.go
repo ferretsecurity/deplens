@@ -2,10 +2,13 @@ package analyze
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"go.yaml.in/yaml/v4"
 )
+
+var haskellStackLockHackageSuffix = regexp.MustCompile(`^sha256:[0-9a-fA-F]{64},[0-9]+$`)
 
 type haskellStackLockMatcherConfig struct{}
 
@@ -84,9 +87,16 @@ func haskellStackLockDependency(entry haskellStackLockPackage) (DependencyRefere
 }
 
 func haskellStackLockHackageDependency(value string) (DependencyReference, string) {
-	dependency, message := haskellStackHackageDependency(value)
+	coordinate, suffix, hasSuffix := strings.Cut(value, "@")
+	if hasSuffix && (strings.TrimSpace(coordinate) != coordinate || !haskellStackLockHackageSuffix.MatchString(suffix)) {
+		return DependencyReference{}, fmt.Sprintf("invalid package version declaration %q", value)
+	}
+	dependency, message := haskellStackHackageDependency(coordinate)
 	if message != "" {
 		return DependencyReference{}, message
+	}
+	if hasSuffix {
+		dependency.Raw = value
 	}
 	dependency.Version = dependency.VersionConstraint
 	dependency.VersionConstraint = ""
