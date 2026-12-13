@@ -489,3 +489,22 @@ references or coordinates were lost. No further root matched. The other
 Rebuilt binaries matched byte for byte. Staged tests and vet passed.
 Working gap **13,658 to 13,641** (0.12%). Gains SHA-256
 `58b55d913865ba5a2e45908704b7023c4a0162b0b283849194171441a5559e8d`.
+
+## 14:14 UTC · pnpm Git, tarball and file versions
+
+Require the package-store locator to agree with its resolution metadata.
+Keep the recorded package name, including `zod443`, and deduplicate only
+by exact store key for these sources. The revised parser restored the six
+references collapsed by the first trial and passed all four conflict probes.
+
+Ran `bash commands.sh "$repo" audit` in pnpm-revised with offline binaries
+built from `f094fcfd` before and after the patch. Across 99 lockfiles at
+81 pins, all 167 added references had independent YAML evidence. Three old
+Rivet coordinates used a URL as part of the name and a short commit as the
+version. Their replacements keep the URL and the recorded package version.
+All 119,777 prior OSV matches survived, including 2,052 earlier gains.
+The 159 matching paths yielded 151 distinct gains. Five Node runtimes
+and a name containing a commit fragment remain unresolved. Both isolated
+builds and the staged tree passed tests and vet.
+Working gap **13,641 to 13,490** (1.11%). Gains SHA-256
+`c065c27dbfeab430992dae5b11201522f2e2a465546339a3c9621e8fc08a21fd`.

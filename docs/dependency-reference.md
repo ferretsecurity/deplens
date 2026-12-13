@@ -399,16 +399,26 @@ Registry-qualified package keys in v5 (`host/name/version`) and v6
 both match the key. A root dependency that references that key keeps the full
 locator in `raw` and uses the same normalized name and version.
 
-`link:` and `file:` resolutions omit `version` and use `origin_kind: "path"`.
-Their `protocol` and `path` attributes retain the protocol without the colon
-and the path after it. A `workspace:` specifier resolved through `link:` uses
-`origin_kind: "workspace"` with the same attributes.
+Git, tarball, and `file:` resolutions can use an exact `version` recorded on
+the matching installed entry in `packages`. The reference retains the locator
+in `raw`. Remote references record it in `source_url` and use
+`origin_kind: "git"` or `"url"`. The store key or package record supplies
+the name. An importer alias remains in `declared_name`.
 
-Entries from the `packages` store are deduplicated by normalized name and
-version against importer references and other store entries. Separate importer
-declarations retain their own `raw`, `source_group`, and attributes even when
-their normalized names and versions match. Only the `.` importer is read for
-declarations; the store can include packages used by other importers.
+`link:` resolutions and `file:` resolutions without matching exact package
+versions omit `version`. Their `protocol` and `path` attributes retain the
+protocol without the colon and the path after it, with `origin_kind: "path"`.
+A `workspace:` specifier resolved through a link or matching file entry uses
+`origin_kind: "workspace"`. Runtime locators retain their protocol in
+`version`, which distinguishes runtime binaries from npm package versions.
+
+Registry entries are deduplicated by normalized name and version. Git, tarball,
+and local file entries keep each store locator and are omitted from the store
+output only when an importer reference already represents the same store entry.
+Separate importer declarations retain their own `raw`, `source_group`, and
+attributes even when their normalized names and versions match. The `.`
+importer supplies declarations. The store can include packages used by other
+importers.
 
 ### Maven profiles
 

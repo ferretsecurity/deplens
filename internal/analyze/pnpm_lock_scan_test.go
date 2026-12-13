@@ -250,6 +250,141 @@ packages:
 	}
 }
 
+func TestScanPNPMLockNonRegistryResolutions(t *testing.T) {
+	const git = "git+ssh://git@example.test/org/repo.git#abcdef"
+	const archive = "https://token@tarballs.example.test/tool-3.1.0.tgz"
+	const registryTarball = "https://registry.npmjs.org/@scope/real/-/real-1.0.0.tgz"
+	content := fmt.Sprintf(`lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      alias:
+        specifier: git+ssh://git@example.test/org/repo.git#main
+        version: '@scope/real@%s(peer@2.0.0(nested@1.0.0))'
+      local:
+        specifier: workspace:*
+        version: 'file:packages/local(test)(peer@2.0.0)'
+      tarball-alias:
+        specifier: '%s'
+        version: '%s'
+packages:
+  '@scope/real@%s':
+    resolution: {type: git, repo: 'ssh://git@example.test/org/repo.git', commit: abcdef}
+    version: 1.2.3-beta.1+build
+  '@scope/real@2.0.0': {}
+  'local@file:packages/local(test)':
+    resolution: {type: directory, directory: 'packages/local(test)'}
+    version: 1.0.0
+  'tarball-alias@%s':
+    resolution: {tarball: '%s'}
+    version: 1.0.0
+  'tool@%s':
+    resolution: {tarball: '%s'}
+    version: 3.1.0
+`, git, registryTarball, registryTarball, git, registryTarball, registryTarball, archive, archive)
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "pnpm-lock.yaml"), content)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := mustFindPNPMLockSource(t, result)
+	want := []DependencyReference{
+		{PackageType: "npm", Raw: "alias@@scope/real@" + git + "(peer@2.0.0(nested@1.0.0))", Name: "@scope/real", Version: "1.2.3-beta.1+build", SourceGroup: "dependencies", OriginKind: OriginGit,
+			Attributes: map[string]string{"source_url": git, "declared_name": "alias", "peer_context": "(peer@2.0.0(nested@1.0.0))", "specifier": "git+ssh://git@example.test/org/repo.git#main"}},
+		{PackageType: "npm", Raw: "local@file:packages/local(test)(peer@2.0.0)", Name: "local", Version: "1.0.0", SourceGroup: "dependencies", OriginKind: OriginWorkspace,
+			Attributes: map[string]string{"protocol": "file", "path": "packages/local(test)", "peer_context": "(peer@2.0.0)", "specifier": "workspace:*"}},
+		{PackageType: "npm", Raw: "tarball-alias@" + registryTarball, Name: "tarball-alias", Version: "1.0.0", SourceGroup: "dependencies", OriginKind: OriginURL,
+			Attributes: map[string]string{"source_url": registryTarball, "specifier": registryTarball}},
+		{PackageType: "npm", Raw: "@scope/real@2.0.0", Name: "@scope/real", Version: "2.0.0"},
+		{PackageType: "npm", Raw: "tool@" + archive, Name: "tool", Version: "3.1.0", OriginKind: OriginURL, Attributes: map[string]string{"source_url": archive}},
+	}
+	if !equalDependencies(source.Dependencies, want) {
+		t.Fatalf("unexpected dependencies: got %+v want %+v", source.Dependencies, want)
+	}
+}
+
+func TestPNPMLockLegacyNonRegistryResolutions(t *testing.T) {
+	const hosted = "github.com/org/project/abcdef"
+	const tarball = "https://codeload.github.com/org/project/tar.gz/abcdef"
+	const archive = "https://archives.example.test/archive.tgz"
+	for _, schema := range []string{"5.1", "6.0"} {
+		t.Run(schema, func(t *testing.T) {
+			content := fmt.Sprintf(`lockfileVersion: '%s'
+dependencies:
+  alias: '%s'
+  local: file:projects/local.tgz
+packages:
+  '%s':
+    resolution: {tarball: '%s'}
+    name: '@scope/real'
+    version: 1.2.3
+  file:projects/local.tgz:
+    resolution: {tarball: 'file:projects/local.tgz'}
+    name: local
+    version: 0.0.0
+  '@archives.example.test/archive.tgz':
+    resolution: {tarball: '%s'}
+    name: tool
+    version: 2.0.0
+`, schema, hosted, hosted, tarball, archive)
+			result, err := (pnpmLockParser{}).Analyze("pnpm-lock.yaml", []byte(content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := []DependencyReference{
+				{Raw: "alias@" + hosted, Name: "@scope/real", Version: "1.2.3", SourceGroup: "dependencies", OriginKind: OriginGit, Attributes: map[string]string{"source_url": tarball, "declared_name": "alias"}},
+				{Raw: "local@file:projects/local.tgz", Name: "local", Version: "0.0.0", SourceGroup: "dependencies", OriginKind: OriginPath, Attributes: map[string]string{"protocol": "file", "path": "projects/local.tgz"}},
+				{Raw: "@archives.example.test/archive.tgz", Name: "tool", Version: "2.0.0", OriginKind: OriginURL, Attributes: map[string]string{"source_url": archive}},
+			}
+			if !equalDependencies(result.Dependencies, want) {
+				t.Fatalf("unexpected dependencies: got %+v want %+v", result.Dependencies, want)
+			}
+		})
+	}
+}
+
+func TestPNPMLockNonRegistryVersionRequiresPackageEvidence(t *testing.T) {
+	const content = `lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      local: {version: 'link:local'}
+      node: {version: 'runtime:22.0.0'}
+packages:
+  'node@runtime:22.0.0':
+    resolution: {type: variations}
+    version: 22.0.0
+  'plain@1.0.0':
+    resolution: {integrity: sha512-test}
+    version: 9.9.9
+  'range@https://example.test/range-1.2.3.tgz':
+    resolution: {tarball: 'https://example.test/range-1.2.3.tgz'}
+    version: ^1.2.3
+  'unrelated@https://example.test/package.tgz':
+    resolution: {tarball: 'https://example.test/other.tgz'}
+    version: 2.0.0
+patchedDependencies:
+  ghost@1.0.0: deadbeef
+snapshots:
+  missing@2.0.0: {}
+`
+	result, err := (pnpmLockParser{}).Analyze("pnpm-lock.yaml", []byte(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Raw: "local@link:local", Name: "local", SourceGroup: "dependencies", OriginKind: OriginPath, Attributes: map[string]string{"protocol": "link", "path": "local"}},
+		{Raw: "node@runtime:22.0.0", Name: "node", Version: "runtime:22.0.0", SourceGroup: "dependencies"},
+		{Raw: "plain@1.0.0", Name: "plain", Version: "1.0.0"},
+		{Raw: "range@https://example.test/range-1.2.3.tgz", Name: "range", Version: "https://example.test/range-1.2.3.tgz"},
+		{Raw: "unrelated@https://example.test/package.tgz", Name: "unrelated", Version: "https://example.test/package.tgz"},
+	}
+	if !equalDependencies(result.Dependencies, want) {
+		t.Fatalf("unexpected dependencies: got %+v want %+v", result.Dependencies, want)
+	}
+}
+
 func TestScanPNPMLockExtractsTopLevelDependenciesForOlderLocks(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
