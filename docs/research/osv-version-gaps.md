@@ -1379,3 +1379,30 @@ files. The 184 duplicate downloads agreed byte for byte. Integration
 manifest SHA-256
 `33814d720b5da731542feb2dc25abb1acc19ce39e6265abcbc0c44a7a0478d47`.
 Strict **13,258**, conservative **13,307**.
+
+## 16:01 UTC · Independent pins and expanded replay
+
+- In uv-siblings, `bash offline.sh` checked 49 missing locks and 184
+  manifests selected by linked consumers or same-commit references.
+  All 119 matching manifest versions described the projects themselves.
+  No new dependency pin matched. All 17 positive controls survived.
+  Another 1,701 manifests lacked a known link and remain unchecked.
+- In python-trees-7, `./commands.sh 674 823` verified 150 trees and
+  repeated 240 CLI scans. Of 220 targets, 63 had candidate coverage
+  across 62 files. The other 157 lacked eligible inputs. Zero gains.
+- In pin-extra, `./commands.sh all` compared `3e8bce1b` and `946d9a91`
+  across 324 further files and 456 context controls. Two locks added
+  158 declarations. The sole target, gRPC's setuptools, already had
+  credit through another lock. No losses.
+- The expanded bundle's `./verify.sh` and `./reproduce.sh` verified
+  `eaacb696` and `946d9a91` on 11,007 paths across all 1,665 gap pins.
+  All 29,318 frozen gap occurrences were staged. Of 5,143 credits,
+  5,097 reproduced at frozen paths and 46 at alternate paths.
+  Both Yarn path changes retained a match elsewhere on the pin.
+  No native identity losses or new credits. The 22,483 unavailable
+  auxiliary paths limit historical overlap checks. Five historical
+  matches with partial evidence need follow-up. This bundle predates
+  the Maven overlay. Saved local archive SHA-256
+  `9f6bac5f3b3ad4c7b6c0b457eb512e7431be5724c372a322d4c7ad1cdcffcae7`.
+
+Strict **13,258**, conservative **13,307** throughout.

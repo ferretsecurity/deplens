@@ -108,3 +108,7 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 15:50	PyPI	install scripts	rejected	0	0.00	13258	13307	Six usage references added one exact pin outside the frozen gap
 2026-12-13 15:52	PyPI	setup.py	verified	0	0.00	13258	13307	223 additional paths across 88 pins left all five baseline credits unchanged
 2026-12-13 15:55	Maven	pom.xml	verified	0	0.00	13258	13307	3422 POMs retained 85569 baseline matches, with 291 parent links unavailable
+2026-12-13 16:01	PyPI	uv.lock	audit	0	0.00	13258	13307	49 locks and 184 manifests yielded only project metadata for 119 matching versions
+2026-12-13 16:01	PyPI	requirements	audit	0	0.00	13258	13307	Ranks 674–823 yielded no new matches across 62 eligible files
+2026-12-13 16:01	PyPI	pin lists	verified	0	0.00	13258	13307	Two extra locks added 158 declarations, one match already credited
+2026-12-13 16:01	All	inventory	verified	0	0.00	13258	13307	All 5143 credits reproduced on 1665 pins, 22483 auxiliary paths unavailable
