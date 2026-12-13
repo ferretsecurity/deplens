@@ -1485,3 +1485,16 @@ selection to 9,508. Of 213 omitted endpoints, 106 were outside the
 tree study's search scope and 107 came from includes or a separate
 audit. All remain in the score. Checking 136 cached paths at 14 pins
 yielded no exact match for the latter 107. No credit changes.
+
+## 16:13 UTC · Spaced Python equality constraints
+
+In spaced-review, `./reproduce.sh` verified all 183 identities across
+225 occurrences, including 31 inherited through requirements includes.
+The raw text, native constraint and canonical VERS agreed. The frozen
+scorer leaves whitespace after stripping the equality operator and
+rejects these values. No parser change is warranted.
+
+Among 36 cached locks or snapshots, Servo selected distro 1.4.0 for
+the declared 1.4. The two versions compare equal under PEP 440, but
+only 1.4.0 already has literal credit. Two Feast Pixi locks lacked
+cached bytes. Strict **13,258**, conservative **13,307**.
