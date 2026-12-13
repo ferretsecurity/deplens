@@ -928,3 +928,23 @@ with further restrictions on path reads and command classes. Those tests
 tie recognition to incidental features of a single input. Rejected both
 candidates. Test a rule based on the bindings that actually influence the
 setup call. No credit. Strict gap **13,291**, conservative count **13,314**.
+
+## 14:56 UTC · Check whether the RocketRide lock represents dependencies
+
+The second tree audit verified 50 exact commits across ranks 21–73,
+excluding three earlier archive acquisitions. Of 104 verified inputs,
+RocketRide's `nodes/src/nodes/constraints.lock` supplied six matching
+pins. Its SHA-256 is
+`846324b39e951a7abfd34c011b54f0df2e36e6c59b9d46fd6da24f4ab9cbe691`.
+At `69abf1c763072b85c147f6420224f5eaf9bc20ba`, lines 97–123 of
+`.github/workflows/lock-node-deps.yml` compile this file with
+`uv pip compile --no-header`. Runtime uses a separate constraints file.
+
+In rocketride, inspect `jq '.witnesses[]' evidence.json` and run
+`unshare -Urn ../python-trees-2/deplens-f30156da --json --show-without-dependencies control/original`
+and repeat against `control/renamed`. The original path yielded zero
+matches, the requirements filename control six. Five annotations cite
+the frozen inputs. The sixth names the preprocessor, which also requires
+langchain-text-splitters in the same CI job. Attribution to Summarization
+remains unverified. Test pip annotations as format evidence. No score
+change yet. Strict **13,291**, conservative **13,314**.
