@@ -1,4 +1,4 @@
-# OSV gain ledger through fe301493
+# OSV gain ledger through 5f01f217
 
 The [ordered manifest](gains.tsv) extends the [`f30156da` ledger](ledger-f30156da.md)
 with eight compiled-lock gains at `60557dfd` and four more at `f744b0e5`.
@@ -10,13 +10,14 @@ links at `bfb3ce6f` and two ONNX Pixi selections at `321055e6` also
 count in both sets. Tox at `60d265c6` adds Servo to both sets and Beam
 to strict only because its test installation differs from Dataflow.
 Poetry at `fe301493` adds three Flower pins to both sets and the
-OpenMythos root torch pin to strict only.
+OpenMythos root torch pin to strict only. Pip hash handling at
+`5f01f217` adds O3DE pluggy 1.6.0 to both sets.
 
 | Set | Identities | Pins | Identity SHA-256 |
 | --- | ---: | ---: | --- |
-| Strict remainder | 13,246 | 1,430 | `adff1f578f6a4811d03d237ce13cc766beb444bc2325265d804f0bf2b55ed7de` |
+| Strict remainder | 13,245 | 1,429 | `4c62508fe911a3fa3dd42117e1768fde8c55cb272419ae23ec18b1c6798221a0` |
 | Withheld | 45 | 16 | `ddb8ea6e79331872f70545e9ff4fd00c36c5c4ab6b4157e39b2a1f079c0c1e8c` |
-| Conservative remainder | 13,291 | 1,438 | `7ae8ebe96b3d2e7fdd138c1640ca701a1df631db6c78772d1cfe10645db7c612` |
+| Conservative remainder | 13,290 | 1,437 | `59714606cd95fd9fe5f9377c6e93b4fa1d842e4564c2806751851997fadd1b11` |
 
 ## Evidence
 

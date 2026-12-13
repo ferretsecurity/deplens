@@ -2237,3 +2237,10 @@ distinct paths. No detector changes or losses. The staged Go suite and
 vet passed with GOPROXY=off. Strict **13,246 → 13,245**, conservative
 **13,291 → 13,290**. The 17:47 partition predates this gain, which
 removes one of the 43 disputed tokens.
+
+## 18:30 UTC · O3DE ledger checkpoint
+
+The documented ledger command verified the 30 gain files through
+5f01f217. All 5,156 strict credits are distinct, including five from
+the branch baseline. The 45 holds are unchanged. The new gain closes
+one pin, leaving 1,429 strict and 1,437 conservative pins with gaps.

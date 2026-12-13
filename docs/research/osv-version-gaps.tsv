@@ -196,3 +196,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 18:27	All	frozen scanner inputs	verified	0	0.00	13246	13291	All nine artifacts rebuilt byte for byte from 22000 reports, 5958 SBOM-only identities excluded
 2026-12-13 18:27	All	integrated replay	verified	0	0.00	13246	13291	18492 files reproduced all 5155 credits, 54 on alternate paths, no new native losses
 2026-12-13 18:29	PyPI	requirements.txt	accepted	1	0.01	13245	13290	O3DE pluggy 1.6.0 retained before hash options, stray operand warned, no losses
+2026-12-13 18:30	All	gain ledger	verified	0	0.00	13245	13290	30 gain files verified, 5156 distinct strict credits with 45 withheld
