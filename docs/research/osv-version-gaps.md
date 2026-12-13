@@ -1271,3 +1271,13 @@ passed. Strict **13,281 to 13,258**, conservative **13,330 to 13,307**
 
 Replayed the updated ledger through `3c4567d8`. Both compressed
 remaining sets matched the isolated run byte for byte with `cmp`.
+
+## 15:39 UTC · Resolve the two outstanding Python overlaps
+
+Ran `bash reproduce.sh` in overlap-python-followup. Both `eaacb696`
+and `de834b7e` recovered cua-driver 0.20.0 and bisheng-sdk 0.1.2 from
+requirements.txt. Neither uv lock emitted its project as a dependency.
+The two raw requirements files came from GitHub at the full pinned
+commits. SHA-256 verified the replay inputs, though no local Git trees
+were available to confirm their blob IDs. Both versions already matched
+historically. Strict **13,258**, conservative **13,307**.
