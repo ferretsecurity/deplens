@@ -723,3 +723,17 @@ paths. The frozen manifest matches the tracked one. Verified all nine
 frozen files with `sha256sum -c SHA256SUMS` and all gain files with
 `sha256sum -c gains-f30156da.sha256`. The latter manifest is sorted by
 path for integrity checks. Apply gains in experiment order for scoring.
+
+## 14:35 UTC · Pinned pnpm fallback
+
+Reconstructed all 19 entries of the [target Git tree](https://api.github.com/repos/catppuccin/userstyles/git/trees/e5c4e78aebca71b4be1a04b888218418a1c530d2)
+with `git mktree --missing` and verified the commit and Deno blob. The
+root lacks a package manifest and its Deno config declares neither name
+nor version. Inspected the [published pnpm 10.9.0 archive](https://registry.npmjs.org/pnpm/-/pnpm-10.9.0.tgz)
+as text and ran `python3 verify.py` in catppuccin-tree. Bundle lines
+148958–148965 derive the commit-bearing name and 0.0.0 when the manifest
+is missing. Both match the recorded locator. The archive SHA-256 is
+`ea53ab747ac8b7921de63b42eab1adf021e1fe6ded05f62f00885cc33a46118d`.
+Historical lock generation was not executed. This explains the second
+ambiguous npm record without establishing a declared package version.
+Working gap stays **13,299**.
