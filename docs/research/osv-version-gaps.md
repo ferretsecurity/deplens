@@ -1732,3 +1732,16 @@ ONNX's lintrunner 0.13.1 and lintrunner-adapters 0.14.1 account for
 both new matches. The integrated `GOPROXY=off go test -count=1 ./...`
 and `GOPROXY=off go vet ./...` passed. Strict **13,254 → 13,252**,
 conservative **13,303 → 13,301**.
+
+## 16:49 UTC · Pixi ledger and Maven resolution evidence
+
+The [ledger replay](osv/ledger.md) through `321055e6` matched both
+isolated Pixi remainders byte for byte. Of 5,149 strict credits, five
+precede the experiment changes. Withheld count unchanged at 49.
+
+In maven-independent, `bash reproduce.sh` checked 26 residual Maven
+bounds at 16 pins with `bfb3ce6f`. All POM control pairs survived.
+No other verified file independently selected a target version.
+ConstLib-1.4.jar lacked matching Maven metadata and the nearby install
+configuration used different coordinates. The OpenAPI workflow covered
+other samples. Strict **13,252**, conservative **13,301**.
