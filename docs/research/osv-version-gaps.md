@@ -2296,3 +2296,12 @@ The copied overlay passed `sha256sum --quiet -c SHA256SUMS`. Its
 `5f28b28ffa82c79ef6d8e66bb93eac43bc58326baf1e16bb639827959ac7e739`.
 Three target manifests returned 404 at NixOS and Bun. The staged
 matches survived, pending a check of the tracked trees.
+
+## 18:39 UTC · Spinning Up documentation build
+
+The [pinned recipe](https://github.com/openai/spinningup/blob/038665d62d569055401d91856abb287263096178/readthedocs.yml)
+selects an image and Python 3.6. It gives no install command or requirements
+path. The Makefile runs Sphinx and the docs requirements omit the root
+package. All four files matched the pinned Git blobs. The command
+`sha256sum -c SHA256SUMS` passed in `docs-build-proof`.
+Keep cloudpickle 1.2.1 strict only. The hosted build remains unverified.
