@@ -63,7 +63,7 @@ func TestDefaultRulesScanPackageLockAliases(t *testing.T) {
 	}
 }
 
-func TestDefaultRulesScanLegacyShrinkwrap(t *testing.T) {
+func TestDefaultRulesScanNestedNPMLockDependencies(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	fixture, err := os.ReadFile(filepath.Join("..", "..", "testdata", "javascript", "npm-shrinkwrap-legacy", "npm-shrinkwrap.json"))
 	if err != nil {
@@ -77,17 +77,19 @@ func TestDefaultRulesScanLegacyShrinkwrap(t *testing.T) {
 		{PackageType: "npm", Raw: "shared@2.0.0", Name: "shared", Version: "2.0.0"},
 	}
 	for _, tc := range []struct {
-		filename string
+		path     string
 		version  string
 		detector DetectorID
 	}{
-		{"npm-shrinkwrap.json", "", "js-npm-shrinkwrap"},
-		{"npm-shrinkwrap.json", `"lockfileVersion": 1,`, "js-npm-shrinkwrap"},
-		{"package-lock.json", `"lockfileVersion": 1,`, "js-npm-lock"},
+		{"nested/npm-shrinkwrap.json", "", "js-npm-shrinkwrap"},
+		{"nested/npm-shrinkwrap.json", `"lockfileVersion": 1,`, "js-npm-shrinkwrap"},
+		{"nested/package-lock.json", `"lockfileVersion": 1,`, "js-npm-lock"},
+		{"packages/example/.npm/package/npm-shrinkwrap.json", `"lockfileVersion": 4,`, "js-npm-shrinkwrap"},
+		{"packages/example/.npm/plugin/compiler/npm-shrinkwrap.json", `"lockfileVersion": 5,`, "js-npm-shrinkwrap"},
 	} {
-		t.Run(tc.filename+tc.version, func(t *testing.T) {
+		t.Run(tc.path+tc.version, func(t *testing.T) {
 			root := t.TempDir()
-			mustWriteFile(t, filepath.Join(root, "nested", tc.filename), strings.Replace(string(fixture), "{", "{"+tc.version, 1))
+			mustWriteFile(t, filepath.Join(root, tc.path), strings.Replace(string(fixture), "{", "{"+tc.version, 1))
 			result, err := Scan(root, nil, ruleset)
 			if err != nil {
 				t.Fatal(err)
@@ -96,7 +98,7 @@ func TestDefaultRulesScanLegacyShrinkwrap(t *testing.T) {
 				t.Fatalf("expected one source, got %+v", result.Sources)
 			}
 			source := result.Sources[0]
-			if source.Detector != tc.detector || source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Diagnostics) != 0 {
+			if source.Path != tc.path || source.Detector != tc.detector || source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Diagnostics) != 0 {
 				t.Fatalf("unexpected source: %+v", source)
 			}
 			if !reflect.DeepEqual(source.Dependencies, want) {

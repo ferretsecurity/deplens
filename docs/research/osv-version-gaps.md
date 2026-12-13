@@ -344,3 +344,14 @@ Replayed the isolated patch against `6b2e7039` with `deplens --json` on
 with no losses. Tests and vet passed. Working gap **13,817 to 13,808**
 (0.07%). Gains SHA-256
 `0ad2f410fc66e3be40f6c6c2821915a6d1f23c0efc800f2f20409fcd2cd5e52b`.
+
+## 14:02 UTC · Meteor nested shrinkwraps accepted
+
+Limit format versions 4 and 5 to npm-shrinkwrap.json inside .npm with
+a nested dependency tree and no packages map. Reused the v1 reader.
+The isolated `deplens --json` replay at `6b2e7039` covered 64 pins.
+All six target files were available. Thirteen other paths were missing.
+Of 61 slice additions, 42 were already present elsewhere on their pin.
+The 19 remaining identities matched the target, with no losses. Tests
+and vet passed. Working gap **13,808 to 13,789** (0.14%).
+Gains SHA-256 `0a23086715d1c805a2f050b4a3841325aea47b281b8cd612f5010a8768bbc206`.
