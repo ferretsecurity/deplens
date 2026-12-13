@@ -1026,3 +1026,24 @@ candidate-only scans at `60557dfd` returned zero sources. Three paired
 runs with 37 original requirements files produced identical source
 records and scores. No new explicit pins in these install scopes.
 Strict **13,291**, conservative **13,314**.
+
+## 15:06 UTC · Historical pnpm replay and next Python leads
+
+Ran `./reproduce.sh "$repo" all` and `./reproduce.sh "$repo" tests`
+in pnpm-wide. Compared `eaacb696` and `cb8d2974` on 1,974 of 1,975
+historical locks. Both endpoints returned 404 for OpenFilm at
+`3512d4b777c573d98bbcad6ec8acc5f4b05781af`. All 996,355 staged
+OSV matches and their paths survived. The 2,215 removed coordinates
+comprised 2,212 registry prefix corrections and three Rivet short commit
+hashes previously treated as versions. Reproduced 2,052 registry and
+151 non-registry gains, with no additional gains. The 20 conservative
+withholdings still apply. Go tests and vet passed.
+
+Ran `./commands.sh 74 223` in python-trees-3. All 150 trees and 204
+selected paths verified. At `f30156da`, 61 offline scans yielded no
+new matches. Four requirements filename controls reproduced 27 literal
+pins. Of 28 distinct candidates, 22 come from locks citing the frozen
+inputs, five from DeepFace's Docker requirements and one from an Ajenti
+development installer. Two other installers repeated that same pin.
+Recheck at `60557dfd` before assigning any credit. Strict **13,291**,
+conservative **13,314**.
