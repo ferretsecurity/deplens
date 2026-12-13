@@ -2393,3 +2393,20 @@ typescript 6.0.2 in Bun and HHVM reports react-helmet-async 1.3.0
 in Watchman's Yarn lock. Of 2,212 pnpm keys with a registry prefix,
 60 preserve the host in the importer text. The other 2,152 corrected
 references keep the version but omit the mirror hostname from CLI output.
+
+## 19:23 UTC · Preserve explicit pnpm mirror hosts
+
+Accepted a metadata change after the combined replay. For validated v5
+and v6 package keys, retain the literal registry host and optional port
+on the importer. On a deduplicated store reference, require all keys to
+agree. This avoids assigning a mirror to an unqualified resolution.
+
+The isolated CLI comparison in `pnpm-provenance` covered the five affected
+locks. Of 2,212 audited references, 2,003 recovered the missing hostname
+and 60 already carried it in raw text. The other 149 had competing
+unqualified resolutions. After removing the added registry fields, all
+6,505 references and the rest of the JSON matched byte for byte. Both
+builds retained 6,242 native identities and 6,240 native path matches.
+The offline Go suite and vet passed. The integrated files match the tested
+prototype. The portable full replay remains at 5f01f217. This later
+change was verified on these five locks only and earns zero credit.

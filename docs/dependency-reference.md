@@ -548,7 +548,11 @@ resolution is present.
 Registry-qualified package keys in v5 (`host/name/version`) and v6
 (`host/name@version`) use the package's recorded name and exact version when
 both match the key. A root dependency that references that key keeps the full
-locator in `raw` and uses the same normalized name and version.
+locator in `raw` and reports `origin_kind: "registry"` with the literal host
+and optional port in `attributes.registry`. Package-store references keep
+`name@version` in `raw` and carry the same registry fields when all store
+keys deduplicated into the reference agree on the host. A duplicate with a
+different host or an unqualified key leaves those registry fields unset.
 
 Git, tarball, and `file:` resolutions can use an exact `version` recorded on
 the matching installed entry in `packages`. The reference retains the locator

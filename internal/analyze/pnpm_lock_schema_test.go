@@ -97,3 +97,38 @@ packages:
 		t.Fatalf("unexpected dependencies: got %+v want %+v", result.Dependencies, want)
 	}
 }
+
+func TestPNPMLockRegistryQualifiedKeysWithDifferentOrigins(t *testing.T) {
+	content := `lockfileVersion: '6.0'
+importers:
+  .:
+    dependencies:
+      direct:
+        version: 'b.example.org/direct@1.0.0'
+packages:
+  'a.example.org/direct@1.0.0': {name: direct, version: 1.0.0}
+  'b.example.org/direct@1.0.0': {name: direct, version: 1.0.0}
+  'a.example.org/same-document@2.0.0': {name: same-document, version: 2.0.0}
+  'b.example.org/same-document@2.0.0': {name: same-document, version: 2.0.0}
+  'a.example.org/other-document@3.0.0': {name: other-document, version: 3.0.0}
+  'a.example.org/unqualified@4.0.0': {name: unqualified, version: 4.0.0}
+---
+lockfileVersion: '6.0'
+packages:
+  '/unqualified@4.0.0': {}
+  'b.example.org/other-document@3.0.0': {name: other-document, version: 3.0.0}
+`
+	result, err := (pnpmLockParser{}).Analyze("pnpm-lock.yaml", []byte(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Raw: "direct@b.example.org/direct@1.0.0", Name: "direct", Version: "1.0.0", SourceGroup: "dependencies", OriginKind: OriginRegistry, Attributes: map[string]string{"registry": "b.example.org"}},
+		{Raw: "other-document@3.0.0", Name: "other-document", Version: "3.0.0"},
+		{Raw: "same-document@2.0.0", Name: "same-document", Version: "2.0.0"},
+		{Raw: "unqualified@4.0.0", Name: "unqualified", Version: "4.0.0"},
+	}
+	if !equalDependencies(result.Dependencies, want) {
+		t.Fatalf("unexpected dependencies: got %+v want %+v", result.Dependencies, want)
+	}
+}
