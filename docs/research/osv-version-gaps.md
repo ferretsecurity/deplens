@@ -1517,3 +1517,13 @@ checked 195 previously missing locks from 59 pins. Both builds reproduced
 Version 0 coverage still rests on the original control, which reproduced
 all 156 credits against explicit package tuples. No losses or additional
 credits. Strict **13,258**, conservative **13,307**.
+
+## 16:20 UTC · Servo and Great Expectations include trees
+
+In overlap-includes, `bash commands.sh verify` restored 20 Servo and
+three Great Expectations files. Both builds reproduced all 19 targeted
+Servo matches and resolved every local include in scope. Each gained
+107 historical and 95 native coordinate–path pairs. No scored losses
+or new credits. Both builds still lack historical inputs for 1,274
+Servo and 21 Great Expectations matches. These were absent from the
+earlier replay as well. Strict **13,258**, conservative **13,307**.
