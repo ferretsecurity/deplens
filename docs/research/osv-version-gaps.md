@@ -1268,3 +1268,6 @@ Local `GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...`
 passed. Strict **13,281 to 13,258**, conservative **13,330 to 13,307**
 (0.17% each). Gain file SHA-256
 `68d50ceee95e60acfa0b4daa2f445354a762c2f7924eb2a8c2cb2dfa7ecaa7cd`.
+
+Replayed the updated ledger through `3c4567d8`. Both compressed
+remaining sets matched the isolated run byte for byte with `cmp`.
