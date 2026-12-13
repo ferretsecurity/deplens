@@ -1436,3 +1436,19 @@ This is a file count, independent of the remaining version gap.
 Integration manifest SHA-256
 `901245de1cb5ccb1377cfee9da00d9f4343b96d80ce8997c5f0d177b03eceac5`.
 Strict **13,258**, conservative **13,307**.
+
+## 16:09 UTC · Alias risk and final ranked Python batch
+
+In npm-link-scope, `./reproduce.sh` checked 312 cached locks, covering
+285 of 5,834 paths with shared npm evidence. No available manifest
+showed a regression. Missing targets at 38 locks leave 152 identities
+at risk on one path, including 140 without a confirmed stable alternate
+source. These are possible losses, pending replay. Keep the trial on hold.
+
+In python-trees-8, `./commands.sh 824 923` verified 100 trees, 115
+eligible paths and 158 offline scans with `946d9a91`. No new exact
+declaration for 29 targets with candidates. The other 71 lacked a new
+eligible file. The repeat matched hashes. The combined receipts now
+cover every rank from 1 to 923 exactly once, including the three skipped
+ranks recovered separately. This establishes tree coverage for the
+ranking only. Strict **13,258**, conservative **13,307**.
