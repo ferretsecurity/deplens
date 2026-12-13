@@ -117,3 +117,6 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:09	npm	package-lock.json	audit	0	0.00	13258	13307	312 locks checked, missing manifests leave 152 potential alias losses to verify
 2026-12-13 16:09	PyPI	requirements	audit	0	0.00	13258	13307	Ranks 824–923 yielded no new matches, verified tree receipts cover all 923 ranks
 2026-12-13 16:09	PyPI	requirements	verified	0	0.00	13258	13307	Six files restored 12 historical identities in both builds, 19 Servo cases need more inputs
+2026-12-13 16:12	npm	package-lock.json	trial	0	0.00	13258	13307	Manifest index retained four provisional names, 512-link median fell from 367 to 41 ms
+2026-12-13 16:12	All	inventory	verified	0	0.00	13258	13307	Disjoint counts include 9705 range endpoints and six extraction misses
+2026-12-13 16:12	PyPI	requirements	audit	0	0.00	13258	13307	107 omitted targets across 14 pins had no exact match on 136 cached paths

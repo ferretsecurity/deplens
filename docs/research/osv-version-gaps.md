@@ -1462,3 +1462,26 @@ others. Together they supplied 50 additional native path matches per
 build. No losses and no new gap credits. Servo's MyPy file references
 19 more unstaged includes. Another 19 previously matched identities have
 partial evidence there. Strict **13,258**, conservative **13,307**.
+
+## 16:12 UTC · Indexed npm links and disjoint residual counts
+
+In npm-link-index, `./reproduce.sh` used the existing JavaScript manifest
+index. All 28 pins and 21 controls matched the first trial. Median time
+on the synthetic 512-link case fell from 367 ms to 41 ms. Tests and vet
+passed. The four Bifrost names remain provisional pending broader checks.
+
+In residual-current, `./reproduce.sh` reproduced the
+[946d9a91 breakdown](osv/residual-946d9a91.json) and both remaining
+sets. Of **13,258** strict residuals, 9,705 are range endpoints, 2,178
+are represented under other fields or formats, 1,298 are project records,
+43 are malformed tokens, 20 are non-package records, eight conflict
+with local versions and six are extraction misses. The six comprise
+four Bifrost names, one GitHub Docs target in ignored vendor content
+and one MetaGPT extra. Adding 49 withheld matches gives **13,307**.
+
+The original 9,720 Python range endpoints included 9,507 represented
+in the ranking. A uv root with a second range witness brought that
+selection to 9,508. Of 213 omitted endpoints, 106 were outside the
+tree study's search scope and 107 came from includes or a separate
+audit. All remain in the score. Checking 136 cached paths at 14 pins
+yielded no exact match for the latter 107. No credit changes.

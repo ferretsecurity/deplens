@@ -1,0 +1,129 @@
+{
+  "conservative_remainder": {
+    "identities": 13307,
+    "identity_sha256": "8e1aa680442032ed06235a3960a048501b33668de5bb69068dcd604c5f654c76",
+    "pins": 1440
+  },
+  "credit_changes": 0,
+  "credited_since_4803": {
+    "annotated-constraints": 6,
+    "compiled-lock": 8,
+    "compiled-lock-trees3": 4,
+    "maven-entities": 5,
+    "plain-pin-lists": 23,
+    "yarn-headerless": 2
+  },
+  "frozen": {
+    "identities": 18401,
+    "identity_sha256": "dcaa7318b95d4d0bbad32d033fb39495506b8c4d6944ea4a3be977ef62dfe52a",
+    "pins": 1665
+  },
+  "gain_manifest_through": "3c4567d8b33815acbab69aac820cdb9f46bb521f",
+  "new_tree_acquisitions": 0,
+  "prioritized_leads": [
+    {
+      "evidence": "npm-link-trial/strict-gains.jsonl",
+      "lead": "Bifrost canonical local npm names",
+      "priority": 1,
+      "scratch_exact_matches": 4
+    },
+    {
+      "evidence": "setup-syntax/gained.jsonl",
+      "lead": "MetaGPT static test extra",
+      "priority": 2,
+      "scratch_exact_matches": 1
+    },
+    {
+      "cached_exact_matches": 0,
+      "evidence": "residual-current/pypi-omitted-pins.jsonl",
+      "existing_tree_pins": 3,
+      "identities": 107,
+      "lead": "Review missed PyPI include chains and scoped sibling inputs",
+      "pins": 14,
+      "priority": 3
+    },
+    {
+      "evidence": "npm-local-residual/cohort-evidence.jsonl",
+      "lead": "GitHub Docs local npm stub under ignored vendor directory",
+      "priority": 4,
+      "scratch_exact_matches": 0
+    }
+  ],
+  "pypi": {
+    "cached_replay": {
+      "cached_paths": 136,
+      "exact_scorer_matches": 0,
+      "hashed_range_witness_citations": 141,
+      "pins_replayed": 14,
+      "target_identities": 107
+    },
+    "current_covered_by_completed_studies": 9366,
+    "current_endpoints": 9679,
+    "omitted_by_reason": {
+      "intentionally_excluded_source_paths": 106,
+      "nested_include_witness_omitted": 61,
+      "separate_pypi_other_audit": 46
+    },
+    "omitted_in_scope_existing_trees": 3,
+    "omitted_in_scope_pins": 14,
+    "omitted_in_scope_unranked_pins": 11,
+    "original_covered_by_completed_studies": 9407,
+    "original_endpoints": 9720,
+    "outside_github": {
+      "endpoints": 198,
+      "prior_listing_study": 76,
+      "separate_audit": 122
+    },
+    "ranking_extra_uv_root": {
+      "commit": "a35145211d78e2a9ddc4ca89e08cc06958625330",
+      "ecosystem": "pypi",
+      "host": "github",
+      "name": "pydeck-carto",
+      "repo": "visgl/deck.gl",
+      "version": "0.2.1"
+    },
+    "ranking_total": 9508,
+    "ranking_true_endpoints": 9507,
+    "ranks_824_923_previous_selection": 100
+  },
+  "replay_revision": "946d9a918405c442349b76e4e9f942546c27b231",
+  "strict_credits": {
+    "identities": 5143,
+    "identity_sha256": "7d35ae3a6885ab45c4eefd927551b6084b2a645257494d0860a58736ee2aeb3d",
+    "pins": 315
+  },
+  "strict_remainder": {
+    "category_counts": {
+      "already_present": 2178,
+      "extraction_miss": 6,
+      "local_version_conflict": 8,
+      "malformed_token": 43,
+      "non_package_record": 20,
+      "own_project": 1298,
+      "range_endpoint": 9705
+    },
+    "identities": 13258,
+    "identity_sha256": "e658ca7092f4f3a7d84d8260ff7963def4ab302d7b301528be97f0dfddbd1a64",
+    "pins": 1430
+  },
+  "trial_exact_matches": {
+    "ajenti_shell_trial_after": 0,
+    "ajenti_shell_trial_before": 0,
+    "bifrost_trial_after": 4,
+    "bifrost_trial_before": 0,
+    "bifrost_trial_without_manifests": 0,
+    "metagpt_setup_trial_after": 1,
+    "metagpt_setup_trial_before": 0
+  },
+  "withheld": {
+    "category_counts": {
+      "withheld_pnpm_literal_zero": 20,
+      "withheld_pnpm_manifest_proof": 25,
+      "withheld_python_other_input": 1,
+      "withheld_python_other_subproject": 3
+    },
+    "identities": 49,
+    "identity_sha256": "d9811eb8fabc7215fde4de4c01ddf81305a3aeb37b2c0ead5a07404c382bc0e7",
+    "pins": 17
+  }
+}
