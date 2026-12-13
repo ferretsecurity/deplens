@@ -286,3 +286,46 @@ func TestSetupPyCombinesExtraGroups(t *testing.T) {
 		})
 	}
 }
+
+func TestSetupPyParenthesizedImport(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	const imported = "from setuptools import (\n    find_packages,\n    setup as declare,  # package metadata\n)\n"
+	const call = "declare(install_requires=['core>=2'], extras_require={'test': ['pytest']})"
+	for _, tc := range []struct {
+		name, source string
+		want         bool
+	}{
+		{"multiline", "from setuptools import (\n setup,\n find_packages,\n)\n" + strings.Replace(call, "declare(", "setup(", 1), true},
+		{"aliased", imported + call, true},
+		{"single line", "from setuptools import (setup as declare)\n" + call, true},
+		{"main guard", imported + "if __name__ == '__main__':\n    " + call, true},
+		{"call before import", call + "\n" + imported, false},
+		{"different module", strings.Replace(imported, "setuptools", "custom", 1) + call, false},
+		{"relative import", strings.Replace(imported, "setuptools", ".setuptools", 1) + call, false},
+		{"different receiver", imported + "custom." + call, false},
+		{"call in text", imported + "description = \"" + call + "\"", false},
+		{"import in text", "description = \"\"\"" + imported + "\"\"\"\n" + call, false},
+		{"rebound alias", imported + "declare = other\n" + call, false},
+		{"wildcard import", imported + "from other import *\n" + call, false},
+		{"shadowed parameter", imported + "def run(declare):\n    " + call, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "setup.py"), tc.source)
+			result, err := Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !tc.want && len(result.Sources) == 0 {
+				return
+			}
+			if !tc.want || len(result.Sources) != 1 {
+				t.Fatalf("sources: %+v", result.Sources)
+			}
+			source := result.Sources[0]
+			if source.Analysis.Extraction != ExtractionComplete || !slices.Equal(dependencyNames(source.Dependencies), []string{"core>=2", "pytest"}) {
+				t.Fatalf("unexpected result: %+v", source)
+			}
+		})
+	}
+}

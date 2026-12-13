@@ -396,11 +396,11 @@ func (m pythonCDKConstructMatcher) Analyze(path string, content []byte) (sourceA
 func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	source := string(content)
 	imports := collectPythonImports(source, m.module, m.function)
-	if len(imports.namespaces) == 0 && len(imports.named) == 0 {
-		return sourceAnalyzerResult{}, nil
-	}
-
 	callStarts := pythonConstructorCallStarts(source, imports, m.function)
+	if m.module == "setuptools" && m.function == "setup" && parenthesizedSetuptoolsImport.Match(content) {
+		callStarts = append(callStarts, pythonImportedSetupCalls(content)...)
+		sort.Ints(callStarts)
+	}
 	for _, start := range callStarts {
 		args, _, ok := pythonCallArguments(source, start)
 		if !ok {
