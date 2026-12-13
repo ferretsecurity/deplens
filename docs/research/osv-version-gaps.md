@@ -1101,3 +1101,16 @@ Codeberg trees, 336 range files and 22 candidates for 122 uncovered
 identities. No additional pins. Leave Ajenti's shell command unresolved.
 It uses a variable as the executable. The install argument alone
 does not establish which program runs.
+
+## 15:15 UTC · Setuptools spread syntax decision
+
+Replayed `./commands.sh` in setup-syntax on 1,244 files and 57 controls.
+The syntax prototype recovered the MetaGPT test dependency, adding
+58 literal references with 25 distinct exact identities. One matched
+the remaining target. The other 687 pins produced identical JSON.
+Tests and vet passed. The candidate adds a separate 227-line module
+including a second model of setup imports, argument expressions and
+namespace inspection. It rejects ordinary sys imports and trusts some
+opaque calls. That tradeoff is too broad for the supported list syntax.
+Leave this experimental gain uncredited. Strict **13,287**, conservative
+**13,352**.
