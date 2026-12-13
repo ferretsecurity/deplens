@@ -1561,3 +1561,15 @@ An incorrect directory priority affected acquisition order. Correcting
 it promoted 11 unread paths without changing the candidate set.
 Follow up on the remaining files and DeepTutor's generator as data.
 Strict **13,258**, conservative **13,307**.
+
+## 16:24 UTC · PyPI selections in Pixi environments
+
+In pixi-scope, `./reproduce.sh` examined nine project locks at eight pins.
+Neither Feast lock independently selected a residual PyPI version.
+ONNX's lintrunner environment selected lintrunner 0.13.1 and
+lintrunner-adapters 0.14.1 on four platforms. Both are explicit PyPI
+artifacts with matching hashes and names, distinct from the Conda rows.
+The ONNX lock matched Git blob `b88eb0acaac591c1a7935034a3dc4a1df66cfebd`.
+The original scorer accepted both simulated references. The actual
+`946d9a91` CLI emitted neither. No credit pending a detector replay.
+Strict **13,258**, conservative **13,307**.
