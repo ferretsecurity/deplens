@@ -581,3 +581,19 @@ saved 1.29 MB per WhisperLiveKit parse and preserved all 1,311 lockfile
 outputs. Timing ranges overlapped. Kept typed decoding because the trial
 required manual type checks and showed no clear runtime benefit. These
 checks add no credits. Current working gap **13,301**.
+
+## 14:22 UTC · Nested setup.py pilot
+
+Checked for previously unseen parenthesized setuptools imports that could
+change the branch baseline. The pilot ranked 10,718 paths from archived
+manifests and tree evidence after excluding the 2,218 prior attempts.
+Of 200 selected paths, 41 files were recovered at 24 exact pins. Another
+156 requests returned 404 and three tree-confirmed inputs returned 429.
+The other 10,518 candidates were outside this pilot.
+
+Ran `./commands.sh "$repo" offline` in nested-baseline. The historical,
+base and `7399f5c7` binaries emitted no dependencies for these 41 files.
+The synthetic positive control reproduced the expected baseline change.
+All 36,969 historical identities at these pins reconciled. Zero new
+matches or losses. The working gap stays **13,301**. Follow-up checks
+target exact Git objects and confirmed paths in pinned tree listings.
