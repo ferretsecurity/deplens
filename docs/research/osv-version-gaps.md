@@ -768,3 +768,17 @@ false positives and an unrelated eval caused two lost references. The
 setup-review replacement passed 24 probes and the same replay. Its 269
 new production lines prompted a smaller implementation trial before
 acceptance. Working gap remains **13,299**.
+
+## 14:39 UTC · Portable ledger checkpoint
+
+Replayed the [ordered manifest](osv/gains-f30156da.tsv) from the durable
+copy with networking disabled. The [command and per-step results](osv/ledger-f30156da.md)
+require the frozen gap and gain files, with no dependency on the original
+benchmark directory. All step commits are ancestors of this revision.
+The original positional invocation reproduced its previous output byte
+for byte. Duplicate identities, missing or corrupt gains and incorrect
+counts failed verification.
+
+The 5,102 historical credits include five at branch base and 5,097
+subsequent matches. **13,299** strict identities remain at 1,431 pins.
+This verifies accounting. The combined CLI replay is a separate check.
