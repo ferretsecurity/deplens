@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -11,6 +12,18 @@ import (
 type yarnLockParser struct{}
 
 const yarnClassicHeader = "# yarn lockfile v1"
+
+const (
+	yarnRangePart       = `(?:[0-9]+|[xX*])`
+	yarnRangeIdentifier = `[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*`
+	yarnRangeVersion    = `[vV]?` + yarnRangePart + `(?:\.` + yarnRangePart + `(?:\.` + yarnRangePart +
+		`(?:-` + yarnRangeIdentifier + `)?(?:\+` + yarnRangeIdentifier + `)?)?)?`
+	yarnRangeComparator = `(?:(?:[<>]=?|=|\^|~>?)\s*)?` + yarnRangeVersion
+	yarnRangeClause     = `(?:` + yarnRangeVersion + `\s+-\s+` + yarnRangeVersion +
+		`|` + yarnRangeComparator + `(?:\s+` + yarnRangeComparator + `)*)`
+)
+
+var yarnRegistryRange = regexp.MustCompile(`^` + yarnRangeClause + `(?:\s*\|\|\s*` + yarnRangeClause + `)*$`)
 
 type modernYarnLockEntry struct {
 	Version    string `yaml:"version"`
@@ -160,7 +173,8 @@ func trimLeadingCommentLines(content string) string {
 func parseClassicYarnLockDependencies(content string) []DependencyReference {
 	lines := strings.Split(content, "\n")
 	dependencies := make([]DependencyReference, 0)
-	seen := make(map[string]struct{})
+	type dependencyKey struct{ raw, name string }
+	seen := make(map[dependencyKey]struct{})
 
 	var selectors []string
 	addDependencies := func(selectors []string, version string) {
@@ -169,19 +183,25 @@ func parseClassicYarnLockDependencies(content string) []DependencyReference {
 			if name == "" {
 				continue
 			}
-			raw := name
+			dependency := DependencyReference{Raw: name, Name: name, Version: version}
 			if version != "" {
-				raw = name + "@" + version
+				dependency.Raw += "@" + version
 			}
-			if _, ok := seen[raw]; ok {
+			if alias, ok := strings.CutPrefix(selector[len(name):], "@npm:"); ok {
+				target, constraint := parseNPMAlias(alias)
+				constraint = strings.TrimSpace(constraint)
+				if target != name && npmOverrideName.MatchString(target) &&
+					(packageJSONRegistryTag.MatchString(constraint) || yarnRegistryRange.MatchString(constraint)) {
+					dependency.Name = target
+					dependency.Attributes = map[string]string{"declared_name": name}
+				}
+			}
+			key := dependencyKey{raw: dependency.Raw, name: dependency.Name}
+			if _, ok := seen[key]; ok {
 				continue
 			}
-			seen[raw] = struct{}{}
-			dep := DependencyReference{Raw: raw, Name: name}
-			if version != "" {
-				dep.Version = version
-			}
-			dependencies = append(dependencies, dep)
+			seen[key] = struct{}{}
+			dependencies = append(dependencies, dependency)
 		}
 	}
 	flushSelectors := func() {

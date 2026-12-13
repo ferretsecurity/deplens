@@ -508,3 +508,20 @@ and a name containing a commit fragment remain unresolved. Both isolated
 builds and the staged tree passed tests and vet.
 Working gap **13,641 to 13,490** (1.11%). Gains SHA-256
 `c065c27dbfeab430992dae5b11201522f2e2a465546339a3c9621e8fc08a21fd`.
+
+## 14:15 UTC · Yarn Classic aliases with explicit constraints
+
+Kept shorthand selectors unchanged. Only a complete registry alias supplies
+a target name. Keep the declared alias in raw and attributes, and take the
+selected version from the lock entry. Ran `bash yarn-recovery/reproduce.sh`
+with the isolated candidate from `57a044fa`. Recovered the 42 outstanding
+files using 41 GitLab objects and one Software Heritage blob. The offline
+replay covered all 1,893 cited locks across 747 pins. All 806 renamed rows
+matched original selectors and versions. HHVM and Turborepo retained matches
+at their alternate frozen evidence paths. No prior OSV identity was lost.
+
+Two of 186 gains already appeared through npm v1 aliases in Rubick, leaving
+184 new credits. Nine Yarn identities remain unresolved. The staged patch
+matched the isolated candidate. Offline `go test -count=1 ./...` and
+`go vet ./...` passed. Working gap **13,490 to 13,306** (1.36%).
+Gains SHA-256 `ce978f88e3e7a19e4c9cf4814b06438e301fd14707e362586471c82e7c7fc498`.

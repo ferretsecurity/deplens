@@ -379,6 +379,14 @@ Yarn Classic (`yarn.lock` v1) reads the selected version from the entry's
 `version` field, including when the field name is quoted. A package selector
 can contain a range or tag, so its value is never used as `version`.
 
+An `npm:<target>@<constraint>` alias with a registry version, range, or tag
+uses the target package as `name` and keeps the alias in
+`attributes.declared_name`. A selector of
+`react-17@npm:react@^17` with version `17.0.2` produces `name: react`,
+`raw: react-17@17.0.2`, and `attributes.declared_name: react-17`.
+When the entry has no version, `raw` contains just the alias. A shorthand
+selector such as `react-17@npm:react` keeps `react-17` as its name.
+
 ### pnpm lockfile attributes
 
 Root importer declarations and older top-level declarations retain their
