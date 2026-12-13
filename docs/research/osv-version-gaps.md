@@ -81,3 +81,24 @@ were virtual workspace projects. Counting them as dependencies would
 change the meaning of the inventory. A trial corrected six directory
 origins and changed no versions. Shelved it. Focused uv tests passed.
 A concurrent Yarn regression test failed during the combined suite.
+
+## 13:41 UTC · Branch baseline from local sources
+
+The [freezer audit](osv/freeze.md) independently reconciled the exported
+sets at all 11,000 pins. The local baseline replay verified 15 exact
+setup.py files with both CLIs and matched historical source records.
+Local trees established setup.py coverage on 48 pins and individual files
+provided partial evidence on another 14. Two full scans agreed with
+the file replay. Eight additional versions across three pins yielded
+zero target gains and zero losses. The provisional gap stays at 18,401.
+There were 1,172 unavailable candidate paths across 602 pins. Further
+source acquisition is needed to improve confidence in the baseline.
+
+Build from an extracted `git archive eaacb696` with Go 1.27.5. Run the
+second command from the research worktree using the original benchmark
+directory, the absolute binary path and a fresh output directory.
+
+```sh
+GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off go build -mod=readonly -o "$BASE_CLI" ./cmd/deplens
+python3 -B docs/research/osv/base.py "$BENCH" "$BASE_CLI" "$FRESH_OUT"
+```
