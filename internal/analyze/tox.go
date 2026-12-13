@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode"
 )
 
 const toxEnvPart = `[A-Za-z0-9_][A-Za-z0-9_.-]*`
@@ -13,6 +14,8 @@ var toxTestEnvSection = regexp.MustCompile(`^\[(testenv(?::(?:[A-Za-z0-9_]|` + t
 	`)(?:[A-Za-z0-9_.-]|` + toxEnvAlternatives + `)*)?)\](?:[\t ]*[;#][^\]]*)?$`)
 var toxPipFilePath = regexp.MustCompile(`^[A-Za-z0-9_./][A-Za-z0-9_./-]*$`)
 var toxFactorPrefix = regexp.MustCompile(`^(!?[A-Za-z0-9_][A-Za-z0-9_.]*(?:[,-]!?[A-Za-z0-9_][A-Za-z0-9_.]*)*):[\t ]+`)
+var toxPlainSection = regexp.MustCompile(`^\[([^\[\]#;]+)\](?:[\t ]*[;#][^\]]*)?$`)
+var toxPlainOption = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
 
 const toxNonliteral = "{}$`\\%"
 
@@ -95,9 +98,77 @@ func (toxParser) Analyze(path string, content []byte) (sourceAnalyzerResult, err
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
+// Check clear INI boundaries independently of which sections supply dependencies.
+func validateToxINI(text string) error {
+	sections := make(map[string]map[string]bool)
+	var options map[string]bool
+	section, optionIndent := "", -1
+	for i, raw := range strings.Split(text, "\n") {
+		value := strings.TrimSpace(raw)
+		if value == "" || value[0] == '#' || value[0] == ';' {
+			continue
+		}
+		indent := toxIndent(raw)
+		if optionIndent >= 0 && indent > optionIndent {
+			continue
+		}
+		optionIndent = -1
+		delimiter := strings.IndexAny(value, "=:")
+		if value[0] == '[' {
+			if match := toxPlainSection.FindStringSubmatch(value); match != nil {
+				section = match[1]
+				options = sections[section]
+				if options == nil {
+					options = make(map[string]bool)
+					sections[section] = options
+				} else if section != "DEFAULT" {
+					return fmt.Errorf("duplicate [%s] at line %d", section, i+1)
+				}
+				continue
+			}
+			if strings.LastIndexByte(value, ']') > 1 {
+				// Resume duplicate option checks at the next unambiguous section.
+				options = nil
+				continue
+			}
+			if delimiter < 1 {
+				return fmt.Errorf("malformed section header at line %d", i+1)
+			}
+		}
+		if delimiter < 1 {
+			continue
+		}
+		optionIndent = indent
+		name := strings.TrimSpace(value[:delimiter])
+		// Lowercasing arbitrary Unicode names can conflate distinct INI options.
+		if options != nil && toxPlainOption.MatchString(name) {
+			key := strings.ToLower(name)
+			if options[key] {
+				return fmt.Errorf("duplicate %s in [%s] at line %d", name, section, i+1)
+			}
+			options[key] = true
+		}
+	}
+	return nil
+}
+
+func toxIndent(line string) int {
+	indent := 0
+	for _, char := range line {
+		if !unicode.IsSpace(char) {
+			break
+		}
+		indent++
+	}
+	return indent
+}
+
 // Tox INI values continue only on lines deeper than the preceding option.
 // Track ignored option boundaries too, so examples in their values stay ignored.
 func toxFields(text string) ([]toxField, error) {
+	if err := validateToxINI(text); err != nil {
+		return nil, err
+	}
 	var fields []toxField
 	sections := make(map[string]bool)
 	var keys map[string]bool
@@ -105,10 +176,10 @@ func toxFields(text string) ([]toxField, error) {
 	section, keyIndent := "", -1
 	for i, raw := range strings.Split(text, "\n") {
 		value := stripPyRequirementsComment(raw)
-		if value == "" || strings.HasPrefix(value, ";") {
+		if value == "" || value[0] == '#' || value[0] == ';' {
 			continue
 		}
-		indent := len(raw) - len(strings.TrimLeft(raw, " \t"))
+		indent := toxIndent(raw)
 		if keyIndent >= 0 && indent > keyIndent {
 			if active != nil {
 				active.lines = append(active.lines, toxValue{text: value, line: i + 1})
@@ -118,7 +189,8 @@ func toxFields(text string) ([]toxField, error) {
 		active, keyIndent = nil, -1
 		if strings.HasPrefix(value, "[") {
 			section = ""
-			if match := toxTestEnvSection.FindStringSubmatch(value); indent == 0 && match != nil {
+			// Section selection still uses the original space and tab rule.
+			if match := toxTestEnvSection.FindStringSubmatch(value); strings.TrimLeft(raw, " \t") == raw && match != nil {
 				section = match[1]
 				if sections[section] {
 					return nil, fmt.Errorf("duplicate [%s] at line %d", section, i+1)

@@ -183,3 +183,5 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 18:02	PyPI	Tox context	verified	0	0.00	13246	13291	All 31 context files restored, 239 prior credits retained, no new matches
 2026-12-13 18:03	npm	local link manifests	audit	0	0.00	13246	13291	219 files at nine pins yielded no independent target, RailsAdmin repeats its own version
 2026-12-13 18:03	PyPI	CI and Docker	audit	0	0.00	13246	13291	120 files at 83 pins, eight missed literals outside the gap and one editable root
+2026-12-13 18:03	PyPI	tox.ini	rejected	0	0.00	13246	13291	Single loop matched 419 CLI outputs but still needed two continuation states and more code
+2026-12-13 18:03	PyPI	tox.ini	accepted	0	0.00	13246	13291	Separate INI validation rejects malformed inputs while retaining all 303 cached config results

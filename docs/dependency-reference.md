@@ -354,15 +354,24 @@ list.
 
 `python-tox` reads `deps`, `commands_pre`, `commands`, and `commands_post` in
 `[testenv]` and literal `[testenv:name]` sections of `tox.ini`. It accepts
-unindented section headers, including compact brace alternatives such as
-`[testenv:py{311,313}-vertex-ai]`. Each brace group must contain at least two
-literal, comma-separated alternatives. The `source_group` keeps the original
-section name with its braces. Continuation values must be indented deeper than
-the option. The analyzer extracts literal PyPI registry
+section headers without leading spaces or tabs, including compact brace
+alternatives such as `[testenv:py{311,313}-vertex-ai]`. Each brace group must
+contain at least two literal, comma-separated alternatives. The `source_group`
+keeps the original section name with its braces. Continuation values must be
+indented deeper than the option. Indentation counts whitespace characters,
+including non-ASCII spaces. The analyzer extracts literal PyPI registry
 requirements and package arguments of direct `pip install` and
 `python -m pip install` commands. It accepts bare versioned executable names
 such as `pip3.11` and `python3.11`, common pip flags, and literal `-r` or `-c`
 operands alongside package arguments. `--dry-run` invocations are skipped.
+
+Clear duplicate section headers, duplicate simple ASCII option names, and broken
+bracket-only headers fail extraction for the whole file, including in sections
+outside the extraction scope. Section names are case-sensitive. Simple option
+names contain only ASCII letters, digits, underscores, dots, and hyphens, and
+are compared case-insensitively. Repeated `[DEFAULT]` blocks may declare
+distinct options. Section headers whose names depend on how inline comments
+are read are skipped by the integrity check.
 
 Each reference has `scope: test` and a `source_group` such as
 `testenv:lint.commands_pre`. `attributes.tox_factor` preserves a condition such

@@ -2109,3 +2109,18 @@ from 83 commits on f7b0a76f. Eight missed literals fell outside the
 frozen gap. Ruff's action uses a lock with py-fuzzer 0.0.0 as its own
 editable project. Leave generated or caller-supplied values unresolved.
 Neither experiment earned credit. Strict **13,246**, conservative **13,291**.
+
+## 18:03 UTC · Select the Tox integrity check
+
+In tox-single, `reproduce.sh` compared both validation designs against
+45d7a21e. All 419 paired CLI outputs agreed between candidates, covering
+303 configs, 82 controls, fixtures and witness scans. The generated
+comparison agreed on 225,000 cases. A single loop still had to track
+two continuation states because comments can change field boundaries.
+It added 11 production lines and deferred errors across the loop.
+
+Accept the separate validation pass from tox-revised. It rejects the
+three malformed controls, avoids new duplicate checks for ambiguous
+headers and Unicode option names, and preserves both Tox gains.
+`GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...`
+passed. Strict **13,246**, conservative **13,291**.

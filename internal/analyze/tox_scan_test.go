@@ -1,7 +1,9 @@
 package analyze
 
 import (
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -45,5 +47,37 @@ func TestScanTox(t *testing.T) {
 	if dep := dependencyByName(t, source.Dependencies, "coverage"); dep.Attributes["extras"] != "toml" ||
 		dep.Attributes["marker"] != `python_version >= "3.10"` {
 		t.Errorf("unexpected coverage extras or marker: %+v", dep)
+	}
+}
+
+func TestScanToxMalformedINI(t *testing.T) {
+	for _, test := range []struct {
+		name, input, diagnostic string
+	}{
+		{"duplicate ignored option", "[testenv]\ndescription = one\ndescription = two\ndeps = pytest==8.2.0\n", "duplicate description in [testenv] at line 3"},
+		{"duplicate ignored section", "[tox]\nname = one\n[tox]\nname = two\n[testenv]\ndeps = pytest==8.2.0\n", "duplicate [tox] at line 3"},
+		{"broken header after pin", "[testenv]\ndeps = pytest==8.2.0\n[broken\n", "malformed section header at line 3"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := os.WriteFile(filepath.Join(root, "tox.ini"), []byte(test.input), 0600); err != nil {
+				t.Fatal(err)
+			}
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Sources) != 1 {
+				t.Fatalf("expected one source, got %+v", result.Sources)
+			}
+			source := result.Sources[0]
+			if source.Detector != "python-tox" || source.Analysis.Extraction != ExtractionFailed || len(source.Dependencies) != 0 {
+				t.Fatalf("expected failed Tox extraction with no dependencies, got %+v", source)
+			}
+			if len(source.Diagnostics) != 1 || source.Diagnostics[0].Code != "source-analysis-failed" ||
+				!strings.HasSuffix(source.Diagnostics[0].Message, test.diagnostic) {
+				t.Fatalf("expected a parse diagnostic ending in %q, got %+v", test.diagnostic, source.Diagnostics)
+			}
+		})
 	}
 }
