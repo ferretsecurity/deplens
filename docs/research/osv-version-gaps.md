@@ -1828,3 +1828,24 @@ remain to be checked. Strict **13,252**, conservative **13,301**.
   replay. No independent match. Another 164 candidate paths need review.
 
 Strict **13,252**, conservative **13,301**.
+
+## 17:10 UTC · Integrated replay and adjacent manifests
+
+In spaced-neighbors, `./reproduce.sh` checked 177 spaced Python versions
+outside Flower, all 74 original files and 83 of 98 nearby manifests.
+OpenAPI Generator and Grex supplied three exact declarations. DepLens
+already emits their canonical VERS. The original scorer rejects the
+space after the equality operator. Fifteen candidates remain unchecked.
+
+The integrated-pixi archive compared eaacb696 with 321055e6 on 16,687
+files across 1,665 pins, including all 29,318 frozen gap evidence pairs.
+The 936 added files resolved 402 auxiliary requests and all 19 open
+Servo witnesses. Both Yarn path changes retain their identities at other
+paths. All 5,149 strict credits and 3,574 credited paths reproduced.
+No new gap matches appeared. The 17,465 unavailable auxiliary requests
+limit regression coverage. Strict **13,252**, conservative **13,301**.
+
+A fresh extraction reproduced the results with `./verify.sh` and
+`./reproduce.sh recheck` in the bundle directory. The durable local copy
+of `deplens-osv-321055e6-pixi.tar.zst` passed SHA-256 verification against
+`9f0fcc34b643f87b61c6c56caceb43e8d6dea9e1b9f090439b370e8e1ad0b76e`.

@@ -158,3 +158,5 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 17:09	PyPI	Poetry tables	verified	0	0.00	13252	13301	118 manifests reproduced 1381 raw rows, OpenMythos training environment unspecified
 2026-12-13 17:09	PyPI	Poetry tables	trial	0	0.00	13252	13301	Original TOML keys recovered four candidate pins in 250 scans without losses
 2026-12-13 17:09	PyPI	Git trees	audit	0	0.00	13252	13301	242 remaining trees cover 425 residuals, Langflow generated its own version
+2026-12-13 17:10	PyPI	adjacent manifests	audit	0	0.00	13252	13301	Three spaced pins already extracted among 83 neighboring manifests, 15 unchecked
+2026-12-13 17:10	All	integrated replay	verified	0	0.00	13252	13301	16687 files reproduced 5149 strict credits across 1665 gap pins, 17465 auxiliary paths unavailable
