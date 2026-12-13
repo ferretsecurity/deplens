@@ -2,6 +2,11 @@
 
 Start 2026-12-13 13:28:55 UTC. Hard deadline 2026-12-13 19:28:55 UTC.
 Branch base `eaacb696cf91f1c524ce566c1cd7bcf29ab6017e`.
+[Experiment results (TSV)](osv-version-gaps.tsv) lists each trial and decision.
+Strict gains use the previous strict gap as the percentage denominator.
+Blank counts precede the freeze. Conservative totals reflect the evidence
+available at each step and can rise after an audit.
+
 
 ## 13:28:55 UTC · Baseline design
 
