@@ -74,8 +74,9 @@ func (dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourceA
 		return sourceAnalyzerResult{}, nil
 	}
 	properties := dotnetProperties(root)
-	dependencies, incomplete := dotnetMSBuildItems(root, "PackageVersion", RelationshipInconclusive, properties)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	references, referenceDiagnostics := dotnetMSBuildItems(root, "PackageReference", RelationshipDirect, properties)
+	versions, versionDiagnostics := dotnetMSBuildItems(root, "PackageVersion", RelationshipInconclusive, properties)
+	return semanticAnalyzerResult(append(references, versions...), append(referenceDiagnostics, versionDiagnostics...)), nil
 }
 
 func (dotnetPackagesConfigParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
@@ -249,6 +250,9 @@ func dotnetMSBuildItems(root *dotnetXMLNode, itemName string, defaultRelationshi
 				operation = "Update"
 			}
 			if name == "" {
+				if strings.TrimSpace(item.attributes["Remove"]) != "" {
+					continue
+				}
 				incomplete = append(incomplete, fmt.Sprintf("%s contains an item without Include or Update", itemName))
 				continue
 			}

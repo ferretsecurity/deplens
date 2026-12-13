@@ -579,9 +579,12 @@ rules:
     analyzer:
       type: dotnet-project
   - id: dotnet-directory-build
+    package-type: nuget
     form: build-definition
     roles: [declaration, constraint, configuration]
     filename-regex: '^Directory\.Build\.(props|targets)$'
+    analyzer:
+      type: dotnet-project
   - id: dotnet-paket-references
     form: requirements
     roles: [declaration, constraint]

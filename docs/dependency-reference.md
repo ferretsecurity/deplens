@@ -144,6 +144,21 @@ such as `/v2` remain intact. Checksums are not exported or verified. These
 records may include historical versions and do not describe the selected build
 list or direct versus indirect requirements.
 
+## NuGet MSBuild files
+
+`Directory.Build.props`, `Directory.Build.targets`, and
+`Directory.Packages.props` emit explicit NuGet `PackageReference` items from
+item groups, including groups inside `Choose` branches and `Target` elements.
+`Directory.Packages.props` also emits `PackageVersion` catalog entries.
+Each item's XML element name is its `source_group`. Include references are
+direct. Update references and catalog entries have an inconclusive relationship.
+
+Versions are declaration constraints, including any NuGet range syntax. The
+analyzer reads local unconditional property values and records conditions on
+items and their enclosing elements in `attributes.condition`. The inventory
+describes the XML in each file independently of MSBuild evaluation, imports,
+target execution, and item removals.
+
 ## VERS normalization
 
 `vers` is derived only from `version_constraint`; it is not derived from

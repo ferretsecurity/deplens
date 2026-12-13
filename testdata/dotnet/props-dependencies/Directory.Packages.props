@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally Condition="'$(UseCatalog)' == 'true'">true</ManagePackageVersionsCentrally>
+    <PackageVersion>9.9.9</PackageVersion>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseCatalog)' == 'true'">
+    <PackageVersion Include="Contoso.Shared" Version="[1.0.0,2.0.0)" />
+    <PackageReference Include="Contoso.Shared" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseCatalog)' != 'true'">
+    <PackageReference Include="Contoso.Testing" Version="3.1.0" />
+  </ItemGroup>
+  <Target Name="SetToolVersion" Condition="'$(UseTools)' == 'true'">
+    <ItemGroup>
+      <PackageVersion Include="Contoso.Tool" Version="4.0.0" />
+    </ItemGroup>
+  </Target>
+</Project>

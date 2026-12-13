@@ -1,0 +1,24 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemDefinitionGroup>
+    <PackageReference>
+      <Version>9.9.9</Version>
+    </PackageReference>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <PackageReference Include="Contoso.Target" Version="1.0.0" />
+    <PackageReference Remove="Contoso.Removed" />
+    <PackageVersion Include="Contoso.CatalogOnly" Version="9.9.9" />
+  </ItemGroup>
+  <Choose>
+    <When Condition="'$(Configuration)' == 'Debug'">
+      <ItemGroup>
+        <PackageReference Update="Contoso.Update" Version="2.0.0" />
+      </ItemGroup>
+    </When>
+  </Choose>
+  <Target Name="AddRuntimeDependencies" Condition="'$(EnableRuntimeDependencies)' == 'true'">
+    <ItemGroup>
+      <PackageReference Include="Contoso.DuringBuild" Version="9.9.9" />
+    </ItemGroup>
+  </Target>
+</Project>

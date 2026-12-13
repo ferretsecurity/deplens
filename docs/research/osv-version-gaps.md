@@ -232,3 +232,29 @@ reduced the working gap from **16,079 to 14,027** (12.76%). Of 157
 remaining pnpm misses, 154 lacked the expected name at the evidence
 path and three had a different version. The verified gains SHA-256 is
 `0d88cc5812582598a919eefd95983d4688da64f60169fe93a4b15d58694dcfc9`.
+
+## 13:51 UTC · NuGet traversal trial rejected
+
+All 80 selected props identities matched across 27 exact files on 23 pins.
+The first trial narrowed XML traversal and dropped declarations inside
+Target item groups in separate compatibility fixtures. Rejected that
+version and requested replay with the existing traversal preserved.
+No change to the working gap of 14,027.
+
+## 13:54 UTC · NuGet MSBuild references accepted
+
+Restored the original traversal. The existing project analyzer now reads
+Directory.Build.props and Directory.Build.targets. Central package files
+also extract PackageReference items. Conditions and version constraints
+remain intact. Removal entries add no dependencies.
+
+Built the isolated variant from `8eb37f26`. Replayed 27 cached files on
+23 pins with `replay.py compare` and
+`--path '(^|/)Directory\.(Build\.(props|targets)|Packages\.props)$'`.
+All 80 misses matched, 58 from Directory.Build.props and 22 from
+Directory.Packages.props. No losses or unresolved inputs. No targets
+files were selected by this benchmark. Regression fixtures verify
+target bodies and pre-existing project behavior. Both the shared and
+isolated `go test ./...` runs passed. Working gap **14,027 to 13,947**
+(0.57%). The gained JSONL SHA-256 is
+`7725df3150934517e25430418ad44be607e05e9a6d4666cdd041135212d5434f`.
