@@ -624,3 +624,23 @@ establish complete repository coverage. Alternate exact sources can change
 a classification. For example, the MetaGPT test extra takes precedence over
 its requirements bound. Equivalent metadata includes 1,964 Swift URLs and
 183 spaced Python constraints. These remain strict misses. No score change.
+
+## 14:26 UTC · Complete Swift evidence replay
+
+Expanded the 13-file sample to all 346 cited lockfiles at 157 pins.
+Verified the 92 schema 2 and 254 schema 3 files using the archived
+`b542fb7a` CLI and an independent JSON reader. All 3,164 versioned
+occurrences agreed on SwiftPM identity, repository location and version,
+including 19 prerelease or vendor suffixes. The other 204 native entries
+supplied revisions without versions. No file was missing.
+
+For example, the lock records `dockprogress` at `4.3.1` with location
+`https://github.com/sindresorhus/DockProgress`. DepLens preserves those
+fields. OSV uses the location as the package name. The diagnostic URL join
+explains all 1,964 identities without changing the frozen scoring rule.
+
+Ran `python3 -B "$swift/audit.py" --replay "$scripts/replay.py" verify`
+and an offline `replay.py compare --cache "$swift/cache" --path '(^|/)Package\.resolved$'`
+control with the same binary on both sides. All 157 historical inventories
+matched. Zero gains or regressions. Working gap **13,301**.
+Occurrence SHA-256 `7f79744f874d62d4b02de9d7a1ca4994202144ac87c7ae2292fc34e30822e9a4`.
