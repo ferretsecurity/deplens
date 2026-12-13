@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -24,11 +25,11 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 	var deps []DependencyReference
 	var incomplete []string
 	declared := make(map[string]bool)
-	implied := make(map[string]DependencyReference)
+	implied := make(map[string]bool)
 	for _, block := range file.Body.(*hclsyntax.Body).Blocks {
 		if block.Type != "terraform" || len(block.Labels) != 0 {
 			if local := terraformProviderLocalName(block); local != "" {
-				implied[local] = impliedTerraformProvider(local)
+				implied[local] = true
 			}
 			continue
 		}
@@ -36,7 +37,8 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 			if required.Type != "required_providers" || len(required.Labels) != 0 {
 				continue
 			}
-			for local, attr := range required.Body.Attributes {
+			for _, local := range slices.Sorted(maps.Keys(required.Body.Attributes)) {
+				attr := required.Body.Attributes[local]
 				declared[local] = true
 				dep, err := terraformRequirement(local, attr.Expr)
 				if err != nil {
@@ -47,12 +49,11 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 			}
 		}
 	}
-	for local, dep := range implied {
+	for local := range implied {
 		if !declared[local] {
-			deps = append(deps, dep)
+			deps = append(deps, impliedTerraformProvider(local))
 		}
 	}
-	slices.Sort(incomplete)
 	if len(deps) == 0 && len(incomplete) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}

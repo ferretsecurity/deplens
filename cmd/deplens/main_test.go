@@ -284,7 +284,7 @@ resource "aws_glue_job" "python_shell_example" {
 	if exitCode != 0 {
 		t.Fatalf("expected exit code 0, got %d, stderr=%q", exitCode, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Found 1 dependency source:") ||
+	if !strings.Contains(stdout.String(), "Found 2 dependency sources:") ||
 		!strings.Contains(stdout.String(), "job.tf [source-code · 2 dependencies]") {
 		t.Fatalf("expected output to include terraform glue source, got %q", stdout.String())
 	}
