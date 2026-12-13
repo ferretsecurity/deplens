@@ -1883,3 +1883,14 @@ files supplied 59 other coordinates and zero target matches. Neither
 xberg benchmark lock contained a target name. LangBot's plugin dependency
 is a separate package from its editable project root. No change to the
 current totals of **13,250 strict** and **13,300 conservative**.
+
+## 17:22 UTC · Nox installs and setup.cfg
+
+In nox-cfg, `./reproduce.sh` checked whether static declarations could
+supply exact versions for outstanding PyPI identities. Tree listings at
+all 1,229 pins yielded 347 candidates. The 34 inspected Nox files and
+306 setup.cfg files contained 68 exact declarations. None matched a
+residual. Across 199 paired offline scans, 321055e6 added seven other
+versions and lost none. Results held against both the Pixi and Tox
+ledgers. Seven files in separate fixture directories await verification.
+Strict **13,250**, conservative **13,300**.
