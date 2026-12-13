@@ -11,7 +11,12 @@ import (
 // without VERS so callers can continue to use the original raw constraint.
 func applyDependencyVERS(dependencies []DependencyReference) {
 	for idx := range dependencies {
-		dependencies[idx].VERS = dependencyVERS(dependencies[idx].PackageType, dependencies[idx].VersionConstraint)
+		dependency := &dependencies[idx]
+		if dependency.PackageType == "pypi" && dependency.Relationship == RelationshipDirect && isPoetryDeclarationGroup(dependency.SourceGroup) {
+			dependency.VERS = poetryDependencyVERS(dependency.VersionConstraint)
+			continue
+		}
+		dependency.VERS = dependencyVERS(dependency.PackageType, dependency.VersionConstraint)
 	}
 }
 

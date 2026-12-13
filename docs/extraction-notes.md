@@ -48,7 +48,11 @@ Gradle version catalogs retain rich version tables in `raw` and `attributes` and
 
 Python requirements distinguish registry packages, local paths, direct URLs, and Git references through `origin_kind`. Local paths and bare URLs do not invent package names or version constraints. Editable installs retain `attributes.editable: "true"`. Unsupported requirement syntax remains in `raw` with a warning and partial extraction.
 
-The built-in `python-pyproject` detector reads static project, optional, build-system, dependency-group, and Poetry dependencies. It also recognizes `project.dynamic` declarations for `dependencies` and `optional-dependencies`. Setuptools `tool.setuptools.dynamic` file declarations accept a path or a list of paths, including separate files for optional groups. Paths resolve from the manifest directory and must stay within the scan root. Referenced files must be regular files. Symlinks cannot escape the root.
+The built-in `python-pyproject` detector reads static project, optional, build-system, dependency-group, and Poetry dependencies.
+
+Poetry dependencies are read from `[tool.poetry.dependencies]`, `[tool.poetry.group.<name>.dependencies]`, and the legacy `[tool.poetry.dev-dependencies]` table. The `python` key in these tables describes the interpreter requirement and is excluded. Lists of alternative declarations, invalid names or constraints, and entries with malformed or conflicting sources retain their serialized `raw`. See [Poetry declarations](dependency-reference.md#poetry-declarations) for the output fields and the [legacy fixture](../testdata/python/pyproject-poetry-dev/pyproject.toml) for an example.
+
+The detector also recognizes `project.dynamic` declarations for `dependencies` and `optional-dependencies`. Setuptools `tool.setuptools.dynamic` file declarations accept a path or a list of paths, including separate files for optional groups. Paths resolve from the manifest directory and must stay within the scan root. Referenced files must be regular files. Symlinks cannot escape the root.
 
 These files support package names, extras, version constraints, environment markers, comments, and blank lines. Pip options, recursive includes, direct URLs, unsupported backend declarations, missing files, and malformed declarations produce diagnostics. Usable references remain in the result with partial extraction. If none can be extracted, the source reports unknown presence and failed extraction. See the [dynamic pyproject fixture](../testdata/python/pyproject-dynamic-files/pyproject.toml) for an example.
 
