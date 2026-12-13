@@ -258,3 +258,25 @@ target bodies and pre-existing project behavior. Both the shared and
 isolated `go test ./...` runs passed. Working gap **14,027 to 13,947**
 (0.57%). The gained JSONL SHA-256 is
 `7725df3150934517e25430418ad44be607e05e9a6d4666cdd041135212d5434f`.
+
+## 13:56 UTC · Legacy Python marker accepted
+
+The validator now accepts the exact legacy spelling `sys.platform`.
+The regression test failed before and passed after. The isolated replay
+used `deplens --json` on 4,014 cached paths across 997 commits with
+networking disabled. Sixteen paths were unavailable. All 12 active
+declarations retained the original marker. Five comparisons stayed
+constraints, two names had no version and five exact occurrences yielded
+two distinct target gains, pyhook 1.5.1 and pypiwin32 223. The original
+and patched CLIs lost no sources or previously extracted versions.
+Both passed `go test -count=1 ./...` and the candidate passed
+`go vet ./...`. Working gap **13,947 to 13,945** (0.01%).
+Gains SHA-256 `ca87c8557ed1140218617fa089b20eb1661c16701ecab051372081886c5c9133`.
+
+## 13:56 UTC · Full uv.lock classification
+
+Both CLIs recognized all 1,311 exact lockfiles cited by 1,299 historical
+misses across 322 pins. Of the 1,268 editable roots, 1,251 had no incoming
+dependency from another package. Another 31 were virtual projects.
+Investigate the 17 editable roots that also had explicit incoming edges.
+Do not credit project metadata alone.
