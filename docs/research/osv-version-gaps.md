@@ -1756,3 +1756,15 @@ includes and substitutions. Five negative controls emitted no
 references. Tests and vet passed on the isolated revision. The Pixi
 rule list changed after that revision, so integration and broader
 checks remain pending. Strict **13,252**, conservative **13,301**.
+
+## 16:56 UTC · Flower development scope
+
+In flower-scope, `bash reproduce.sh --rebuild` checked 92 manifests.
+The full set contains 62 declarations across 21 projects for three
+identities. The owning `baselines/flwr_baselines/pyproject.toml` at
+Git blob `2f8578c2da7a33570b1a76d1bc45b504ce92ac04` pins pylint,
+flake8 and types-requests at lines 60, 61 and 64. Each version agrees
+with the same project's development requirements. This supports
+same-project credit if extracted. It does not prove a shared export
+or identical installation, as Black and mypy differ between files.
+The baseline CLI scored none. Strict **13,252**, conservative **13,301**.
