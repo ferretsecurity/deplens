@@ -1420,3 +1420,19 @@ The trial parses the same manifest once per link and keeps a second
 manifest index. Check reuse of the existing JavaScript index and wider
 overlap coverage before adoption. No credit yet. Strict **13,258**,
 conservative **13,307**.
+
+## 16:06 UTC · Unstaged files in six local benchmark caches
+
+Ran `bash reproduce.sh` in aux-cache. Against 1,560 control files on
+four pins, 265 POMs and two uv locks restored 3,258 matching OSV paths
+for 66 versions already present elsewhere on their pins. Another 88
+versions in eugenp/tutorials were outside the native OSV set. Normalized
+results agreed between `eaacb696` and `946d9a91`. The second run
+reproduced all 20 outputs. No losses or gains.
+
+The original request list still has 18,715 eligible paths without
+staged bytes after accounting for the earlier overlays and these additions.
+This is a file count, independent of the remaining version gap.
+Integration manifest SHA-256
+`901245de1cb5ccb1377cfee9da00d9f4343b96d80ce8997c5f0d177b03eceac5`.
+Strict **13,258**, conservative **13,307**.
