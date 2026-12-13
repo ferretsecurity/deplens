@@ -1621,3 +1621,17 @@ identity. All 28 controls retained policy results. The separate random
 sample is still pending. On the integrated branch,
 `GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...`
 passed. Strict **13,258 → 13,254** and conservative **13,307 → 13,303**.
+
+## 16:32 UTC · Durable ledger and additional Python consumers
+
+Replayed the [ledger commands](osv/ledger.md) through `bfb3ce6f` with
+the saved four-row gain file. Both compressed remaining sets matched
+the isolated npm replay byte for byte. Of 5,147 strict credits, five
+came from the branch baseline. The 49 withheld identities are unchanged.
+
+In uv-consumers, `bash ./offline.sh --rebuild` tested 312 additional
+manifests for 279 Python targets across 46 pins with `946d9a91`.
+All 71 matching version observations were project metadata. One
+dynamic requirements input was unavailable, and 887 lower-ranked
+manifests remain unchecked. No additional credit. Strict **13,254**,
+conservative **13,303**.

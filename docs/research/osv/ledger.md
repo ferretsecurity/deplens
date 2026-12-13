@@ -1,17 +1,18 @@
-# OSV gain ledger through 3c4567d8
+# OSV gain ledger through bfb3ce6f
 
 The [ordered manifest](gains.tsv) extends the [`f30156da` ledger](ledger-f30156da.md)
 with eight compiled-lock gains at `60557dfd` and four more at `f744b0e5`.
 The four new PyPI versions span two repository pins and have explicit
 links to the original range inputs. Both counts credit all four. The annotated constraints lock at `dae782b6`
 adds six strict matches and five conservative matches. Plain pin lists
-at `3c4567d8` add 23 to each count.
+at `3c4567d8` add 23 to each count. Four manifest-confirmed Bifrost
+links at `bfb3ce6f` also count in both sets.
 
 | Set | Identities | Pins | Identity SHA-256 |
 | --- | ---: | ---: | --- |
-| Strict remainder | 13,258 | 1,430 | `e658ca7092f4f3a7d84d8260ff7963def4ab302d7b301528be97f0dfddbd1a64` |
+| Strict remainder | 13,254 | 1,430 | `508f39193dcb9ab00f66edabeb372295b2133dfb962970a67ddc3262a3e99ea8` |
 | Withheld | 49 | 17 | `d9811eb8fabc7215fde4de4c01ddf81305a3aeb37b2c0ead5a07404c382bc0e7` |
-| Conservative remainder | 13,307 | 1,440 | `8e1aa680442032ed06235a3960a048501b33668de5bb69068dcd604c5f654c76` |
+| Conservative remainder | 13,303 | 1,440 | `b5b09baf3b96b9595f403d95d58159d86f671d696afd1e159b6b99078988d4da` |
 
 ## Evidence
 
