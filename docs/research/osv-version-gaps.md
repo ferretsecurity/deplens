@@ -1281,3 +1281,16 @@ The two raw requirements files came from GitHub at the full pinned
 commits. SHA-256 verified the replay inputs, though no local Git trees
 were available to confirm their blob IDs. Both versions already matched
 historically. Strict **13,258**, conservative **13,307**.
+
+## 15:40 UTC · Installer command controls
+
+Ran `bash reproduce.sh` in shell-scope against `3e8bce1b`.
+No standalone shell sources appeared across 208 cached paths.
+Passing those bytes through the GitLab command parser produced nine
+exact pins and zero strict gains. That parser can report commands after
+exit, inside a false branch and before a trailing dry-run flag.
+
+Ajenti assigns an absolute python3 path before its gevent 25.5.1
+command. The installer clones an unpinned project revision. Test
+whether a narrow syntax check can capture explicit installer usage
+without making runtime claims. Strict **13,258**, conservative **13,307**.
