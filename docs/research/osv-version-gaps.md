@@ -2260,3 +2260,22 @@ withholding manifests, ledger and both remainder hashes match the saved
 checkpoint. Only O3DE left the strict set. Three surviving rows moved to
 legacy syntax. The same 45 withheld identities bring the conservative
 remainder to 13,290.
+
+## 18:36 UTC · Audit the 54 credits from alternate paths
+
+The offline replay in `alternate-closeout/reproduce.sh` confirmed 119
+identity and path pairs at 16 pins through cf27e152. O3DE then added a
+match on its original path. Of the 54 alternate credits, 46 have evidence
+in the same project or install target. Six existing holds stand. Two
+baseline setup.py credits also need holds under the same evidence rule.
+
+Google Research pins dm-sonnet 1.23 in EBP. The frozen lower bounds
+belong to two other projects. Spinning Up pins cloudpickle 1.2.1 in the
+root package. Its documentation requirements use a compatible range and
+the saved Makefile does not establish that the docs install that package.
+The pinned Read the Docs recipe is the remaining check.
+
+Replaying the [ledger](osv/ledger.md) with both holds leaves the strict
+file byte-identical at 13,245. The conservative remainder rises from
+13,290 to **13,292** with 47 holds. The 18:35 classification snapshot
+predates these two holds.

@@ -16,18 +16,19 @@ OpenMythos root torch pin to strict only. Pip hash handling at
 | Set | Identities | Pins | Identity SHA-256 |
 | --- | ---: | ---: | --- |
 | Strict remainder | 13,245 | 1,429 | `4c62508fe911a3fa3dd42117e1768fde8c55cb272419ae23ec18b1c6798221a0` |
-| Withheld | 45 | 16 | `ddb8ea6e79331872f70545e9ff4fd00c36c5c4ab6b4157e39b2a1f079c0c1e8c` |
-| Conservative remainder | 13,290 | 1,437 | `59714606cd95fd9fe5f9377c6e93b4fa1d842e4564c2806751851997fadd1b11` |
+| Withheld | 47 | 18 | `57a2e763d1df0051c20ac5c4da03fd00c094f347d584b0eaad71eecb6857279e` |
+| Conservative remainder | 13,292 | 1,437 | `8ca9299e9c64c82cad194cd8e64ede4ce24520cdd3f3c1dbd5c1f93155dd3fb0` |
 
 ## Evidence
 
 The [withholding list](withhold.tsv) records each exact identity and its
 audit label and reason. Its file SHA-256 is
-`113cc22d964b9fc07d834996a51ab61ec715a5ae7b857b82cec795719604d6a0`.
+`a3104018821536f05cffba85791105cd9f43fda1fd34e2aa2b7b4fa98b86e7aa`.
 The conservative remainder includes three compiled-lock matches attributed
 to other subprojects at the same repository pin, one RocketRide pin
 whose annotation cites a different input, one Beam test pin,
-one OpenMythos runtime pin, 20 pnpm literal `0.0.0`
+one OpenMythos runtime pin, two baseline setup.py pins from Google Research
+and Spinning Up with unverified project or environment links, 20 pnpm literal `0.0.0`
 matches, and 19 pnpm matches for other versions.
 
 The [pnpm archive follow-up](../osv-version-gaps.md#1519-utc--independent-archive-evidence-restores-17-conservative-credits)
