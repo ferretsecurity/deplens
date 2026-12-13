@@ -644,3 +644,18 @@ and an offline `replay.py compare --cache "$swift/cache" --path '(^|/)Package\.r
 control with the same binary on both sides. All 157 historical inventories
 matched. Zero gains or regressions. Working gap **13,301**.
 Occurrence SHA-256 `7f79744f874d62d4b02de9d7a1ca4994202144ac87c7ae2292fc34e30822e9a4`.
+
+## 14:27 UTC · Headerless Yarn Classic fixtures
+
+Recognize headerless locks only with complete Classic stanzas, quoted
+exact versions and nonempty resolutions. The first trial accepted
+conflicting repeated selectors and bare boolean resolutions. Reject both.
+A whole-line v1 check also prevents v10 from matching the version prefix.
+
+Ran `bash yarn-header-full/reproduce.sh "$repo"` against `b542fb7a`,
+the candidate and the corrected guard. All 1,885 existing source records
+matched exactly across 1,893 files at 747 pins. Eight newly detected
+fixtures contributed 16 verified rows. The only new frozen identities
+were mime-db 1.0.1 and 1.0.3. All 52 CLI probes, tests and vet passed.
+Working gap **13,301 to 13,299** (0.02%). Gains SHA-256
+`f2e70dc47c9995f236b35326056456875f8a303c13a6a511f546fd6d3a22b4e4`.

@@ -463,6 +463,43 @@ just some text
 	}
 }
 
+func TestYarnLockHeaderlessClassicRejectsAmbiguousOrUnsupportedFiles(t *testing.T) {
+	const entry = "foo@^1:\n  version \"1.0.0\"\n  resolved foo-1.0.0.tgz\n"
+	for _, tt := range []struct {
+		name    string
+		content string
+	}{
+		{"unsupported version", "# yarn lockfile v2\n" + entry},
+		{"version prefix collision", "# yarn lockfile v10\n" + entry},
+		{"unsupported version after comments", "# preamble\n# yarn lockfile v3\n" + entry},
+		{"unsupported version after a stanza", entry + "# yarn lockfile v4\n"},
+		{"headerless modern YAML", "foo@^1:\n  version: 1.0.0\n  resolution: foo@npm:1.0.0\n"},
+		{"arbitrary key", strings.Replace(entry, "foo@^1:", "foo:", 1)},
+		{"empty constraint", strings.Replace(entry, "foo@^1:", "foo@:", 1)},
+		{"invalid grouped selector", strings.Replace(entry, "foo@^1:", "foo@^1, bar:", 1)},
+		{"unterminated quoted selector", strings.Replace(entry, "foo@^1:", `"foo@^1:`, 1)},
+		{"indented first key", "  " + entry},
+		{"version without resolved", "foo@^1:\n  version \"1.0.0\"\n"},
+		{"blank resolved", strings.Replace(entry, "foo-1.0.0.tgz", `" "`, 1)},
+		{"boolean resolved", strings.Replace(entry, "foo-1.0.0.tgz", "false", 1)},
+		{"conflicting selector", entry + "\"foo@^1\", bar@^2:\n  version \"2.0.0\"\n  resolved bar-2.0.0.tgz\n"},
+		{"only a nested version", "foo@^1:\n  resolved foo-1.0.0.tgz\n  dependencies:\n    version \"1.0.0\"\n"},
+		{"unselected version", strings.Replace(entry, `"1.0.0"`, `"^1.0.0"`, 1)},
+		{"ambiguous version", entry + "  version \"1.1.0\"\n"},
+		{"blank line before version", strings.Replace(entry, "\n  version", "\n\n  version", 1)},
+		{"later incomplete stanza", entry + "bar@^2:\n  resolved bar-2.0.0.tgz\n"},
+		{"later modern stanza", entry + "bar@^2:\n  version: 2.0.0\n"},
+		{"unrelated text", entry + "# comment\nunrelated text\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := (yarnLockParser{}).Analyze("yarn.lock", []byte(tt.content))
+			if err != nil || got.Recognized || len(got.Dependencies) != 0 {
+				t.Fatalf("expected unrecognized input, got %+v, error %v", got, err)
+			}
+		})
+	}
+}
+
 func TestYarnLockAnalyzeDependencySourceClassicHeaderMatchesWithUTF8BOM(t *testing.T) {
 	ruleset := mustLoadYarnLockRules(t)
 	filePath := filepath.Join(t.TempDir(), "yarn.lock")

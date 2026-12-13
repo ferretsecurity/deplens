@@ -379,6 +379,10 @@ Yarn Classic (`yarn.lock` v1) reads the selected version from the entry's
 `version` field, including when the field name is quoted. A package selector
 can contain a range or tag, so its value is never used as `version`.
 
+DepLens recognizes a headerless Classic lockfile only when every stanza uses
+supported Classic syntax with package selectors, a quoted exact `version`, and
+a nonempty `resolved` field. Modern Yarn lockfiles use the YAML `__metadata` marker.
+
 An `npm:<target>@<constraint>` alias with a registry version, range, or tag
 uses the target package as `name` and keeps the alias in
 `attributes.declared_name`. A selector of
