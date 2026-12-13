@@ -2006,3 +2006,14 @@ literal pins, mostly GitHub Actions pip commands and a Docker uv pip
 command. None matched either residual set. The tree survey identified
 120 additional paths for direct inspection. The current gap remains
 **13,246 strict** and **13,291 conservative**.
+
+## 17:45 UTC · Tox validation rejected on valid input
+
+In tox-integrity-tail, `sh reproduce.sh` compared 02d4a8a9 with the
+proposed validation. All 63 remaining files matched byte for byte,
+including 171 references, 45 warnings and 61 ownership findings.
+Python 3.12 ConfigParser accepted three probes where the candidate
+dropped a valid pin. It conflated I and İ as option names and misread
+nonbreaking spaces in two continuations. A fourth failure involved a
+DEFAULT header with a bracketed comment when inline comments were
+enabled. Reject this patch. Strict **13,246**, conservative **13,291**.
