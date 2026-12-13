@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -190,6 +191,62 @@ func TestScanPNPMLockV6PackageKeys(t *testing.T) {
 	}
 	if !equalDependencies(source.Dependencies, want) {
 		t.Fatalf("unexpected dependencies: got %+v want %+v", source.Dependencies, want)
+	}
+}
+
+func TestScanPNPMLockRegistryQualifiedPackageKeys(t *testing.T) {
+	ruleset := mustLoadDefaultRules(t)
+	tests := []struct {
+		schema     string
+		separator  string
+		peer       string
+		secondPeer string
+	}{
+		{schema: "5.3", separator: "/", peer: "_react@18.2.0", secondPeer: "_react@18.3.1"},
+		{schema: "6.0", separator: "@", peer: "(react@18.2.0)", secondPeer: "(react@18.3.1)"},
+	}
+	for _, test := range tests {
+		t.Run(test.schema, func(t *testing.T) {
+			alias := "mirror.example.org:4873/@scope/real_pkg" + test.separator + "2.3.4"
+			helper := "another.example.org/helper" + test.separator + "1.2.3-beta.1+build"
+			unmatched := "another.example.org/other" + test.separator + "1.2.3"
+			aliasDeclaration := fmt.Sprintf("  alias: '%s'", alias+test.peer)
+			aliasAttributes := map[string]string{"declared_name": "alias", "peer_context": test.peer}
+			if test.schema == "6.0" {
+				aliasDeclaration = fmt.Sprintf("  alias:\n    specifier: 'npm:@scope/real_pkg@^2'\n    version: '%s'", alias+test.peer)
+				aliasAttributes["specifier"] = "npm:@scope/real_pkg@^2"
+			}
+			content := fmt.Sprintf(`lockfileVersion: '%s'
+dependencies:
+%s
+  unmatched: '%s'
+packages:
+  '%s':
+    name: '@scope/real_pkg'
+    version: 2.3.4
+  '%s':
+    name: '@scope/real_pkg'
+    version: 2.3.4
+  '%s':
+    name: helper
+    version: 1.2.3-beta.1+build
+`, test.schema, aliasDeclaration, unmatched, alias+test.peer, alias+test.secondPeer, helper)
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "pnpm-lock.yaml"), content)
+			result, err := Scan(root, nil, ruleset)
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := mustFindPNPMLockSource(t, result)
+			want := []DependencyReference{
+				{PackageType: "npm", Raw: "alias@" + alias + test.peer, Name: "@scope/real_pkg", Version: "2.3.4", SourceGroup: "dependencies", Attributes: aliasAttributes},
+				{PackageType: "npm", Raw: "unmatched@" + unmatched, Name: "unmatched", Version: unmatched, SourceGroup: "dependencies"},
+				{PackageType: "npm", Raw: "helper@1.2.3-beta.1+build", Name: "helper", Version: "1.2.3-beta.1+build"},
+			}
+			if !equalDependencies(source.Dependencies, want) {
+				t.Fatalf("unexpected dependencies: got %+v want %+v", source.Dependencies, want)
+			}
+		})
 	}
 }
 

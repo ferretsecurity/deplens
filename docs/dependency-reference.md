@@ -306,6 +306,11 @@ Aliases support modern `name@version` and scoped coordinates, older
 bare selected version. The original `specifier` remains an attribute when a
 resolution is present.
 
+Registry-qualified package keys in v5 (`host/name/version`) and v6
+(`host/name@version`) use the package's recorded name and exact version when
+both match the key. A root dependency that references that key keeps the full
+locator in `raw` and uses the same normalized name and version.
+
 `link:` and `file:` resolutions omit `version` and use `origin_kind: "path"`.
 Their `protocol` and `path` attributes retain the protocol without the colon
 and the path after it. A `workspace:` specifier resolved through `link:` uses

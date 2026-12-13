@@ -66,3 +66,34 @@ func TestPNPMLockPackagePeerContextsDeduplicate(t *testing.T) {
 		})
 	}
 }
+
+func TestPNPMLockRegistryQualifiedKeyRequiresMatchingExactMetadata(t *testing.T) {
+	content := `lockfileVersion: '5.3'
+packages:
+  mirror.example.org/helper/1.2.0:
+    name: other
+    version: 1.2.0
+  mirror.example.org/helper/1.3.0:
+    name: helper
+    version: ^1.3.0
+  mirror.example.org/helper/1.4:
+    name: helper
+    version: '1.4'
+  file:123/helper/1.5.0:
+    name: helper
+    version: 1.5.0
+`
+	result, err := (pnpmLockParser{}).Analyze("pnpm-lock.yaml", []byte(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Raw: "file:123/helper@1.5.0", Name: "file:123/helper", Version: "1.5.0"},
+		{Raw: "mirror.example.org/helper@1.2.0", Name: "mirror.example.org/helper", Version: "1.2.0"},
+		{Raw: "mirror.example.org/helper@1.3.0", Name: "mirror.example.org/helper", Version: "1.3.0"},
+		{Raw: "mirror.example.org/helper@1.4", Name: "mirror.example.org/helper", Version: "1.4"},
+	}
+	if !equalDependencies(result.Dependencies, want) {
+		t.Fatalf("unexpected dependencies: got %+v want %+v", result.Dependencies, want)
+	}
+}

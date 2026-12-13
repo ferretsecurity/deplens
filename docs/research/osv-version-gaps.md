@@ -212,3 +212,23 @@ and Python packaging 24.0 syntax. A repeat produced the same SHA-256,
 
 The table includes the five historical identities recovered by setup.py
 at branch base. These classifications alone earn no credit.
+
+## 13:51 UTC · pnpm registry-qualified keys accepted
+
+The parser included a registry host in package names. For v5 and v6
+keys, require agreement with the package store’s explicit name and
+exact version. Preserve the full root locator and peer information.
+
+Replayed 99 files on 81 pins using `replay.py prepare` and `compare`
+with `--path '(^|/)pnpm-lock\.yaml$'`. Strict comparison exited 1
+on 2,212 replaced coordinates. A separate path-level audit checked
+each replacement against the package store. All kept the same version
+and path and removed only the registry prefix. All 117,725 existing
+OSV matches remained. No files were unavailable. Isolated
+`go test -count=1 ./...` and `go vet ./...` passed.
+
+The 2,052 new target matches were exclusive to pnpm evidence. This
+reduced the working gap from **16,079 to 14,027** (12.76%). Of 157
+remaining pnpm misses, 154 lacked the expected name at the evidence
+path and three had a different version. The verified gains SHA-256 is
+`0d88cc5812582598a919eefd95983d4688da64f60169fe93a4b15d58694dcfc9`.
