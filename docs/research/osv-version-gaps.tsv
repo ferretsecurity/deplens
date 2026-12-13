@@ -154,3 +154,7 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:58	PyPI	Poetry dev-dependencies	trial	0	0.00	13252	13301	Three Flower matches on 1379 manifests, revise handling of serialized keys
 2026-12-13 16:58	PyPI	tox.ini	audit	0	0.00	13252	13301	120 Tox files include two direct pins, Beam uses a brace expression in its section name
 2026-12-13 17:03	PyPI	tox.ini	trial	0	0.00	13252	13301	Rebased trial preserved 698 existing fixture sources and the Servo conditional pin
+2026-12-13 17:09	PyPI	tox.ini	audit	0	0.00	13252	13301	23 Beam blobs confirm separate Tox and Dataflow installs for TensorFlow
+2026-12-13 17:09	PyPI	Poetry tables	verified	0	0.00	13252	13301	118 manifests reproduced 1381 raw rows, OpenMythos training environment unspecified
+2026-12-13 17:09	PyPI	Poetry tables	trial	0	0.00	13252	13301	Original TOML keys recovered four candidate pins in 250 scans without losses
+2026-12-13 17:09	PyPI	Git trees	audit	0	0.00	13252	13301	242 remaining trees cover 425 residuals, Langflow generated its own version

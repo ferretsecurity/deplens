@@ -1807,3 +1807,24 @@ Indented peer options no longer extend earlier values. Five negative
 controls produced zero references. The Servo six19 pin survived.
 Tests and vet passed. The full Tox cohort and literal brace lists
 remain to be checked. Strict **13,252**, conservative **13,301**.
+
+## 17:09 UTC · Test environments and Poetry declarations
+
+- In beam-scope, `python3 -B verify.py` and `python3 -B replay.py` checked
+  23 pinned blobs. Beam's Tox environments select uses_vertex_ai and
+  pin TensorFlow 2.12.0. The Dataflow job selects vertex_ai_postcommit
+  and installs the frozen lower bound separately. The baseline earned
+  zero. A future Tox match would qualify for strict credit only.
+- In poetry-context, `./reproduce.sh` replayed 1,381 raw rows across 118
+  manifests on 321055e6. OpenMythos alone had a matching exact version
+  in those rows. The training instructions leave the environment open.
+- In poetry-unified, `./reproduce.sh` tested original TOML keys across
+  main, group and legacy dev tables. The trial recovered the three
+  Flower dev pins and OpenMythos torch in 250 scans without score losses.
+  Tests and vet passed. Defer credit pending wider replay.
+- In python-last-trees, `./reproduce.sh` checked 242 remaining trees
+  covering 425 residuals on bfb3ce6f. Langflow generated its own version.
+  A stale queue fetched 19 extra LangBot plugin files, excluded from
+  replay. No independent match. Another 164 candidate paths need review.
+
+Strict **13,252**, conservative **13,301**.
