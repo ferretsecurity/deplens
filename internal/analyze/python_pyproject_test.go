@@ -60,6 +60,50 @@ func TestPythonPyprojectIgnoresUnrelatedDynamicMetadata(t *testing.T) {
 	}
 }
 
+func TestPythonPyprojectIgnoresPoetrySectionsWithoutDeclarations(t *testing.T) {
+	parser, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, manifest := range []string{
+		"[tool.poetry.dev-dependencies]\n",
+		"[tool.poetry.dev-dependencies]\npython = '^3.10'\n",
+		"[tool.poetry]\ndev-dependencies = 'pytest==8'\n",
+	} {
+		result, err := parser.Analyze("pyproject.toml", []byte(manifest))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Recognized {
+			t.Errorf("recognized a dependency source for %q: %+v", manifest, result)
+		}
+	}
+}
+
+func TestPythonPyprojectPreservesModernStringDependencies(t *testing.T) {
+	parser, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest := []byte(`[tool.poetry]
+dependencies = 'requests==2'
+dev-dependencies = 'pytest==8'
+[tool.poetry.group.dev]
+dependencies = 'ruff==1'
+`)
+	result, err := parser.Analyze("pyproject.toml", manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Raw: "requests==2", Name: "requests", VersionConstraint: "==2", SourceGroup: poetryMainGroup},
+		{Raw: "ruff==1", Name: "ruff", VersionConstraint: "==1", SourceGroup: "tool.poetry.group.dev.dependencies"},
+	}
+	if !equalDependencies(result.Dependencies, want) {
+		t.Fatalf("dependencies = %+v, want %+v", result.Dependencies, want)
+	}
+}
+
 func TestPythonPyprojectMalformedDynamic(t *testing.T) {
 	for _, declaration := range []string{
 		"[project]\ndynamic = 'dependencies'\n",

@@ -1894,3 +1894,22 @@ residual. Across 199 paired offline scans, 321055e6 added seven other
 versions and lost none. Results held against both the Pixi and Tox
 ledgers. Seven files in separate fixture directories await verification.
 Strict **13,250**, conservative **13,300**.
+
+## 17:23 UTC · Poetry registry constraints
+
+In poetry-final, `./reproduce.sh` replayed 4,231 files from 121 pins.
+A check against Poetry Core 2.2.1 classified 1,381 original declarations
+as 235 exact pins, 1,064 ranges, 74 direct declarations and eight lists.
+Reject the first unified patch. It allowed invalid equality syntax and
+file declarations to create false matches, converted caret and wildcard
+expressions to literal VERS and dropped two synthetic compatibility cases.
+
+The replacement reads native TOML keys, leaves alternate lists raw and
+preserves constraints when VERS conversion is unsafe. No prior sources,
+names, scored coordinates or path matches were lost. The isolated base
+was 321055e6. Its four gains are disjoint from Tox. On the combined tree
+`GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...` passed.
+The three Flower development pins match in the same project. Withhold
+OpenMythos torch 2.11.0 from the conservative count because the training
+install has no established link to the root pin. Strict **13,250 → 13,246**,
+conservative **13,300 → 13,297**.

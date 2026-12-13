@@ -24,7 +24,7 @@ func TestPythonGitFileReferences(t *testing.T) {
 	}{
 		{"requirements", r.Dependencies},
 		{"editable", e.Dependencies},
-		{"toml", extractTOMLDependencies([]tomlMatchedValue{{value: named}}, tomlQuery{})},
+		{"toml", extractTOMLDependencies([]tomlMatchedValue{{value: named}}, tomlQuery{}, nil)},
 		{"conda", c.Dependencies},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

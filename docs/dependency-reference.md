@@ -416,6 +416,30 @@ plain equality pin with a PEP 440 version. The scanner preserves `raw` and
 fields. A range, wildcard, marker, extra, option, include, direct reference or
 invalid line disqualifies the entire list.
 
+### Poetry declarations
+
+The built-in `python-pyproject` detector keeps the serialized assignment in
+`raw` and the table path in `source_group`. Structured entries report
+`relationship: "direct"`. Main entries use runtime scope, legacy and other
+named groups use development scope, and groups named `test`, `tests`, or
+`build` use the corresponding scope. An entry or group declared optional uses
+optional scope.
+
+Registry strings and inline `version` fields keep their native pins and ranges
+in `version_constraint`. The detector derives `vers` for plain comparisons and
+`*`. Other Poetry range syntax stays in `version_constraint`. Inline
+`source` values record the named registry in `attributes.registry`. Direct
+Git, URL, and local `path` or `file` dependencies report their `origin_kind` and
+`attributes.source_url` or `attributes.source_path`. A Git revision, branch,
+or tag appears in `attributes.source_ref` with its corresponding
+`attributes.source_ref_kind`. A version field beside a direct locator remains
+in `raw`. Invalid constraints and alternative declaration lists also remain in
+`raw`.
+
+The detector copies `markers`, `python`, and `platform` from inline tables to
+`attributes.marker`, `attributes.python`, and `attributes.platform`. It
+preserves these as declarations without evaluating them.
+
 ### Poetry Git lockfile records
 
 For Git packages in `poetry.lock`, `origin_kind` is `git` and
