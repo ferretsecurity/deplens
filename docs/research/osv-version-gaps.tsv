@@ -131,3 +131,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:26	PyPI	setup.py	verified	0	0.00	13258	13307	90 additional files at 53 pins produced no changes across three revisions
 2026-12-13 16:26	PyPI	compiled locks	audit	0	0.00	13258	13307	143 new paths added 82 versions outside the gap, 709 prior controls unavailable
 2026-12-13 16:26	PyPI	requirements	audit	0	0.00	13258	13307	106 vendored or fixture targets stayed in scope, no exact matches in 276 cached paths
+2026-12-13 16:29	All	historical inputs	verified	0	0.00	13258	13307	16 restored files closed 1295 missing historical witnesses across Servo and Great Expectations

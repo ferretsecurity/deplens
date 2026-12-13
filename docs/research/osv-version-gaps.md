@@ -1593,3 +1593,14 @@ vendored and 11 fixture cases. All 189 range citations were verified.
 No same-project exact matches appeared in 276 cached paths. Complete
 trees covered 29 targets. The other 77 still have partial evidence.
 Strict **13,258**, conservative **13,307**.
+
+## 16:29 UTC · Historical coverage at two pins
+
+In overlap-two-pins, `bash commands.sh verify` restored 16 files.
+Both builds recovered 1,274 Servo and 21 Great Expectations matches
+and all 1,435 historical coordinate–path pairs for those identities.
+The two pins now reproduce all 3,190 historical overlaps. Servo's
+pytest 6.1.0 scored through `pytest-min/constraints.txt`. Its two OSV
+paths supplied a lower bound and a spaced equality, both rejected by
+the scorer. The repeat matched hashes. No losses or new gap credits.
+Strict **13,258**, conservative **13,307**.
