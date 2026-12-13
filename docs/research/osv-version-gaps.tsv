@@ -128,3 +128,6 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:21	npm	package-lock.json	verified	0	0.00	13258	13307	First prototype retained 152 at-risk identities on 161 paths including 140 without alternatives
 2026-12-13 16:23	PyPI	requirements	audit	0	0.00	13258	13307	151 candidates yielded no exact matches for 107 targets, 99 installer paths unread
 2026-12-13 16:24	PyPI	pixi.lock	audit	0	0.00	13258	13307	Nine locks revealed two selected ONNX releases, neither extracted by the current CLI
+2026-12-13 16:26	PyPI	setup.py	verified	0	0.00	13258	13307	90 additional files at 53 pins produced no changes across three revisions
+2026-12-13 16:26	PyPI	compiled locks	audit	0	0.00	13258	13307	143 new paths added 82 versions outside the gap, 709 prior controls unavailable
+2026-12-13 16:26	PyPI	requirements	audit	0	0.00	13258	13307	106 vendored or fixture targets stayed in scope, no exact matches in 276 cached paths

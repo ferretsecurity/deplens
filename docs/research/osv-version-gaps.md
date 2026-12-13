@@ -1573,3 +1573,23 @@ The ONNX lock matched Git blob `b88eb0acaac591c1a7935034a3dc4a1df66cfebd`.
 The original scorer accepted both simulated references. The actual
 `946d9a91` CLI emitted neither. No credit pending a detector replay.
 Strict **13,258**, conservative **13,307**.
+
+## 16:26 UTC · Remaining ranked Python inputs and search scope
+
+In python-tail, `./reproduce.sh "$DEPLENS_AUDIT_REPO"` covered ranks
+524–923. All 218 additional requests matched Git blobs. Repeating the
+offline replay reproduced the saved hashes.
+
+- The 90 additional setup.py files at 53 pins yielded no changes across
+  `dcde92a6`, `eaacb696` and `946d9a91`.
+- Across 143 new compiler paths and 46 controls, the current CLI added
+  39 InsightFace and 43 Delta versions outside the gap. No citation
+  linked to the frozen range inputs. Another 709 historical DepLens
+  paths lacked retained bytes for this replay. No losses observed.
+
+In python-scope-check, `./reproduce.sh` confirmed the frozen benchmark
+includes all 106 targets skipped by the narrower search, including 95
+vendored and 11 fixture cases. All 189 range citations were verified.
+No same-project exact matches appeared in 276 cached paths. Complete
+trees covered 29 targets. The other 77 still have partial evidence.
+Strict **13,258**, conservative **13,307**.
