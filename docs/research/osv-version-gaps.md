@@ -1129,3 +1129,12 @@ Three are compiled locks from other subprojects, 20 are zero-version
 pnpm records and 42 are other pnpm records. This verifies accounting
 using saved evidence. The four subsequent credits reduce both counts
 equally. Current strict **13,287**, conservative **13,352**.
+
+## 15:18 UTC · Plain pin list trial
+
+Running `./commands.sh` in pin-lists on 4,828 staged paths found 18 exact
+matches in QuantDinger and five in DeepFace. All 26 control pairs,
+tests and vet passed. The patch changes rule ordering in the same code
+as the compiled lock guard. Repeat the CLI replay on both changes
+together before crediting these pins. Strict **13,287**, conservative
+**13,352**.
