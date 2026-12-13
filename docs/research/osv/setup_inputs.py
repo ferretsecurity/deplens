@@ -13,17 +13,11 @@ from types import SimpleNamespace
 from urllib.error import HTTPError
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path.cwd() / "docs/research/osv"))
 import base
 import freeze
 import replay
 
-OUT = Path(__file__).resolve().parent
-WORK = OUT.parent
 BENCH = replay.BENCH
-FREEZE = WORK / "freeze"
-LOCAL = WORK / "base"
-CACHE = OUT / "cache"
 
 
 def read(path):
@@ -44,32 +38,25 @@ def pin(row):
     return row["host"], row["repo"], row["sha"]
 
 
-def load_inputs():
+def load_inputs(frozen, local):
     raw_inputs = {
         replay.identify(row, replay.PIN_FIELDS): row["historical_deplens"]
-        for row in replay.jsonl(FREEZE / "raw-inputs.jsonl.gz")
+        for row in replay.jsonl(frozen / "raw-inputs.jsonl.gz")
     }
-    cohort = {pin(row): row for row in replay.jsonl(LOCAL / "cohort.jsonl.gz")}
+    cohort = {pin(row): row for row in replay.jsonl(local / "cohort.jsonl.gz")}
     if len(cohort) != 11000 or cohort.keys() != raw_inputs.keys():
         raise ValueError("the local and frozen cohorts differ")
-    final_dir = LOCAL / "final"
-    final = {pin(row): row for row in replay.jsonl(final_dir / "cohort.jsonl.gz")}
-    if cohort.keys() != final.keys() or not (final_dir / "summary.json").is_file():
+    if not (local / "summary.json").is_file() or any(
+        set(row["scanner_setup_hints"]) != {"osv", "syft"} for row in cohort.values()
+    ):
         raise ValueError("the scanner-hint cohort is incomplete")
-    for key, row in cohort.items():
-        newer = final[key]
-        if (row["historical_setup"] != newer["historical_setup"]
-                or row["historical_versions"] != newer["historical_versions"]
-                or set(newer["scanner_setup_hints"]) != {"osv", "syft"}
-                or not set(row["cached_setup"]) <= set(newer["cached_setup"])):
-            raise ValueError(f"the local runs disagree for {key}")
-    return raw_inputs, final
+    return raw_inputs, cohort
 
 
-def selection(raw_inputs, cohort):
+def selection(frozen, local, raw_inputs, cohort):
     target = set()
     target_setup = defaultdict(set)
-    for row in replay.jsonl(FREEZE / "historical-gap.jsonl.gz"):
+    for row in replay.jsonl(frozen / "historical-gap.jsonl.gz"):
         identity = replay.identify(row)
         target.add(identity)
         target_setup[identity[:3]].update(
@@ -88,7 +75,7 @@ def selection(raw_inputs, cohort):
                 reasons[replay.relative_path(path)].add(label)
         if key in pypi_pins and not row["origin"] and "setup.py" not in reasons:
             reasons["setup.py"].add("pypi_gap_root_probe")
-        dest = LOCAL / "final/replay" / Path(raw_inputs[key]["path"]).parent.name
+        dest = local / "replay" / Path(raw_inputs[key]["path"]).parent.name
         provenance_path = dest / "source-provenance.json"
         provenance = read(provenance_path) if provenance_path.is_file() else {}
         if set(provenance) != set(row["cached_setup"]):
@@ -102,16 +89,16 @@ def acquire(args, task):
     key, path, fields, dest, local = task
     fields["url"] = url = replay.raw_url(key, path)
     try:
-        if replay.cache_key(CACHE, key, path).is_file():
-            meta, _ = replay.load_cached(CACHE, key, path)
+        if replay.cache_key(args.cache, key, path).is_file():
+            meta, _ = replay.load_cached(args.cache, key, path)
             return dict(meta, **fields)
         if local:
             source = dest / "src" / path
             verify(source, local["sha256"])
             data = replay.local_file(dest / "src", path)
             provenance = {"method": "local-baseline", "source": str(source), "origin": local["location"]}
-        elif replay.cache_key(WORK / "replay", key, path).is_file():
-            meta, data = replay.load_cached(WORK / "replay", key, path)
+        elif replay.cache_key(args.prior_cache, key, path).is_file():
+            meta, data = replay.load_cached(args.prior_cache, key, path)
             provenance = {"method": "prior-replay-cache", "origin": meta}
         else:
             data, provenance = replay.get_source(args, args.bench_cache, key, path, url)
@@ -121,9 +108,9 @@ def acquire(args, task):
             raise ValueError("response is not regular Python source text")
         blob = replay.digest(data)
         meta = dict(fields, **provenance, sha256=blob, bytes=len(data))
-        replay.write_file(CACHE / "blobs" / blob, data, immutable=True)
-        replay.write_file(replay.cache_key(CACHE, key, path), replay.encoded(meta) + b"\n", immutable=True)
-        cached, _ = replay.load_cached(CACHE, key, path)
+        replay.write_file(args.cache / "blobs" / blob, data, immutable=True)
+        replay.write_file(replay.cache_key(args.cache, key, path), replay.encoded(meta) + b"\n", immutable=True)
+        cached, _ = replay.load_cached(args.cache, key, path)
         if cached["sha256"] != blob:
             raise ValueError("conflicting source bytes")
         return cached
@@ -133,15 +120,16 @@ def acquire(args, task):
         return dict(fields, error=f"{type(exc).__name__}: {exc}")
 
 
-def prepare(workers):
-    args = SimpleNamespace(cache=CACHE, source_root=[], ghq_root=Path.home() / "ghq",
+def prepare(frozen, local, out, prior_cache, workers):
+    args = SimpleNamespace(cache=out / "cache", prior_cache=prior_cache,
+                           source_root=[], ghq_root=Path.home() / "ghq",
                            bench=BENCH, bench_cache=replay.bench_sources(BENCH),
                            offline=False, retries=1)
-    raw_inputs, cohort = load_inputs()
-    tasks = list(selection(raw_inputs, cohort))
-    path = OUT / "acquisition.jsonl"
+    raw_inputs, cohort = load_inputs(frozen, local)
+    tasks = list(selection(frozen, local, raw_inputs, cohort))
+    out.mkdir(parents=True, exist_ok=True)
     counts = Counter()
-    with ThreadPoolExecutor(max_workers=workers) as pool, path.open("w") as stream:
+    with ThreadPoolExecutor(max_workers=workers) as pool, (out / "acquisition.jsonl").open("w") as stream:
         futures = [pool.submit(acquire, args, task) for task in tasks]
         for index, future in enumerate(as_completed(futures), 1):
             row = future.result()
@@ -149,7 +137,7 @@ def prepare(workers):
             counts[str(row.get("method") or row.get("http_status") or row["error"])] += 1
             if index % 200 == 0:
                 print(index, dict(counts), flush=True)
-    save(OUT / "acquisition-summary.json", {"tasks": len(tasks), "results": dict(counts)})
+    save(out / "acquisition-summary.json", {"tasks": len(tasks), "results": dict(counts)})
     print(dict(counts), flush=True)
 
 
@@ -168,7 +156,7 @@ def setup_records(inventory):
     return {path: sorted(items, key=replay.encoded) for path, items in records.items()}
 
 
-def score_pin(key, sources, original, row, binaries):
+def score_pin(out, key, sources, original, row, binaries):
     historical_source = BENCH / original["path"]
     verify(historical_source, original["sha256"])
     with gzip.open(historical_source, "rt") as stream:
@@ -180,12 +168,12 @@ def score_pin(key, sources, original, row, binaries):
     if set(historical_setups) != set(row["historical_setup"]):
         raise ValueError(f"{key}: historical setup file list mismatch")
 
-    dest = OUT / "replay" / historical_source.parent.name
+    dest = out / "replay" / historical_source.parent.name
     root = dest / "src"
     found = set()
     for item in sources:
         rel = item["path"]
-        meta, data = replay.load_cached(CACHE, key, rel)
+        meta, data = replay.load_cached(out / "cache", key, rel)
         if meta["sha256"] != item["sha256"]:
             raise ValueError(f"{key} {rel}: source manifest hash mismatch")
         if not base.setup(rel):
@@ -219,29 +207,29 @@ def score_pin(key, sources, original, row, binaries):
     return details
 
 
-def score(workers):
-    raw_inputs, cohort = load_inputs()
+def score(frozen, local, out, workers):
+    raw_inputs, cohort = load_inputs(frozen, local)
     scoring, application = freeze.load_scoring(BENCH)
     base.events, base.TYPES, base.coord, base.IGNORE = (
         scoring.events, scoring.TYPES, scoring.coord, scoring.IGNORE
     )
     base.application = application
-    binaries = read(LOCAL / "final/binaries.json")
+    binaries = read(local / "binaries.json")
     for binary in binaries.values():
         verify(Path(binary["path"]), binary["sha256"])
     if (binaries["historical"]["commit"], binaries["base"]["commit"]) != (base.OLD, base.BASE):
         raise ValueError("unexpected binary provenance")
     files = defaultdict(list)
-    for item in replay.jsonl(OUT / "acquisition.jsonl"):
+    for item in replay.jsonl(out / "acquisition.jsonl"):
         if "sha256" in item:
             files[replay.identify(item, replay.PIN_FIELDS)].append(item)
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {key: pool.submit(score_pin, key, sources, raw_inputs[key], cohort[key],
+        futures = {key: pool.submit(score_pin, out, key, sources, raw_inputs[key], cohort[key],
                                    binaries)
                    for key, sources in files.items()}
         details = [future.result() for _, future in sorted(futures.items())]
-    replay.write_jsonl(OUT / "replay-details.jsonl", details)
-    save(OUT / "binaries.json", binaries)
+    replay.write_jsonl(out / "replay-details.jsonl", details)
+    save(out / "binaries.json", binaries)
     print(f"Replayed {len(details)} pins", flush=True)
 
 
@@ -250,30 +238,33 @@ def metrics(details):
             for row in details for field in ("added", "lost") for value in row[field]}
 
 
-def compare():
-    details = list(replay.jsonl(OUT / "replay-details.jsonl"))
+def compare(frozen, local, out):
+    details = list(replay.jsonl(out / "replay-details.jsonl"))
     changed = metrics(details)
     added = {(*replay.identify(row, replay.PIN_FIELDS), *value) for row in details for value in row["added"]}
     lost = changed - added
     nearby = {row[2] for row in changed}
-    historical_gap = {replay.identify(row) for row in replay.jsonl(FREEZE / "historical-gap.jsonl.gz")}
-    with gzip.open(FREEZE / "osv.jsonl.gz", "rb") as stream:
+    historical_gap = {replay.identify(row) for row in replay.jsonl(frozen / "historical-gap.jsonl.gz")}
+    with gzip.open(frozen / "osv.jsonl.gz", "rb") as stream:
         # The frozen writer sorts fields and commit is the first field.
         relevant = {b'{"commit":"' + commit.encode() + b'"' for commit in nearby}
         osv = {replay.identify(json.loads(line)) for line in stream if line.split(b",", 1)[0] in relevant}
     if added & (osv - historical_gap) or lost & historical_gap:
         raise ValueError("baseline identity delta is inconsistent with frozen target")
-    prior = list(replay.jsonl(LOCAL / "final" / "identity-delta.jsonl"))
-    prior_added = {replay.identify(row) for row in prior if row["change"] == "added"}
+    prior_added = {
+        (*pin(row), *value)
+        for row in replay.jsonl(local / "delta.jsonl")
+        for value in row["added"]
+    }
     outputs = {"added": added, "lost": lost, "gained": added & historical_gap, "lost-osv": lost & osv,
                "added-beyond-local": added - prior_added, "local-additions-not-reproduced": prior_added - added}
     for name, identities in outputs.items():
-        replay.write_jsonl(OUT / f"{name}.jsonl", map(replay.record, sorted(identities)))
-    acquisition = list(replay.jsonl(OUT / "acquisition.jsonl"))
+        replay.write_jsonl(out / f"{name}.jsonl", map(replay.record, sorted(identities)))
+    acquisition = list(replay.jsonl(out / "acquisition.jsonl"))
     counts = {name: len(identities) for name, identities in outputs.items()}
     for name, identities in outputs.items():
         counts[f"{name}_pins"] = len({v[:3] for v in identities})
-    save(OUT / "summary.json", dict(
+    save(out / "summary.json", dict(
         counts, target=len(historical_gap), target_remaining=len(historical_gap - added),
         prior_additions=len(prior_added),
         replayed_pins=len(details), replayed_files=sum(len(r["files"]) for r in details),
@@ -288,20 +279,24 @@ def compare():
             "failed": sum(label in r["reasons"] and "error" in r for r in acquisition),
         } for label in sorted({label for row in acquisition for label in row["reasons"]})},
     ))
-    print((OUT / "summary.json").read_text(), end="")
+    print((out / "summary.json").read_text(), end="")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("step", choices=("prepare", "score", "compare"))
+    parser.add_argument("--work", type=Path, default=replay.WORK,
+                        help="root for freeze, base/final, and base-expanded (default: %(default)s)")
     parser.add_argument("--workers", type=int, default=8, choices=range(1, 25), metavar="1-24")
     args = parser.parse_args()
+    work = args.work.resolve()
+    frozen, local, out = work / "freeze", work / "base/final", work / "base-expanded"
     if args.step == "prepare":
-        prepare(args.workers)
+        prepare(frozen, local, out, work / "replay", args.workers)
     elif args.step == "score":
-        score(args.workers)
+        score(frozen, local, out, args.workers)
     else:
-        compare()
+        compare(frozen, local, out)
 
 
 if __name__ == "__main__":

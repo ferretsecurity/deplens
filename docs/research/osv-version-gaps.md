@@ -134,11 +134,9 @@ under `$work/base/final` and binary at `$work/base/deplens-eaacb696`.
 
 ```sh
 work=/tmp/deplens-osv-5ce84b9f
-mkdir -p "$work/base-expanded"
-cp docs/research/osv/setup_inputs.py "$work/base-expanded/"
-python3 "$work/base-expanded/setup_inputs.py" prepare --workers 20
-python3 "$work/base-expanded/setup_inputs.py" score --workers 8
-python3 "$work/base-expanded/setup_inputs.py" compare
+python3 -B docs/research/osv/setup_inputs.py prepare --workers 20
+python3 -B docs/research/osv/setup_inputs.py score --workers 8
+python3 -B docs/research/osv/setup_inputs.py compare
 ```
 
 The SHA-256 of the five gained identities is
@@ -190,3 +188,27 @@ There were no lost versions or unavailable files. The working gap fell
 from **16,387 to 16,079** (1.88%). The 195 remaining Yarn misses include
 186 alias targets, six names with a trailing quote, two headerless fixture
 versions and one workspace naming difference.
+
+## 13:50 UTC · Baseline reproduction and requirements audit
+
+Removed two dependencies on intermediate files from the expanded replay.
+A fresh, network-isolated run with the pinned cache reproduced the six
+identity files and summary byte for byte. The baseline delta is unchanged.
+
+Audited all 9,917 historical requirements misses across 1,004 pins.
+`replay.py prepare` selected requirements text files and 42 include paths.
+The offline classifier checked source lines, includes, archived reports
+and Python packaging 24.0 syntax. A repeat produced the same SHA-256,
+`f893bd8c687ff4afcd9e4025f55f6e3ddfb29aabe9d26d6f02a979758ddf39d0`.
+
+| Evidence | Historical identities |
+|---|---:|
+| Comparison operands (8,779 >=, 741 ~=, 96 <=) | 9,616 |
+| Spaced exact pins already extracted | 183 |
+| Exact pins outside the filename rules | 14 |
+| Exact pins with legacy sys.platform markers | 2 |
+| Invalid declarations or scanner tokens | 37 |
+| Unavailable due to GitLab rate limits on 16 paths | 65 |
+
+The table includes the five historical identities recovered by setup.py
+at branch base. These classifications alone earn no credit.
