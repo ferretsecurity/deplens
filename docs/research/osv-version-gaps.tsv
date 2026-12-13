@@ -92,3 +92,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 15:22	PyPI	requirements	verified	0	0.00	13287	13335	2143 paired runs retained 12 lock matches and 39463 ordinary references
 2026-12-13 15:24	npm	pnpm-lock.yaml	verified	0	0.00	13287	13335	Recovered OpenFilm and retained 898 matches, completing all 1975 locks
 2026-12-13 15:24	PyPI	constraints.lock	accepted	6	0.05	13281	13330	Six RocketRide CI pins matched, five cite the original inputs
+2026-12-13 15:26	All	ledger	verified	0	0.00	13281	13330	Confirmed exact 17-key restoration and 49 remaining withholdings

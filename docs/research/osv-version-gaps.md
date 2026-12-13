@@ -1211,3 +1211,13 @@ Strict **13,287 to 13,281** (0.05%). Conservative **13,335 to 13,330**
 (0.04%) after the archive audit. The scratch report used the earlier
 conservative baseline. Gain SHA-256
 `9471eba724e8f75fa1214d178105d1840b068636f8a9f79a1eaf689ac082ccc0`.
+
+## 15:26 UTC · Publish the two remaining sets
+
+The [ledger replay](osv/ledger.md) verified that the 17 restored archive
+identities account for the entire conservative change at `2770eadc`.
+Strict output stayed byte-identical. Added the six RocketRide keys to
+the manifest and the one unconfirmed attribution to the withholding list.
+Running `ledger.py --withhold` with the saved inputs through `dae782b6`
+reproduced **13,281 strict** across 1,431 pins and **13,330 conservative**
+across 1,441 pins. The 49 withheld identities are 45 npm and four PyPI.

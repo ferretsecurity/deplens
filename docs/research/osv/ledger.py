@@ -59,6 +59,26 @@ def manifest_steps(path):
     return steps
 
 
+def withheld_identities(path, credited):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    header = (*FIELDS, "evidence", "reason")
+    if not lines or tuple(lines[0].split("\t")) != header:
+        raise ValueError(f"{path}: expected TSV header {', '.join(header)}")
+    withheld = set()
+    for number, line in enumerate(lines[1:], 2):
+        columns = line.split("\t")
+        location = f"{path}:{number}"
+        if len(columns) != len(header) or not all(columns):
+            raise ValueError(f"{location}: expected eight nonempty TSV fields")
+        key = tuple(columns[:len(FIELDS)])
+        if key in withheld:
+            raise ValueError(f"{location}: duplicate withheld identity {key!r}")
+        if key not in credited:
+            raise ValueError(f"{location}: withheld identity was not credited {key!r}")
+        withheld.add(key)
+    return withheld
+
+
 def encoded(row):
     return (json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode()
 
@@ -89,7 +109,14 @@ def stats(keys):
     }
 
 
-def build(gap_path, steps, output, gain_root=Path()):
+def write_remaining(path, gap, keys):
+    with path.open("wb") as stream:
+        with gzip.GzipFile(filename="", fileobj=stream, mode="wb", mtime=0) as compressed:
+            for key in sorted(keys):
+                compressed.write(encoded(gap[key]))
+
+
+def build(gap_path, steps, output, gain_root=Path(), *, withhold=None):
     gap_bytes = gap_path.read_bytes()
     if hashlib.sha256(gap_bytes).hexdigest() != GAP_SHA256:
         raise ValueError(f"{gap_path}: historical gap SHA-256 mismatch")
@@ -137,13 +164,16 @@ def build(gap_path, steps, output, gain_root=Path()):
         report["steps"].append(result)
         before = after
 
+    withheld = withheld_identities(withhold, credited) if withhold is not None else None
     output.mkdir(parents=True, exist_ok=True)
-    with (output / "remaining.jsonl.gz").open("wb") as stream:
-        with gzip.GzipFile(filename="", fileobj=stream, mode="wb", mtime=0) as compressed:
-            for key in sorted(remaining):
-                compressed.write(encoded(gap[key]))
+    write_remaining(output / "remaining.jsonl.gz", gap, remaining)
     report["credited"] = stats(credited)
     report["remaining"] = before
+    if withheld is not None:
+        conservative = remaining | withheld
+        report["withheld"] = stats(withheld)
+        report["conservative_remaining"] = stats(conservative)
+        write_remaining(output / "conservative-remaining.jsonl.gz", gap, conservative)
     return report
 
 
@@ -153,6 +183,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True, help="directory for remaining.jsonl.gz and ledger.json")
     parser.add_argument("--manifest", type=Path, help="ordered TSV gain manifest")
     parser.add_argument("--gain-root", type=Path, help="base for manifest paths (defaults to the manifest directory)")
+    parser.add_argument("--withhold", type=Path, help="TSV of strict credits to restore to the conservative remainder")
     parser.add_argument("gain", nargs="*", metavar="NAME=PATH")
     args = parser.parse_args()
     if bool(args.manifest) == bool(args.gain):
@@ -172,7 +203,7 @@ def main():
                 steps[name] = Gain(name, Path(path))
             steps = steps.values()
             gain_root = Path()
-        report = build(args.gap, steps, args.output, gain_root)
+        report = build(args.gap, steps, args.output, gain_root, withhold=args.withhold)
         (args.output / "ledger.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     except (OSError, EOFError, ValueError) as exc:
         parser.exit(2, f"ledger: {exc}\n")
