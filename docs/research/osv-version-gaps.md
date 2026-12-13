@@ -173,3 +173,20 @@ The gained JSONL SHA-256 was
 `2348048b6caac3169b3e82c07789da457155f3661b02ffb61546d9e1a799ffcf`.
 The same audit confirmed the earlier 1,853 matches exactly equal the
 full frozen Gradle gap.
+
+## 13:47 UTC · Yarn Classic quoted fields accepted
+
+The original combined sample recovered 356 target matches on 11 files.
+It changed alias and local-link behavior as well. Isolated only quoted
+version keys and checked the full frozen Yarn cohort. The regression test
+failed before and passed after. The isolated `go test ./...` suite passed.
+
+Used `replay.py prepare` and `replay.py compare` with
+`--path '(^|/)yarn\.lock$'` on 119 files at 106 pins. All baseline checks
+matched. The two changed lockfiles contributed 3,159 additional versions,
+all confirmed at direct quoted fields. Of those, 307 in Vue Material
+and one in lightGallery were still missing from the frozen target.
+There were no lost versions or unavailable files. The working gap fell
+from **16,387 to 16,079** (1.88%). The 195 remaining Yarn misses include
+186 alias targets, six names with a trailing quote, two headerless fixture
+versions and one workspace naming difference.

@@ -209,13 +209,14 @@ func parseClassicYarnLockDependencies(content string) []DependencyReference {
 			continue
 		}
 
-		if len(selectors) == 0 || !strings.HasPrefix(trimmed, "version ") {
+		if len(selectors) == 0 {
 			continue
 		}
 
-		version := parseClassicYarnLockVersion(trimmed)
-		addDependencies(selectors, version)
-		selectors = nil
+		if version, ok := parseClassicYarnLockVersion(line); ok {
+			addDependencies(selectors, version)
+			selectors = nil
+		}
 	}
 	flushSelectors()
 
@@ -236,9 +237,16 @@ func parseClassicYarnLockSelectors(header string) []string {
 	return selectors
 }
 
-func parseClassicYarnLockVersion(line string) string {
-	value := strings.TrimSpace(strings.TrimPrefix(line, "version"))
-	return strings.Trim(value, `"`)
+func parseClassicYarnLockVersion(line string) (string, bool) {
+	field, indented := strings.CutPrefix(line, "  ")
+	if !indented {
+		field, indented = strings.CutPrefix(line, "\t")
+	}
+	key, value, hasValue := strings.Cut(field, " ")
+	if !indented || !hasValue || (key != "version" && key != `"version"`) {
+		return "", false
+	}
+	return strings.Trim(strings.TrimSpace(value), `"`), true
 }
 
 func classicYarnSelectorName(selector string) string {
