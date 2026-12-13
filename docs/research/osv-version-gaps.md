@@ -2041,3 +2041,32 @@ the GitHub Docs local stub. The stub's canonical manifest is under
 the original vendor exclusion. Keep that exclusion. A narrower test
 of literal items alongside unpacking may help MetaGPT. The categories
 describe saved evidence and cannot exclude new independent declarations.
+
+## 17:53 UTC · Integrated Python replay and Tox validation
+
+In integrated-poetry, the fresh bundle extraction passed 20,217 file
+checksums. Running `./verify.sh` and `./reproduce.sh recheck` reproduced
+both binaries, all 5,155 strict credits and all 3,639 credited paths.
+All 29,318 frozen evidence pairs were staged across 1,665 gap pins.
+The six additions since Pixi used alternate paths. There were no new
+losses or uncredited gap matches. The stage lacks 17,481 auxiliary
+paths, including 31 Tox context files.
+
+The durable archive `deplens-osv-fe301493-poetry.tar.zst` has SHA-256
+`8b646457f00f35464b26d8394996d55faa808d387d076f026c5ef2f2650cf4ed`.
+Its d0e179da ledger withholds 51 credits and leaves 13,297 conservative
+gaps. Replaying the same inputs with the f7b0a76f release evidence
+reproduced the latest three ledger files byte for byte. From the
+checkout, set `bundle` to the extracted bundle directory and run
+
+```sh
+python3 -B docs/research/osv/ledger.py \
+  --gap "$bundle/fixed/freeze/historical-gap.jsonl.gz" \
+  --gain-root "$bundle/fixed" --manifest docs/research/osv/gains.tsv \
+  --withhold docs/research/osv/withhold.tsv --output "$(mktemp -d)"
+```
+
+In tox-revised, `sh reproduce.sh` preserved all 303 cached configs and
+tested 82 synthetic controls. The three invalid inputs emitted no pins.
+Offline tests and vet passed. The candidate duplicates INI traversal.
+Try a single pass before adoption. Strict **13,246**, conservative **13,291**.
