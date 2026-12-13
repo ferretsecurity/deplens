@@ -2094,3 +2094,18 @@ The 19 output files matched a fresh replay byte for byte. The durable
 overlay's stages-additions.jsonl.gz SHA-256 is
 `f549cde0b5d0572bb97b39a680fbe04ed1f0957cafed05bb99a2b540c67c3c39`.
 Strict **13,246**, conservative **13,291**.
+
+## 18:03 UTC · Independent local links and CI commands
+
+In npm-independent, offline `replay.py` and `leads.py` tested 219 files
+at nine pins on fe301493. All eight conflicting linked versions were
+already reported under canonical names. RailsAdmin's dummy app emits
+rails_admin 4.0.0-beta2, while OSV uses the path component `..`. The
+root lock repeats its own version and the manifest says 4.0.0-rc.
+GitHub Docs has no verified in-scope source for the stub name.
+
+In ci-pin-followup, `./reproduce.sh` checked 120 Git-verified files
+from 83 commits on f7b0a76f. Eight missed literals fell outside the
+frozen gap. Ruff's action uses a lock with py-fuzzer 0.0.0 as its own
+editable project. Leave generated or caller-supplied values unresolved.
+Neither experiment earned credit. Strict **13,246**, conservative **13,291**.
