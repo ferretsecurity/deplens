@@ -1986,3 +1986,13 @@ SQLFluff inheritance fixtures produced no Tox source record. A distinct
 count by host, repository, commit and path across tox-wide and tox-tail
 confirmed 303 unique inputs. The ledger reproduced byte for byte at
 **13,246 strict** and **13,291 conservative**.
+
+## 17:40 UTC · Tox section and option integrity trial
+
+In tox-integrity, `bash reproduce.sh` checked the proposed INI validation
+on f7b0a76f. All three malformed controls produced errors and zero pins.
+The other 64 probes were unchanged. Across 240 cached files the two CLIs
+agreed on all 584 references, 365 warnings and scores, including both
+Servo and Beam. Tests and vet passed. The patch applies cleanly. Check
+the remaining 63 files before accepting. Strict **13,246**, conservative
+**13,291**.
