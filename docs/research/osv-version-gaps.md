@@ -1138,3 +1138,19 @@ tests and vet passed. The patch changes rule ordering in the same code
 as the compiled lock guard. Repeat the CLI replay on both changes
 together before crediting these pins. Strict **13,287**, conservative
 **13,352**.
+
+## 15:19 UTC · Independent archive evidence restores 17 conservative credits
+
+Ran `./verify.sh` in pnpm-local-proof. Twelve of 17 local archive
+candidates matched the pinned lock SHA-512 and the archive manifest's
+literal name and version. Six directory controls matched. Five missing
+Bun fixture archives remain unverified, including four names sharing
+one digest.
+
+Five additional locks bind xlsx 0.20.3 to exactly the SHA-512 of the
+verified Formbricks archive. The other two xlsx versions lack integrity
+values. Restore the 12 archive matches and five identical-digest matches
+to the conservative count, **13,352 to 13,335**. All 17 already count
+in the strict gap calculation, which stays at **13,287**. No scanner
+change. The durable copy passed SHA-256 verification. Local evidence
+files are classifications.jsonl and shared-digest.jsonl in pnpm-local-proof.
