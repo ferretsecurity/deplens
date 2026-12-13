@@ -829,3 +829,20 @@ leaving **13,319** unresolved pending independent evidence. That gives
 the original ledger for reproducible strict comparisons. The durable
 pnpm-zero classifications SHA-256 is
 `ff6c63f7817e0574f7d92a81ebd429e4adcc4aceefd4cd88660d54a17cab4100`.
+
+## 14:48 UTC · Python requirement and constraint include trees
+
+Ran `sh reproduce.sh` in include-recovery. Recovered 30 of 32 previously
+unavailable paths and two additional nested includes. Static inspection
+and 90 offline CLI scans covered 21 affected pins and marker controls.
+Of 169 target identities, 164 now have complete audited include trees.
+Five depend on context under the Mbed TLS framework submodule. Two paths
+returned 404 at the parent pin. No new exact target matches were observed.
+
+Both the historical CLI and `f30156da` report TensorRT-LLM 1.4.0rc6
+in its standalone constraints file. Neither carries its constraint link
+through the three requirements roots. The constraint excludes OSV's
+0.0.0.dev0 operand. Treating the constraint as an additional installation
+would misrepresent the source. Kept the original scoring. All three
+legacy marker controls preserved comparison operators after the marker
+fix. Strict gap **13,299**, conservative count **13,319**.
