@@ -1768,3 +1768,15 @@ with the same project's development requirements. This supports
 same-project credit if extracted. It does not prove a shared export
 or identical installation, as Black and mypy differ between files.
 The baseline CLI scored none. Strict **13,252**, conservative **13,301**.
+
+## 16:56 UTC · Modern Poetry declarations stored as text
+
+In poetry-raw, `./reproduce.sh` examined 1,381 raw-only references
+across 118 manifests in the pre-Pixi checkpoint. Of 240 exact forms,
+only OpenMythos's root `torch = "2.11.0"` matched a remaining identity.
+Original-byte replay with `bfb3ce6f` confirmed that DepLens preserved
+the declaration as text without a structured constraint. The training
+requirements declare a lower bound and name open-mythos without a
+version. A shared environment remains unverified. Of 82 manifests
+with same-name references, 38 had only archived rows available.
+No credit. Strict **13,252**, conservative **13,301**.
