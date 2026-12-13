@@ -2315,3 +2315,18 @@ on these locks. This closes the three 404s without adding generated
 files or changing either score. The tree verification commands are in
 `npm-tree-closeout/commands.sh`. The saved `evidence.json` SHA-256 is
 `1b92098bc40d62540d3a04d97901467ebc14faa5d0782c7f7469ced5fcaecfb3`.
+
+## 18:44 UTC · Rebuild and replay the pip checkpoint
+
+A fresh extraction of `deplens-osv-5f01f217-pip.tar.zst` reproduced the
+three CLI binaries, four audits and 5,156 strict credits. The replay
+covered 18,492 files at all 1,665 pins and 29,318 frozen gap pairs.
+Compared with cf27e152 only O3DE pluggy 1.6.0 was added. No scored
+identities or paths were lost. The archived ledger at 173d1161 used
+45 holds and reproduced 13,290 conservative gaps. The two later holds
+bring the current conservative count to 13,292.
+
+Run `./reproduce.sh recheck` in the extracted bundle. The saved archive
+passed `sha256sum --strict -c deplens-osv-5f01f217-pip.tar.zst.sha256`
+with digest `c8019e5eaaf11d5af69389511c169a71ac53a7889c507c5c85554ff46fc015ba`.
+This snapshot precedes the additional npm overlay.

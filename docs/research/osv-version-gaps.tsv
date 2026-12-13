@@ -202,3 +202,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 18:38	npm	local link overlap	verified	0	0.00	13245	13292	1747 locks retained 630511 historical pairs, no native losses, 3 target manifests pending tree checks
 2026-12-13 18:39	PyPI	Spinning Up docs	audit	0	0.00	13245	13292	4 Git blobs verified, docs recipe leaves root cloudpickle installation unconfirmed, hold retained
 2026-12-13 18:42	npm	local link targets	verified	0	0.00	13245	13292	Pinned NixOS and Bun trees confirm all 3 targets absent, both builds retained 1170 historical pairs
+2026-12-13 18:44	All	pip checkpoint replay	verified	0	0.00	13245	13292	5156 credits reproduced on 18492 files, only O3DE changed since cf27e152, archive predates 2 holds
