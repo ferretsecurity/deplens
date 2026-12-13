@@ -1119,3 +1119,13 @@ namespace inspection. It rejects ordinary sys imports and trusts some
 opaque calls. That tradeoff is too broad for the supported list syntax.
 Leave this experimental gain uncredited. Strict **13,287**, conservative
 **13,352**.
+
+## 15:17 UTC · Independent check of withheld credits
+
+In ledger-dual, ran `python3 -B verify-checkpoint.py "$checkpoint" results --source docs/research/osv`
+against the durable checkpoint. At `e4ec4ecc`, the strict and conservative
+remainders of 13,291 and 13,356 differ by 65 distinct six-field keys.
+Three are compiled locks from other subprojects, 20 are zero-version
+pnpm records and 42 are other pnpm records. This verifies accounting
+using saved evidence. The four subsequent credits reduce both counts
+equally. Current strict **13,287**, conservative **13,352**.
