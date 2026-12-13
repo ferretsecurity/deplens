@@ -2330,3 +2330,11 @@ Run `./reproduce.sh recheck` in the extracted bundle. The saved archive
 passed `sha256sum --strict -c deplens-osv-5f01f217-pip.tar.zst.sha256`
 with digest `c8019e5eaaf11d5af69389511c169a71ac53a7889c507c5c85554ff46fc015ba`.
 This snapshot precedes the additional npm overlay.
+
+## 18:44 UTC · Verify revised conservative accounting
+
+Two offline runs of `residual-alternate/reproduce.sh` verified all 30
+gain files. The [updated classification](osv/residual-d958facf.json)
+preserves every strict classification and all 45 earlier holds. Only
+dm-sonnet and cloudpickle joined the conservative remainder. The
+5,156 strict credits include 5,109 with corroborating evidence.
