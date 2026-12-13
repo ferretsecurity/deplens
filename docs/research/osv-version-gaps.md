@@ -525,3 +525,22 @@ Two of 186 gains already appeared through npm v1 aliases in Rubick, leaving
 matched the isolated candidate. Offline `go test -count=1 ./...` and
 `go vet ./...` passed. Working gap **13,490 to 13,306** (1.36%).
 Gains SHA-256 `ce978f88e3e7a19e4c9cf4814b06438e301fd14707e362586471c82e7c7fc498`.
+
+## 14:16 UTC · Independent Python declarations
+
+Could another manifest provide an exact dependency where OSV reported
+a comparison operand? The pypi-independent audit used `sh commands.sh`
+to mine four archived inventories at 1,244 pins and inspect 5,530 paths.
+Its checkpoint covered 11,251 PyPI identities after the baseline and
+requirements fixes, before the Poetry and uv credits. All archived totals
+matched. Nine of 342 supplemental probes remained unavailable.
+
+Two alternate exact declarations survived review. Grex already reports
+pytest through a spaced equality constraint and normalized VERS value.
+Retain the native constraint and original scoring. MetaGPT has an explicit
+`pylint==3.0.3` test extra alongside computed expressions in setup.py.
+Investigate that static entry separately. The requirements declaration
+`pylint~=3.0.3` supplies no exact version. Rejected Conda coincidences,
+truncated CUDA suffixes, and unrelated project metadata. No credit here.
+Working gap stays **13,306**. Verified evidence SHA-256
+`586e75642bd096a675b753f24c70c1d776530ce5010c6756fcd8c3ae89a913e9`.
