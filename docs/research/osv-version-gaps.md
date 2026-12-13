@@ -948,3 +948,32 @@ the frozen inputs. The sixth names the preprocessor, which also requires
 langchain-text-splitters in the same CI job. Attribution to Summarization
 remains unverified. Test pip annotations as format evidence. No score
 change yet. Strict **13,291**, conservative **13,314**.
+
+## 15:00 UTC · Verify the portable replay through 54df0c34
+
+Compared `eaacb696` with `54df0c34` on identical read-only inputs from
+1,665 pins. Both saw all 29,318 frozen gap evidence pairs. The candidate
+retained all 699,346 baseline OSV matches in this replay. Two changed
+Yarn paths retained their matches elsewhere at the same pin. Of 5,102
+credits, 5,097 reproduced directly on frozen evidence paths and the
+five baseline gains on other setup.py paths. No independent staged
+source substantiated the 20 withheld pnpm versions. Unavailable auxiliary
+paths total 23,435, so this check cannot establish full-tree parity.
+
+The checkpoint predates compiled lock detection. Its strict remainder
+is 13,299 and conservative remainder 13,319. Current counts remain
+**13,291** and **13,314** respectively. A fresh extraction reproduced
+all reports and the remaining set byte for byte. Verified the durable
+copy with SHA-256
+`066dfe16db4afc978e131ffc4f5e7870a1365f645247902ab4a52aabbb9b4ba7`.
+
+On x86-64 Linux with Bubblewrap and Python 3.11 or newer, run
+
+```sh
+cd "$HOME/.local/share/deplens/osv-5ce84b9f/integrated-current"
+sha256sum -c deplens-osv-54df0c34-evidence.tar.zst.sha256
+out=$(mktemp -d)
+tar --zstd -xf deplens-osv-54df0c34-evidence.tar.zst -C "$out"
+cd "$(dirname "$(find "$out" -name reproduce.sh -print -quit)")"
+./reproduce.sh
+```
