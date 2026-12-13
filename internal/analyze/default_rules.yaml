@@ -58,6 +58,14 @@ rules:
     path-glob: '**/requirements/*.txt'
     analyzer:
       type: py-requirements
+  - id: python-requirements-camelcase
+    form: requirements
+    roles: [declaration, constraint]
+    package-type: pypi
+    filename-regex: '^requirements[A-Z][A-Za-z0-9._-]*\.(txt|in)$'
+    analyzer:
+      type: py-requirements
+      require-version-constraint: true
   - id: python-uv
     form: lockfile
     roles: [resolution, integrity]

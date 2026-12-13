@@ -232,6 +232,11 @@ For `demo>=1; sys.platform == 'win32'`, `version_constraint` is `>=1` and
 `attributes.marker` preserves `sys.platform == 'win32'`. The scanner records
 the condition for every platform without evaluating it.
 
+For filenames matched only by the CamelCase requirements detector, a named
+registry dependency with a version constraint qualifies the file for
+extraction. The result can also contain unversioned requirements and direct
+references from that file.
+
 For `setup.py`, readable `install_requires` and `extras_require` strings retain
 their original `raw` value. Supported registry requirements also carry `name`,
 `version_constraint` when declared, and `attributes.extras` or

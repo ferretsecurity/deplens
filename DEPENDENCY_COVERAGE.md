@@ -1,12 +1,19 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 193 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 145 have content analyzers and 48 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 195 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 148 have content analyzers and 47 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
 `ruby-gemfile-lock` extracts resolved gems from both `Gemfile.lock` and `Gemfile.next.lock`. Each lockfile is reported at its own path. The analyzer records a platform suffix separately from the gem version and retains the full spec in `raw`.
 
 `py-requirements` reads UTF-8 and BOM-marked UTF-16 in either byte order, including files loaded through `-r` directives.
+The `python-requirements-camelcase` fallback selects `.txt` and `.in` basenames
+like `requirementsDev.txt` and `requirementsALL.in`. After the lowercase
+`requirements` prefix and an uppercase ASCII letter, it accepts ASCII
+letters, digits, dots, underscores, and hyphens. It recognizes the file
+when the parser finds a named registry requirement with a version constraint.
+The earlier `python-requirements` and `python-requirements-dir` rules take
+precedence when their selectors match.
 
 `python-setup-cfg` reads inline semicolon-separated requirements and indented continuation values. It normalizes supported package names, constraints, extras, and multiline environment markers. It does not expand `file:` directives or interpolation.
 
@@ -40,6 +47,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | --- | --- | --- | --- | --- |
 | `python-requirements` | `requirements` | `declaration, constraint` | `py-requirements` | select, recognize, extract, normalize |
 | `python-requirements-dir` | `requirements` | `declaration, constraint` | `py-requirements` | select, recognize, extract, normalize |
+| `python-requirements-camelcase` | `requirements` | `declaration, constraint` | `py-requirements` | select, recognize, extract, normalize |
 | `python-uv` | `lockfile` | `resolution, integrity` | `uv-lock` | select, recognize, extract, normalize |
 | `python-poetry-lock` | `lockfile` | `resolution, integrity` | `poetry-lock` | select, recognize, extract, normalize |
 | `python-pipfile-lock` | `lockfile` | `resolution, integrity` | `pipfile-lock` | select, recognize, extract, normalize |

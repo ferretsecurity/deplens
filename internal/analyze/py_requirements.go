@@ -6,15 +6,20 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/git-pkgs/vers"
 	"golang.org/x/text/encoding/unicode"
 )
 
-type pyRequirementsMatcherConfig struct{}
+type pyRequirementsMatcherConfig struct {
+	RequireVersionConstraint bool `yaml:"require-version-constraint"`
+}
 
-type pyRequirementsMatcher struct{}
+type pyRequirementsMatcher struct {
+	requireVersionConstraint bool
+}
 
 var pyRequirementConstraintPattern = regexp.MustCompile(`^(===|==|!=|~=|<=|>=|<|>)\s*([^\s,;()]+)$`)
 
@@ -23,11 +28,16 @@ var pyRequirementNamePattern = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9._-]
 var pyRequirementCompatibleReleasePattern = regexp.MustCompile(`^[0-9]+(?:![0-9]+)?\.[0-9]`)
 
 func newPyRequirementsMatcher(raw pyRequirementsMatcherConfig) (sourceAnalyzer, error) {
-	return pyRequirementsMatcher{}, nil
+	return pyRequirementsMatcher{requireVersionConstraint: raw.RequireVersionConstraint}, nil
 }
 
 func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	deps, diagnosticMessages := m.collectDependencies(path, content, map[string]bool{})
+	if m.requireVersionConstraint && !slices.ContainsFunc(deps, func(dep DependencyReference) bool {
+		return dep.OriginKind == OriginRegistry && dep.VersionConstraint != "" && dep.Attributes["editable"] == ""
+	}) {
+		return sourceAnalyzerResult{}, nil
+	}
 	if len(deps) > 0 {
 		diagnostics := diagnosticsFromMessages(DiagnosticWarning, "included-requirement-unreadable", diagnosticMessages)
 		for _, dep := range deps {

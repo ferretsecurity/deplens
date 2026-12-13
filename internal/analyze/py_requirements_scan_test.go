@@ -3,9 +3,98 @@ package analyze
 import (
 	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestScanCamelCaseRequirements(t *testing.T) {
+	root := filepath.Join("..", "..", "testdata", "python", "requirements-camelcase")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]struct {
+		detector DetectorID
+		versions []string
+	}{
+		"requirementsDev.txt":              {"python-requirements-camelcase", []string{"", "vers:pypi/2.31.0"}},
+		"tools/requirementsALL-py3.in":     {"python-requirements-camelcase", []string{"vers:pypi/>=1"}},
+		"requirements/requirementsDev.txt": {"python-requirements-dir", []string{""}},
+		"requirements.txt":                 {"python-requirements", []string{""}},
+	}
+	if len(result.Sources) != len(want) {
+		t.Fatalf("sources = %+v, want %d", result.Sources, len(want))
+	}
+	for _, source := range result.Sources {
+		expected, ok := want[source.Path]
+		if !ok || source.Detector != expected.detector || source.Analysis.Extraction != ExtractionComplete {
+			t.Fatalf("unexpected source: %+v", source)
+		}
+		var versions []string
+		for _, dep := range source.Dependencies {
+			if dep.Name == "" || dep.PackageType != "pypi" {
+				t.Fatalf("unexpected dependency: %+v", dep)
+			}
+			versions = append(versions, dep.VERS)
+		}
+		if !slices.Equal(versions, expected.versions) {
+			t.Errorf("%s versions = %v, want %v", source.Path, versions, expected.versions)
+		}
+	}
+}
+
+func TestScanCamelCaseRequirementsFilenameBoundaries(t *testing.T) {
+	root := t.TempDir()
+	for _, path := range []string{
+		"requirementsdev.txt", "myrequirementsDev.txt", "app-requirementsDev.txt",
+		"RequirementsDev.txt", "requirementsFor Employees.txt", "requirementsDev.md",
+		"requirementsDev.txt.bak",
+	} {
+		mustWriteFile(t, filepath.Join(root, path), "example==1.2.3\n")
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 0 {
+		t.Fatalf("sources = %+v, want none", result.Sources)
+	}
+}
+
+func TestScanRequirementsVersionConstraintOptIn(t *testing.T) {
+	rules, err := loadRules("test.yaml", []byte(`
+rules:
+  - id: guarded
+    package-type: pypi
+    form: requirements
+    roles: [declaration]
+    filename-regex: '\.txt$'
+    analyzer:
+      type: py-requirements
+      require-version-constraint: true
+  - id: ordinary
+    package-type: pypi
+    form: requirements
+    roles: [declaration]
+    filename-regex: '\.txt$'
+    analyzer:
+      type: py-requirements
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "constrained.txt"), "demo!=1.*\n")
+	mustWriteFile(t, filepath.Join(root, "unconstrained.txt"), "demo\ndemo==invalid\n-e demo==1\n")
+	result, err := Scan(root, nil, rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 2 || result.Sources[0].Detector != "guarded" || result.Sources[1].Detector != "ordinary" {
+		t.Fatalf("unexpected sources: %+v", result.Sources)
+	}
+}
 
 func TestScanRequirementsSeparatesPipSyntaxFromVersions(t *testing.T) {
 	result, err := Scan(filepath.Join("..", "..", "testdata", "python", "requirements-pip-syntax"), nil, mustLoadDefaultRules(t))

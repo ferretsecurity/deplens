@@ -51,6 +51,15 @@ Prerequisites include manifest discovery, accepted lockfile alternatives, packag
 
 Removing every detector or check is valid. JSON retains empty arrays and the existing schema. Findings and skips keep a successful exit status; configuration errors fail before scanning.
 
+## Require a version constraint in pip files
+
+The `py-requirements` analyzer accepts the optional setting
+`require-version-constraint: true` under `analyzer`. With it enabled, a file
+is recognized only if it or a file it includes via `-r` contains a parsed,
+non-editable registry requirement with a version constraint such as
+`requests>=2`. Once recognized, the file uses ordinary pip extraction.
+The setting defaults to false.
+
 ## Generate dependency manifests
 
 Generation is opt-in and works without a vendor preset. The built-in `python-setup-cfg`, native Terraform, Python CDK, and TypeScript CDK Glue detectors are eligible. Custom YAML rules can opt in with `generate: python-requirements` and grouped extraction:

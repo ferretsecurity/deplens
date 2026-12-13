@@ -368,3 +368,21 @@ The isolated Go tests passed. Two GitLab files and eleven context paths
 were unavailable in that replay. Working gap **13,789 to 13,783**
 (0.04%). Gains SHA-256
 `e0878df8e705153f5c318b7f4c888706ce1c5baa3bdb8e0e82211619cc812422`.
+
+## 14:05 UTC · Python filename fallback accepted
+
+The new fallback follows the existing requirements rules. It requires a
+named registry constraint in the file or an include. This preserved both
+existing detector IDs in the overlap fixture and skipped the prose control.
+It intentionally skips CamelCase files containing only unversioned names
+or direct URLs. A document with a valid standalone requirement can still
+qualify.
+
+Used the requirements cache and `replay.py compare` with
+`--path '(^|/)requirements[A-Z][^/]*\.(txt|in)$'`. The five files
+yielded six matches from Python Mini Projects and eight from Renovate
+fixtures, with no losses or unresolved inputs. Isolated tests and vet
+passed, then passed again on the staged checkout. The detector count
+now reflects the actual default rules. Working gap **13,783 to 13,769**
+(0.10%). Gains SHA-256
+`aee4cddfb725218fff9435e39fe756548af5ce56d5a1f706a5c0bfae72c761b3`.

@@ -4047,6 +4047,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("travis-ci"),
 		DetectorID("python-requirements"),
 		DetectorID("python-requirements-dir"),
+		DetectorID("python-requirements-camelcase"),
 		DetectorID("python-uv"),
 		DetectorID("python-poetry-lock"),
 		DetectorID("python-pipfile-lock"),
