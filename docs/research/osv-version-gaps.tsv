@@ -145,3 +145,4 @@ utc	ecosystem	source	decision	strict_gain	strict_gain_pct	strict_remaining	conse
 2026-12-13 16:45	PyPI	pyproject.toml	verified	0	0.00	13254	13303	352 manifests yielded no uv gains, dynamic input restored 11 dependencies
 2026-12-13 16:45	PyPI	Poetry dev-dependencies	audit	0	0.00	13254	13303	17 Flower manifests contain 50 declarations for three exact target versions
 2026-12-13 16:46	PyPI	resolution files	audit	0	0.00	13254	13303	Four runtime locks and one environment export yielded no matching pins across 913 targets
+2026-12-13 16:48	PyPI	pixi.lock	accepted	2	0.02	13252	13301	393 schema 7 PyPI references verified, two selected ONNX releases recovered

@@ -4061,6 +4061,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-pipfile-lock"),
 		DetectorID("python-pdm-lock"),
 		DetectorID("python-pylock"),
+		DetectorID("python-pixi-lock"),
 		DetectorID("python-conda-lock"),
 		DetectorID("python-conda-env-alt"),
 		DetectorID("python-pyproject"),

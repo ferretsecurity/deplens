@@ -96,6 +96,27 @@ dependency links and artifact metadata are not separate references. Empty
 package arrays produce no source result. Invalid TOML produces a failed source
 with a diagnostic.
 
+## Pixi lockfile packages
+
+For schema 7 `pixi.lock` files, a PyPI selection under an environment's platform
+must link to exactly one `pypi` record in the top-level `packages` list. The
+artifact URL must match exactly. The record supplies the explicit package name
+and version for a remote wheel or source archive served over HTTP or HTTPS.
+The version keeps its YAML scalar spelling, including trailing zeros in
+unquoted numeric versions. YAML aliases can supply selections and record fields.
+Local and editable projects, Git sources, Conda entries, and unselected package
+records are skipped.
+
+Each name and version pair appears once per lockfile, even when multiple
+platforms select it. Different versions of a package have separate references.
+References have `package_type: "pypi"` and `raw` in `name==version` form.
+
+An unreadable selection or a selected remote artifact with an unusable package
+record produces an extraction diagnostic. Affected scans report `partial`
+when other references are available and `unsupported` when none are available.
+Invalid YAML and duplicate keys in the root, environment, platform, or package
+record mappings report failed extraction.
+
 ## uv.lock editable roots
 
 An editable project at `.` or `./` is reported when it has a recorded version

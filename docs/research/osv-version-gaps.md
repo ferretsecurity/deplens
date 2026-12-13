@@ -1716,3 +1716,19 @@ passed Git blob verification. Tree listings covered 987 of 1,229 pins.
 The remaining 242 pins account for 425 conservative PyPI identities.
 Another 328 low-priority file candidates lacked bytes. No credit.
 Strict **13,254**, conservative **13,303**.
+
+## 16:48 UTC · Accepted Pixi schema 7 PyPI selections
+
+In pixi-final, `./reproduce.sh` verified 393 references against selected
+artifacts across nine locks. The revised parser preserves numeric
+version spelling, checks duplicates through YAML aliases and reports
+incomplete selected records. It handles remote PyPI wheels and source
+archives in schema 7. Conda packages, local projects and schema 4 remain
+outside the detector. All 41 probes and six ownership controls passed.
+The five findings in the earlier trial reflected missing CODEOWNERS
+coverage on newly detected sources. No policy rules changed.
+
+ONNX's lintrunner 0.13.1 and lintrunner-adapters 0.14.1 account for
+both new matches. The integrated `GOPROXY=off go test -count=1 ./...`
+and `GOPROXY=off go vet ./...` passed. Strict **13,254 → 13,252**,
+conservative **13,303 → 13,301**.
