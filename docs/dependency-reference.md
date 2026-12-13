@@ -431,6 +431,15 @@ If GitHub's parser rejects the file, deplens reports the error and emits no pins
 Several workflows can share a pin. Deplens reports it once and leaves its
 relationship to individual workflows unclassified.
 
+### Swift Package.resolved pins
+
+For Git pins, `name` holds the SwiftPM `identity` or the `package` name from
+older lockfiles. The repository location appears in `attributes.source_url`.
+For example, the `lottie-ios` pin at version `4.5.1` can have a source URL
+of `https://github.com/airbnb/lottie-ios.git`. When comparing to an inventory
+that names Swift packages by repository URL, use `attributes.source_url`
+and `version` to match pins from the same lockfile.
+
 ### Gradle version catalogs
 
 Gradle version catalogs preserve rich version fields as `version_require`,

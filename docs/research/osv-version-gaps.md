@@ -102,3 +102,13 @@ directory, the absolute binary path and a fresh output directory.
 GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off go build -mod=readonly -o "$BASE_CLI" ./cmd/deplens
 python3 -B docs/research/osv/base.py "$BENCH" "$BASE_CLI" "$FRESH_OUT"
 ```
+
+## 13:41 UTC · Swift package identities
+
+All 1,964 Swift misses across 157 pins matched the URL and version on
+the same path in DepLens, covering all 3,164 evidence paths. An offline
+`deplens --json` replay confirmed 255 matches in 13 pinned lockfiles.
+Swift tests passed. DepLens uses the SwiftPM identity and stores the
+URL separately, while OSV names the package by URL. Documented that
+difference. Retain all 1,964 misses under the frozen rules. No aliases
+were added and the provisional gap remains 18,401.
