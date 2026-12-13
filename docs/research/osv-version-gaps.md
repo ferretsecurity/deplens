@@ -977,3 +977,18 @@ tar --zstd -xf deplens-osv-54df0c34-evidence.tar.zst -C "$out"
 cd "$(dirname "$(find "$out" -name reproduce.sh -print -quit)")"
 ./reproduce.sh
 ```
+
+## 15:01 UTC · Reject the generalized setup preamble analysis
+
+Ran `./commands.sh` in setup-general from `60557dfd`. The prototype
+treated package discovery and earlier metadata calls as possible
+mutations of global state. It passed 21 mutation and 12 new variation
+probes but left MetaGPT and the standalone find_packages case unresolved.
+The scorer failed its expected-gain assertion. A separate byte comparison
+confirmed identical CLI outputs for all 688 revisions and 1,244 files.
+Tests and vet passed on both builds. Zero gains or losses.
+
+The existing parser already recognizes copies of extras groups as a
+static declaration. Test whether that rule can cover a flattened copy
+without interpreting unrelated code. Keep the MetaGPT pin unresolved.
+Strict **13,291**, conservative **13,314**.
