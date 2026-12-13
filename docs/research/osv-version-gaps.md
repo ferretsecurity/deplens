@@ -689,3 +689,19 @@ no manifest response, pnpm 10.10.0 reproduced the commit-bearing token
 and 0.0.0. The consumer declares 10.9.0. Three target manifest probes
 returned 404, leaving the canonical name and version unverified. Keep
 both strict misses. No score change, **13,299** remaining.
+
+## 14:31 UTC · Wider Maven regression check
+
+Checked all 11,000 historical archives for invalid entities and parent
+warnings. Ran `bash commands.sh` in maven-wide to compare `3dffe378`
+and `b542fb7a` offline across 1,486 files from 55 pins. The 1,435
+replayed parent warnings included all 16 at Maven gap paths. No child
+gained a dependency from parent resolution. Another 5,625 warnings
+were outside this replay.
+
+The only additional entity failure was an IntelliJ Plexus fixture with
+`&oslash;`. It recovered a release plugin without a version and JUnit
+3.8.1, already present on 39 other paths in the pin. The staged OSV
+intersection grew from 1,532 to 1,537, exactly reproducing the five
+earlier Maven gains. Zero losses and zero additional credits. Working
+gap **13,299**.
