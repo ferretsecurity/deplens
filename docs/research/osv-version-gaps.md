@@ -901,3 +901,16 @@ The local compiled-lock directory preserves both inputs. SHA-256 values
 for gained.jsonl and strict-intersection.jsonl respectively are
 `ec3a6ffdec95ec847f89d5c2a81f04bea189985a5d0bf77516c9c819e462f7fe`
 and `b54500857aee3932182124e4692462250dc84ad8fd7b5e1ef6f6c31a36f061d1`.
+
+## 14:51 UTC · Mbed TLS gitlink controls
+
+The frozen parent at `ae4c2b25` pins framework commit
+`ced31491c5ec907a6be533512f19dc1779230ac1`. Both previously unavailable
+includes matched their Git blob IDs. Neither contained a target name or
+further include. The historical scan lacked those submodule files.
+
+Ran `sh acquire.sh` and `python -B controls.py` in mbed-includes.
+Adding the files as auxiliary context cleared two warnings and added eight
+references. Both `dcde92a6` and `f30156da` matched zero of the five
+target identities in either configuration. The scored scope stays
+unchanged. Strict gap **13,291**, conservative count **13,314**.
