@@ -1865,3 +1865,10 @@ Servo's six19 factor pins six 1.9 in the same test installation. Beam
 pins TensorFlow 2.12.0 in a separate Tox environment. Withhold Beam in
 the conservative count, correcting the provisional replay that credited
 both. Strict **13,252 → 13,250** and conservative **13,301 → 13,300**.
+
+## 17:15 UTC · Tox checkpoint
+
+`GOPROXY=off go test -count=1 ./...` and `GOPROXY=off go vet ./...`
+passed. The documented `ledger.py --manifest` replay with the updated
+withholding list verified 5,151 strict credits including 50 withheld
+through 60d265c6. The prior 49 withheld identities remain unchanged.
