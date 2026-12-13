@@ -2196,3 +2196,28 @@ watchdog. The exact installers and selected artifacts are unknown.
 Pip 24.0 accepted the three legacy comparisons. Pip 26.1.2 rejected
 them and cf27e152 reported diagnostics. Keep the existing grammar.
 No inferred versions. Strict **13,246**, conservative **13,291**.
+
+## 18:27 UTC · Rebuild frozen inputs and replay cf27e152
+
+In freeze-closeout, `python3 -B freeze.py --bench "$bench" --output
+"$PWD/rebuild"` at 809e68d4, followed by `audit.py` and
+`check_classifier.py`, reproduced all nine frozen artifacts byte for
+byte. All 22,000 scanner reports, 22,000 metadata files and 16 scoring
+inputs matched. The 11,000 scored pins include the 13 extension pins.
+Filtering excluded 5,958 SBOM-only identities and retained 3,844 with
+mixed evidence. Of the 18,401 historical misses, 5,609 occurred when
+DepLens had higher raw counts and 1,618 when the totals tied.
+
+In integrated-release, `./verify.sh` and `./reproduce.sh recheck` in
+the extracted bundle verified the paired eaacb696 and cf27e152 scans.
+The 18,492 files cover all 29,318 frozen gap evidence pairs at 1,665
+pins. Of 5,155 credits, 5,101 reproduced on a frozen evidence path and
+54 only on another path at the same pin. The 512 added paths restored
+17,431 historical overlaps. No new native matches were lost. Another
+17,289 auxiliary paths lack staged bytes. This limits regression coverage.
+
+The durable `deplens-osv-cf27e152-release.tar.zst` SHA-256 is
+`52613a89cfdca2f42f547eb085832ebf861dea9c0c3d912c99e23cc256d37a18`.
+A fresh extraction reproduced the three archived binaries and reports.
+All three ledger files matched the saved release checkpoint byte for
+byte. Strict **13,246**, conservative **13,291**.
