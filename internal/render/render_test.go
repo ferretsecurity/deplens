@@ -330,3 +330,30 @@ func TestJSONDoesNotEscapeHTMLSensitiveCharacters(t *testing.T) {
 		t.Fatalf("unexpected escaping: %s", output)
 	}
 }
+
+func TestProjectOnlySourceIsVisible(t *testing.T) {
+	result := analyze.ScanResult{Sources: []analyze.DependencySourceResult{{
+		Path: "uv.lock", Form: analyze.FormLockfile,
+		Analysis: analyze.SourceAnalysis{Presence: analyze.PresenceAbsent, Extraction: analyze.ExtractionComplete},
+		Projects: []analyze.ProjectIdentity{{Name: "app", Version: "1.0", Kind: "editable", Path: "."}},
+	}}}
+	if got := Human(result, HumanOptions{}); !strings.Contains(got, "uv.lock [lockfile · no dependency references]\n  project: app@1.0\n") {
+		t.Fatalf("unexpected text: %s", got)
+	}
+	data, err := JSON(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out struct {
+		Sources []struct {
+			Projects     []analyze.ProjectIdentity `json:"projects"`
+			Dependencies json.RawMessage           `json:"dependencies"`
+		} `json:"sources"`
+	}
+	if err := json.Unmarshal(data, &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Sources) != 1 || len(out.Sources[0].Projects) != 1 || out.Sources[0].Projects[0] != result.Sources[0].Projects[0] || out.Sources[0].Dependencies != nil {
+		t.Fatalf("unexpected JSON: %s", data)
+	}
+}

@@ -3619,6 +3619,14 @@ func TestDefaultRulesScanUVLockFilteredEmptyFixture(t *testing.T) {
 	if source.Path != "uv.lock" {
 		t.Fatalf("unexpected dependency source path: %+v", source)
 	}
+	wantProjects := []ProjectIdentity{
+		{Name: "editable-lib", Version: "0.1.0", Kind: "editable", Path: "."},
+		{Name: "workspace-lib", Version: "0.2.0", Kind: "workspace"},
+		{Name: "virtual-lib", Version: "0.3.0", Kind: "virtual", Path: "."},
+	}
+	if !slices.Equal(source.Projects, wantProjects) {
+		t.Fatalf("projects = %+v, want %+v", source.Projects, wantProjects)
+	}
 	if source.Dependencies != nil {
 		t.Fatalf("expected no dependencies, got %+v", source.Dependencies)
 	}
@@ -4125,6 +4133,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("haskell-package-yaml"),
 		DetectorID("dotnet-packages-config"),
 		DetectorID("dotnet-packages-lock"),
+		DetectorID("dotnet-deps-json"),
 		DetectorID("dotnet-directory-packages-props"),
 		DetectorID("dotnet-paket-dependencies"),
 		DetectorID("dotnet-paket-lock"),

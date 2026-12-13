@@ -98,6 +98,44 @@ dependency links and artifact metadata are not separate references. Empty
 package arrays produce no source result. Invalid TOML produces a failed source
 with a diagnostic.
 
+## Project identities
+
+A source can report a `projects` array alongside `dependencies`. Each entry
+records an explicit local project name and version. Sources without project
+identities omit the array. For example, an editable root in `uv.lock` produces
+the following source fields when it has no dependencies.
+
+```json
+{
+  "analysis": { "presence": "absent", "extraction": "complete" },
+  "projects": [
+    { "name": "instructor", "version": "1.18.0", "kind": "editable", "path": "." }
+  ]
+}
+```
+
+- `uv.lock` records editable roots at `.` or `./`, virtual projects and
+  explicit `workspace = true` entries. The kind is `editable`, `virtual` or
+  `workspace`. Editable and virtual entries keep their declared path.
+- .NET `*.deps.json` records each `libraries` entry of type `project` with
+  a name and version as kind `project`. This includes the application and
+  local projects it references. The manifest does not label which is the root.
+
+Project identities do not affect dependency counts or presence. Human
+output shows them as `project: name@version` even for project-only sources.
+
+## uv.lock editable roots
+
+An editable project at `.` or `./` also appears in `dependencies` when it has a recorded version
+and a resolved dependency edge from another package uniquely selects it.
+Matching uses the normalized Python package name and any exact version or
+source selector on the edge. Package dependency lists, optional dependencies,
+and development groups can supply edges. Metadata declarations and self-edges
+do not qualify. Virtual projects and explicit workspace sources appear only in `projects` when versioned.
+
+The reference has `origin_kind: "path"`, `raw` in `name==version` form, and
+the name, version, and any resolution markers from the selected package entry.
+
 ## Fields
 
 Most fields hold strings. `resolution_markers` is an array of strings and
@@ -161,6 +199,14 @@ on the recorded version is removed before deduplication. Module path suffixes
 such as `/v2` remain intact. Checksums are not exported or verified. These
 records may include historical versions and do not describe the selected build
 list or direct versus indirect requirements.
+
+## NuGet runtime dependency manifests
+
+In `*.deps.json`, each `libraries` entry with `type: "package"` and a valid
+`PackageId/version` key produces one NuGet reference. The manifest must name
+a runtime target present in `targets`. The full key is preserved in `raw`,
+its package ID in `name`, and its selected version in `version`. The
+`source_group` is `libraries`. Project entries appear in `projects`. Assembly references are excluded.
 
 ## VERS normalization
 

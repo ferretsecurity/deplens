@@ -1,0 +1,35 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0/linux-x64",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {},
+    ".NETCoreApp,Version=v8.0/linux-x64": {
+      "Example.App/1.0.0": {
+        "dependencies": {
+          "Example.Runtime": "2.5.0-rc.2",
+          "Example.Assembly": "0.0.0.0"
+        },
+        "runtime": {"Example.App.dll": {}}
+      },
+      "Example.Runtime/2.5.0-rc.2": {
+        "dependencies": {"Example.Native": "1.2.3.4"},
+        "runtime": {"lib/net8.0/Example.Runtime.dll": {"assemblyVersion": "2.5.0.0"}}
+      },
+      "Example.Native/1.2.3.4": {
+        "native": {"runtimes/linux-x64/native/libexample.so": {}}
+      },
+      "Example.Assembly/0.0.0.0": {
+        "runtime": {"Example.Assembly.dll": {}}
+      }
+    }
+  },
+  "libraries": {
+    "Example.App/1.0.0": {"type": "project"},
+    "Example.Runtime/2.5.0-rc.2": {"type": "package", "path": "example.runtime/2.5.0-rc.2"},
+    "Example.Native/1.2.3.4": {"type": "package", "path": "example.native/1.2.3.4"},
+    "Example.Assembly/0.0.0.0": {"type": "reference"}
+  }
+}

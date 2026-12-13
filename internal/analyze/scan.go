@@ -114,6 +114,15 @@ type Diagnostic struct {
 	Message  string             `json:"message"`
 }
 
+// ProjectIdentity describes a local project declared by a source, independently
+// of whether another package depends on it.
+type ProjectIdentity struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	Kind    string `json:"kind"`
+	Path    string `json:"path,omitempty"`
+}
+
 type DependencySourceResult struct {
 	Detector     DetectorID            `json:"detector"`
 	Path         string                `json:"path"`
@@ -121,6 +130,7 @@ type DependencySourceResult struct {
 	Form         SourceForm            `json:"form"`
 	Roles        []SourceRole          `json:"roles"`
 	Analysis     SourceAnalysis        `json:"analysis"`
+	Projects     []ProjectIdentity     `json:"projects,omitempty"`
 	Dependencies []DependencyReference `json:"dependencies,omitempty"`
 	Diagnostics  []Diagnostic          `json:"diagnostics,omitempty"`
 	Groups       []DependencyGroup     `json:"-"`

@@ -1,7 +1,9 @@
 package analyze
 
 import (
+	"bytes"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -10,8 +12,8 @@ import (
 type uvLockParser struct{}
 
 type uvLockFile struct {
-	Version  *int            `toml:"version"`
-	Packages []uvLockPackage `toml:"package"`
+	Version  *int             `toml:"version"`
+	Packages []toml.Primitive `toml:"package"`
 }
 
 type uvLockPackage struct {
@@ -19,6 +21,12 @@ type uvLockPackage struct {
 	Version           string        `toml:"version"`
 	ResolutionMarkers []string      `toml:"resolution-markers"`
 	Source            *uvLockSource `toml:"source"`
+
+	// Malformed edges must not prevent extraction from the package records.
+	Dependencies toml.Primitive `toml:"dependencies"`
+	Optional     toml.Primitive `toml:"optional-dependencies"`
+	Development  toml.Primitive `toml:"dev-dependencies"`
+	Groups       toml.Primitive `toml:"dependency-groups"`
 }
 
 type uvLockSource struct {
@@ -30,33 +38,51 @@ type uvLockSource struct {
 	URL       *string `toml:"url"`
 }
 
+type uvLockEdge struct {
+	Name    string  `toml:"name"`
+	Version *string `toml:"version"`
+	// A pointer distinguishes an omitted source from one that decodes to a nil map.
+	Source *map[string]string `toml:"source"`
+	Marker string             `toml:"marker"`
+	Extra  []string           `toml:"extra"`
+}
+
 func newUVLockParser(raw uvLockMatcherConfig) (sourceAnalyzer, error) {
 	return uvLockParser{}, nil
 }
 
 func (p uvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	var file uvLockFile
-	if err := toml.Unmarshal(content, &file); err != nil {
+	meta, err := toml.NewDecoder(bytes.NewReader(content)).Decode(&file)
+	if err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse toml file %q: %w", path, err)
+	}
+	packages := make([]uvLockPackage, len(file.Packages))
+	for i, raw := range file.Packages {
+		if err := meta.PrimitiveDecode(raw, &packages[i]); err != nil {
+			return sourceAnalyzerResult{}, fmt.Errorf("parse toml file %q: %w", path, err)
+		}
 	}
 	if file.Version == nil {
 		return sourceAnalyzerResult{}, nil
 	}
 
-	dependencies := make([]DependencyReference, 0, len(file.Packages))
-	for _, pkg := range file.Packages {
+	referenced := uvLockReferencedRoots(&meta, packages, file.Packages)
+	var projects []ProjectIdentity
+	dependencies := make([]DependencyReference, 0, len(packages))
+	for i, pkg := range packages {
 		if pkg.Name == "" {
 			continue
 		}
 		if pkg.Source != nil {
-			if pkg.Source.Editable != nil && isSelfEditableSource(*pkg.Source.Editable) {
-				continue
-			}
-			if pkg.Source.Workspace != nil && *pkg.Source.Workspace {
-				continue
-			}
-			if pkg.Source.Virtual != nil {
-				continue
+			if kind, path := pkg.Source.project(); kind != "" {
+				if strings.TrimSpace(pkg.Name) != "" && strings.TrimSpace(pkg.Version) != "" {
+					projects = append(projects, ProjectIdentity{Name: pkg.Name, Version: pkg.Version, Kind: kind, Path: path})
+				}
+				// A resolved edge can also make an editable root a dependency.
+				if kind != "editable" || !referenced[i] {
+					continue
+				}
 			}
 			if pkg.Source.Path != nil || (pkg.Version == "" && pkg.Source.Editable != nil && strings.TrimSpace(*pkg.Source.Editable) != "") {
 				dependencies = append(dependencies, DependencyReference{
@@ -92,17 +118,126 @@ func (p uvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	}
 
 	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
+		dependencies = nil
+	}
+	return sourceAnalyzerResult{
+		Recognized:   true,
+		Analysis:     completeAnalysis(dependencies),
+		Projects:     projects,
+		Dependencies: dependencies,
+	}, nil
+}
+
+func (s uvLockSource) project() (kind, path string) {
+	switch {
+	case s.Virtual != nil:
+		return "virtual", *s.Virtual
+	case s.Workspace != nil && *s.Workspace:
+		return "workspace", ""
+	case s.Editable != nil && isSelfEditableSource(*s.Editable):
+		return "editable", *s.Editable
+	}
+	return "", ""
+}
+
+var uvLockNameSeparators = regexp.MustCompile(`[-_.]+`)
+
+func uvLockName(name string) string {
+	name = strings.ToLower(name)
+	if strings.ContainsAny(name, "_.") || strings.Contains(name, "--") {
+		return uvLockNameSeparators.ReplaceAllString(name, "-")
+	}
+	return name
+}
+
+func uvLockReferencedRoots(meta *toml.MetaData, packages []uvLockPackage, rawPackages []toml.Primitive) map[int]bool {
+	roots := make(map[string]int)
+	names := make(map[string]int)
+	for i, pkg := range packages {
+		name := uvLockName(pkg.Name)
+		names[name]++
+		if strings.TrimSpace(name) == "" || strings.TrimSpace(pkg.Version) == "" ||
+			pkg.Source == nil || pkg.Source.Editable == nil || !isSelfEditableSource(*pkg.Source.Editable) {
+			continue
+		}
+		var raw struct {
+			Source map[string]string `toml:"source"`
+		}
+		// Confirm that the source has only an editable path.
+		if meta.PrimitiveDecode(rawPackages[i], &raw) == nil && len(raw.Source) == 1 && raw.Source["editable"] == *pkg.Source.Editable {
+			roots[name] = i
+		}
+	}
+	// Even a package filtered from inventory can make an edge ambiguous.
+	for name := range roots {
+		if names[name] != 1 {
+			delete(roots, name)
+		}
+	}
+	if len(roots) == 0 {
+		return nil
 	}
 
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	referenced := make(map[int]bool)
+	for i, pkg := range packages {
+		if strings.TrimSpace(pkg.Name) == "" {
+			continue
+		}
+		lists := []toml.Primitive{pkg.Dependencies}
+		for _, raw := range []toml.Primitive{pkg.Optional, pkg.Development, pkg.Groups} {
+			var groups map[string]toml.Primitive
+			if meta.PrimitiveDecode(raw, &groups) == nil {
+				for _, list := range groups {
+					lists = append(lists, list)
+				}
+			}
+		}
+		for _, list := range lists {
+			var edges []toml.Primitive
+			if meta.PrimitiveDecode(list, &edges) != nil {
+				continue
+			}
+			for _, raw := range edges {
+				var edge uvLockEdge
+				if meta.PrimitiveDecode(raw, &edge) != nil {
+					continue
+				}
+				name := uvLockName(edge.Name)
+				target, ok := roots[name]
+				if !ok || i == target || !edge.matches(packages[target]) {
+					continue
+				}
+				if uvLockKnownEdgeFields(meta, raw) {
+					referenced[target] = true
+					delete(roots, name)
+				}
+			}
+		}
+		if len(roots) == 0 {
+			break
+		}
+	}
+	return referenced
+}
+
+func (edge uvLockEdge) matches(pkg uvLockPackage) bool {
+	return (edge.Version == nil || *edge.Version == pkg.Version) &&
+		(edge.Source == nil || len(*edge.Source) == 1 && (*edge.Source)["editable"] == *pkg.Source.Editable)
+}
+
+func uvLockKnownEdgeFields(meta *toml.MetaData, raw toml.Primitive) bool {
+	var fields map[string]toml.Primitive
+	if meta.PrimitiveDecode(raw, &fields) != nil {
+		return false
+	}
+	for key := range fields {
+		switch key {
+		case "name", "version", "source", "marker", "extra":
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func isSelfEditableSource(value string) bool {

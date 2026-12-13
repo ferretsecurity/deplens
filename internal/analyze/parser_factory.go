@@ -208,6 +208,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newDotnetPackagesConfigParser)
 	case "dotnet-packages-lock":
 		return decodeAndCreate(raw.Analyzer, newDotnetPackagesLockParser)
+	case "dotnet-deps-json":
+		return decodeAndCreate(raw.Analyzer, newDotnetDepsJSONParser)
 	case "dotnet-paket-dependencies":
 		return decodeAndCreate(raw.Analyzer, newDotnetPaketDependenciesParser)
 	case "dotnet-paket-lock":
