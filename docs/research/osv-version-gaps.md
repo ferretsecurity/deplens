@@ -1975,3 +1975,14 @@ the link records. They are separate from the frozen gap. Prioritize
 the 1,700 locks without a stable witness first. The priority TSV has
 SHA-256 `3db729b3c42cd46671bec281a3cc35f18c75234774439ea996aba9d3c92ed075`.
 Strict **13,246**, conservative **13,291**.
+
+## 17:38 UTC · Remaining Tox fixtures
+
+In tox-tail, `bash reproduce.sh` checked 63 files against 47 PyPI
+identities at six pins on f7b0a76f. All 61 distinct Git blobs verified.
+The 23 scored sites were supported by literal declarations and none
+matched a target. All files passed the independent INI check. Two
+SQLFluff inheritance fixtures produced no Tox source record. A distinct
+count by host, repository, commit and path across tox-wide and tox-tail
+confirmed 303 unique inputs. The ledger reproduced byte for byte at
+**13,246 strict** and **13,291 conservative**.
