@@ -132,13 +132,13 @@ Only the pairs in the table below occur. The human output shows a label for each
 |------|-------------|---------|------------|
 | `present`/`complete` | `<n> dependencies` | The analyzer extracted all references in its scope. | Use the `dependencies` list. |
 | `present`/`partial` | `<n> dependencies · partial` | The analyzer extracted some references but could not read part of the source, so the list can miss references. A `warning` diagnostic says what it skipped. | Use the list, but do not treat it as complete. Read the diagnostics and check the skipped parts of the file. |
-| `present`/`unsupported` | `references present, not extracted` | The analyzer found references but does not extract them. The source has no `dependencies` list. | Read the file to find its dependencies. |
+| `present`/`unsupported` | `references present, not extracted` | The analyzer found references but extracted none of them. The source has no `dependencies` list. When the analyzer tried and failed, a `warning` diagnostic says why. | Read the file to find its dependencies. |
 | `absent`/`complete` | `no dependency references` | The analyzer read the source and found no references. | Nothing. The human output shows these sources only with `--show-without-dependencies`. |
 | `absent`/`unsupported` | `no dependency references` | The analyzer found no references. It does not extract references from this kind of source. | Nothing. The human output shows these sources only with `--show-without-dependencies`. |
-| `unknown`/`failed` | `analysis failed` | The analyzer could not read the source, for example a malformed file. An `error` diagnostic gives the cause. Checks that use the source can report `failed` runs. | Fix the cause that the diagnostic names, then scan again. The exit status stays `0`. |
-| `unknown`/`unsupported` | `identified only` | The detector has no analyzer. deplens matched the file by its name or path and did not read it, so it cannot tell whether the file has dependencies. | Do not treat the source as empty. Read the file, or check that another tool covers its format. |
+| `unknown`/`failed` | `analysis failed` | deplens could not read or parse the source, for example a malformed file. An `error` diagnostic gives the cause. Checks that use the source can report `failed` runs. | Fix the cause that the diagnostic names, then scan again. The exit status stays `0`. |
+| `unknown`/`unsupported` | `identified only` | deplens extracted no references and cannot tell whether the file has dependencies. Usually the detector has no analyzer and did not read the file. | Do not treat the source as empty. Read the file, or check that another tool covers its format. |
 
-Detectors with `none` in the Analyzer column of [Dependency coverage](dependency-coverage.md) give `unknown`/`unsupported` for every file that deplens can open.
+Detectors with `none` in the Analyzer column of [Dependency coverage](dependency-coverage.md) give `unknown`/`unsupported` for every file that deplens can open. An analyzer can also give this pair with a `warning` diagnostic. For example, the Maven analyzer does so for a `pom.xml` that has no dependencies of its own and whose local parent POM is missing.
 
 For example, a `requirements.txt` that includes a missing file gives `present`/`partial`:
 
@@ -176,9 +176,28 @@ Each diagnostic has these fields:
 
 | Field | Description |
 |-------|-------------|
-| `severity` | `warning` when references are still usable, or `error` when analysis failed. |
-| `code` | A code for the problem, for example `included-requirement-unreadable`. |
+| `severity` | `warning` when analysis was incomplete, or `error` when analysis failed. |
+| `code` | A code for the problem. See [Diagnostic codes](#diagnostic-codes). |
 | `message` | A description for people. |
+
+### Diagnostic codes
+
+Codes marked "warning or error" are `warning` when the analyzer extracted some references (extraction `partial`), and `error` when it extracted none (extraction `failed`).
+
+| Code | Severity | Cause |
+|------|----------|-------|
+| `source-read-failed` | error | deplens cannot open the file, for example because of a missing permission or a link to a missing file. |
+| `source-analysis-failed` | error | The analyzer cannot parse the file, for example malformed JSON. |
+| `dependency-extraction-incomplete` | warning | The analyzer skipped part of the file. Examples: a variable or unknown option in an install command, an unresolved Gradle catalog alias, a missing local parent POM. See [Scan and extraction notes](extraction-notes.md). |
+| `included-requirement-unreadable` | warning or error | A file that a requirements file includes with `-r` cannot be read. |
+| `unsupported-python-requirement` | warning | A requirements line has a syntax that deplens cannot classify. The reference keeps only `raw`. |
+| `python-pyproject-incomplete` | warning or error | `pyproject.toml` has a `project.dynamic` value that deplens cannot follow. |
+| `python-call-incomplete` | warning or error | A `setup()` call uses a value that is not a literal, for example `install_requires=requirements`. |
+| `javascript-catalog-unresolved` | warning | deplens cannot resolve a `catalog:` reference in `package.json`, for example because no catalog configuration owns the manifest. |
+| `python-cdk-incomplete` | warning or error | A Python CDK Glue job declares its Python modules with a value that deplens cannot read statically. |
+| `typescript-cdk-incomplete` | warning or error | A TypeScript CDK Glue job declares its Python modules with a value that deplens cannot read statically. |
+| `terraform-glue-incomplete` | warning or error | A Terraform Glue job declares its Python modules with a value that deplens cannot evaluate statically, for example a variable. |
+| `databricks-bundle-incomplete` | warning or error | A Databricks bundle job, task, or library is malformed or unsupported, for example an empty `pypi.package`. |
 
 ## Generation fields
 
