@@ -65,6 +65,7 @@ The path defaults to the current directory. Run `deplens --help` for all options
 - [What can deplens extract from each format?](docs/extraction-notes.md)
 - [What do checks and findings report?](docs/checks.md)
 - [How do I add my own rules?](docs/custom-rules.md)
+- [Which keys does each analyzer type take in a custom rule?](docs/analyzer-types.md)
 - [How do I turn found dependencies into files my scanner can read?](docs/generation.md)
 - [How do I generate Python requirements for CI?](docs/generated-requirements-vendor-ci.md)
 - [How do I find gaps in my SCA scanner's coverage?](docs/coverage-presets.md)

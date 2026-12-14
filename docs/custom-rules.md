@@ -100,7 +100,7 @@ A rule file is one YAML document with a `rules` list of detectors, a `checks` li
 | `roles` | Yes | A list of one or more [source roles](../GLOSSARY.md#source-classification), each used once. |
 | `filename-regex` | At least one selector | A Go regular expression that deplens matches against the file name, without its directory. |
 | `path-glob` | At least one selector | A pattern that deplens matches against the path relative to the scan root, for example `other/*.manifest`. |
-| `analyzer` | No | A mapping with a `type` key and the keys that this type accepts. The Analyzer column of [Dependency coverage](dependency-coverage.md) lists the types that the built-in detectors use. |
+| `analyzer` | No | A mapping with a `type` key and the keys that this type accepts. See [Analyzer types](analyzer-types.md). |
 | `package-type` | No | The `package_type` value for each dependency reference that the analyzer returns without one. deplens logs a warning for an unknown value and keeps it. |
 | `generate` | No | `python-requirements` or `maven-pom`. See [Generate dependency sources](generation.md). |
 
