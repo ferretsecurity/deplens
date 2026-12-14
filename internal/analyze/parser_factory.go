@@ -100,6 +100,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPythonMatcher)
 	case "py-requirements":
 		return decodeAndCreate(raw.Analyzer, newPyRequirementsMatcher)
+	case "home-assistant":
+		return decodeAndCreate(raw.Analyzer, newHomeAssistantParser)
 	case "python-pyproject":
 		return decodeAndCreate(raw.Analyzer, newPythonPyprojectParser)
 	case "conda-environment":

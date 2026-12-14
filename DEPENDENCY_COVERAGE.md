@@ -65,6 +65,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `python-pixi-lock` | `lockfile` | `resolution, integrity` | `pixi-lock` | select, recognize, extract selected PyPI artifacts (schema 7), normalize |
 | `python-conda-lock` | `lockfile` | `resolution, integrity` | `yaml` | select, recognize, assess-presence |
 | `python-conda-env-alt` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
+| `home-assistant` | `manifest` | `declaration, constraint` | `home-assistant` | select, recognize, extract, normalize, relate |
 | `python-pyproject` | `manifest` | `declaration, constraint` | `python-pyproject` | select, recognize, extract, normalize |
 | `python-conda-environment` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
 | `python-pipfile` | `manifest` | `declaration, constraint` | `toml` | select, recognize, extract, normalize |

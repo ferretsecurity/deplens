@@ -115,6 +115,13 @@ rules:
     filename-regex: '^conda\.ya?ml$'
     analyzer:
       type: conda-environment
+  - id: home-assistant
+    package-type: pypi
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^manifest\.json$'
+    analyzer:
+      type: home-assistant
   - id: python-pyproject
     form: manifest
     roles: [declaration, constraint]

@@ -717,6 +717,15 @@ entry is unsupported. Malformed collection delimiters fail extraction.
 - Do not infer missing classifications. An omitted field means that deplens did
   not provide that fact for this reference.
 
+## Home Assistant integrations
+
+The `home-assistant` detector reads `manifest.json` when the integration
+has a name, its domain matches the containing directory and it declares a
+`requirements` array. The array supplies direct runtime PyPI references
+with `source_group` of `requirements`. A pin such as `demo.client==1.2.3`
+keeps `==1.2.3` in `version_constraint`. The separate `dependencies` and
+`after_dependencies` lists name integrations and are excluded from PyPI.
+
 ## Ansible Galaxy and Puppet Forge
 
 Ansible `requirements.yml` and `requirements.yaml` report Galaxy names under
