@@ -816,6 +816,13 @@ and its specifier. For a qualified selector such as `parent@2>child`,
 package. These groups and engine requirements have an inconclusive relationship
 because the declarations alone do not establish which packages are installed.
 
+A `catalog:` replacement in `resolutions`, `pnpm.overrides` or pnpm workspace
+overrides keeps its original selector and raw specifier. The owning catalog
+supplies the target and the `catalog_source`, `catalog_name` and
+`catalog_specifier` attributes. Unresolved entries retain the declared
+package name with a diagnostic and no inferred version. Unused catalog
+definitions do not add dependencies.
+
 Yarn resolutions and pnpm overrides support `link:` paths and simple
 `workspace:` requirements. Yarn resolutions also accept `portal:` paths.
 Links and portals have path origin. Workspace references keep workspace

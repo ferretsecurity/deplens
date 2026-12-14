@@ -123,3 +123,56 @@ func TestScanLocalJavaScriptReplacements(t *testing.T) {
 		}
 	}
 }
+
+func TestScanPNPMReplacementCatalogs(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "javascript", "catalog-replacements"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"package.json", "pnpm-workspace.yaml"} {
+		s := sourceForPath(t, result, path)
+		if len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+			t.Fatalf("%+v", s)
+		}
+		d := s.Dependencies[0]
+		if d.Attributes["catalog_source"] != "pnpm-workspace.yaml" || d.Relationship != RelationshipInconclusive || d.OriginKind != OriginRegistry || d.VERS == "" {
+			t.Errorf("%+v", d)
+		}
+		if path == "package.json" {
+			if d.Name != "widget" || d.VersionConstraint != "^2.1.0" || d.Attributes["catalog_name"] != "default" || d.SourceGroup != "pnpm.overrides" {
+				t.Errorf("%+v", d)
+			}
+		} else if d.Name != "@team/adapter" || d.Attributes["declared_name"] != "adapter" || d.Attributes["selector"] != "parent>adapter" || d.Raw != "adapter@catalog:tools" || d.VersionConstraint != "1.2.3" || d.Attributes["catalog_specifier"] != "npm:@team/adapter@1.2.3" {
+			t.Errorf("%+v", d)
+		}
+	}
+}
+
+func TestScanCatalogReplacementOwnership(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, ".yarnrc.yml"), "catalog:\n  widget: 2.0.0\n")
+	mustWriteFile(t, filepath.Join(root, "package.json"), `{"resolutions":{"widget":"catalog:"},"pnpm":{"overrides":{"widget":"catalog:"}}}`)
+	mustWriteFile(t, filepath.Join(root, "standalone", "pnpm-workspace.yaml"), "overrides:\n  helper: 'catalog:'\n  missing: 'catalog:other'\ncatalog:\n  helper: 1.0.0\n")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ path, group, version string }{
+		{"package.json", "resolutions", "2.0.0"},
+		{"standalone/pnpm-workspace.yaml", "overrides", "1.0.0"},
+	} {
+		s := sourceForPath(t, result, tc.path)
+		if len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionPartial || len(s.Diagnostics) != 1 || s.Diagnostics[0].Code != "javascript-catalog-unresolved" {
+			t.Fatalf("%+v", s)
+		}
+		for _, d := range s.Dependencies {
+			if d.SourceGroup == tc.group && d.Name != "missing" {
+				if d.VersionConstraint != tc.version {
+					t.Errorf("%+v", d)
+				}
+			} else if d.OriginKind != "" || d.VersionConstraint != "" {
+				t.Errorf("%+v", d)
+			}
+		}
+	}
+}

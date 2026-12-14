@@ -42,7 +42,7 @@ func resolveJavaScriptCatalogs(sources []DependencySourceResult, projects javasc
 	}
 	for index := range sources {
 		source := &sources[index]
-		if source.Detector != "js" {
+		if source.Detector != "js" && source.Detector != "js-pnpm-workspace" {
 			continue
 		}
 		var config *javascriptCatalogConfig
@@ -71,7 +71,10 @@ func resolveJavaScriptCatalogs(sources []DependencySourceResult, projects javasc
 				if (config.manager == "pnpm" || config.manager == "bun") && catalogName == "" {
 					catalogName = "default"
 				}
-				if dependency.SourceGroup == "overrides" && (config.manager != "bun" || config.path != source.Path) {
+				if dependency.SourceGroup == "pnpm.overrides" && config.manager != "pnpm" {
+					err = fmt.Errorf("pnpm overrides require a pnpm catalog")
+				}
+				if source.Detector == "js" && dependency.SourceGroup == "overrides" && (config.manager != "bun" || config.path != source.Path) {
 					err = fmt.Errorf("catalog overrides require a Bun catalog in the same manifest")
 				}
 			}

@@ -167,6 +167,10 @@ func javascriptReplacement(group, name, spec string) (DependencyReference, bool)
 		return npmOverrideReplacement(name, spec)
 	}
 	switch protocol {
+	case "catalog":
+		dep := packageJSONDependency(name, spec, group, "")
+		dep.Relationship = RelationshipInconclusive
+		return dep, true
 	case "patch":
 		if group == "resolutions" {
 			return yarnPatchReplacement(name, spec)

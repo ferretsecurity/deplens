@@ -136,3 +136,14 @@ func TestLocalReplacementBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestCatalogReplacementPreservesDeclaration(t *testing.T) {
+	deps, messages := javascriptReplacements("resolutions", map[string]any{"parent/widget": "catalog:tools"})
+	if len(deps) != 1 || len(messages) != 0 {
+		t.Fatalf("%+v %v", deps, messages)
+	}
+	d := deps[0]
+	if d.Name != "widget" || d.Raw != "widget@catalog:tools" || d.VersionConstraint != "" || d.OriginKind != "" || d.Attributes["selector"] != "parent/widget" || d.Relationship != RelationshipInconclusive {
+		t.Fatalf("%+v", d)
+	}
+}
