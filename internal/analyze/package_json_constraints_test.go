@@ -96,3 +96,12 @@ func TestPackageJSONHostEngines(t *testing.T) {
 		}
 	}
 }
+
+func TestEngineManagerRedirects(t *testing.T) {
+	got, err := (packageJSONParser{}).Analyze("package.json", []byte(`{"engines":{
+  "npm":"please-use-yarn","yarn":"please-use-pnpm","node":"22.x"
+ }}`))
+	if err != nil || len(got.Diagnostics) != 0 || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "node" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

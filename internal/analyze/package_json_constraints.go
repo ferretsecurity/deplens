@@ -26,6 +26,11 @@ func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyRefere
 				messages = append(messages, fmt.Sprintf("engines.%s: expected a version constraint", name))
 				continue
 			}
+			// A manager redirect discourages installation with this engine.
+			switch spec {
+			case "please-use-npm", "please-use-pnpm", "please-use-yarn", "please-use-bun":
+				continue
+			}
 			refs = append(refs, DependencyReference{PackageType: "generic", Raw: name + "@" + spec, Name: name, VersionConstraint: spec, SourceGroup: "engines", Scope: scope, Relationship: RelationshipInconclusive})
 		}
 	}

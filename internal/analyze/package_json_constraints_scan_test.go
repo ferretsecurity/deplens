@@ -64,3 +64,16 @@ func TestScanDevelopmentToolsWithoutInstallDeclarations(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestScanEngineRedirectPreservesManagerPin(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "package.json"), `{"engines":{"npm":"please-use-pnpm"},"packageManager":"pnpm@10.0.1"}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	deps := sourceForPath(t, result, "package.json").Dependencies
+	if len(deps) != 1 || deps[0].Name != "pnpm" || deps[0].SourceGroup != "packageManager" || deps[0].VersionConstraint != "10.0.1" {
+		t.Fatalf("%+v", deps)
+	}
+}
