@@ -4216,6 +4216,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("kustomize-images"),
 		DetectorID("pulumi-project"),
 		DetectorID("kubernetes-images"),
+		DetectorID("helm-values"),
 		DetectorID("github-actions-action"),
 		DetectorID("bazel-workspace"),
 		DetectorID("bazel-module"),

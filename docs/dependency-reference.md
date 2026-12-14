@@ -706,6 +706,15 @@ entry is unsupported. Malformed collection delimiters fail extraction.
 - Do not infer missing classifications. An omitted field means that deplens did
   not provide that fact for this reference.
 
+## Helm values
+
+In `values.yaml` and `values.yml`, `helm-values` reads literal container
+images under `image` and keys ending in `Image`. It also reads repository
+maps under `images`. The detector combines a repository with its optional
+registry, tag and digest. The YAML field path becomes `source_group`, the
+tag becomes `version` and the digest goes in `attributes.digest`. Deplens
+does not render templates or merge chart defaults.
+
 ## Kubernetes workload images
 
 The `kubernetes-images` detector reads Pod, Deployment, ReplicaSet, DaemonSet,

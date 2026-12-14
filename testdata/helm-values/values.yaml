@@ -1,0 +1,7 @@
+server:
+  image:
+    registry: registry.example.org:5000
+    repository: team/server
+    tag: "1.2"
+sidecars:
+  - image: busybox@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
