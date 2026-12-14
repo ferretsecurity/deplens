@@ -30,3 +30,23 @@ terraform {
 		t.Fatalf("%+v", aws)
 	}
 }
+
+func TestTofuDynamicModules(t *testing.T) {
+	result, err := (terraformProvidersParser{}).Analyze("main.tofu", []byte(`
+terraform { required_version = "1.9.0" }
+module "unknown" { source = var.src }
+module "known" {
+  source = "example.org/team/project/aws"
+  version = var.version
+}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis.Extraction != ExtractionPartial || len(result.Diagnostics) == 0 || len(result.Dependencies) != 2 {
+		t.Fatalf("%+v", result)
+	}
+	if result.Dependencies[0].Name != "example.org/team/project/aws" || result.Dependencies[0].VersionConstraint != "" || result.Dependencies[1].Name != "opentofu/opentofu" {
+		t.Fatalf("%+v", result.Dependencies)
+	}
+}

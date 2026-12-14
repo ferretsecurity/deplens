@@ -66,3 +66,44 @@ resource "terraform_data" "second" {}
 		t.Fatalf("%+v", parent)
 	}
 }
+
+func TestTerraformModulesAndRequirements(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "terraform", "modules"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	main := sourceForPath(t, result, "main.tf")
+	if len(main.Dependencies) != 3 {
+		t.Fatalf("%+v", main)
+	}
+	for _, d := range main.Dependencies {
+		if d.SourceGroup != "module" {
+			t.Fatalf("%+v", d)
+		}
+		switch d.Attributes["declared_name"] {
+		case "network":
+			if d.Name != "acme/vpc/aws" || d.VersionConstraint != "~> 2.0" || d.Attributes["source_path"] != "modules/network" {
+				t.Errorf("%+v", d)
+			}
+		case "child":
+			if d.Name != "" || d.OriginKind != OriginPath || d.Attributes["source_path"] != "./child" {
+				t.Errorf("%+v", d)
+			}
+		case "app":
+			if d.Name != "github.com/acme/foo" || d.OriginKind != OriginGit || d.Attributes["source_ref"] != "v1.2.3" || d.Version != "" {
+				t.Errorf("%+v", d)
+			}
+		default:
+			t.Errorf("%+v", d)
+		}
+	}
+	versions := sourceForPath(t, result, "versions.tf")
+	if len(versions.Dependencies) != 2 {
+		t.Fatalf("%+v", versions)
+	}
+	for _, d := range versions.Dependencies {
+		if d.Name != "hashicorp/aws" && (d.Name != "hashicorp/terraform" || d.VersionConstraint != ">= 1.5.7" || d.Scope != ScopeBuild) {
+			t.Errorf("%+v", d)
+		}
+	}
+}

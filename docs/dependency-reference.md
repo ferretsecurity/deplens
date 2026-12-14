@@ -72,7 +72,7 @@ written in the manifest. A version-specific match takes precedence over a
 replacement for all versions of that module. Unmatched directives add no
 dependency entries.
 
-## Terraform and OpenTofu providers
+## Terraform and OpenTofu providers, modules and tools
 
 The `terraform-providers` rule reads native HCL in `.tf` and `.tofu` files.
 Each `required_providers` entry uses its lowercase source address as `name`,
@@ -89,6 +89,18 @@ prefix of a resource type. These references use `source_group` of
 `implied_providers` and the local name as `raw`. The built-in Terraform
 provider uses `terraform.io/builtin/terraform` and has no registry origin.
 Deplens reads modules present in the scan tree without downloading modules.
+
+A module call has `source_group` of `module`, the source string in `raw`
+and its label in `attributes.declared_name`. A registry module uses the
+package address as `name` and keeps the declared `version_constraint`.
+A Git module records the repository name, `source_url` and optional
+`source_ref` attributes. A subdirectory goes in `attributes.source_path`.
+Local paths and archive URLs remain unnamed. Dynamic sources or constraints
+produce diagnostics.
+
+The `required_version` group records the CLI constraint in build scope.
+Deplens uses the file extension to assume `hashicorp/terraform` for `.tf`
+and `opentofu/opentofu` for `.tofu`. Either tool can read `.tf` files.
 
 ## Bundler lockfile gems
 

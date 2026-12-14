@@ -27,11 +27,32 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 	declared := make(map[string]bool)
 	implied := make(map[string]bool)
 	for _, block := range file.Body.(*hclsyntax.Body).Blocks {
+		if block.Type == "module" && len(block.Labels) == 1 {
+			dep, err := terraformModule(block)
+			if err != nil {
+				incomplete = append(incomplete, fmt.Sprintf("module.%s: %v", block.Labels[0], err))
+			}
+			if dep.Raw != "" {
+				deps = append(deps, dep)
+			}
+			continue
+		}
 		if block.Type != "terraform" || len(block.Labels) != 0 {
 			if local := terraformProviderLocalName(block); local != "" {
 				implied[local] = true
 			}
 			continue
+		}
+		if attr := block.Body.Attributes["required_version"]; attr != nil {
+			if version, ok := terraformLiteralString(attr.Expr); ok && strings.TrimSpace(version) != "" {
+				name := "hashicorp/terraform"
+				if strings.HasSuffix(path, ".tofu") {
+					name = "opentofu/opentofu"
+				}
+				deps = append(deps, DependencyReference{PackageType: "generic", Raw: name + "@" + version, Name: name, VersionConstraint: version, SourceGroup: "required_version", Relationship: RelationshipDirect, Scope: ScopeBuild})
+			} else {
+				incomplete = append(incomplete, "required_version must be a static non-empty string")
+			}
 		}
 		for _, required := range block.Body.Blocks {
 			if required.Type != "required_providers" || len(required.Labels) != 0 {
