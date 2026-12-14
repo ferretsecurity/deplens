@@ -337,9 +337,12 @@ rules:
     analyzer:
       type: gradle-version-catalog
   - id: java-gradle-wrapper
+    package-type: generic
     form: tool-config
     roles: [configuration]
     path-glob: '**/gradle/wrapper/gradle-wrapper.properties'
+    analyzer:
+      type: gradle-wrapper
   - id: scala-sbt-build
     package-type: maven
     form: build-definition

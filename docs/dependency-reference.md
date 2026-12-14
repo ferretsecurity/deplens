@@ -778,3 +778,10 @@ stylesheet links under `cdnjs.cloudflare.com/ajax/libs/`, it also reports
 the library name and version from the URL, with `source_group` set to
 `cdnjs`. For example, `jquery/3.7.1/jquery.min.js` identifies `jquery`
 version `3.7.1`. The filename and query string stay in `attributes.source_url`.
+
+## Gradle wrapper distributions
+
+The Gradle wrapper detector reads the version from the `gradle-<version>-bin.zip`
+or `gradle-<version>-all.zip` filename in a literal HTTP(S) `distributionUrl`.
+It records a direct build dependency named `gradle`. The unescaped URL is
+available in `raw` and `attributes.source_url`. The scanner never downloads it.
