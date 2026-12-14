@@ -91,6 +91,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `java-gradle-kts` | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
 | `java-gradle-settings` | `workspace-definition` | `workspace, configuration` | — | select |
 | `java-gradle-settings-kts` | `workspace-definition` | `workspace, configuration` | — | select |
+| `java-gradle-script` | `build-definition` | `declaration, constraint, configuration` | `gradle-script` | select, recognize, extract, normalize, relate |
 | `java-gradle-verification-metadata` | `checksum-file` | `integrity, configuration` | `gradle-verification-metadata` | select, recognize, extract, normalize |
 | `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
 | `java-gradle-wrapper` | `tool-config` | `configuration` | `gradle-wrapper` | select, recognize, extract, normalize, relate |

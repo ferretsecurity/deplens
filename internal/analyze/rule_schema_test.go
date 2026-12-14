@@ -10,8 +10,8 @@ func TestDefaultRulesUseCompleteDependencySourceMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadDefaultRules failed: %v", err)
 	}
-	if len(ruleset.detectors) != 202 {
-		t.Fatalf("expected 202 built-in detectors, got %d", len(ruleset.detectors))
+	if len(ruleset.detectors) != 203 {
+		t.Fatalf("expected 203 built-in detectors, got %d", len(ruleset.detectors))
 	}
 	if len(ruleset.checks) != 10 {
 		t.Fatalf("expected 10 built-in checks, got %d", len(ruleset.checks))
@@ -144,6 +144,7 @@ rules:
 func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 	for _, analyzerType := range []string{
 		"gradle-wrapper",
+		"gradle-script",
 		"gradle-build",
 		"gradle-lock",
 		"gradle-verification-metadata",

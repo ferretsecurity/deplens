@@ -16,7 +16,7 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-type gradleBuildParser struct{}
+type gradleBuildParser struct{ requireDependencies bool }
 type gradleLockParser struct{}
 type gradleVersionCatalogParser struct{}
 
@@ -36,6 +36,10 @@ func newGradleBuildParser(gradleBuildMatcherConfig) (sourceAnalyzer, error) {
 	return gradleBuildParser{}, nil
 }
 
+func newGradleScriptParser(gradleBuildMatcherConfig) (sourceAnalyzer, error) {
+	return gradleBuildParser{requireDependencies: true}, nil
+}
+
 func newGradleLockParser(gradleLockMatcherConfig) (sourceAnalyzer, error) {
 	return gradleLockParser{}, nil
 }
@@ -48,7 +52,13 @@ func (p gradleBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	return p.AnalyzeInRoot(filepath.Dir(path), path, content)
 }
 
-func (gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
+func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
+	if p.requireDependencies {
+		text := strings.TrimSpace(string(content))
+		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") || !strings.Contains(text, "dependencies") {
+			return sourceAnalyzerResult{}, nil
+		}
+	}
 	loadCatalog := sync.OnceValues(func() (gradleLibraryCatalog, error) {
 		return loadGradleLibraryCatalog(root, path)
 	})
@@ -148,6 +158,9 @@ func (gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourc
 		}
 	}
 
+	if p.requireDependencies && len(dependencies) == 0 && len(incomplete) == 0 {
+		return sourceAnalyzerResult{}, nil
+	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }

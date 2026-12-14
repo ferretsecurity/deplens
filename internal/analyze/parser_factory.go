@@ -158,6 +158,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newYarnLockParser)
 	case "gradle-wrapper":
 		return decodeAndCreate(raw.Analyzer, newGradleWrapperParser)
+	case "gradle-script":
+		return decodeAndCreate(raw.Analyzer, newGradleScriptParser)
 	case "gradle-build":
 		return decodeAndCreate(raw.Analyzer, newGradleBuildParser)
 	case "gradle-lock":

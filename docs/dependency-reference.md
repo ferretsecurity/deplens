@@ -797,3 +797,10 @@ version. Other HTTP(S) archives keep their URL without an inferred version.
 Named `depends_on` entries are direct references. The detector recognizes
 build, test and optional qualifiers. It skips nested resource URLs and
 reports unsupported expressions as incomplete extraction.
+
+## Shared Gradle scripts
+
+The `java-gradle-script` detector reads dependency declarations from additional
+`.gradle` and `.gradle.kts` files, such as a shared convention script. It uses
+the same Maven coordinates and configuration groups as the Gradle build
+detectors. Standard build and settings filenames retain their own detectors.

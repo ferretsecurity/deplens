@@ -1,0 +1,3 @@
+dependencies {
+    implementation 'demo:client:2.1'
+}

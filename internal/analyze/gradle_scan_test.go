@@ -417,3 +417,19 @@ TRIPLE)
 		})
 	}
 }
+
+func TestScanSharedGradleScripts(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "java", "gradle-scripts"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ path, name, version string }{
+		{"shared.gradle", "demo:client", "[2.1]"},
+		{"server.gradle.kts", "demo:testing", "[3.0]"},
+	} {
+		s := sourceForPath(t, result, tc.path)
+		if s.Detector != "java-gradle-script" || len(s.Dependencies) != 1 || s.Dependencies[0].Name != tc.name || s.Dependencies[0].VersionConstraint != tc.version {
+			t.Fatalf("%+v", s)
+		}
+	}
+}

@@ -322,6 +322,13 @@ rules:
     form: workspace-definition
     roles: [workspace, configuration]
     filename-regex: '^settings\.gradle\.kts$'
+  - id: java-gradle-script
+    package-type: maven
+    form: build-definition
+    roles: [declaration, constraint, configuration]
+    filename-regex: '^.+\.gradle(\.kts)?$'
+    analyzer:
+      type: gradle-script
   - id: java-gradle-verification-metadata
     package-type: maven
     form: checksum-file

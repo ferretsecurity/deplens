@@ -862,3 +862,18 @@ rich = { id = "example.rich", version.ref = "rich" }
 		}
 	}
 }
+
+func TestGradleScriptRequiresDependencyDeclarations(t *testing.T) {
+	parser, _ := newGradleScriptParser(gradleBuildMatcherConfig{})
+	for _, input := range []string{
+		"plugins { id(\"java\") }",
+		"// dependencies { implementation 'demo:ignored:1' }",
+		"--- original\n+++ changed\n dependencies { implementation 'demo:ignored:1' }",
+		"dependencies {}",
+	} {
+		got, err := parser.Analyze("custom.gradle", []byte(input))
+		if err != nil || got.Recognized {
+			t.Fatalf("%q: %+v %v", input, got, err)
+		}
+	}
+}
