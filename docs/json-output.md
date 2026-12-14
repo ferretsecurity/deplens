@@ -110,7 +110,49 @@ JSON lists every source, including sources with presence `absent`. Human output 
 | `unsupported` | Extraction was not attempted or is not implemented. |
 | `failed` | Analysis failed and returned no usable references. |
 
-Only these pairs occur: `present`/`complete`, `present`/`partial`, `present`/`unsupported`, `absent`/`complete`, `absent`/`unsupported`, `unknown`/`unsupported`, and `unknown`/`failed`.
+Only the pairs in the table below occur. The human output shows a label for each pair after the source form, for example `requirements.txt [requirements · 1 dependency · partial]`.
+
+| Pair | Human label | Meaning | What to do |
+|------|-------------|---------|------------|
+| `present`/`complete` | `<n> dependencies` | The analyzer extracted all references in its scope. | Use the `dependencies` list. |
+| `present`/`partial` | `<n> dependencies · partial` | The analyzer extracted some references but could not read part of the source, so the list can miss references. A `warning` diagnostic says what it skipped. | Use the list, but do not treat it as complete. Read the diagnostics and check the skipped parts of the file. |
+| `present`/`unsupported` | `references present, not extracted` | The analyzer found references but does not extract them. The source has no `dependencies` list. | Read the file to find its dependencies. |
+| `absent`/`complete` | `no dependency references` | The analyzer read the source and found no references. | Nothing. The human output shows these sources only with `--show-without-dependencies`. |
+| `absent`/`unsupported` | `no dependency references` | The analyzer found no references. It does not extract references from this kind of source. | Nothing. The human output shows these sources only with `--show-without-dependencies`. |
+| `unknown`/`failed` | `analysis failed` | The analyzer could not read the source, for example a malformed file. An `error` diagnostic gives the cause. Checks that use the source can report `failed` runs. | Fix the cause that the diagnostic names, then scan again. The exit status stays `0`. |
+| `unknown`/`unsupported` | `identified only` | The detector has no analyzer. deplens matched the file by its name or path and did not read it, so it cannot tell whether the file has dependencies. | Do not treat the source as empty. Read the file, or check that another tool covers its format. |
+
+Detectors with `none` in the Analyzer column of [Dependency coverage](dependency-coverage.md) give `unknown`/`unsupported` for every file that deplens can open.
+
+For example, a `requirements.txt` that includes a missing file gives `present`/`partial`:
+
+```json
+{
+  "detector": "python-requirements",
+  "path": "requirements.txt",
+  "lockfiles": null,
+  "form": "requirements",
+  "roles": ["declaration", "constraint"],
+  "analysis": {"presence": "present", "extraction": "partial"},
+  "dependencies": [
+    {
+      "package_type": "pypi",
+      "raw": "requests==2.32.3",
+      "name": "requests",
+      "version_constraint": "==2.32.3",
+      "vers": "vers:pypi/2.32.3",
+      "origin_kind": "registry"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "included-requirement-unreadable",
+      "message": "could not read included requirements file \"missing.txt\": open /home/user/project/missing.txt: no such file or directory"
+    }
+  ]
+}
+```
 
 ## Diagnostics
 
