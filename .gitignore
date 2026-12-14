@@ -44,3 +44,7 @@ docs/superpowers/
 docs/planning/
 docs/vers-review-helper.html
 docs/vers-rework-spec.md
+
+# Local experiment history
+.lab/
+run.log
