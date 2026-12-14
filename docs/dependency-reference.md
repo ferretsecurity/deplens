@@ -785,3 +785,15 @@ The Gradle wrapper detector reads the version from the `gradle-<version>-bin.zip
 or `gradle-<version>-all.zip` filename in a literal HTTP(S) `distributionUrl`.
 It records a direct build dependency named `gradle`. The unescaped URL is
 available in `raw` and `attributes.source_url`. The scanner never downloads it.
+
+## Homebrew formulae
+
+For Ruby formulae under `Formula/`, the detector reads literal class-level
+`url` and `depends_on` declarations without running Ruby. A source archive
+has build scope and an inconclusive relationship. GitHub archive tags,
+release download tags and npm registry tarballs can provide a name and
+version. Other HTTP(S) archives keep their URL without an inferred version.
+
+Named `depends_on` entries are direct references. The detector recognizes
+build, test and optional qualifiers. It skips nested resource URLs and
+reports unsupported expressions as incomplete extraction.

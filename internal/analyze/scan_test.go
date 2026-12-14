@@ -4203,6 +4203,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("helm-chart"),
 		DetectorID("ansible-requirements"),
 		DetectorID("buf"),
+		DetectorID("homebrew-formula"),
 		DetectorID("homebrew-brewfile"),
 		DetectorID("jsonnet-bundler"),
 		DetectorID("terraform-lock"),
