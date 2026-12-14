@@ -770,3 +770,11 @@ An exact npm, pnpm, Yarn or Bun version in `packageManager` produces a generic
 build tool reference. The `raw` field retains the full declaration, including
 any Corepack integrity hash. The `version_constraint` field contains the
 requested version. A manager pin alone does not require a lockfile.
+
+## cdnjs assets in HTML
+
+The HTML detector keeps external script URLs in `raw`. For scripts and
+stylesheet links under `cdnjs.cloudflare.com/ajax/libs/`, it also reports
+the library name and version from the URL, with `source_group` set to
+`cdnjs`. For example, `jquery/3.7.1/jquery.min.js` identifies `jquery`
+version `3.7.1`. The filename and query string stay in `attributes.source_url`.

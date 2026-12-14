@@ -1,15 +1,16 @@
 package analyze
 
 import (
+	"bytes"
 	"fmt"
+	"net/url"
 	"regexp"
 	"strings"
+
+	"golang.org/x/net/html"
 )
 
 var (
-	scriptBlockRegexp      = regexp.MustCompile(`(?is)<script\b([^>]*)>(.*?)</script>`)
-	srcAttrRegexp          = regexp.MustCompile(`(?is)\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)')`)
-	typeAttrRegexp         = regexp.MustCompile(`(?is)\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`)
 	moduleImportRegexp     = regexp.MustCompile(`(?is)\bimport\s+(?:[^"'()]+?\s+from\s+)?(?:"(https?://[^"]+)"|'(https?://[^']+)')`)
 	importMapImportsRegexp = regexp.MustCompile(`(?is)"imports"\s*:\s*\{(.*?)\}`)
 	importMapHTTPURLRegexp = regexp.MustCompile(`(?is)"[^"]+"\s*:\s*"(https?://[^"]+)"`)
@@ -29,69 +30,90 @@ func newHTMLMatcher(raw htmlMatcherConfig) (sourceAnalyzer, error) {
 }
 
 func (p htmlExternalScriptsParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	matches := scriptBlockRegexp.FindAllSubmatch(content, -1)
-	if len(matches) == 0 {
-		return sourceAnalyzerResult{}, nil
+	var dependencies []DependencyReference
+	add := func(raw string, stylesheet bool) {
+		raw = strings.TrimSpace(raw)
+		if dep, ok := cdnjsDependency(raw); ok {
+			dependencies = append(dependencies, dep)
+		} else if !stylesheet && (strings.HasPrefix(raw, "https://") || strings.HasPrefix(raw, "http://")) {
+			dependencies = append(dependencies, DependencyReference{Raw: raw})
+		}
 	}
 
-	dependencies := make([]string, 0, len(matches))
-	for _, match := range matches {
-		tagAttrs := string(match[1])
-		body := string(match[2])
-
-		src := firstNonEmptyMatch(optionalSubmatches(srcAttrRegexp, tagAttrs)...)
-		if src != "" {
-			value := strings.TrimSpace(src)
-			if strings.HasPrefix(value, "http://") || strings.HasPrefix(value, "https://") {
-				dependencies = append(dependencies, value)
-			}
+	tokens := html.NewTokenizer(bytes.NewReader(content))
+	for {
+		kind := tokens.Next()
+		if kind == html.ErrorToken {
+			break
+		}
+		if kind != html.StartTagToken && kind != html.SelfClosingTagToken {
 			continue
 		}
-
-		if strings.EqualFold(firstNonEmptyMatch(optionalSubmatches(typeAttrRegexp, tagAttrs)...), "importmap") {
-			importMapMatches := importMapImportsRegexp.FindAllStringSubmatch(body, -1)
-			for _, importMapMatch := range importMapMatches {
-				urlMatches := importMapHTTPURLRegexp.FindAllStringSubmatch(importMapMatch[1], -1)
-				for _, urlMatch := range urlMatches {
-					if value := strings.TrimSpace(firstNonEmptyMatch(urlMatch[1:]...)); value != "" {
-						dependencies = append(dependencies, value)
-					}
+		tag, more := tokens.TagName()
+		script := string(tag) == "script"
+		if !script && string(tag) != "link" {
+			continue
+		}
+		var src, typ, href, rel string
+		for more {
+			key, value, next := tokens.TagAttr()
+			more = next
+			switch string(key) {
+			case "src":
+				src = string(value)
+			case "type":
+				typ = string(value)
+			case "href":
+				href = string(value)
+			case "rel":
+				rel = string(value)
+			}
+		}
+		if !script {
+			for _, token := range strings.Fields(rel) {
+				if strings.EqualFold(token, "stylesheet") {
+					add(href, true)
+					break
 				}
 			}
 			continue
 		}
-
-		imports := moduleImportRegexp.FindAllStringSubmatch(body, -1)
-		for _, importMatch := range imports {
-			value := strings.TrimSpace(firstNonEmptyMatch(importMatch[1:]...))
-			if value != "" {
-				dependencies = append(dependencies, value)
+		if src != "" {
+			add(src, false)
+			continue
+		}
+		if kind == html.SelfClosingTagToken || tokens.Next() != html.TextToken {
+			continue
+		}
+		body := string(tokens.Text())
+		if strings.EqualFold(typ, "importmap") {
+			for _, imports := range importMapImportsRegexp.FindAllStringSubmatch(body, -1) {
+				for _, item := range importMapHTTPURLRegexp.FindAllStringSubmatch(imports[1], -1) {
+					add(item[1], false)
+				}
 			}
+			continue
+		}
+		for _, item := range moduleImportRegexp.FindAllStringSubmatch(body, -1) {
+			add(item[1]+item[2], false)
 		}
 	}
 	if len(dependencies) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
-	return sourceAnalyzerResult{
-		Dependencies: dependenciesFromStrings(dependencies),
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-		Recognized:   true,
-	}, nil
+	return semanticAnalyzerResult(dependencies, nil), nil
 }
 
-func firstNonEmptyMatch(values ...string) string {
-	for _, value := range values {
-		if value != "" {
-			return value
-		}
-	}
-	return ""
-}
+var cdnjsAssetPath = regexp.MustCompile(`^/ajax/libs/([a-zA-Z0-9_][a-zA-Z0-9_.+-]*)/([a-zA-Z0-9][a-zA-Z0-9_.+-]*)/[^/].*$`)
 
-func optionalSubmatches(pattern *regexp.Regexp, value string) []string {
-	match := pattern.FindStringSubmatch(value)
-	if len(match) <= 1 {
-		return nil
+func cdnjsDependency(raw string) (DependencyReference, bool) {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "" && u.Scheme != "https" && u.Scheme != "http") || u.User != nil || !strings.EqualFold(u.Host, "cdnjs.cloudflare.com") || strings.Contains(u.Path, "/../") {
+		return DependencyReference{}, false
 	}
-	return match[1:]
+	parts := cdnjsAssetPath.FindStringSubmatch(u.EscapedPath())
+	if parts == nil {
+		return DependencyReference{}, false
+	}
+	return DependencyReference{Raw: raw, Name: parts[1], Version: parts[2], PackageType: "generic", SourceGroup: "cdnjs", OriginKind: OriginURL, Scope: ScopeRuntime, Relationship: RelationshipDirect, Attributes: map[string]string{"source_url": raw}}, true
 }
