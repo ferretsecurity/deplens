@@ -433,3 +433,20 @@ func TestScanSharedGradleScripts(t *testing.T) {
 		}
 	}
 }
+
+func TestNamedGradleCatalogScan(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "gradle", "build.versions.toml"), "[libraries]\napi = 'org.sample:client:2.1'\n")
+	mustWriteFile(t, filepath.Join(root, "gradle", "other.versions.toml"), "[unrelated]\nname = 'ignored'\n")
+	mustWriteFile(t, filepath.Join(root, "build.gradle"), "project.ext.dependencyStrings = [CLIENT: 'org.sample:client:2.1']\n")
+	got, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil || len(got.Sources) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, path := range []string{"gradle/build.versions.toml", "build.gradle"} {
+		d := dependencyByName(t, sourceForPath(t, got, path).Dependencies, "org.sample:client")
+		if d.VersionConstraint != "[2.1]" || d.Relationship != RelationshipInconclusive {
+			t.Fatalf("%+v", d)
+		}
+	}
+}

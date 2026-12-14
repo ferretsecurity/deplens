@@ -877,3 +877,22 @@ func TestGradleScriptRequiresDependencyDeclarations(t *testing.T) {
 		}
 	}
 }
+
+func TestGradleExtraDependencyCatalog(t *testing.T) {
+	got, err := (gradleBuildParser{}).Analyze("build.gradle", []byte(`
+// project.ext.deps = [ignored: "wrong:comment:1"]
+ext.urls = [ignored: "wrong:other:2"]
+project.ext.externalDependency = [
+ 'api': 'org.sample:client:2.1',
+ "dynamic": "wrong:lib:${version}",
+ mixed: 'wrong:lib:1' + version,
+]
+`))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 1 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	d := got.Dependencies[0]
+	if d.Name != "org.sample:client" || d.VersionConstraint != "[2.1]" || d.Attributes["alias"] != "api" || d.SourceGroup != "ext.externalDependency" || d.Relationship != RelationshipInconclusive {
+		t.Fatalf("%+v", d)
+	}
+}

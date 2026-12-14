@@ -158,6 +158,11 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		}
 	}
 
+	if strings.HasSuffix(path, ".gradle") {
+		entries, messages := gradleExtraCatalogs(cleaned, code)
+		dependencies = append(dependencies, entries...)
+		incomplete = append(incomplete, messages...)
+	}
 	if p.requireDependencies && len(dependencies) == 0 && len(incomplete) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
@@ -739,6 +744,9 @@ func (gradleVersionCatalogParser) Analyze(path string, content []byte) (sourceAn
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle version catalog %q: %w", path, err)
 	}
 
+	if filepath.Base(path) != "libs.versions.toml" && catalog.Libraries == nil && catalog.Plugins == nil {
+		return sourceAnalyzerResult{}, nil
+	}
 	dependencies := make([]DependencyReference, 0, len(catalog.Libraries)+len(catalog.Plugins))
 	var incomplete []string
 	for _, section := range []struct {

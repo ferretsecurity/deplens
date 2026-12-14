@@ -874,3 +874,12 @@ The `java-gradle-script` detector reads dependency declarations from additional
 `.gradle` and `.gradle.kts` files, such as a shared convention script. It uses
 the same Maven coordinates and configuration groups as the Gradle build
 detectors. Standard build and settings filenames retain their own detectors.
+
+Gradle catalogs under `gradle/*.versions.toml` can declare libraries and
+plugins. Automatic `libs` accessor resolution uses `libs.versions.toml`.
+In Groovy builds, literal Maven coordinates in `ext.dependencies`,
+`ext.externalDependency`, `ext.externalDependencies`, `ext.dependencyStrings`,
+`ext.deps` and `ext.libraries` use the map name as `source_group` with
+the `ext.` prefix. The entry key becomes `attributes.alias`. The relationship
+is `inconclusive` because a declaration alone does not establish usage.
+The parser reads one entry per line and skips expressions.

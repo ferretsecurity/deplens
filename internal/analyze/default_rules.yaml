@@ -347,7 +347,7 @@ rules:
     package-type: maven
     form: version-catalog
     roles: [declaration, constraint]
-    path-glob: '**/gradle/libs.versions.toml'
+    path-glob: '**/gradle/*.versions.toml'
     analyzer:
       type: gradle-version-catalog
   - id: java-gradle-wrapper
