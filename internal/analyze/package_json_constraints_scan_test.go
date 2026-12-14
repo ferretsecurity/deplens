@@ -99,3 +99,27 @@ func TestScanYarnPatchedResolutions(t *testing.T) {
 		t.Errorf("%+v", plain)
 	}
 }
+
+func TestScanLocalJavaScriptReplacements(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "javascript", "local-replacements"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		file, name, group, selector, protocol, path, version string
+		origin                                               OriginKind
+	}{
+		{"package.json", "@team/widget", "resolutions", "parent/@team/widget", "portal", "../widget", "", OriginPath},
+		{"package.json", "utility", "resolutions", "", "", "", "*", OriginWorkspace},
+		{"package.json", "child", "pnpm.overrides", "", "link", "./shim", "", OriginPath},
+		{"pnpm-workspace.yaml", "child", "overrides", "parent@2>child", "link", "vendor/child", "", OriginPath},
+		{"pnpm-workspace.yaml", "@team/core", "overrides", "", "workspace", "../core", "", OriginWorkspace},
+		{"pnpm-workspace.yaml", "library", "overrides", "", "", "", "^1.2.0", OriginWorkspace},
+	} {
+		s := sourceForPath(t, result, tc.file)
+		d := dependencyByName(t, s.Dependencies, tc.name)
+		if d.SourceGroup != tc.group || d.OriginKind != tc.origin || d.Relationship != RelationshipInconclusive || d.VersionConstraint != tc.version || d.Version != "" || d.Attributes["selector"] != tc.selector || d.Attributes["protocol"] != tc.protocol || d.Attributes["path"] != tc.path {
+			t.Errorf("%s: %+v", tc.file, d)
+		}
+	}
+}

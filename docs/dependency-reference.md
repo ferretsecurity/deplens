@@ -816,6 +816,14 @@ and its specifier. For a qualified selector such as `parent@2>child`,
 package. These groups and engine requirements have an inconclusive relationship
 because the declarations alone do not establish which packages are installed.
 
+Yarn resolutions and pnpm overrides support `link:` paths and simple
+`workspace:` requirements. Yarn resolutions also accept `portal:` paths.
+Links and portals have path origin. Workspace references keep workspace
+origin and a range such as `*` or `^1.2.0` in `version_constraint`.
+Explicit relative workspace paths starting with `./` or `../` use the
+same `attributes.protocol` and `attributes.path` fields as links and
+portals. Paths have no version. No local targets are opened.
+
 For Yarn `resolutions` with a `patch:` replacement, deplens reads a same-name
 source with an exact npm version or a `file:` path. It keeps the original
 replacement in `raw` and the fragment after `#` in `attributes.patch`.

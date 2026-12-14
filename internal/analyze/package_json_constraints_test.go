@@ -118,3 +118,21 @@ func TestYarnPatchReplacement(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalReplacementBoundaries(t *testing.T) {
+	for _, spec := range []string{"link:", "link:https://example.org", "portal: ", "workspace:", "workspace:>", "workspace:other@*", "workspace:../bad\npath"} {
+		if _, ok := javascriptReplacement("resolutions", "lib", spec); ok {
+			t.Errorf("accepted %q", spec)
+		}
+	}
+	for _, group := range []string{"pnpm.overrides", "overrides"} {
+		if _, ok := javascriptReplacement(group, "lib", "portal:./pkg"); ok {
+			t.Errorf("accepted portal in %s", group)
+		}
+	}
+	for _, spec := range []string{"link:./lib", "workspace:*", "portal:../lib"} {
+		if _, ok := npmOverrideReplacement("lib", spec); ok {
+			t.Errorf("npm override accepted %q", spec)
+		}
+	}
+}

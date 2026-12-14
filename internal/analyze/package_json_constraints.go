@@ -147,13 +147,7 @@ func javascriptReplacements(group string, entries map[string]any) ([]DependencyR
 			messages = append(messages, fmt.Sprintf("%s %q: expected a package selector and replacement", group, selector))
 			continue
 		}
-		var dep DependencyReference
-		var supported bool
-		if group == "resolutions" && strings.HasPrefix(spec, "patch:") {
-			dep, supported = yarnPatchReplacement(name, spec)
-		} else {
-			dep, supported = npmOverrideReplacement(name, spec)
-		}
+		dep, supported := javascriptReplacement(group, name, spec)
 		if !supported {
 			messages = append(messages, fmt.Sprintf("%s %q: unsupported replacement", group, selector))
 			continue
@@ -165,6 +159,47 @@ func javascriptReplacements(group string, entries map[string]any) ([]DependencyR
 		refs = append(refs, dep)
 	}
 	return refs, messages
+}
+
+func javascriptReplacement(group, name, spec string) (DependencyReference, bool) {
+	protocol, target, found := strings.Cut(spec, ":")
+	if !found {
+		return npmOverrideReplacement(name, spec)
+	}
+	switch protocol {
+	case "patch":
+		if group == "resolutions" {
+			return yarnPatchReplacement(name, spec)
+		}
+		return DependencyReference{}, false
+	case "portal":
+		if group != "resolutions" {
+			return DependencyReference{}, false
+		}
+	case "link", "workspace":
+	default:
+		return npmOverrideReplacement(name, spec)
+	}
+
+	if strings.TrimSpace(target) == "" || strings.ContainsAny(target, "\r\n\x00") || (strings.Contains(target, ":") && !isWindowsAbsolutePath(target)) {
+		return DependencyReference{}, false
+	}
+	dep := packageJSONDependency(name, spec, group, "")
+	dep.Relationship = RelationshipInconclusive
+	if protocol == "link" {
+		return dep, true
+	}
+	if protocol == "workspace" && !strings.HasPrefix(target, "./") && !strings.HasPrefix(target, "../") {
+		// A workspace alias needs its own package identity.
+		valid := target == "^" || target == "~" || (npmOverrideRangeToken.MatchString(target) && strings.ContainsAny(target, "0123456789*xX"))
+		return dep, valid
+	}
+	if protocol == "portal" {
+		dep.OriginKind = OriginPath
+	}
+	dep.VersionConstraint = ""
+	dep.Attributes = map[string]string{"path": target, "protocol": protocol}
+	return dep, true
 }
 
 // Yarn escapes the source descriptor separately from the patch fragment.
