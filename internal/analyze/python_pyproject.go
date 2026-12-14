@@ -51,16 +51,26 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 	result := p.static.analyze(document, func(dependency *DependencyReference, key string, value any) {
 		parsePoetryDeclaration(dependency, key, value, document)
 	})
-	dynamic := pyprojectValue(document, "project", "dynamic")
-	if dynamic == nil {
-		return result, nil
+	var incomplete []string
+	requirement := pyprojectValue(document, "project", "requires-python")
+	if requirement != nil {
+		constraint, _ := requirement.(string)
+		constraint = strings.TrimSpace(constraint)
+		if !beginsPythonVersionConstraint(constraint) || strings.ContainsAny(constraint, ";{}") || !pythonRequirementPattern.MatchString("python"+constraint) {
+			incomplete = append(incomplete, "project.requires-python must be a Python version constraint")
+		} else {
+			result.Dependencies = append(result.Dependencies, DependencyReference{
+				PackageType: "generic", Raw: constraint, Name: "python", VersionConstraint: constraint,
+				SourceGroup: "project.requires-python", Relationship: RelationshipDirect, Scope: ScopeRuntime,
+			})
+		}
 	}
+	dynamic := pyprojectValue(document, "project", "dynamic")
 	fields, ok := dynamic.([]any)
-	if !ok {
-		return pythonExtractionResult(result.Dependencies, []string{"project.dynamic must be a list of field names"}, "python-pyproject-incomplete"), nil
+	if dynamic != nil && !ok {
+		incomplete = append(incomplete, "project.dynamic must be a list of field names")
 	}
 	declared := make(map[string]bool)
-	var incomplete []string
 	for _, field := range fields {
 		name, ok := field.(string)
 		if !ok {
@@ -99,7 +109,10 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 			incomplete = append(incomplete, messages...)
 		}
 	}
-	if declared["dependencies"] || declared["optional-dependencies"] || len(incomplete) > 0 {
+	if declared["requires-python"] {
+		incomplete = append(incomplete, "dynamic project.requires-python cannot be resolved statically")
+	}
+	if requirement != nil || declared["dependencies"] || declared["optional-dependencies"] || len(incomplete) > 0 {
 		return pythonExtractionResult(result.Dependencies, incomplete, "python-pyproject-incomplete"), nil
 	}
 	return result, nil

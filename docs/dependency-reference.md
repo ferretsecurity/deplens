@@ -717,6 +717,13 @@ entry is unsupported. Malformed collection delimiters fail extraction.
 - Do not infer missing classifications. An omitted field means that deplens did
   not provide that fact for this reference.
 
+## Python runtime requirements
+
+In `pyproject.toml`, `project.requires-python` supplies a direct runtime
+reference named `python` with package type `generic`. The declared specifier
+such as `>=3.10,<3.14` is stored in `raw` and `version_constraint`. The
+interpreter version installed on the system is never queried.
+
 ## Home Assistant integrations
 
 The `home-assistant` detector reads `manifest.json` when the integration

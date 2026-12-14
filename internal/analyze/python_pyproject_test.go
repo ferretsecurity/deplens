@@ -127,3 +127,28 @@ func TestPythonPyprojectMalformedDynamic(t *testing.T) {
 		})
 	}
 }
+
+func TestPyprojectRuntimeWithDependencies(t *testing.T) {
+	p, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p.Analyze("pyproject.toml", []byte(`[project]
+requires-python = ">=3.10,<3.14"
+dependencies = ["requests"]
+dynamic = ["optional-dependencies"]
+`))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	d := dependencyByName(t, got.Dependencies, "python")
+	if d.Scope != ScopeRuntime || d.SourceGroup != "project.requires-python" || d.Version != "" || d.VersionConstraint != ">=3.10,<3.14" {
+		t.Fatalf("%+v", d)
+	}
+	for _, value := range []string{"true", `"{{version}}"`, `"python==3"`} {
+		got, err = p.Analyze("pyproject.toml", []byte("[project]\nrequires-python="+value))
+		if err != nil || len(got.Dependencies) > 0 || len(got.Diagnostics) == 0 {
+			t.Fatalf("%+v %v", got, err)
+		}
+	}
+}

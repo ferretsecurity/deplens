@@ -42,7 +42,7 @@ The `java` analyzer reads `pom.xml` and published `*.pom` files. It reports the 
 
 POMs and their local parents also support Maven's built-in HTML 4 named entities, such as `&ndash;` and `&copy;`. Unknown entity references still produce a parse error.
 
-The `python-pyproject` analyzer extracts named Poetry dependencies from the main table, named groups, and the legacy development table. It also follows explicit setuptools dynamic dependency files within the scan root. Unreadable or unsupported dynamic declarations produce incomplete extraction diagnostics. The `python-setup-py` analyzer extracts inline and locally assigned literal collections and reports unresolved expressions, even when literal extras are readable. See [Python declarations](docs/extraction-notes.md#python-declarations) for supported syntax and limits.
+The `python-pyproject` analyzer records the interpreter constraint from `project.requires-python`. It extracts named Poetry dependencies from the main table, named groups, and the legacy development table. It also follows explicit setuptools dynamic dependency files within the scan root. Unreadable or unsupported dynamic declarations produce incomplete extraction diagnostics. The `python-setup-py` analyzer extracts inline and locally assigned literal collections and reports unresolved expressions, even when literal extras are readable. See [Python declarations](docs/extraction-notes.md#python-declarations) for supported syntax and limits.
 
 The `go-mod` analyzer reports Go language requirements and toolchain suggestions in build scope. It records matching module or local directory replacements on the declared requirement.
 

@@ -291,3 +291,16 @@ func TestScanSetupPyPartialFixture(t *testing.T) {
 		t.Fatalf("lost literal extra or unresolved keyword: %+v", source)
 	}
 }
+
+func TestPyprojectRuntimeOnly(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "pyproject.toml"), "[project]\nrequires-python = '>=3.12'\n")
+	got, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, got, "pyproject.toml")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 1 || s.Dependencies[0].PackageType != "generic" || s.Dependencies[0].Name != "python" {
+		t.Fatalf("%+v", s)
+	}
+}
