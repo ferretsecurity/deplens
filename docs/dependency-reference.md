@@ -813,6 +813,14 @@ and its specifier. For a qualified selector such as `parent@2>child`,
 package. These groups and engine requirements have an inconclusive relationship
 because the declarations alone do not establish which packages are installed.
 
+The `volta`, `devEngines.runtime` and `devEngines.packageManager` groups
+report generic build requirements. Volta entries can name Node.js, npm,
+pnpm and Yarn. Deplens skips `volta.extends` paths. Development engines
+accept single objects and lists for Node.js, Bun and Deno runtimes and
+npm, pnpm, Yarn and Bun package managers. A missing development engine
+version leaves `version_constraint` empty. These declarations alone do
+not require a lockfile.
+
 ## GitHub Actions setup tools
 
 Workflows and composite actions can declare two versions in one step.

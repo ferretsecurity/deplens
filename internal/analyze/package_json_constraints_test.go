@@ -41,3 +41,31 @@ func TestManagerPinsPreserveRawIntegrity(t *testing.T) {
 		}
 	}
 }
+
+func TestDevelopmentToolRequirements(t *testing.T) {
+	got, err := (packageJSONParser{}).Analyze("package.json", []byte(`{
+  "volta":{"extends":"../package.json","yarn":"4.6.0","node":false},
+  "devEngines":{
+    "runtime":[{"name":"node","version":"20.x || 24.x"},{"name":"deno"},{"name":"custom","version":"1"}],
+    "packageManager":{"name":"pnpm","version":"^10.0.0","onFail":"warn"},
+    "os":{"name":"linux"}
+  }
+ }`))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 || len(got.Dependencies) != 4 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, d := range got.Dependencies {
+		if d.PackageType != "generic" || d.Scope != ScopeBuild || d.OriginKind != "" || d.Relationship != RelationshipInconclusive {
+			t.Errorf("%+v", d)
+		}
+	}
+	for _, test := range []struct{ name, group, version string }{
+		{"node", "devEngines.runtime", "20.x || 24.x"}, {"deno", "devEngines.runtime", ""},
+		{"pnpm", "devEngines.packageManager", "^10.0.0"}, {"yarn", "volta", "4.6.0"},
+	} {
+		d := dependencyByName(t, got.Dependencies, test.name)
+		if d.VersionConstraint != test.version || d.SourceGroup != test.group {
+			t.Errorf("%+v", d)
+		}
+	}
+}

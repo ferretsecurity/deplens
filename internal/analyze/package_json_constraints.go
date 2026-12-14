@@ -48,10 +48,80 @@ func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyRefere
 		refs = append(refs, deps...)
 		messages = append(messages, diagnostics...)
 	}
+	tools, diagnostics := javascriptDevelopmentTools(root)
+	refs = append(refs, tools...)
+	messages = append(messages, diagnostics...)
 	var manager string
 	if json.Unmarshal(root["packageManager"], &manager) == nil {
 		if dep, ok := packageManagerPin(manager); ok {
 			refs = append(refs, dep)
+		}
+	}
+	return refs, messages
+}
+
+func javascriptDevelopmentTools(root map[string]json.RawMessage) ([]DependencyReference, []string) {
+	var refs []DependencyReference
+	var messages []string
+	add := func(group, name string, value json.RawMessage) {
+		raw := name
+		var version string
+		if len(value) != 0 {
+			if json.Unmarshal(value, &version) != nil || strings.TrimSpace(version) == "" || !npmOverrideRegistrySpec(version) {
+				messages = append(messages, fmt.Sprintf("%s: expected a version constraint for %s", group, name))
+				return
+			}
+			raw += "@" + version
+		}
+		refs = append(refs, DependencyReference{
+			PackageType: "generic", Raw: raw, Name: name, VersionConstraint: version,
+			SourceGroup: group, Scope: ScopeBuild, Relationship: RelationshipInconclusive,
+		})
+	}
+
+	var volta map[string]json.RawMessage
+	if json.Unmarshal(root["volta"], &volta) == nil {
+		for _, name := range []string{"node", "npm", "pnpm", "yarn"} {
+			if value, ok := volta[name]; ok {
+				add("volta", name, value)
+			}
+		}
+	}
+
+	var engines map[string]json.RawMessage
+	if json.Unmarshal(root["devEngines"], &engines) != nil {
+		return refs, messages
+	}
+	for _, field := range []string{"runtime", "packageManager"} {
+		raw, ok := engines[field]
+		if !ok || isJSONNull(raw) {
+			continue
+		}
+		group := "devEngines." + field
+		var entries []json.RawMessage
+		if json.Unmarshal(raw, &entries) != nil {
+			entries = []json.RawMessage{raw}
+		}
+		for _, entry := range entries {
+			var tool struct {
+				Name    string          `json:"name"`
+				Version json.RawMessage `json:"version"`
+			}
+			if json.Unmarshal(entry, &tool) != nil || tool.Name == "" {
+				messages = append(messages, group+": expected a named tool")
+				continue
+			}
+			switch field {
+			case "runtime":
+				if tool.Name != "node" && tool.Name != "bun" && tool.Name != "deno" {
+					continue
+				}
+			case "packageManager":
+				if tool.Name != "npm" && tool.Name != "pnpm" && tool.Name != "yarn" && tool.Name != "bun" {
+					continue
+				}
+			}
+			add(group, tool.Name, tool.Version)
 		}
 	}
 	return refs, messages

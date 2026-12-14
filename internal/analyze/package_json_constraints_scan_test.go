@@ -48,3 +48,19 @@ func TestScanManagerPinWithoutInstallDeclarations(t *testing.T) {
 		t.Fatalf("%+v %+v", s, result.Findings)
 	}
 }
+
+func TestScanDevelopmentToolsWithoutInstallDeclarations(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "package.json"), `{"volta":{"node":"22.14.0","extends":"../tools.json"},"devEngines":{"packageManager":[{"name":"npm","version":">=10"}]}}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "package.json")
+	if len(s.Dependencies) != 2 || !s.constraintsOnly || len(findingsForCheck(result.Findings, "javascript-npm-lockfile-missing")) != 0 {
+		t.Fatalf("%+v %+v", s, result.Findings)
+	}
+	if d := dependencyByName(t, s.Dependencies, "node"); d.Raw != "node@22.14.0" || d.VersionConstraint != "22.14.0" {
+		t.Fatalf("%+v", d)
+	}
+}
