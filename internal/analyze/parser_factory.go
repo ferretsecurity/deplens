@@ -144,6 +144,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newJSONNetLockParser)
 	case "deno-lock":
 		return decodeAndCreate(raw.Analyzer, newDenoLockParser)
+	case "pnpm-workspace":
+		return decodeAndCreate(raw.Analyzer, newPNPMWorkspaceParser)
 	case "pnpm-lock":
 		return decodeAndCreate(raw.Analyzer, newPNPMLockParser)
 	case "composer-lock":

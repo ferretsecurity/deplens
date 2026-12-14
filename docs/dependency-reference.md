@@ -756,3 +756,10 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 `ruby/setup-ruby`, `pnpm/action-setup`, `astral-sh/setup-uv`, and
 `oven-sh/setup-bun`. The detector reads literal numeric versions and trailing
 wildcards. It skips expressions, version files, and runner labels.
+
+## pnpm workspace overrides
+
+In `pnpm-workspace.yaml` and `pnpm-workspace.yml`, the `overrides` group
+uses the same replacement and selector fields as `pnpm.overrides` in
+`package.json`. The workspace file owns those references. Catalog definitions
+continue to supply constraints to the manifests that use them.

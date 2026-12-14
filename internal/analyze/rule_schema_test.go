@@ -153,6 +153,7 @@ func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 		"chef-berksfile",
 		"chef-metadata",
 		"dockerfile",
+		"pnpm-workspace",
 		"kustomize-images",
 		"pulumi-project",
 		"kubernetes-images",
