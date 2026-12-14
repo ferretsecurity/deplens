@@ -54,9 +54,46 @@ preserves the package UUID. Manifest metadata and nested extension or weak
 dependency tables are not separate package references. Origin, scope, and
 relationship are omitted because the manifest alone does not establish them.
 
-## Go module replacements
+## Go module requirements
 
-Each `go.mod` requirement keeps its declared `name` and `version`. When the same
+Each `go.mod` requirement produces one reference with `package_type: "golang"`,
+`name` and `raw` set to the module path, and `version` set to the required
+version. A requirement marked `// indirect` has `source_group: "indirect"`.
+`relationship` is omitted.
+
+For example, `testdata/go/mod-direct-only/go.mod` contains:
+
+```plaintext
+require (
+    github.com/google/uuid v1.6.0
+    golang.org/x/text v0.25.0 // indirect
+)
+
+replace github.com/google/uuid => ../uuid
+```
+
+deplens reports these references:
+
+```json
+[
+  {
+    "package_type": "golang",
+    "raw": "github.com/google/uuid",
+    "name": "github.com/google/uuid",
+    "version": "v1.6.0",
+    "attributes": {"replacement_path": "../uuid"}
+  },
+  {
+    "package_type": "golang",
+    "raw": "golang.org/x/text",
+    "name": "golang.org/x/text",
+    "version": "v0.25.0",
+    "source_group": "indirect"
+  }
+]
+```
+
+A requirement keeps its declared `name` and `version`. When the same
 manifest contains a matching `replace` directive, `attributes.replacement_name`
 and `attributes.replacement_version` identify the target module. A local
 directory target has only `attributes.replacement_path`, with the path as
@@ -93,7 +130,7 @@ not be read as an empty value or a default classification.
 | `package_type` | Package ecosystem or coordinate type. | Usually a Package URL type such as `npm`, `pypi`, or `maven`; open vocabulary. See [Package types](#package-types). |
 | `raw` | Source-facing dependency expression retained or assembled by the analyzer for display and traceability. | Free-form. It has no common grammar and consumers should not parse it instead of using the normalized fields. |
 | `name` | Package name or coordinate in the ecosystem's native naming convention. | Free-form; for example `react`, `github.com/gin-gonic/gin`, or `org.example:library`. |
-| `version` | Selected version or revision, commonly obtained from a lockfile. | Free-form native value. An exact declaration belongs in `version_constraint`, not here. |
+| `version` | Selected version or revision, commonly obtained from a lockfile. | Free-form native value. An exact declaration belongs in `version_constraint`, not here. Exception: a `go.mod` requirement puts its version here; see [Go module requirements](#go-module-requirements). |
 | `resolution_markers` | Environment conditions for this package entry in `uv.lock`. | Strings from the package entry's `resolution-markers` list, in source order. Omitted for an absent or empty list. |
 | `version_constraint` | Version requirement declared by the source, including exact declaration specifiers. | Free-form ecosystem-native syntax such as `^19.0.0`, `>=2`, or `[1.0,2.0)`. |
 | `vers` | Canonical VERS representation derived from `version_constraint`. | A `vers:` URI. See [VERS normalization](#vers-normalization). |

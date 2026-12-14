@@ -61,6 +61,22 @@ Example output:
 express
 ```
 
+To list the dependencies of one ecosystem with their versions, select by `package_type`. For example, for the Go fixture `testdata/go/mod-direct-only`:
+
+```shell
+deplens --json testdata/go/mod-direct-only > scan.json
+jq -r '.sources[].dependencies[]? | select(.package_type == "golang") | "\(.name) \(.version)"' scan.json
+```
+
+Example output:
+
+```plaintext
+github.com/google/uuid v1.6.0
+golang.org/x/text v0.25.0
+```
+
+The `package_type` values are listed in [Package types](dependency-reference.md#package-types).
+
 ## Top-level fields
 
 | Field | Type | Description |
