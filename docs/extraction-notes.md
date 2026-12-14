@@ -7,9 +7,7 @@ Use these notes to check why a dependency reference is or is not in the scan out
 
 Scans skip named pipes, sockets, devices, and symlinks to these files before reading them or using them as project evidence. Symlinks to regular files keep their scan-relative paths, and broken matching symlinks retain read-failure diagnostics. Scans do not traverse symlink directories. CODEOWNERS policy inputs keep their separate rules and require a regular file, rejecting symlinks.
 
-Use `--json` for machine-readable format. JSON output includes the detected sources, extracted dependency references, check runs, findings, and diagnostics. Findings do not change the successful exit status. See the [dependency reference specification](dependency-reference.md) for the dependency object fields, values, and omission rules.
-
-JSON sources also include `lockfiles`, the paths of corresponding candidate lockfiles in the same scan. An empty array means no candidate was found for a supported manifest. `null` means no mapping was established. The mapping includes competing lockfiles and supported workspace relationships. It does not identify the package manager used by a build or prove that a shared lockfile resolves every member dependency.
+For the fields of `--json` output, including `lockfiles` and the exit status, see [JSON output](json-output.md).
 
 ## Dockerfiles
 

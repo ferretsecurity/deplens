@@ -49,7 +49,7 @@ Disabled checks produce no runs or findings and do not change detection. Explici
 
 Prerequisites include manifest discovery, accepted lockfile alternatives, package-manager evidence, and workspace ownership. Skips are conservative: removing an accepted alternative or competing manager detector skips the affected evaluator even if another lockfile or custom replacement survives. Unrelated evaluators continue. CODEOWNERS still checks surviving sources; when explicit exclusions leave no sources, it reports a skip. Missing detectors in a custom base alone do not cause exclusion skips.
 
-Removing every detector or check is valid. JSON retains empty arrays and the existing schema. Findings and skips keep a successful exit status; configuration errors fail before scanning.
+Removing every detector or check is valid. JSON retains empty arrays and the existing schema. Configuration errors stop deplens before scanning; see [Exit status](json-output.md#exit-status).
 
 ## Generation
 

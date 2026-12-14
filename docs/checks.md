@@ -24,7 +24,7 @@ package.json [medium] npm project has dependencies but no npm lockfile
   remediation: Run `npm install` and commit the generated lockfile.
 ```
 
-Findings do not fail the scan: the exit status stays `0`.
+Findings do not change the [exit status](json-output.md#exit-status).
 
 ## How checks work
 
