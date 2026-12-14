@@ -11,7 +11,7 @@ func TestScanJavaScriptConstraintsDoNotRequireLockfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := sourceForPath(t, result, "package.json")
-	if len(s.Dependencies) != 4 || s.Analysis.Extraction != ExtractionComplete || !s.constraintsOnly {
+	if len(s.Dependencies) != 6 || s.Analysis.Extraction != ExtractionComplete || !s.constraintsOnly {
 		t.Fatalf("%+v", s)
 	}
 	for _, dep := range s.Dependencies {
@@ -19,7 +19,7 @@ func TestScanJavaScriptConstraintsDoNotRequireLockfile(t *testing.T) {
 			t.Fatalf("%+v", dep)
 		}
 		switch dep.Name {
-		case "node", "pnpm":
+		case "node", "pnpm", "atom", "parcel":
 			if dep.PackageType != "generic" || dep.SourceGroup != "engines" || dep.OriginKind != "" {
 				t.Fatalf("%+v", dep)
 			}

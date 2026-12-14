@@ -69,3 +69,30 @@ func TestDevelopmentToolRequirements(t *testing.T) {
 		}
 	}
 }
+
+func TestPackageJSONHostEngines(t *testing.T) {
+	got, err := (packageJSONParser{}).Analyze("package.json", []byte(`{"engines":{
+  "HBuilderX":"^3.99","uni-app-x":"^4.03","mailspring":"*",
+  "parcel":"2.x","custom":"1.0.0","atom":"file:../atom"
+ }}`))
+	if err != nil || len(got.Diagnostics) != 1 || len(got.Dependencies) != 4 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, dep := range got.Dependencies {
+		switch dep.Name {
+		case "HBuilderX", "parcel":
+			if dep.Scope != ScopeBuild {
+				t.Errorf("%+v", dep)
+			}
+		case "uni-app-x", "mailspring":
+			if dep.Scope != ScopeRuntime {
+				t.Errorf("%+v", dep)
+			}
+		default:
+			t.Errorf("unexpected engine %+v", dep)
+		}
+		if dep.Raw != dep.Name+"@"+dep.VersionConstraint || dep.PackageType != "generic" {
+			t.Errorf("%+v", dep)
+		}
+	}
+}
