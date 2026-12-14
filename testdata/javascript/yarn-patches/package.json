@@ -1,0 +1,7 @@
+{
+  "resolutions": {
+    "parent/@demo/core@npm:1.2.3": "patch:@demo/core@npm%3A1.2.3#./patches/core.patch",
+    "local": "patch:local@file%3Avendor/local.tgz#./patches/local.patch",
+    "plain": "patch:plain@2.0.0#./patches/plain.patch"
+  }
+}

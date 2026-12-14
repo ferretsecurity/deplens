@@ -77,3 +77,25 @@ func TestScanEngineRedirectPreservesManagerPin(t *testing.T) {
 		t.Fatalf("%+v", deps)
 	}
 }
+
+func TestScanYarnPatchedResolutions(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "javascript", "yarn-patches"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "package.json")
+	if len(s.Dependencies) != 3 || !s.constraintsOnly || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	core := dependencyByName(t, s.Dependencies, "@demo/core")
+	if core.Attributes["selector"] != "parent/@demo/core@npm:1.2.3" || core.VersionConstraint != "1.2.3" || core.SourceGroup != "resolutions" || core.Relationship != RelationshipInconclusive {
+		t.Errorf("%+v", core)
+	}
+	local := dependencyByName(t, s.Dependencies, "local")
+	if local.OriginKind != OriginPath || local.Attributes["path"] != "vendor/local.tgz" || local.Attributes["protocol"] != "file" || local.VersionConstraint != "" {
+		t.Errorf("%+v", local)
+	}
+	if plain := dependencyByName(t, s.Dependencies, "plain"); plain.VersionConstraint != "2.0.0" {
+		t.Errorf("%+v", plain)
+	}
+}

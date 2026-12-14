@@ -816,6 +816,13 @@ and its specifier. For a qualified selector such as `parent@2>child`,
 package. These groups and engine requirements have an inconclusive relationship
 because the declarations alone do not establish which packages are installed.
 
+For Yarn `resolutions` with a `patch:` replacement, deplens reads a same-name
+source with an exact npm version or a `file:` path. It keeps the original
+replacement in `raw` and the fragment after `#` in `attributes.patch`.
+The underlying version appears in `version_constraint`. Local files retain
+`attributes.protocol` and `attributes.path` without a version. The scanner
+does not read or apply the patch.
+
 The `volta`, `devEngines.runtime` and `devEngines.packageManager` groups
 report generic build requirements. Volta entries can name Node.js, npm,
 pnpm and Yarn. Deplens skips `volta.extends` paths. Development engines

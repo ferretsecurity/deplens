@@ -105,3 +105,16 @@ func TestEngineManagerRedirects(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+func TestYarnPatchReplacement(t *testing.T) {
+	const spec = "patch:@team/core@npm%3A1.2.3-beta.1+build#~/.yarn/patches/core.patch"
+	dep, ok := yarnPatchReplacement("@team/core", spec)
+	if !ok || dep.Raw != "@team/core@"+spec || dep.VersionConstraint != "1.2.3-beta.1+build" || dep.OriginKind != OriginRegistry || dep.Attributes["patch"] != "~/.yarn/patches/core.patch" {
+		t.Fatalf("%+v", dep)
+	}
+	for _, spec := range []string{"patch:other@npm:1.0.0#p", "patch:lib@npm%ZZ1.0.0#p", "patch:lib@file:#p", "patch:lib@npm:1.0.0", "patch:lib@1.2.3#", "patch:lib@https%3A//example.org/lib#p", "patch:lib@npm:^2#p"} {
+		if _, ok := yarnPatchReplacement("lib", spec); ok {
+			t.Errorf("accepted %q", spec)
+		}
+	}
+}

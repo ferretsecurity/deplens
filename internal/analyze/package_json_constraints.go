@@ -3,6 +3,7 @@ package analyze
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 )
 
@@ -146,7 +147,13 @@ func javascriptReplacements(group string, entries map[string]any) ([]DependencyR
 			messages = append(messages, fmt.Sprintf("%s %q: expected a package selector and replacement", group, selector))
 			continue
 		}
-		dep, supported := npmOverrideReplacement(name, spec)
+		var dep DependencyReference
+		var supported bool
+		if group == "resolutions" && strings.HasPrefix(spec, "patch:") {
+			dep, supported = yarnPatchReplacement(name, spec)
+		} else {
+			dep, supported = npmOverrideReplacement(name, spec)
+		}
 		if !supported {
 			messages = append(messages, fmt.Sprintf("%s %q: unsupported replacement", group, selector))
 			continue
@@ -158,6 +165,34 @@ func javascriptReplacements(group string, entries map[string]any) ([]DependencyR
 		refs = append(refs, dep)
 	}
 	return refs, messages
+}
+
+// Yarn escapes the source descriptor separately from the patch fragment.
+func yarnPatchReplacement(name, spec string) (DependencyReference, bool) {
+	encoded, patch, found := strings.Cut(strings.TrimPrefix(spec, "patch:"), "#")
+	if !found || strings.TrimSpace(patch) == "" {
+		return DependencyReference{}, false
+	}
+	descriptor, err := url.PathUnescape(encoded)
+	source, ok := strings.CutPrefix(descriptor, name+"@")
+	if err != nil || !ok {
+		return DependencyReference{}, false
+	}
+	if path, local := strings.CutPrefix(source, "file:"); local {
+		if strings.TrimSpace(path) == "" {
+			return DependencyReference{}, false
+		}
+	} else {
+		source = strings.TrimPrefix(source, "npm:")
+		if !packageLockExactVersion(source) {
+			return DependencyReference{}, false
+		}
+	}
+	dep := packageJSONDependency(name, source, "resolutions", "")
+	dep.Raw = name + "@" + spec
+	dep.Relationship = RelationshipInconclusive
+	ensureDependencyAttribute(&dep, "patch", patch)
+	return dep, true
 }
 
 func replacementPackageName(group, selector string) string {
