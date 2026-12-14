@@ -13,7 +13,6 @@ deplens --extend-rules analyzers.yaml project
 ## Types with keys
 
 The types in the table below take more keys, in the same mapping as `type`.
-The types `python`, `typescript`, and `terraform` also take keys, which this page does not list.
 Every other type in the Analyzer column of [Dependency coverage](dependency-coverage.md) takes no other keys.
 
 | Type | Keys | Result |
@@ -25,6 +24,9 @@ Every other type in the Analyzer column of [Dependency coverage](dependency-cove
 | [`html`](#html) | `external_scripts: true` | Script URLs as dependency references |
 | [`ini`](#ini) | `queries` | Dependency references |
 | [`banner-regex`](#banner-regex) | `pattern` | One dependency reference at most |
+| [`python`](#python) | Exactly one of `call` or `cdk_construct` | Dependency references from a function call or a construct call |
+| [`typescript`](#typescript) | `cdk_construct` | Dependency references from a construct call |
+| [`terraform`](#terraform) | `resource_type` and `conditions` | Presence `unknown` and extraction `unsupported` for a matching resource |
 
 ## Detector order
 
@@ -345,6 +347,237 @@ Output, trimmed:
 ```plaintext
 tool.txt [vendored-file · 1 dependency]
   - mytool@1.2.3
+```
+
+## python
+
+Set exactly one of `call` or `cdk_construct`.
+Both read only calls that the file makes through an import of `module`. These import forms work:
+
+- `import <module>` and `import <module> as <alias>`
+- `from <module> import <name>` and `from <module> import <name> as <alias>`
+- `from <parent> import <last part of module>`, for a module with dots in its name
+
+If no call matches, the analyzer does not recognize the file.
+
+### call
+
+`call` reads keyword arguments of a function call, for example `setup(install_requires=[...])`.
+
+| Key | Required | Value |
+| --- | --- | --- |
+| `module` | Yes | The module that defines the function, for example `setuptools`. |
+| `function` | Yes | The function name, for example `setup`. |
+| `conditions` | Yes | A mapping with `all_of`, `any_of`, or both. Each is a list of conditions. |
+| `extract` | No | A list of mappings, each with `keyword` and `literal`. |
+
+A condition has a `keyword` and either `equals` with a string or `present: true`.
+A call matches when it meets every `all_of` condition, and at least one `any_of` condition if `any_of` is set.
+The analyzer uses the first call that matches.
+
+Without `extract`, the result is presence `unknown` and extraction `unsupported`.
+With `extract`, the analyzer reads each `keyword` argument as one of these `literal` values:
+
+- `string_list`: a list of strings, for example `["requests>=2.31"]`.
+- `dict_string_lists`: a dictionary of string lists, for example `{"test": ["pytest==8.0.0"]}`.
+
+The argument can also be a name that the file assigns such a literal to before the call.
+Each string becomes a dependency reference with only `raw` set.
+For any other expression, the analyzer adds a `python-call-incomplete` diagnostic. The built-in `python-setup-py` detector uses `call`.
+
+Rule:
+
+```yaml
+  - id: mybuild-package
+    form: build-definition
+    roles: [declaration]
+    filename-regex: '^build\.py$'
+    analyzer:
+      type: python
+      call:
+        module: mybuild
+        function: package
+        conditions:
+          all_of:
+            - keyword: requires
+              present: true
+        extract:
+          - keyword: requires
+            literal: string_list
+          - keyword: extras
+            literal: dict_string_lists
+```
+
+File `build.py`:
+
+```python
+from mybuild import package
+
+package(
+    name="app",
+    requires=["requests>=2.31", "flask==3.0.0"],
+    extras={"test": ["pytest==8.0.0"]},
+)
+```
+
+Output, trimmed:
+
+```plaintext
+build.py [build-definition · 3 dependencies]
+  - requests>=2.31
+  - flask==3.0.0
+  - pytest==8.0.0
+```
+
+### cdk_construct
+
+`cdk_construct` reads a dictionary argument of a construct call, for example an AWS CDK `CfnJob(self, "id", default_arguments={...})`.
+
+| Key | Required | Value |
+| --- | --- | --- |
+| `module` | Yes | The module that defines the construct, for example `aws_cdk.aws_glue`. |
+| `construct` | Yes | The construct name, for example `CfnJob`. |
+| `keyword_argument` | Yes | The keyword argument whose value is a dictionary, for example `default_arguments`. |
+| `within` | No | A list of keys of nested dictionaries. The analyzer enters them in order before it checks `conditions`. |
+| `conditions` | Yes | A list of mappings, each with a `key` and either `equals` with a string or `present: true`. A call matches when it meets all of them. |
+| `extract` | No | A mapping with `key` and `split: comma`. |
+
+For each matching call, the analyzer splits the string value of the `extract` key at commas.
+It parses each part as a Python requirement. `source_group` is the second argument of the call, the construct ID.
+Without `extract`, the result is presence `absent`.
+If the analyzer cannot read a call, it adds a `python-cdk-incomplete` diagnostic.
+The built-in `python.cdk.aws_glue_job.python` detector uses `cdk_construct`.
+
+Rule:
+
+```yaml
+  - id: mycdk-python-job
+    form: source-code
+    roles: [usage]
+    filename-regex: '^jobs\.py$'
+    analyzer:
+      type: python
+      cdk_construct:
+        module: mycdk
+        construct: PythonJob
+        keyword_argument: settings
+        conditions:
+          - key: packages
+            present: true
+        extract:
+          key: packages
+          split: comma
+```
+
+File `jobs.py`:
+
+```python
+from mycdk import PythonJob
+
+PythonJob(self, "etl", settings={"packages": "requests==2.31.0,flask==3.0.0"})
+```
+
+Output, trimmed:
+
+```plaintext
+jobs.py [source-code · 2 dependencies]
+  etl:
+    - requests==2.31.0
+    - flask==3.0.0
+```
+
+## typescript
+
+`cdk_construct` is the only key. It reads a properties object of a construct call, for example `new CfnJob(this, "id", {...})`.
+Its keys are the same as for [python `cdk_construct`](#cdk_construct), with one difference.
+Instead of `keyword_argument`, set `props_argument_index`: the position of the properties object, counting from `0`. For `new CfnJob(this, "id", {...})`, it is `2`.
+
+The properties object can also be a variable that the file defines.
+If no call matches, the analyzer does not recognize the file.
+If the analyzer cannot read a call, it adds a `typescript-cdk-incomplete` diagnostic.
+The built-in `typescript.cdk.aws_glue_job.python` detector uses this type.
+
+Rule:
+
+```yaml
+  - id: mycdk-ts-job
+    form: source-code
+    roles: [usage]
+    filename-regex: '^jobs\.ts$'
+    analyzer:
+      type: typescript
+      cdk_construct:
+        module: my-cdk-lib
+        construct: PythonJob
+        props_argument_index: 2
+        conditions:
+          - key: packages
+            present: true
+        extract:
+          key: packages
+          split: comma
+```
+
+File `jobs.ts`:
+
+```typescript
+import { PythonJob } from "my-cdk-lib";
+
+new PythonJob(this, "etl", { packages: "requests==2.31.0,flask==3.0.0" });
+```
+
+Output, trimmed:
+
+```plaintext
+jobs.ts [source-code · 2 dependencies]
+  etl:
+    - requests==2.31.0
+    - flask==3.0.0
+```
+
+## terraform
+
+`terraform` reports a Terraform file that has a matching resource. It does not extract dependency references.
+
+| Key | Required | Value |
+| --- | --- | --- |
+| `resource_type` | Yes | The resource type, for example `aws_lambda_function`. |
+| `conditions` | Yes | A list of mappings, each with a `path` and either `equals` with a string or `present: true`. A resource matches when it meets all of them. |
+
+A `path` starts with an argument of the resource block, for example `runtime`.
+More segments, separated by `.`, select keys of an object or map value. Nested blocks are not supported.
+A value that uses a variable, a reference, or a function never matches.
+
+If a resource matches, the result is presence `unknown` and extraction `unsupported`. Otherwise the analyzer does not recognize the file.
+
+Rule:
+
+```yaml
+  - id: python-lambda
+    form: deployment-definition
+    roles: [usage]
+    filename-regex: '\.tf$'
+    analyzer:
+      type: terraform
+      resource_type: aws_lambda_function
+      conditions:
+        - path: runtime
+          equals: python3.12
+```
+
+File `main.tf`:
+
+```hcl
+resource "aws_lambda_function" "api" {
+  function_name = "api"
+  runtime       = "python3.12"
+}
+```
+
+Output, trimmed:
+
+```plaintext
+main.tf [deployment-definition · identified only]
 ```
 
 ## Related topics
