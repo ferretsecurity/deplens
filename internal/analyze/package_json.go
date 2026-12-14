@@ -62,16 +62,19 @@ func (packageJSONParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 		}
 	}
 
+	// Only install declarations, including malformed ones, require a lockfile.
+	constraintsOnly := len(dependencies) == 0 && len(incomplete) == 0
 	if raw, ok := root["overrides"]; ok {
 		var manager string
 		_ = json.Unmarshal(root["packageManager"], &manager)
 		refs, messages := packageJSONOverrides(raw, hasBunCatalogs(root) || normalizeJavaScriptManager(manager) == "bun")
-		result := semanticAnalyzerResult(append(dependencies, refs...), append(incomplete, messages...))
-		// The missing-lockfile check needs install declarations, including malformed ones.
-		result.constraintsOnly = len(dependencies) == 0 && len(incomplete) == 0
-		return result, nil
+		dependencies = append(dependencies, refs...)
+		incomplete = append(incomplete, messages...)
 	}
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	refs, messages := packageJSONConstraints(root)
+	result := semanticAnalyzerResult(append(dependencies, refs...), append(incomplete, messages...))
+	result.constraintsOnly = constraintsOnly
+	return result, nil
 }
 
 func packageJSONOptionalPeers(raw json.RawMessage) map[string]bool {

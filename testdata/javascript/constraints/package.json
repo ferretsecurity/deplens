@@ -1,0 +1,5 @@
+{
+  "engines": {"node": ">= 20", "pnpm": "^10"},
+  "resolutions": {"**/@demo/core": "1.2.3"},
+  "pnpm": {"overrides": {"foo@2>bar": "^4.0.0"}}
+}

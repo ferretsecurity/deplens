@@ -18,6 +18,8 @@ uses the existing pip requirements parser.
 
 `python-uv` and `dotnet-deps-json` report [project identities](docs/dependency-reference.md#project-identities) separately from dependencies. These include versioned uv editable roots, virtual projects, explicit workspace entries and .NET project libraries. An editable root also appears as a path dependency when a resolved edge from another package uniquely selects it.
 
+The `js` detector reads known runtime and build tool requirements in `engines`, Yarn `resolutions`, and `pnpm.overrides` from `package.json`. These constraints alone do not require a lockfile.
+
 JavaScript scans also resolve used `package.json` catalog references through the owning pnpm workspace configuration, Yarn `.yarnrc.yml`, or Bun root `package.json`, independently of policy checks. Default and named catalogs enrich the manifest references with normalized targets and catalog provenance. Explicit workspace membership and nested project boundaries constrain ownership. Missing, ambiguous, malformed, or unsupported targets produce partial extraction and diagnostics. The `js-pnpm-workspace` and `js-yarnrc` sources remain identification-only and do not emit unused catalog definitions as dependencies.
 
 The `js-npm-shrinkwrap` analyzer supports legacy `npm-shrinkwrap.json` files without `lockfileVersion`, as well as versions 1, 2, and 3. It also supports Meteor versions 4 and 5 for `npm-shrinkwrap.json` files inside a `.npm` directory with a nested `dependencies` tree and no `packages` map. Legacy files, v1 lockfiles, and these Meteor files include transitive dependencies from that tree, deduplicated by name and version. The `js-npm-lock` analyzer supports explicit versions 1, 2, and 3.

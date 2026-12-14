@@ -729,3 +729,16 @@ effective image string in `raw`, the tag in `version` and the digest in
 `attributes.digest`. The `source_group` is the entry path, such as `images[0]`.
 The detector reads literal image edits without building overlays or fetching
 remote resources.
+
+## JavaScript engine and replacement constraints
+
+The `engines` group records Node.js, Deno, Bun and VS Code requirements with
+runtime scope and npm, pnpm and Yarn requirements with build scope. Each uses
+the manifest key as its generic package name and preserves the declared range
+in `version_constraint`.
+
+The `resolutions` and `pnpm.overrides` groups record the replacement package
+and its specifier. For a qualified selector such as `parent@2>child`,
+`attributes.selector` retains the full key. A pnpm removal (`-`) adds no
+package. These groups and engine requirements have an inconclusive relationship
+because the declarations alone do not establish which packages are installed.

@@ -1,0 +1,37 @@
+package analyze
+
+import (
+	"path/filepath"
+	"testing"
+)
+
+func TestScanJavaScriptConstraintsDoNotRequireLockfile(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "javascript", "constraints"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "package.json")
+	if len(s.Dependencies) != 4 || s.Analysis.Extraction != ExtractionComplete || !s.constraintsOnly {
+		t.Fatalf("%+v", s)
+	}
+	for _, dep := range s.Dependencies {
+		if dep.Relationship != RelationshipInconclusive {
+			t.Fatalf("%+v", dep)
+		}
+		switch dep.Name {
+		case "node", "pnpm":
+			if dep.PackageType != "generic" || dep.SourceGroup != "engines" || dep.OriginKind != "" {
+				t.Fatalf("%+v", dep)
+			}
+		case "@demo/core", "bar":
+			if dep.PackageType != "npm" || dep.Attributes["selector"] == "" || dep.OriginKind != OriginRegistry {
+				t.Fatalf("%+v", dep)
+			}
+		default:
+			t.Fatalf("unexpected dependency: %+v", dep)
+		}
+	}
+	if len(findingsForCheck(result.Findings, "javascript-npm-lockfile-missing")) != 0 {
+		t.Fatal(result.Findings)
+	}
+}
