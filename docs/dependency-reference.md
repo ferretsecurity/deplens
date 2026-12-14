@@ -547,6 +547,7 @@ a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
 | Source group | Relationship | Scope |
 | --- | --- | --- |
 | `dependencies` | `direct` | From the dependency declaration |
+| `parent` | `direct` | `build` |
 | `inherited.dependencies` | `direct` | From the parent dependency declaration |
 | `dependencyManagement` | `inconclusive` | From the dependency declaration |
 | `build.plugins` | `direct` | `build` |
@@ -628,9 +629,11 @@ the child's properties and dependency management. Their
 scan root. Parent profiles, plugins, and management entries stay in the
 declaring POM's inventory.
 
-If a declared parent is unavailable, the scan warns and keeps references from
-the child and any validated parents. With known references the extraction is
-partial. With no evidence of any declarations, dependency presence is unknown.
+A declared parent is a build reference even when its POM is unavailable.
+The reference identifies the requested coordinates. It does not imply
+a download or a successful local lookup. When lookup fails, directory
+scans warn and retain the parent reference, local declarations and any
+dependencies from validated ancestors. Extraction is then partial.
 
 A profile without an ID uses its one-based position, such as
 `profiles[2].dependencies` and `profile: "[2]"`. A dependency-bearing profile

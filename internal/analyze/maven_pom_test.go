@@ -434,3 +434,17 @@ func TestMavenPOMManagedVersionProfileBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestMavenParentBuildReference(t *testing.T) {
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(`<project>
+ <parent><groupId>example</groupId><artifactId>base</artifactId>
+ <version>${revision}</version><relativePath/></parent>
+ <properties><revision>3.1</revision></properties></project>`))
+	if err != nil || len(result.Dependencies) != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "example:base" || d.Raw != "example:base:${revision}" || d.VersionConstraint != "[3.1]" || d.SourceGroup != "parent" || d.Scope != ScopeBuild {
+		t.Fatalf("%+v", d)
+	}
+}

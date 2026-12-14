@@ -166,6 +166,11 @@ func (parser mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyze
 			}
 		}
 	}
+	if pom.Parent != (mavenParent{}) {
+		dependencies, incomplete = appendMavenReference(dependencies, incomplete, pom.Parent.mavenCoordinate, DependencyReference{
+			SourceGroup: "parent", Relationship: RelationshipDirect, Scope: ScopeBuild,
+		}, properties)
+	}
 	hasLocalIncomplete := len(incomplete) > 0
 	if inherited.warning != "" {
 		incomplete = append(incomplete, inherited.warning)

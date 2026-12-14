@@ -139,8 +139,12 @@ func TestScanMavenPOMInheritedProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := sourceForPath(t, result, "modules/child/pom.xml")
-	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 || len(source.Dependencies) != 10 {
+	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 || len(source.Dependencies) != 11 {
 		t.Fatalf("source = %+v", source)
+	}
+	parent := dependencyByName(t, source.Dependencies, "example:modules")
+	if parent.SourceGroup != "parent" || parent.Relationship != RelationshipDirect || parent.Scope != ScopeBuild || parent.VersionConstraint != "[1]" {
+		t.Fatalf("parent = %+v", parent)
 	}
 	dep := dependencyByName(t, source.Dependencies, "example:child_2.12")
 	if dep.VersionConstraint != "[2.0]" || dep.VERS != "vers:maven/2.0" || dep.Raw != "${project.groupId}:${consumer}_${scala.version}:${lib.version}" {
@@ -314,7 +318,7 @@ func TestScanMavenPOMParentLookup(t *testing.T) {
 				}
 			} else {
 				dependencyByName(t, source.Dependencies, "example:lib_${suffix}")
-				if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) == 0 || len(source.Dependencies) != 2 {
+				if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) == 0 || len(source.Dependencies) != 3 {
 					t.Fatalf("source = %+v", source)
 				}
 			}
@@ -362,7 +366,7 @@ func TestScanMavenPOMParentCycle(t *testing.T) {
 	for _, path := range []string{"one/pom.xml", "two/pom.xml"} {
 		source := sourceForPath(t, result, path)
 		dep := dependencyByName(t, source.Dependencies, "example:"+filepath.Dir(path)+"-lib")
-		if len(source.Dependencies) != 1 || dep.VersionConstraint != "[1]" || source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
+		if len(source.Dependencies) != 2 || dep.VersionConstraint != "[1]" || source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
 			t.Fatalf("cyclic parent chain = %+v", source)
 		}
 	}
@@ -451,14 +455,15 @@ func TestScanMavenMissingGrandparentKeepsParentDependencies(t *testing.T) {
 		t.Fatal(err)
 	}
 	child := sourceForPath(t, result, "child/pom.xml")
-	if child.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(child.Dependencies) != 1 || len(child.Diagnostics) == 0 {
+	if child.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(child.Dependencies) != 2 || len(child.Diagnostics) == 0 {
 		t.Fatalf("child = %+v", child)
 	}
 	if ref := child.Dependencies[0]; ref.Name != "example:lib" || ref.Attributes["maven_declared_in"] != "pom.xml" {
 		t.Fatalf("inherited reference = %+v", ref)
 	}
 	empty := sourceForPath(t, result, "empty/pom.xml")
-	if empty.Analysis.Presence != PresenceUnknown || len(empty.Dependencies) != 0 || len(empty.Diagnostics) == 0 {
+	dependencyByName(t, empty.Dependencies, "example:base")
+	if empty.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(empty.Dependencies) != 1 || len(empty.Diagnostics) == 0 {
 		t.Fatalf("unavailable parent = %+v", empty)
 	}
 }
