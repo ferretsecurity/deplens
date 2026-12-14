@@ -194,6 +194,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `unity-packages-lock` | `lockfile` | `resolution, integrity` | — | select |
 | `snapcraft` | `build-definition` | `declaration, configuration` | `snapcraft` | select, recognize, extract, normalize, relate |
 | `docker-dockerfile` | `deployment-definition` | `declaration, configuration` | `dockerfile` | select, recognize, extract, normalize, relate |
+| `kustomize-images` | `deployment-definition` | `declaration, configuration` | `kustomize-images` | select, recognize, extract, normalize, relate |
 | `pulumi-project` | `deployment-definition` | `declaration, configuration` | `pulumi-project` | select, recognize, extract, relate |
 | `kubernetes-images` | `deployment-definition` | `declaration, configuration` | `kubernetes-images` | select, recognize, extract, normalize, relate |
 | `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |

@@ -182,6 +182,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newChefPolicyfileLockParser)
 	case "dockerfile":
 		return decodeAndCreate(raw.Analyzer, newDockerfileParser)
+	case "kustomize-images":
+		return decodeAndCreate(raw.Analyzer, newKustomizeParser)
 	case "pulumi-project":
 		return decodeAndCreate(raw.Analyzer, newPulumiParser)
 	case "kubernetes-images":

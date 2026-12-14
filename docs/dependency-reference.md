@@ -720,3 +720,12 @@ The Docker Compose detector also reads variants such as `compose.dev.yaml`,
 `docker-compose-test.yml` and `docker-compose3.yaml`. These files must have
 a top-level `services` mapping. Each file is analyzed independently without
 merging overrides or expanding environment variables.
+
+## Kustomize images
+
+For each `images` entry in a Kustomization or Component, `kustomize-images`
+uses `newName` when supplied and otherwise uses `name`. It records the
+effective image string in `raw`, the tag in `version` and the digest in
+`attributes.digest`. The `source_group` is the entry path, such as `images[0]`.
+The detector reads literal image edits without building overlays or fetching
+remote resources.

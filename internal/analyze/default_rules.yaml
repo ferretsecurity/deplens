@@ -1016,6 +1016,13 @@ rules:
     filename-regex: '^(docker-)?compose([._-].+|[0-9]+|\([0-9]+\))?\.ya?ml$'
     analyzer:
       type: docker-compose
+  - id: kustomize-images
+    package-type: docker
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '^(kustomization\.ya?ml|Kustomization)$'
+    analyzer:
+      type: kustomize-images
   - id: pulumi-project
     package-type: generic
     form: deployment-definition
