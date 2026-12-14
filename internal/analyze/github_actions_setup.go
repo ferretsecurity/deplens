@@ -1,0 +1,44 @@
+package analyze
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+
+	"go.yaml.in/yaml/v4"
+)
+
+var githubSetupInputs = map[string]struct{ field, name string }{
+	"actions/setup-node":   {"node-version", "node"},
+	"actions/setup-go":     {"go-version", "go"},
+	"actions/setup-python": {"python-version", "python"},
+	"actions/setup-java":   {"java-version", "java"},
+	"actions/setup-dotnet": {"dotnet-version", "dotnet"},
+	"ruby/setup-ruby":      {"ruby-version", "ruby"},
+	"pnpm/action-setup":    {"version", "pnpm"},
+	"astral-sh/setup-uv":   {"version", "uv"},
+	"oven-sh/setup-bun":    {"bun-version", "bun"},
+}
+
+var githubToolWildcard = regexp.MustCompile(`^[vV]?[0-9]+(?:\.[0-9]+)?\.[xX*]$`)
+
+func githubSetupDependency(action DependencyReference, step *yaml.Node, group string, index int) (DependencyReference, bool) {
+	input, ok := githubSetupInputs[strings.ToLower(action.Name)]
+	if !ok || action.OriginKind != OriginGit {
+		return DependencyReference{}, false
+	}
+	node := githubYAMLField(step, "with", input.field)
+	if node == nil || node.Kind != yaml.ScalarNode {
+		return DependencyReference{}, false
+	}
+	// Read the original scalar so a Python version like 3.10 retains its last digit.
+	version := strings.TrimSpace(node.Value)
+	if !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) {
+		return DependencyReference{}, false
+	}
+	return DependencyReference{
+		PackageType: "generic", Raw: input.name + "@" + version, Name: input.name,
+		VersionConstraint: version, SourceGroup: fmt.Sprintf("%s[%d].with.%s", group, index, input.field),
+		Relationship: RelationshipDirect, Scope: ScopeBuild,
+	}, true
+}

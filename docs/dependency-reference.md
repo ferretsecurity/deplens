@@ -742,3 +742,17 @@ and its specifier. For a qualified selector such as `parent@2>child`,
 `attributes.selector` retains the full key. A pnpm removal (`-`) adds no
 package. These groups and engine requirements have an inconclusive relationship
 because the declarations alone do not establish which packages are installed.
+
+## GitHub Actions setup tools
+
+Workflows and composite actions can declare two versions in one step.
+For example, `actions/setup-node@v4` with `node-version: 22.x` produces
+the GitHub action reference and a generic build dependency named `node`
+with `version_constraint` set to `22.x`. Its `source_group` points to the
+specific input, such as `jobs.build.steps[0].with.node-version`.
+
+Supported actions include `actions/setup-node`, `actions/setup-python`,
+`actions/setup-go`, `actions/setup-java`, `actions/setup-dotnet`,
+`ruby/setup-ruby`, `pnpm/action-setup`, `astral-sh/setup-uv`, and
+`oven-sh/setup-bun`. The detector reads literal numeric versions and trailing
+wildcards. It skips expressions, version files, and runner labels.

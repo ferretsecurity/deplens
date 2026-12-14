@@ -18,6 +18,8 @@ uses the existing pip requirements parser.
 
 `python-uv` and `dotnet-deps-json` report [project identities](docs/dependency-reference.md#project-identities) separately from dependencies. These include versioned uv editable roots, virtual projects, explicit workspace entries and .NET project libraries. An editable root also appears as a path dependency when a resolved edge from another package uniquely selects it.
 
+GitHub Actions workflows and composite actions extract literal tool versions from supported setup steps separately from the GitHub action reference. See [setup tools](docs/dependency-reference.md#github-actions-setup-tools).
+
 The `js` detector reads known runtime and build tool requirements in `engines`, Yarn `resolutions`, and `pnpm.overrides` from `package.json`. These constraints alone do not require a lockfile.
 
 JavaScript scans also resolve used `package.json` catalog references through the owning pnpm workspace configuration, Yarn `.yarnrc.yml`, or Bun root `package.json`, independently of policy checks. Default and named catalogs enrich the manifest references with normalized targets and catalog provenance. Explicit workspace membership and nested project boundaries constrain ownership. Missing, ambiguous, malformed, or unsupported targets produce partial extraction and diagnostics. The `js-pnpm-workspace` and `js-yarnrc` sources remain identification-only and do not emit unused catalog definitions as dependencies.

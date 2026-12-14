@@ -67,10 +67,14 @@ func githubActionsStepDependencies(steps []any, nodes *yaml.Node, group, default
 		}
 		dependency, ok := githubActionsActionDependency(uses, group)
 		if ok {
-			if nodes != nil && nodes.Kind == yaml.SequenceNode && index < len(nodes.Content) {
-				addGitHubVersionComment(&dependency, githubYAMLField(nodes.Content[index], "uses"))
-			}
 			dependencies = append(dependencies, dependency)
+			if nodes != nil && nodes.Kind == yaml.SequenceNode && index < len(nodes.Content) {
+				stepNode := nodes.Content[index]
+				addGitHubVersionComment(&dependencies[len(dependencies)-1], githubYAMLField(stepNode, "uses"))
+				if tool, found := githubSetupDependency(dependency, stepNode, group, index); found {
+					dependencies = append(dependencies, tool)
+				}
+			}
 		} else if strings.HasPrefix(strings.TrimSpace(uses), "docker://") {
 			incomplete = append(incomplete, fmt.Sprintf("%s[%d].uses could not be parsed as a Docker image: %s", group, index, strings.TrimSpace(uses)))
 		}
