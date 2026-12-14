@@ -704,3 +704,12 @@ The tag goes in `version` and the digest goes in `attributes.digest`.
 The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
+
+## Pulumi projects
+
+The `pulumi-project` detector recognizes `Pulumi.yaml` and `Pulumi.yml` with a
+project name and runtime. For inline YAML resources, `name` is the provider
+package, `raw` is the resource type, and `source_group` identifies the resource.
+Only a literal `options.version` supplies a version. Other runtimes are
+identified without running programs. Separate packages, plugins, and function
+invocations are outside this detector's current extraction scope.

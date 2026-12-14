@@ -1016,6 +1016,13 @@ rules:
     filename-regex: '^(docker-compose|compose)\.ya?ml$'
     analyzer:
       type: docker-compose
+  - id: pulumi-project
+    package-type: generic
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '^Pulumi\.ya?ml$'
+    analyzer:
+      type: pulumi-project
   - id: kubernetes-images
     package-type: docker
     form: deployment-definition
