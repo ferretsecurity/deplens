@@ -693,3 +693,14 @@ entry is unsupported. Malformed collection delimiters fail extraction.
   traceability.
 - Do not infer missing classifications. An omitted field means that deplens did
   not provide that fact for this reference.
+
+## Kubernetes workload images
+
+The `kubernetes-images` detector reads Pod, Deployment, ReplicaSet, DaemonSet,
+StatefulSet, ReplicationController, Job and CronJob manifests in YAML, including
+multi-document files and v1 Lists. Each literal image in a container, init
+container or ephemeral container is a direct runtime Docker dependency.
+The tag goes in `version` and the digest goes in `attributes.digest`.
+The `source_group` gives the field path within the document, for example
+`spec.template.spec.containers[0].image`. Unresolved image values produce
+an incomplete extraction diagnostic.
