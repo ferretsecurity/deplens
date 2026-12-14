@@ -3,6 +3,7 @@ package analyze
 import (
 	"bytes"
 	"fmt"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -308,11 +309,22 @@ func dockerImageDependency(raw string) (DependencyReference, bool) {
 }
 
 func (dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	base := filepath.Base(path)
+	stem := strings.TrimSuffix(base, filepath.Ext(base))
+	variant := stem != "compose" && stem != "docker-compose" && (strings.HasPrefix(stem, "compose") || strings.HasPrefix(stem, "docker-compose"))
 	var root map[string]any
 	if err := yaml.Unmarshal(content, &root); err != nil {
+		if variant {
+			return sourceAnalyzerResult{}, nil
+		}
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Docker Compose file %q: %w", path, err)
 	}
 	rawServices, exists := root["services"]
+	if variant {
+		if _, ok := asStringMap(rawServices); !ok {
+			return sourceAnalyzerResult{}, nil
+		}
+	}
 	if !exists {
 		return semanticAnalyzerResult(nil, nil), nil
 	}

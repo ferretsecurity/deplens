@@ -213,3 +213,32 @@ func TestDockerfileFrontendFlagsPreserveBaseImage(t *testing.T) {
 		t.Fatalf("unexpected final image: %+v", image)
 	}
 }
+
+func TestComposeVariantSelection(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	for _, tc := range []struct {
+		name, content string
+		want          bool
+	}{
+		{"docker-compose.dev.yml", "services: {db: {image: redis:7}}", true},
+		{"docker-compose3.yaml", "services: {db: {image: redis:7}}", true},
+		{"compose-v3.yaml", "services: {db: {image: redis:7}}", true},
+		{"compose_override.yml", "services: {db: {image: redis:7}}", true},
+		{"composer.yml", "services: {db: {image: redis:7}}", false},
+		{"compose.notes.yaml", "notes: hello", false},
+		{"compose.notes.yml", "services: [foo]", false},
+		{"compose.bad.yml", "bad: [", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), tc.name)
+			mustWriteFile(t, path, tc.content)
+			source, found, err := rules.AnalyzeDependencySource(path, tc.name)
+			if err != nil || found != tc.want {
+				t.Fatalf("found=%v err=%v", found, err)
+			}
+			if found && (source.Detector != "docker-compose" || len(source.Dependencies) != 1 || source.Dependencies[0].Version != "7") {
+				t.Fatalf("%+v", source)
+			}
+		})
+	}
+}

@@ -713,3 +713,10 @@ package, `raw` is the resource type, and `source_group` identifies the resource.
 Only a literal `options.version` supplies a version. Other runtimes are
 identified without running programs. Separate packages, plugins, and function
 invocations are outside this detector's current extraction scope.
+
+## Compose variants
+
+The Docker Compose detector also reads variants such as `compose.dev.yaml`,
+`docker-compose-test.yml` and `docker-compose3.yaml`. These files must have
+a top-level `services` mapping. Each file is analyzed independently without
+merging overrides or expanding environment variables.
