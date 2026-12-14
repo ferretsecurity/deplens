@@ -242,3 +242,33 @@ func TestComposeVariantSelection(t *testing.T) {
 		})
 	}
 }
+
+func TestDockerfileInstructionCheckDirectives(t *testing.T) {
+	got, err := (dockerfileParser{}).Analyze("Dockerfile", []byte(`FROM alpine:3.20 AS build
+# check=skip=all
+RUN echo ok
+# check=skip=all
+FROM busybox:1.36
+# check=skip=all
+COPY --from=build /etc/os-release /etc/os-release
+`))
+	if err != nil || len(got.Dependencies) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if dependencyByName(t, got.Dependencies, "busybox").Version != "1.36" {
+		t.Fatal(got.Dependencies)
+	}
+}
+
+func TestScanDockerfileNamedGoTest(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "dockerfile_parser_test.go"), "package dockerfile\nconst example = `\nFROM ignored:1\n`\n")
+	mustWriteFile(t, filepath.Join(root, "Dockerfile.go"), "FROM golang:1.25\n")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 || result.Sources[0].Path != "Dockerfile.go" {
+		t.Fatalf("%+v", result.Sources)
+	}
+}

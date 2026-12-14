@@ -3,6 +3,8 @@ package analyze
 import (
 	"bytes"
 	"fmt"
+	goparser "go/parser"
+	"go/token"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -10,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/moby/buildkit/frontend/dockerfile/instructions"
+	"github.com/moby/buildkit/frontend/dockerfile/linter"
 	"github.com/moby/buildkit/frontend/dockerfile/parser"
 	"go.yaml.in/yaml/v4"
 )
@@ -28,6 +31,12 @@ func newDockerComposeParser(dockerComposeMatcherConfig) (sourceAnalyzer, error) 
 }
 
 func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	// Files such as dockerfile_parser_test.go can contain embedded Dockerfile examples.
+	if filepath.Ext(path) == ".go" {
+		if _, err := goparser.ParseFile(token.NewFileSet(), path, content, goparser.PackageClauseOnly); err == nil {
+			return sourceAnalyzerResult{}, nil
+		}
+	}
 	tree, err := parser.Parse(bytes.NewReader(content))
 	if err != nil {
 		if err.Error() == "file with no instructions" && len(lastDockerfileLine(content)) == 0 {
@@ -50,6 +59,8 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	stageShells := make(map[string]bool)
 	incomplete := make([]string, 0)
 	finalImageIndex := -1
+	// BuildKit merges per-instruction check directives into this configuration.
+	lint := linter.New(&linter.Config{})
 
 	for _, node := range tree.AST.Children {
 		var imageFlag string
@@ -71,7 +82,7 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			}
 			runNode := *node
 			runNode.Flags = nil
-			instruction, err := instructions.ParseInstruction(&runNode)
+			instruction, err := instructions.ParseInstructionWithLinter(&runNode, lint)
 			if err != nil {
 				incomplete = append(incomplete, fmt.Sprintf("Dockerfile RUN line %d: %v", node.StartLine, err))
 				continue
@@ -95,7 +106,7 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				imageNode.Flags = append(imageNode.Flags, flag)
 			}
 		}
-		instruction, err := instructions.ParseInstruction(&imageNode)
+		instruction, err := instructions.ParseInstructionWithLinter(&imageNode, lint)
 		if err != nil {
 			return sourceAnalyzerResult{}, fmt.Errorf("parse Dockerfile %q line %d: %w", path, node.StartLine, err)
 		}
