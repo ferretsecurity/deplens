@@ -1,5 +1,7 @@
 # Dependency coverage
 
+deplens detects the kinds of files in the table below. It reports only files that match a row and skips all other files without a message. To report another file, write a custom rule; see [Report a file that no built-in detector matches](custom-rules.md#report-a-file-that-no-built-in-detector-matches).
+
 This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 194 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 146 have content analyzers. The other 48 have no analyzer, so deplens does not extract dependency references from them; see [Analysis states](json-output.md#analysis-states). The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
