@@ -763,3 +763,10 @@ In `pnpm-workspace.yaml` and `pnpm-workspace.yml`, the `overrides` group
 uses the same replacement and selector fields as `pnpm.overrides` in
 `package.json`. The workspace file owns those references. Catalog definitions
 continue to supply constraints to the manifests that use them.
+
+## JavaScript package manager pins
+
+An exact npm, pnpm, Yarn or Bun version in `packageManager` produces a generic
+build tool reference. The `raw` field retains the full declaration, including
+any Corepack integrity hash. The `version_constraint` field contains the
+requested version. A manager pin alone does not require a lockfile.

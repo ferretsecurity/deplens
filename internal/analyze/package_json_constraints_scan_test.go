@@ -35,3 +35,16 @@ func TestScanJavaScriptConstraintsDoNotRequireLockfile(t *testing.T) {
 		t.Fatal(result.Findings)
 	}
 }
+
+func TestScanManagerPinWithoutInstallDeclarations(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "package.json"), `{"packageManager":"npm@11.2.0"}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "package.json")
+	if len(s.Dependencies) != 1 || s.Dependencies[0].SourceGroup != "packageManager" || !s.constraintsOnly || len(findingsForCheck(result.Findings, "javascript-npm-lockfile-missing")) != 0 {
+		t.Fatalf("%+v %+v", s, result.Findings)
+	}
+}

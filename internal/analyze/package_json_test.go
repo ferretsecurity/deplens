@@ -46,6 +46,7 @@ func TestPackageJSONExtractsGroupsAliasesAndOrigins(t *testing.T) {
 		{Raw: "loose-peer@^1.0.0", Name: "loose-peer", VersionConstraint: "^1.0.0", SourceGroup: "peerDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
 		{Raw: "react-dom@^19.0.0", Name: "react-dom", VersionConstraint: "^19.0.0", SourceGroup: "peerDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeOptional},
 		{Raw: "fsevents@^2.3.3", Name: "fsevents", VersionConstraint: "^2.3.3", SourceGroup: "optionalDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeOptional},
+		{Raw: "pnpm@10.12.0", Name: "pnpm", PackageType: "generic", VersionConstraint: "10.12.0", SourceGroup: "packageManager", Scope: ScopeBuild, Relationship: RelationshipDirect},
 	}
 	if !reflect.DeepEqual(result.Dependencies, want) {
 		t.Fatalf("dependencies mismatch:\n got: %#v\nwant: %#v", result.Dependencies, want)

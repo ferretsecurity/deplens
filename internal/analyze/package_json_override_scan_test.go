@@ -65,10 +65,10 @@ func TestScanBunMemberCatalogOverridesCannotResolve(t *testing.T) {
 		"packages/app/package.json": `{"packageManager":"bun@1.3.0","overrides":{"react":"catalog:"}}`,
 	})
 	source := sourceForPath(t, result, "packages/app/package.json")
-	if source.Analysis.Extraction != ExtractionPartial || len(source.Dependencies) != 1 || len(source.Diagnostics) != 1 {
+	if source.Analysis.Extraction != ExtractionPartial || len(source.Dependencies) != 2 || len(source.Diagnostics) != 1 {
 		t.Fatalf("source = %+v", source)
 	}
-	dependency := source.Dependencies[0]
+	dependency := dependencyByName(t, source.Dependencies, "react")
 	if dependency.Raw != "react@catalog:" || dependency.OriginKind != "" || dependency.VersionConstraint != "" || dependency.VERS != "" || dependency.Relationship != RelationshipInconclusive {
 		t.Fatalf("member override = %+v", dependency)
 	}

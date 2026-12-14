@@ -18,7 +18,14 @@ func TestPackageJSONBunCatalogOverridesPreserveDeclarations(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if result.Analysis.Extraction != ExtractionComplete || len(result.Dependencies) != 1 || len(result.Diagnostics) != 0 {
+			want := 1
+			if strings.HasPrefix(declaration, `"packageManager"`) {
+				want = 2
+				if dep := dependencyByName(t, result.Dependencies, "bun"); dep.SourceGroup != "packageManager" {
+					t.Fatalf("manager: %+v", dep)
+				}
+			}
+			if result.Analysis.Extraction != ExtractionComplete || len(result.Dependencies) != want || len(result.Diagnostics) != 0 {
 				t.Fatalf("source = %+v", result)
 			}
 			dependency := result.Dependencies[0]

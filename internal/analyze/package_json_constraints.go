@@ -48,6 +48,12 @@ func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyRefere
 		refs = append(refs, deps...)
 		messages = append(messages, diagnostics...)
 	}
+	var manager string
+	if json.Unmarshal(root["packageManager"], &manager) == nil {
+		if dep, ok := packageManagerPin(manager); ok {
+			refs = append(refs, dep)
+		}
+	}
 	return refs, messages
 }
 
@@ -109,4 +115,24 @@ func replacementPackageName(group, selector string) string {
 		return ""
 	}
 	return selector
+}
+
+func packageManagerPin(raw string) (DependencyReference, bool) {
+	name, version, _ := strings.Cut(raw, "@")
+	switch name {
+	case "npm", "pnpm", "yarn", "bun":
+	default:
+		return DependencyReference{}, false
+	}
+	if !packageLockExactVersion(version) {
+		return DependencyReference{}, false
+	}
+	// Corepack appends an integrity hash to the version. Keep it in the raw declaration.
+	if base, metadata, found := strings.Cut(version, "+"); found {
+		algorithm, digest, _ := strings.Cut(metadata, ".")
+		if (algorithm == "sha224" || algorithm == "sha256" || algorithm == "sha384" || algorithm == "sha512") && digest != "" && strings.Trim(digest, "0123456789abcdefABCDEF") == "" {
+			version = base
+		}
+	}
+	return DependencyReference{Raw: raw, Name: name, PackageType: "generic", VersionConstraint: version, SourceGroup: "packageManager", Scope: ScopeBuild, Relationship: RelationshipDirect}, true
 }

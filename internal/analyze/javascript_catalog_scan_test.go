@@ -11,10 +11,12 @@ func TestJavaScriptCatalogScanResolvesUsedEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := sourceForPath(t, result, "package.json")
-	if root.Analysis.Extraction != ExtractionComplete || len(root.Dependencies) != 1 {
+	if root.Analysis.Extraction != ExtractionComplete || len(root.Dependencies) != 2 {
 		t.Fatalf("root = %+v", root)
 	}
-	dependency := root.Dependencies[0]
+	manager := dependencyByName(t, root.Dependencies, "pnpm")
+	assertDependency(t, manager, "pnpm", "10.12.0", "packageManager", RelationshipDirect, ScopeBuild)
+	dependency := dependencyByName(t, root.Dependencies, "react")
 	assertDependency(t, dependency, "react", "^18.3.1", "dependencies", RelationshipDirect, ScopeRuntime)
 	if dependency.Raw != "react@catalog:" || dependency.VERS != "vers:npm/>=18.3.1|<19.0.0" || dependency.OriginKind != OriginRegistry ||
 		dependency.Attributes["catalog_name"] != "default" || dependency.Attributes["catalog_source"] != "pnpm-workspace.yaml" ||

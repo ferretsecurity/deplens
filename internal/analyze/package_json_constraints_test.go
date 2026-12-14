@@ -28,3 +28,16 @@ func TestPackageJSONConstraintDiagnostics(t *testing.T) {
 		t.Fatalf("%+v", dep)
 	}
 }
+
+func TestManagerPinsPreserveRawIntegrity(t *testing.T) {
+	raw := "pnpm@10.15.0+sha256.0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	got, ok := packageManagerPin(raw)
+	if !ok || got.Raw != raw || got.VersionConstraint != "10.15.0" || got.Name != "pnpm" {
+		t.Fatalf("%+v", got)
+	}
+	for _, value := range []string{"npm@latest", "yarn@https://example.org/yarn.js", "unknown@1.2.3", "npm@11"} {
+		if _, ok := packageManagerPin(value); ok {
+			t.Errorf("unexpected pin %q", value)
+		}
+	}
+}
