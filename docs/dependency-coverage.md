@@ -4,7 +4,14 @@ deplens detects the kinds of files in the table below. It reports only files tha
 
 This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 194 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 146 have content analyzers. The other 48 have no analyzer, so deplens does not extract dependency references from them; see [Analysis states](json-output.md#analysis-states). The YAML file remains the source of truth for selectors and analyzer configuration.
 
-Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
+The Capabilities column lists what each detector does:
+
+- `select`: picks candidate files by `filename-regex` or `path-glob`. Every detector selects.
+- `recognize`: an analyzer reads the content and confirms that the file is this kind of source. When it does not, the next detector in rule order can match the file.
+- `assess-presence`: the analyzer can report `presence` even when it extracts no references.
+- `extract`: the analyzer returns dependency references.
+- `normalize`: the references have fields beyond `raw`, for example `name` and `version`.
+- `relate`: the analyzer sets `relationship` on references when the source establishes it.
 
 For what each analyzer reads and where extraction stops, see [Scan and extraction notes](extraction-notes.md).
 
