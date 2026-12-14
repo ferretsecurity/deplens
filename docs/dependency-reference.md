@@ -62,6 +62,14 @@ coordinate, `raw` keeps the full value and `version` contains only the package
 version. The suffix must contain a 64-digit hexadecimal digest and a decimal
 byte size. Malformed coordinates produce an extraction diagnostic.
 
+## Go build requirements
+
+In `go.mod`, `go 1.23` produces a generic build reference named `go` with
+`source_group` of `go` and `version_constraint` of `>= 1.23`. A suggestion
+such as `toolchain go1.23.4` has group `toolchain` and version `1.23.4`.
+This describes the declaration. Deplens does not check the installed toolchain.
+`toolchain default` adds no version. Neither directive requires a `go.sum`.
+
 ## Go module replacements
 
 Each `go.mod` requirement keeps its declared `name` and `version`. When the same

@@ -13,8 +13,8 @@ go 1.21
 
 require github.com/BurntSushi/toml v0.3.1
 `))
-	if len(result.Dependencies) != 1 {
-		t.Fatalf("expected 1 dep, got %d", len(result.Dependencies))
+	if len(result.Dependencies) != 2 {
+		t.Fatalf("expected 2 deps, got %d", len(result.Dependencies))
 	}
 	dep := result.Dependencies[0]
 	if dep.Raw != "github.com/BurntSushi/toml" {
@@ -42,8 +42,8 @@ require (
 	golang.org/x/text v0.25.0 // indirect
 )
 `))
-	if len(result.Dependencies) != 2 {
-		t.Fatalf("expected 2 deps, got %d", len(result.Dependencies))
+	if len(result.Dependencies) != 3 {
+		t.Fatalf("expected 3 deps, got %d", len(result.Dependencies))
 	}
 	direct, indirect := result.Dependencies[0], result.Dependencies[1]
 	if direct.Name != "github.com/google/uuid" || direct.SourceGroup != "" {
@@ -72,7 +72,7 @@ func TestScanExtractsGoModDependenciesFromFixture(t *testing.T) {
 		if source.Analysis.Presence != PresencePresent {
 			t.Fatalf("expected go.mod to report extracted dependencies, got %+v", source)
 		}
-		if got := dependencyNames(source.Dependencies); len(got) != 1 || got[0] != "github.com/stretchr/testify" {
+		if got := dependencyNames(source.Dependencies); len(got) != 2 || got[0] != "github.com/stretchr/testify" {
 			t.Fatalf("unexpected go.mod dependencies: %+v", source.Dependencies)
 		}
 		return
@@ -100,12 +100,12 @@ func TestScanExtractsGoModDependenciesFromDedicatedFixture(t *testing.T) {
 	if source.Analysis.Presence != PresencePresent {
 		t.Fatalf("expected go.mod to report extracted dependencies, got %+v", source)
 	}
-	if got := dependencyNames(source.Dependencies); len(got) != 2 || got[0] != "github.com/google/uuid" || got[1] != "github.com/spf13/cobra" {
+	if got := dependencyNames(source.Dependencies); len(got) != 3 || got[0] != "github.com/google/uuid" || got[1] != "github.com/spf13/cobra" {
 		t.Fatalf("unexpected go.mod dependencies: %+v", source.Dependencies)
 	}
 }
 
-func TestScanMarksGoModWithoutRequireAsEmpty(t *testing.T) {
+func TestScanGoModLanguageRequirementWithoutModules(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	root := filepath.Join("..", "..", "testdata", "go", "mod-no-require")
 	result, err := Scan(root, nil, ruleset)
@@ -120,11 +120,15 @@ func TestScanMarksGoModWithoutRequireAsEmpty(t *testing.T) {
 	if source.Detector != DetectorID("go-mod") {
 		t.Fatalf("expected go.mod dependency source type %q, got %q", DetectorID("go-mod"), source.Detector)
 	}
-	if source.Analysis.Presence != PresenceAbsent {
-		t.Fatalf("expected go.mod without require directives to be empty, got %+v", source)
+	if source.Analysis.Presence != PresencePresent || len(source.Dependencies) != 1 {
+		t.Fatalf("expected just the Go requirement, got %+v", source)
 	}
-	if len(source.Dependencies) != 0 {
-		t.Fatalf("expected no extracted dependencies, got %+v", source.Dependencies)
+	d := source.Dependencies[0]
+	if d.Name != "go" || d.Version != "" || d.VersionConstraint != ">= 1.25.0" || d.PackageType != "generic" || d.Scope != ScopeBuild {
+		t.Fatalf("%+v", d)
+	}
+	if len(findingsForCheck(result.Findings, "go-sum-missing")) != 0 {
+		t.Fatal("language requirement triggered a checksum finding")
 	}
 }
 
@@ -146,6 +150,7 @@ func TestScanExtractsAllGoModRequirements(t *testing.T) {
 	want := []DependencyReference{
 		{PackageType: PackageType("golang"), Raw: "github.com/google/uuid", Name: "github.com/google/uuid", Version: "v1.6.0", Attributes: map[string]string{"replacement_path": "../uuid"}},
 		{PackageType: PackageType("golang"), Raw: "golang.org/x/text", Name: "golang.org/x/text", Version: "v0.25.0", SourceGroup: "indirect"},
+		{PackageType: "generic", Name: "go", Raw: "go 1.25.0", VersionConstraint: ">= 1.25.0", SourceGroup: "go", Scope: ScopeBuild, Relationship: RelationshipDirect},
 	}
 	if !equalDependencies(source.Dependencies, want) {
 		t.Fatalf("unexpected go.mod dependencies: got %+v want %+v", source.Dependencies, want)
@@ -181,5 +186,27 @@ replace (
 	}
 	if !equalDependencies(result.Dependencies, want) {
 		t.Fatalf("got %+v, want %+v", result.Dependencies, want)
+	}
+}
+
+func TestGoToolchainSuggestion(t *testing.T) {
+	for _, tool := range []string{"go1.23.4", "default"} {
+		got, err := (goModMatcher{}).Analyze("go.mod", []byte("module example.org/app\n\ntoolchain "+tool+"\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tool == "default" {
+			if got.Analysis.Presence != PresenceAbsent || len(got.Dependencies) != 0 {
+				t.Fatalf("%+v", got)
+			}
+			continue
+		}
+		if len(got.Dependencies) != 1 {
+			t.Fatalf("%+v", got)
+		}
+		d := got.Dependencies[0]
+		if d.Name != "go" || d.SourceGroup != "toolchain" || d.Version != "1.23.4" || d.Raw != "toolchain go1.23.4" || d.Scope != ScopeBuild {
+			t.Fatalf("%+v", d)
+		}
 	}
 }

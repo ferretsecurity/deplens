@@ -2,6 +2,8 @@ package analyze
 
 import (
 	"fmt"
+	"go/version"
+	"strings"
 
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
@@ -40,6 +42,21 @@ func (m goModMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult
 			dep.SourceGroup = "indirect"
 		}
 		dependencies = append(dependencies, dep)
+	}
+
+	if parsed.Go != nil {
+		dependencies = append(dependencies, DependencyReference{
+			PackageType: "generic", Name: "go", Raw: "go " + parsed.Go.Version,
+			SourceGroup: "go", VersionConstraint: ">= " + parsed.Go.Version,
+			Scope: ScopeBuild, Relationship: RelationshipDirect,
+		})
+	}
+	if tool := parsed.Toolchain; tool != nil && version.IsValid(tool.Name) {
+		dependencies = append(dependencies, DependencyReference{
+			PackageType: "generic", Name: "go", Raw: "toolchain " + tool.Name,
+			SourceGroup: "toolchain", Version: strings.TrimPrefix(tool.Name, "go"),
+			Scope: ScopeBuild, Relationship: RelationshipDirect,
+		})
 	}
 
 	return sourceAnalyzerResult{
