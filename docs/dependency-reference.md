@@ -717,6 +717,21 @@ entry is unsupported. Malformed collection delimiters fail extraction.
 - Do not infer missing classifications. An omitted field means that deplens did
   not provide that fact for this reference.
 
+## Ansible Galaxy and Puppet Forge
+
+Ansible `requirements.yml` and `requirements.yaml` report Galaxy names under
+`roles` and `collections`. A top-level list supplies roles. A role's `src`
+takes precedence over its local name. Collection manifests named `galaxy.yml`
+or `galaxy.yaml` with a namespace and name use the `dependencies` group.
+
+In a Puppetfile, a literal single-line declaration such as
+`mod 'puppetlabs/accounts', '1.1.0'` has group `mod`, name
+`puppetlabs/accounts` and version constraint `1.1.0`.
+
+Both analyzers report registry declarations as direct runtime references.
+They preserve constraints without resolving versions. Unsupported Git
+overrides and dynamic module declarations produce diagnostics.
+
 ## Helm values
 
 In `values.yaml` and `values.yml`, `helm-values` reads literal container

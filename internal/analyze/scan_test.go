@@ -89,8 +89,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "demo.opam.locked", want: DetectorID("ocaml-opam-locked")},
 		// DRAFT (Group 3): {name: "dune", want: DetectorID("ocaml-dune")},
 		{name: "manifest.toml", want: DetectorID("gleam-manifest")},
-		// Group 1l: Infrastructure and ops tooling
-		{name: "Puppetfile", want: DetectorID("puppet-puppetfile")},
 		// Group 1m: Game engines
 		{name: "MyGame.uproject", want: DetectorID("unreal-uproject")},
 		{name: "MyPlugin.uplugin", want: DetectorID("unreal-uplugin")},
@@ -313,6 +311,7 @@ func TestMatchSelectorOnlySourceIgnoresAnalyzerBackedSources(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
 	testCases := []string{
+		"Puppetfile",
 		"constraints.txt",
 		"requirements.txt",
 		"requirements.in",
@@ -4203,6 +4202,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("vlang"),
 		DetectorID("helm-chart"),
 		DetectorID("ansible-requirements"),
+		DetectorID("ansible-galaxy"),
 		DetectorID("buf"),
 		DetectorID("homebrew-formula"),
 		DetectorID("homebrew-brewfile"),

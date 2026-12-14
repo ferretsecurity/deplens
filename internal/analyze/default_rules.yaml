@@ -961,14 +961,19 @@ rules:
     analyzer:
       type: helm-chart
   - id: ansible-requirements
+    package-type: generic
     form: requirements
     roles: [declaration, constraint]
     filename-regex: '^requirements\.ya?ml$'
     analyzer:
-      type: yaml
-      exists-any:
-        - roles
-        - collections
+      type: ansible-galaxy
+  - id: ansible-galaxy
+    package-type: generic
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^galaxy\.ya?ml$'
+    analyzer:
+      type: ansible-galaxy
   - id: buf
     package-type: generic
     form: manifest
@@ -1182,7 +1187,10 @@ rules:
   - id: puppet-puppetfile
     form: manifest
     roles: [declaration, constraint]
+    package-type: generic
     filename-regex: '^Puppetfile$'
+    analyzer:
+      type: puppet-puppetfile
   # DRAFT: puppet-cookbook-metadata — path-glob for Puppet cookbook layout
   # Constrained to standard Puppet repo layout; noisier alternative (not active):
   #   filename-regex: '^metadata\.json$'

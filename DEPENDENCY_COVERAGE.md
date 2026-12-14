@@ -192,7 +192,8 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `fortran-fpm` | `manifest` | `declaration, constraint` | `fortran-fpm` | select, recognize, extract, normalize, relate |
 | `vlang` | `manifest` | `declaration, constraint` | `vlang` | select, recognize, extract, normalize, relate |
 | `helm-chart` | `deployment-definition` | `declaration, configuration` | `helm-chart` | select, recognize, extract, normalize, relate |
-| `ansible-requirements` | `requirements` | `declaration, constraint` | `yaml` | select, recognize, assess-presence |
+| `ansible-requirements` | `requirements` | `declaration, constraint` | `ansible-galaxy` | select, recognize, extract, normalize, relate |
+| `ansible-galaxy` | `manifest` | `declaration, constraint` | `ansible-galaxy` | select, recognize, extract, normalize, relate |
 | `buf` | `manifest` | `declaration, constraint` | `buf` | select, recognize, extract, normalize, relate |
 | `homebrew-formula` | `manifest` | `declaration, constraint` | `homebrew-formula` | select, recognize, extract, normalize, relate |
 | `homebrew-brewfile` | `manifest` | `declaration, constraint` | `homebrew-brewfile` | select, recognize, extract, normalize, relate |
@@ -231,7 +232,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `helm-chart-lock` | `lockfile` | `resolution, integrity` | `helm-chart-lock` | select, recognize, extract, normalize, relate |
 | `homebrew-brewfile-lock` | `lockfile` | `resolution, integrity` | `homebrew-brewfile-lock` | select, recognize, extract, normalize, relate |
 | `buf-lock` | `lockfile` | `resolution, integrity` | `buf-lock` | select, recognize, extract, normalize, relate |
-| `puppet-puppetfile` | `manifest` | `declaration, constraint` | — | select |
+| `puppet-puppetfile` | `manifest` | `declaration, constraint` | `puppet-puppetfile` | select, recognize, extract, normalize, relate |
 | `chef-berksfile` | `manifest` | `declaration, constraint` | `chef-berksfile` | select, recognize, extract, normalize, relate |
 | `chef-berksfile-lock` | `lockfile` | `resolution, integrity` | `chef-berksfile-lock` | select, recognize, extract, normalize, relate |
 | `chef-metadata` | `manifest` | `declaration, constraint` | `chef-metadata` | select, recognize, extract, normalize, relate |
