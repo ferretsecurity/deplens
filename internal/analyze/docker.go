@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/distribution/reference"
 	"github.com/moby/buildkit/frontend/dockerfile/instructions"
 	"github.com/moby/buildkit/frontend/dockerfile/linter"
 	"github.com/moby/buildkit/frontend/dockerfile/parser"
@@ -210,6 +211,17 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	}
 	for _, dependency := range copyImages {
 		dependencies = appendOrMergeDockerDependency(dependencies, indexByRaw, dependency)
+	}
+	if frontend, _, _, found := parser.ParseDirective("syntax", content); found {
+		dep, ok := dockerImageDependency(frontend)
+		if _, err := reference.Parse(frontend); err != nil || !ok {
+			incomplete = append(incomplete, "Dockerfile syntax directive is not a literal image")
+		} else {
+			dep.SourceGroup = "syntax"
+			dep.Relationship = RelationshipDirect
+			dep.Scope = ScopeBuild
+			dependencies = append(dependencies, dep)
+		}
 	}
 	dependencies = append(dependencies, runPackages...)
 	sortDependencyReferences(dependencies)

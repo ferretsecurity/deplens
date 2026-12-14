@@ -748,6 +748,13 @@ Both analyzers report registry declarations as direct runtime references.
 They preserve constraints without resolving versions. Unsupported Git
 overrides and dynamic module declarations produce diagnostics.
 
+## Dockerfile syntax images
+
+A Dockerfile with build instructions and a leading `# syntax=docker/dockerfile:1`
+directive reports `docker/dockerfile` as a direct build dependency in the
+`syntax` group. The tag is stored in `version` and an optional digest in
+`attributes.digest`. This image is separate from the final runtime image.
+
 ## Helm values
 
 In `values.yaml` and `values.yml`, `helm-values` reads literal container

@@ -18,7 +18,7 @@ uses the existing pip requirements parser.
 
 `python-uv` and `dotnet-deps-json` report [project identities](docs/dependency-reference.md#project-identities) separately from dependencies. These include versioned uv editable roots, virtual projects, explicit workspace entries and .NET project libraries. An editable root also appears as a path dependency when a resolved edge from another package uniquely selects it.
 
-The Dockerfile detector accepts instruction-level BuildKit check directives. Files ending in `.go` with a Go package declaration are skipped even when their names match a Dockerfile pattern.
+The Dockerfile detector reports literal BuildKit syntax images as build dependencies and accepts instruction-level check directives. Files ending in `.go` with a Go package declaration are skipped even when their names match a Dockerfile pattern.
 
 GitHub Actions workflows and composite actions extract literal tool versions from supported setup steps separately from the GitHub action reference. See [setup tools](docs/dependency-reference.md#github-actions-setup-tools).
 

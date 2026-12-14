@@ -205,10 +205,14 @@ func TestDockerfileFrontendFlagsPreserveBaseImage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Dependencies) != 1 {
+	if len(result.Dependencies) != 2 {
 		t.Fatalf("unexpected dependencies: %+v", result.Dependencies)
 	}
-	image := result.Dependencies[0]
+	frontend := dependencyByName(t, result.Dependencies, "docker/dockerfile")
+	if frontend.Version != "1-labs" || frontend.Scope != ScopeBuild || frontend.SourceGroup != "syntax" {
+		t.Fatalf("%+v", frontend)
+	}
+	image := dependencyByName(t, result.Dependencies, "alpine")
 	if image.Raw != "alpine:3.20" || image.Scope != ScopeRuntime || image.Attributes["platform"] != "linux/amd64" {
 		t.Fatalf("unexpected final image: %+v", image)
 	}
@@ -270,5 +274,16 @@ func TestScanDockerfileNamedGoTest(t *testing.T) {
 	}
 	if len(result.Sources) != 1 || result.Sources[0].Path != "Dockerfile.go" {
 		t.Fatalf("%+v", result.Sources)
+	}
+}
+
+func TestDockerfileFrontendDirectivePosition(t *testing.T) {
+	got, err := (dockerfileParser{}).Analyze("Dockerfile", []byte("FROM alpine\n# syntax=wrong:1\n"))
+	if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "alpine" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	got, err = (dockerfileParser{}).Analyze("Dockerfile", []byte("# syntax=$FRONTEND\nFROM alpine\n"))
+	if err != nil || len(got.Dependencies) != 1 || got.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", got, err)
 	}
 }
