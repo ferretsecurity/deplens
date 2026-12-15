@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"fmt"
 	"path/filepath"
 	"testing"
 )
@@ -51,6 +52,80 @@ func TestNixFlakeLockFixturesExtractResolvedGitHubInputs(t *testing.T) {
 				t.Fatalf("dependencies = %#v, want %#v", source.Dependencies, test.want)
 			}
 		})
+	}
+}
+
+func TestNixFlakeLockSupportedVersions(t *testing.T) {
+	for _, version := range []int{5, 6, 7} {
+		for _, input := range []string{"", `,"dep":{"locked":{"type":"github","owner":"acme","repo":"base","rev":"abc123"}}`} {
+			t.Run(fmt.Sprint(version)+input, func(t *testing.T) {
+				content := fmt.Sprintf(`{"version":%d,"root":"root","nodes":{"root":{"inputs":{"dep":"dep"}}%s}}`, version, input)
+				result, err := (nixFlakeLockParser{}).Analyze("flake.lock", []byte(content))
+				if err != nil {
+					t.Fatal(err)
+				}
+				wantPresence := PresenceAbsent
+				wantCount := 0
+				if input != "" {
+					wantPresence = PresencePresent
+					wantCount = 1
+				}
+				if !result.Recognized || result.Analysis != (SourceAnalysis{Presence: wantPresence, Extraction: ExtractionComplete}) || len(result.Diagnostics) != 0 || len(result.Dependencies) != wantCount {
+					t.Fatalf("unexpected supported result: %+v", result)
+				}
+			})
+		}
+	}
+}
+
+func TestNixFlakeLockMissingAndMalformedVersions(t *testing.T) {
+	for _, field := range []string{"", `"version":null,`, `"version":7,`} {
+		for _, shape := range []string{`"root":"root","nodes":{"root":{}}`, `"root":"missing","nodes":{"root":{}}`, `"nodes":{}`} {
+			if field == `"version":7,` && shape == `"root":"root","nodes":{"root":{}}` {
+				continue
+			}
+			result, err := (nixFlakeLockParser{}).Analyze("flake.lock", []byte("{"+field+shape+"}"))
+			if err != nil || result.Recognized || len(result.Diagnostics) != 0 {
+				t.Fatalf("expected unrecognized %s%s, got %+v, %v", field, shape, result, err)
+			}
+		}
+	}
+	for _, version := range []string{`"7"`, "7.5", "true", "[]", "{"} {
+		_, err := (nixFlakeLockParser{}).Analyze("flake.lock", []byte(`{"version":`+version+`}`))
+		if err == nil {
+			t.Fatalf("expected malformed version error for %s", version)
+		}
+	}
+}
+
+func TestNixFlakeLockV5SeparateInfoStillReportsIncompleteExtraction(t *testing.T) {
+	content := `{"version":5,"root":"root","nodes":{"root":{"inputs":{"dep":"dep"}},"dep":{"locked":{"type":"github","owner":"acme","repo":"base"},"info":{"rev":"abc123"}}}}`
+	result, err := (nixFlakeLockParser{}).Analyze("flake.lock", []byte(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Recognized || len(result.Dependencies) != 0 || len(result.Diagnostics) != 1 || result.Diagnostics[0].Code != incompleteExtractionCode {
+		t.Fatalf("expected existing incomplete extraction warning, got %+v", result)
+	}
+}
+
+func TestNixFlakeLockUnsupportedVersionPreservesIncompleteDiagnostics(t *testing.T) {
+	for _, recovered := range []bool{false, true} {
+		nodes := `"root":{},"bad":{"locked":{"type":"git"}}`
+		wantAnalysis := SourceAnalysis{Presence: PresenceUnknown, Extraction: ExtractionUnsupported}
+		wantCount := 0
+		if recovered {
+			nodes += `,"good":{"locked":{"type":"github","owner":"acme","repo":"base","rev":"abc123"}}`
+			wantAnalysis = SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}
+			wantCount = 1
+		}
+		result, err := (nixFlakeLockParser{}).Analyze("flake.lock", []byte(`{"version":99,"root":"root","nodes":{`+nodes+`}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !result.Recognized || result.Analysis != wantAnalysis || len(result.Dependencies) != wantCount || len(result.Diagnostics) != 2 || result.Diagnostics[0].Code != incompleteExtractionCode || result.Diagnostics[1].Code != "unsupported-lockfile-version" {
+			t.Fatalf("expected incomplete and version warnings, got %+v", result)
+		}
 	}
 }
 
