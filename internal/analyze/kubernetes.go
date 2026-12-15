@@ -712,15 +712,40 @@ func (images *workloadImages) addScoped(raw any, path string, scope DependencySc
 	images.addReference(image, group, scope)
 }
 
+// Match one variable in the tag only. Never evaluate template actions.
+var workloadTagVariable = regexp.MustCompile(
+	`^(?:\w[\w.-]*)?` +
+		`(?:\$[a-zA-Z_]\w*|\$?\{[a-zA-Z_]\w*\}|\{\{[ \t]*[a-zA-Z_]\w*[ \t]*\}\}|\[[A-Z][A-Z0-9_-]*\])` +
+		`[\w.-]*$`,
+)
+
+func workloadImageWithVariableTag(text string) (DependencyReference, bool) {
+	colon := strings.LastIndexByte(text, ':')
+	if colon <= 0 || strings.Contains(text, templateImageMarker) || !workloadTagVariable.MatchString(text[colon+1:]) {
+		return DependencyReference{}, false
+	}
+	name := text[:colon]
+	parsed, err := reference.Parse(name)
+	named, ok := parsed.(reference.Named)
+	if err != nil || !ok || named.Name() != name {
+		return DependencyReference{}, false
+	}
+	return DependencyReference{PackageType: "docker", Name: name, Raw: text, OriginKind: OriginRegistry}, true
+}
+
 func (images *workloadImages) addReference(image any, group string, scope DependencyScope) {
 	text, _ := image.(string)
 	dep, ok := dockerImageDependency(text)
 	if _, err := reference.Parse(text); err != nil || !ok {
-		if strings.Contains(text, templateImageMarker) {
-			images.templatedImage = true
+		dep, ok = workloadImageWithVariableTag(text)
+		if !ok {
+			if strings.Contains(text, templateImageMarker) {
+				images.templatedImage = true
+			}
+			images.incomplete = append(images.incomplete, group+" is not a literal container image")
+			return
 		}
-		images.incomplete = append(images.incomplete, group+" is not a literal container image")
-		return
+		images.incomplete = append(images.incomplete, group+" has an unresolved image tag")
 	}
 	dep.SourceGroup = group
 	dep.Relationship = RelationshipDirect

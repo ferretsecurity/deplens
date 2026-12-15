@@ -820,7 +820,9 @@ container or ephemeral container is a direct runtime Docker dependency.
 The tag goes in `version` and the digest goes in `attributes.digest`.
 The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
-an incomplete extraction diagnostic.
+an incomplete extraction diagnostic. A literal repository with a simple tag
+variable such as `app:${TAG}` or `app:v{{ version }}` retains its name and raw
+expression. Extraction is partial and the version stays empty.
 
 Embedded manifests retain their parent field in `source_group`. kOps file tasks
 use `contents` or `Contents`. Argo resource templates use

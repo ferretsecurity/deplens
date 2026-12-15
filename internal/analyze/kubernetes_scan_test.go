@@ -409,3 +409,18 @@ func TestOpenShiftCatalogScan(t *testing.T) {
 		t.Fatal(want)
 	}
 }
+
+func TestKubernetesVariableTagScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "variable-tag.yaml")
+	if len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "registry.example.org/team/engine" || d.Raw != d.Name+":v{{ version }}" || d.Version != "" || d.VersionConstraint != "" || d.Attributes["digest"] != "" || d.SourceGroup != "spec.sidecars[0].image" || d.Scope != ScopeBuild || d.OriginKind != OriginRegistry || d.Relationship != RelationshipDirect {
+		t.Fatal(d)
+	}
+}

@@ -1,0 +1,6 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+spec:
+  sidecars:
+    - name: engine
+      image: "registry.example.org/team/engine:v{{ version }}"

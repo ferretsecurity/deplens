@@ -879,3 +879,24 @@ func TestOpenShiftKindParameter(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesVariableTags(t *testing.T) {
+	const repo = "localhost:5000/team/app"
+	for _, tag := range []string{"$VERSION", "${VERSION}", "v{{ version }}", "{version}", "[YOUR-VERSION]", "release-${TAG}-alpine"} {
+		raw := repo + ":" + tag
+		var images workloadImages
+		images.addReference(raw, "spec.image", ScopeRuntime)
+		if len(images.dependencies) != 1 || len(images.incomplete) != 1 {
+			t.Fatal(raw, images)
+		}
+		d := images.dependencies[0]
+		if d.Name != repo || d.Raw != raw || d.Version != "" || d.Scope != ScopeRuntime {
+			t.Fatal(d)
+		}
+	}
+	for _, raw := range []string{"${HOST}/app:$TAG", "host:$PORT/app", "repo:1:$TAG", "repo@sha256:$TAG", "repo:$TAG@sha256:abc", "repo:{{ .Values.tag }}", "repo:{{ version | quote }}", "repo:{{tag}", "repo:$", "repo:$TAG/$OTHER", "repo:{{}}", "repo:${TAG:-latest}", "repo:TEMPLATE$", "repo:TEMPLATE$tail", "repo:---$TAG", "repo:{{tag}}:suffix"} {
+		if d, ok := workloadImageWithVariableTag(raw); ok {
+			t.Fatal(raw, d)
+		}
+	}
+}
