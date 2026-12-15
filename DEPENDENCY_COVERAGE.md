@@ -113,7 +113,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `home-assistant` | `manifest` | `declaration, constraint` | `home-assistant` | select, recognize, extract, normalize, relate |
 | `python-pyproject` | `manifest` | `declaration, constraint` | `python-pyproject` | select, recognize, extract, normalize |
 | `python-conda-environment` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
-| `python-pipfile` | `manifest` | `declaration, constraint` | `toml` | select, recognize, extract, normalize |
+| `python-pipfile` | `manifest` | `declaration, constraint` | `pipfile` | select, recognize, extract, normalize, relate |
 | `python-setup-py` | `manifest` | `declaration, constraint` | `python` | select, recognize, extract, normalize |
 | `python-skbuild` | `manifest` | `declaration, constraint` | `python` | select, recognize, extract, normalize |
 | `python-setup-cfg` | `manifest` | `declaration, constraint` | `ini` | select, recognize, extract, normalize |

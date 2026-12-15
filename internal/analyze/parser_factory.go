@@ -110,6 +110,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPythonPyprojectParser)
 	case "conda-environment":
 		return decodeAndCreate(raw.Analyzer, newCondaEnvironmentParser)
+	case "pipfile":
+		return decodeAndCreate(raw.Analyzer, newPipfileParser)
 	case "pipfile-lock":
 		return decodeAndCreate(raw.Analyzer, newPipfileLockParser)
 	case "poetry-lock":

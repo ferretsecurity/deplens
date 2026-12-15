@@ -31,6 +31,7 @@ type tomlQuery struct {
 type tomlTableEntryParser func(dependency *DependencyReference, key string, value any)
 
 type tomlQueryParser struct {
+	tableEntry     tomlTableEntryParser
 	queries        []tomlQuery
 	tableQueries   []tomlQuery
 	existsAny      []tomlQuery
@@ -50,6 +51,10 @@ type tomlMatchedValue struct {
 }
 
 func newTOMLQueryParser(raw tomlMatcherConfig) (sourceAnalyzer, error) {
+	return newTOMLParserWithTableEntry(raw, nil)
+}
+
+func newTOMLParserWithTableEntry(raw tomlMatcherConfig, entry tomlTableEntryParser) (sourceAnalyzer, error) {
 	if len(raw.Queries) == 0 && len(raw.TableQueries) == 0 && len(raw.ExistsAny) == 0 && len(raw.TableExistsAny) == 0 {
 		return nil, fmt.Errorf("toml: at least one of queries, table-queries, exists-any, or table-exists-any must contain an entry")
 	}
@@ -99,6 +104,7 @@ func newTOMLQueryParser(raw tomlMatcherConfig) (sourceAnalyzer, error) {
 	}
 
 	return tomlQueryParser{
+		tableEntry:     entry,
 		queries:        queries,
 		tableQueries:   tableQueries,
 		existsAny:      existsAny,
@@ -123,7 +129,7 @@ func (p tomlQueryParser) analyze(root map[string]any, poetryEntry tomlTableEntry
 	}
 	for _, query := range p.tableQueries {
 		tables := evalTOMLTableQuery([]tomlMatchedTable{{value: root}}, query)
-		dependencies = append(dependencies, extractTOMLTableDependencies(tables, p.excludeKeys)...)
+		dependencies = append(dependencies, extractTOMLTableDependencies(tables, p.excludeKeys, p.tableEntry)...)
 	}
 	if len(dependencies) == 0 {
 		if len(p.existsAny) > 0 {
@@ -401,7 +407,7 @@ func extractTOMLDependencies(nodes []tomlMatchedValue, query tomlQuery, poetryEn
 	return dependencies
 }
 
-func extractTOMLTableDependencies(nodes []tomlMatchedTable, excludeKeys map[string]struct{}) []DependencyReference {
+func extractTOMLTableDependencies(nodes []tomlMatchedTable, excludeKeys map[string]struct{}, entry tomlTableEntryParser) []DependencyReference {
 	filtered := make([]tomlMatchedTable, 0, len(nodes))
 	for _, node := range nodes {
 		if _, excluded := excludeKeys[node.key]; excluded {
@@ -418,7 +424,7 @@ func extractTOMLTableDependencies(nodes []tomlMatchedTable, excludeKeys map[stri
 
 	dependencies := make([]DependencyReference, 0, len(filtered))
 	for _, node := range filtered {
-		dependencies = append(dependencies, serializeTOMLDependencyTable(node.value, false, node.sourceGroup, nil)...)
+		dependencies = append(dependencies, serializeTOMLDependencyTable(node.value, false, node.sourceGroup, entry)...)
 	}
 	return dependencies
 }

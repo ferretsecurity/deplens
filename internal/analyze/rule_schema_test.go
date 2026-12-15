@@ -147,6 +147,7 @@ func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 		"scala-sbt-properties",
 		"pixi-manifest",
 		"gradle-wrapper",
+		"pipfile",
 		"maven-wrapper",
 		"gradle-script",
 		"gradle-build",

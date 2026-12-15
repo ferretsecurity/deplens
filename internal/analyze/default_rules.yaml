@@ -211,14 +211,7 @@ rules:
     package-type: pypi
     filename-regex: '^Pipfile$'
     analyzer:
-      type: toml
-      table-queries:
-        - '*'
-      exclude-keys:
-        - source
-        - requires
-        - scripts
-        - pipenv
+      type: pipfile
   - id: python-setup-py
     form: manifest
     roles: [declaration, constraint]

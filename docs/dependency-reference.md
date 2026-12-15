@@ -1543,3 +1543,12 @@ an Apache or Takari wrapper JAR. Deplens reads literal HTTP(S) Maven repository
 paths and requires the version directory and filename to agree. Each direct build
 reference records its property in `source_group` and the URL in `attributes.source_url`.
 The scanner never downloads the artifacts.
+
+## Pipenv manifests
+
+In a `Pipfile`, literal package names with string version constraints in
+`[packages]` and `[dev-packages]` are direct registry references with runtime
+and development scope, respectively. Deplens keeps the original name and
+constraint, including `*` or `==`, without treating a declaration as a resolved
+version. Inline tables and custom categories retain their raw entries and source
+groups. Custom `toml` rules keep their existing behavior.
