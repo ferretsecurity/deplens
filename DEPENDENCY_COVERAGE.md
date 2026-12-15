@@ -134,8 +134,8 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `java-gradle-lockfile` | `lockfile` | `resolution, integrity` | `gradle-lock` | select, recognize, extract, normalize, relate |
 | `java-gradle` | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
 | `java-gradle-kts` | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
-| `java-gradle-settings` | `workspace-definition` | `workspace, configuration` | — | select |
-| `java-gradle-settings-kts` | `workspace-definition` | `workspace, configuration` | — | select |
+| `java-gradle-settings` | `workspace-definition` | `workspace, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
+| `java-gradle-settings-kts` | `workspace-definition` | `workspace, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
 | `java-gradle-script` | `build-definition` | `declaration, constraint, configuration` | `gradle-script` | select, recognize, extract, normalize, relate |
 | `java-gradle-verification-metadata` | `checksum-file` | `integrity, configuration` | `gradle-verification-metadata` | select, recognize, extract, normalize |
 | `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
@@ -321,3 +321,5 @@ and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records.
 Scalar manifest metadata, ordinary tables, and array records without a package
 UUID do not produce dependency references. It does not infer origin, scope,
 or direct versus transitive relationships.
+
+Gradle build, settings and custom scripts support literal versioned plugin IDs in top-level and `pluginManagement` plugin blocks. Deplens reads Groovy and Kotlin declarations without running Gradle.

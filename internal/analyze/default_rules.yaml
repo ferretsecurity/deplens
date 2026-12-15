@@ -361,10 +361,14 @@ rules:
     form: workspace-definition
     roles: [workspace, configuration]
     filename-regex: '^settings\.gradle$'
+    analyzer:
+      type: gradle-build
   - id: java-gradle-settings-kts
     form: workspace-definition
     roles: [workspace, configuration]
     filename-regex: '^settings\.gradle\.kts$'
+    analyzer:
+      type: gradle-build
   - id: java-gradle-script
     package-type: maven
     form: build-definition

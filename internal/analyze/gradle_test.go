@@ -896,3 +896,38 @@ project.ext.externalDependency = [
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestGradleVersionedPluginRequests(t *testing.T) {
+	script := `// plugins { id "wrong.comment" version "1" }
+def sample = """
+plugins {
+  id "wrong.string" version "1"
+}
+"""
+tasks { plugins { id "wrong.nested" version "1" } }
+plugins {
+  id("java")
+  id("wrong.expression") version "1" + suffix
+  id "wrong.dynamic" version "$latest"
+  id('org.example.foo') version ('1.2.3') apply false
+  id 'org.example.foo' version '1.2.3'
+  id "org.example.bar" version "4"; id("org.example.baz").version("5")
+}
+def matcher = text =~ /IMPLEMENTOR_VERSION="([^"]+)"/
+def other = text ==~ /["']?archived["']?/
+`
+	got, err := (gradleBuildParser{requireDependencies: true}).Analyze("custom.gradle", []byte(script))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"org.example.foo": "1.2.3", "org.example.bar": "4", "org.example.baz": "5"}
+	for _, dep := range got.Dependencies {
+		if want[dep.Name] != dep.VersionConstraint || dep.VersionConstraint == "" || dep.SourceGroup != "plugins" || dep.Scope != ScopeBuild || dep.PackageType != "generic" || dep.Raw != dep.Name+":"+dep.VersionConstraint {
+			t.Fatalf("unexpected plugin %+v", dep)
+		}
+		delete(want, dep.Name)
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing plugins %v", want)
+	}
+}

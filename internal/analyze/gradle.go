@@ -55,7 +55,7 @@ func (p gradleBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
 	if p.requireDependencies {
 		text := strings.TrimSpace(string(content))
-		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") || !strings.Contains(text, "dependencies") {
+		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") || (!strings.Contains(text, "dependencies") && !strings.Contains(text, "plugins")) {
 			return sourceAnalyzerResult{}, nil
 		}
 	}
@@ -71,7 +71,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	if err != nil {
 		return sourceAnalyzerResult{}, err
 	}
-	dependencies := make([]DependencyReference, 0)
+	dependencies := gradlePlugins(cleaned, code)
 	seen := make(map[string]struct{})
 	incomplete := make([]string, 0)
 	dynamicSeen := make(map[string]struct{})
@@ -168,6 +168,71 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
+}
+
+const gradlePluginArg = `(?:\s*\(\s*("[^"]+"|'[^']+')\s*\)|\s+("[^"]+"|'[^']+'))`
+
+var (
+	gradlePluginBlock = regexp.MustCompile(`(?m)(?:^|;)[ \t]*(plugins|pluginManagement)\s*\{$`)
+	gradlePluginLine  = regexp.MustCompile(`^id` + gradlePluginArg + `(?:\s*\.\s*|\s+)version` + gradlePluginArg + `(?:\s+apply\s+(?:true|false))?$`)
+)
+
+// Walk masked code for block boundaries and read arguments from comment-free text.
+func gradlePlugins(text, code string) []DependencyReference {
+	var plugins []DependencyReference
+	seen := make(map[string]struct{})
+	stack := []string{"root"}
+	start := 0
+	for i, ch := range code {
+		parent := stack[len(stack)-1]
+		switch ch {
+		case '{':
+			block := ""
+			if parent == "root" || parent == "pluginManagement" {
+				if match := gradlePluginBlock.FindStringSubmatch(code[start : i+1]); match != nil {
+					block = match[1]
+				}
+			}
+			stack = append(stack, block)
+			start = i + 1
+		case '}':
+			if len(stack) == 1 {
+				continue
+			}
+			if parent == "plugins" {
+				for _, loc := range gradleDeclarationHead.FindAllStringSubmatchIndex(code[start:i], -1) {
+					at := start + loc[2]
+					end := i
+					if offset := strings.IndexAny(code[at:i], ";\n"); offset >= 0 {
+						end = at + offset
+					}
+					if dep, ok := gradlePlugin(strings.TrimSpace(text[at:end])); ok {
+						plugins = appendUniqueDependency(plugins, seen, dep.Raw, dep)
+					}
+				}
+			}
+			stack = stack[:len(stack)-1]
+			start = i + 1
+		}
+	}
+	return plugins
+}
+
+func gradlePlugin(line string) (DependencyReference, bool) {
+	match := gradlePluginLine.FindStringSubmatch(line)
+	if match == nil {
+		return DependencyReference{}, false
+	}
+	unquote := func(s string) string { return s[1 : len(s)-1] }
+	id := unquote(cmp.Or(match[1], match[2]))
+	version := unquote(cmp.Or(match[3], match[4]))
+	if !validGradlePluginID.MatchString(id) || strings.ContainsAny(version, "$\\ \t\r\n") {
+		return DependencyReference{}, false
+	}
+	return DependencyReference{
+		PackageType: "generic", Name: id, Raw: id + ":" + version, VersionConstraint: version,
+		SourceGroup: "plugins", Scope: ScopeBuild, Relationship: RelationshipInconclusive,
+	}, true
 }
 
 type gradleDeclarationForm uint8
@@ -378,6 +443,21 @@ func gradleLexicalContent(path, content string) (string, string, error) {
 			for index < len(content) && content[index] != '\n' {
 				index++
 			}
+			mask(source, start, index)
+			mask(code, start, index)
+		case content[index] == '/' && strings.HasSuffix(path, ".gradle") && strings.HasSuffix(strings.TrimRight(content[:index], " \t"), "~"):
+			// Groovy match operators take slash-delimited patterns that may contain quotes.
+			index++
+			for index < len(content) && content[index] != '/' {
+				if content[index] == '\\' {
+					index++
+				}
+				index++
+			}
+			if index >= len(content) {
+				return "", "", fmt.Errorf("parse Gradle build %q: unterminated pattern", path)
+			}
+			index++
 			mask(source, start, index)
 			mask(code, start, index)
 		case content[index] == '\'' || content[index] == '"':

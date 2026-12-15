@@ -1435,3 +1435,7 @@ In Groovy builds, literal Maven coordinates in `ext.dependencies`,
 the `ext.` prefix. The entry key becomes `attributes.alias`. The relationship
 is `inconclusive` because a declaration alone does not establish usage.
 The parser reads one entry per line and skips expressions.
+
+### Gradle plugin requests
+
+A literal `id("org.example.tool") version "1.2"` in a `plugins` block produces a generic build dependency named `org.example.tool`, with `source_group` set to `plugins` and `version_constraint` set to `1.2`. This uses the same ID as a version catalog. Deplens includes `apply false` declarations and skips unversioned IDs and computed versions.

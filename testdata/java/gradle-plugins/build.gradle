@@ -1,0 +1,6 @@
+plugins {
+    id 'org.example.build' version '1.2.3' apply false
+}
+dependencies {
+    implementation 'org.example:library:1.0'
+}

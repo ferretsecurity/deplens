@@ -450,3 +450,25 @@ func TestNamedGradleCatalogScan(t *testing.T) {
 		}
 	}
 }
+
+func TestScanGradlePluginRequests(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "java", "gradle-plugins"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[DetectorID][]string{
+		"java-gradle-settings-kts": {"org.example.settings:2.0"},
+		"java-gradle":              {"org.example.build:1.2.3", "org.example:library:1.0"},
+	}
+	for _, s := range result.Sources {
+		got := dependencyNames(s.Dependencies)
+		slices.Sort(got)
+		if !slices.Equal(got, want[s.Detector]) || s.Analysis.Extraction != ExtractionComplete {
+			t.Fatalf("%s: %v, %+v", s.Detector, got, s.Analysis)
+		}
+		delete(want, s.Detector)
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing sources %v", want)
+	}
+}
