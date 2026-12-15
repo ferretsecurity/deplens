@@ -124,6 +124,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newDevContainerParser)
 	case "tool-version-file":
 		return decodeAndCreate(raw.Analyzer, newToolVersionParser)
+	case "mise-tools":
+		return decodeAndCreate(raw.Analyzer, newMiseParser)
 	case "pixi-manifest":
 		return decodeAndCreate(raw.Analyzer, newPixiManifestParser)
 	case "pixi-lock":

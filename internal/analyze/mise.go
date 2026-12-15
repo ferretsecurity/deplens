@@ -1,0 +1,59 @@
+package analyze
+
+import (
+	"fmt"
+	"maps"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/BurntSushi/toml"
+)
+
+type miseParser struct{}
+
+func newMiseParser(struct{}) (sourceAnalyzer, error) { return miseParser{}, nil }
+
+var miseToolName = regexp.MustCompile(`^@?[a-zA-Z0-9_][a-zA-Z0-9_.+-]*(?:/[a-zA-Z0-9_][a-zA-Z0-9_.+-]*)*$`)
+var miseSelector = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_+.-]*$`)
+
+func (miseParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	var config map[string]any
+	if err := toml.Unmarshal(content, &config); err != nil {
+		return sourceAnalyzerResult{}, fmt.Errorf("parse mise file %q: %w", path, err)
+	}
+	tools, _ := config["tools"].(map[string]any)
+	if len(tools) == 0 {
+		return sourceAnalyzerResult{}, nil
+	}
+	var deps []DependencyReference
+	var notes []string
+	for _, key := range slices.Sorted(maps.Keys(tools)) {
+		selector, _ := tools[key].(string)
+		backend, name, qualified := strings.Cut(key, ":")
+		if !qualified {
+			name = key
+			backend = ""
+		}
+		if !miseToolName.MatchString(name) || !miseSelector.MatchString(selector) || selector == "system" || (qualified && !miseSelector.MatchString(backend)) {
+			if len(notes) == 0 {
+				notes = append(notes, "Some mise tools lack a supported literal name or version selector")
+			}
+			continue
+		}
+		dep := DependencyReference{Raw: fmt.Sprintf("%s = %q", key, selector), Name: name, VersionConstraint: selector, PackageType: "generic", SourceGroup: "tools", Scope: ScopeBuild, Relationship: RelationshipDirect}
+		if qualified {
+			dep.Attributes = map[string]string{"backend": backend}
+			switch backend {
+			case "npm", "cargo", "conda", "gem", "pypi":
+				dep.PackageType = PackageType(backend)
+			case "pipx":
+				dep.PackageType = "pypi"
+			case "go":
+				dep.PackageType = "golang"
+			}
+		}
+		deps = append(deps, dep)
+	}
+	return semanticAnalyzerResult(deps, notes), nil
+}

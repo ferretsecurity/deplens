@@ -4073,6 +4073,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("google-cloud-build"),
 		DetectorID("devcontainer"),
 		DetectorID("tool-version-file"),
+		DetectorID("mise-tools"),
 		DetectorID("python-pixi"),
 		DetectorID("python-pixi-lock"),
 		DetectorID("python-conda-lock"),

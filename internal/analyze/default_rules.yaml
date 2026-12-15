@@ -156,6 +156,13 @@ rules:
     filename-regex: '^(?:\.(nvmrc|node-version|python-version|ruby-version|bun-version|terraform-version|bazelversion)|rust-toolchain(?:\.toml)?)$'
     analyzer:
       type: tool-version-file
+  - id: mise-tools
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    filename-regex: '^\.?mise\.toml$'
+    analyzer:
+      type: mise-tools
   - id: python-pixi
     form: manifest
     roles: [declaration, constraint]
