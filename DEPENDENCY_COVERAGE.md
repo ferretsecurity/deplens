@@ -4,6 +4,8 @@ This inventory is derived from `internal/analyze/default_rules.yaml`. It describ
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
+The `docker-compose` analyzer extracts service images from modern `services` mappings regardless of the obsolete `version` value. Unversioned format 1 files also support top-level service mappings with an `image` field. Top-level Compose metadata and `x-*` extensions are excluded from this fallback. See [Compose service images](docs/dependency-reference.md#compose-service-images) for source groups and extraction limits.
+
 `ruby-gemfile-lock` extracts resolved gems from both `Gemfile.lock` and `Gemfile.next.lock`. Each lockfile is reported at its own path. The analyzer records a platform suffix separately from the gem version and retains the full spec in `raw`.
 
 `py-requirements` reads UTF-8 and BOM-marked UTF-16 in either byte order, including files loaded through `-r` directives.
