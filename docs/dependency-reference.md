@@ -776,15 +776,21 @@ does not render templates or merge chart defaults.
 
 ## Skaffold images
 
-The `skaffold-images` detector reads Skaffold v4 and v4 beta Config YAML.
-Custom action containers and artifact requirements have build scope.
-Verification containers have test scope. The detector checks the base
-configuration and each profile independently, without applying patches.
+The `skaffold-images` detector reads Skaffold v2, v3 and v4 Config YAML,
+including beta versions. It matches `build.artifacts[].requires[].image`
+with build scope and `test[].image` with test scope. Helm releases under
+`deploy.helm.releases` can reference built images through `setValues.image`
+and `artifactOverrides.image` with runtime scope. Unmatched Helm values
+are ignored. Artifact and test requirements without a match produce a
+diagnostic. An output name alone does not declare a dependency.
 
-An exact image match to a build artifact in the base or current profile
-has workspace origin. An unmatched artifact requirement produces a diagnostic.
-Other literal action and verification images have registry origin.
-The build output name alone does not declare a dependency.
+An exact match to a base or current profile artifact has workspace origin.
+The detector also checks directly required local YAML files or a directory's
+`skaffold.yaml` within the scan root. It skips requirements with config
+selectors and does not apply patches, activate imported profiles, follow
+transitive requirements or fetch remote modules. In v4, custom action
+containers use build scope and verification containers use test scope.
+Those containers have registry origin if no workspace artifact matches.
 
 ## Kubernetes workload images
 

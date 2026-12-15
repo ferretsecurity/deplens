@@ -46,3 +46,37 @@ func TestSkaffoldSkipsOutputsAndOtherKinds(t *testing.T) {
 		}
 	}
 }
+
+func TestSkaffoldLegacyWorkspaceInputs(t *testing.T) {
+	for _, api := range []string{"v2beta29", "v3", "v4beta14"} {
+		got, err := (skaffoldParser{}).Analyze("skaffold.yaml", []byte("apiVersion: skaffold/"+api+`
+kind: Config
+build:
+  artifacts:
+    - image: base
+    - image: app
+      requires: [{image: base}]
+deploy:
+  helm:
+    releases:
+      - artifactOverrides: {image: app}
+        setValues: {image: unrelated}
+profiles:
+  - test: [{image: app}]
+  - test: [{image: unmatched}]
+`))
+		if err != nil || len(got.Dependencies) != 3 || got.Analysis.Extraction != ExtractionPartial {
+			t.Fatalf("%s: %+v %v", api, got, err)
+		}
+		want := map[string]DependencyScope{"build.artifacts[1].requires[0].image": ScopeBuild, "deploy.helm.releases[0].artifactOverrides.image": ScopeRuntime, "profiles[0].test[0].image": ScopeTest}
+		for _, d := range got.Dependencies {
+			if d.OriginKind != OriginWorkspace || d.Scope != want[d.SourceGroup] {
+				t.Fatalf("%+v", d)
+			}
+			delete(want, d.SourceGroup)
+		}
+		if len(want) != 0 {
+			t.Fatal(want)
+		}
+	}
+}
