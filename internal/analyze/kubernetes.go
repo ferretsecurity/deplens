@@ -132,7 +132,8 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 			images.addReference(pkg, prefix+"spec.package", ScopeRuntime)
 		}
 		return
-	case kind == "ClusterImageCatalog" && api == "postgresql.cnpg.io/v1":
+	case kind == "ClusterImageCatalog" && api == "postgresql.cnpg.io/v1",
+		kind == "ImageSet" && api == "operator.tigera.io/v1":
 		spec, _ := asStringMap(root["spec"])
 		images.addList(spec["images"], prefix+"spec.images")
 		return
@@ -145,7 +146,33 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		return
 	case kind == "ScaledJob" && api == "keda.sh/v1alpha1":
 		path = "spec.jobTargetRef.template.spec"
-	case kind == "BroadcastJob" && api == "apps.kruise.io/v1alpha1":
+	case kind == "SidecarSet" && api == "apps.kruise.io/v1alpha1":
+		path = "spec"
+	case kind == "StrimziPodSet" && api == "core.strimzi.io/v1":
+		spec, _ := asStringMap(root["spec"])
+		pods, _ := spec["pods"].([]any)
+		for i, pod := range pods {
+			images.addPodSpec(pod, fmt.Sprintf("%sspec.pods[%d].", prefix, i), "spec")
+		}
+		return
+	case kind == "Environment" && api == "fission.io/v1":
+		for _, field := range []string{"spec.runtime", "spec.builder"} {
+			images.add(workloadMap(root, field), prefix+field)
+			images.addPodSpec(root, prefix, field+".podspec")
+		}
+		return
+	case kind == "DevWorkspace" && api == "workspace.devfile.io/v1alpha2":
+		template := workloadMap(root, "spec.template")
+		components, _ := template["components"].([]any)
+		for i, raw := range components {
+			component, _ := asStringMap(raw)
+			images.add(component["container"], fmt.Sprintf("%sspec.template.components[%d].container", prefix, i))
+		}
+		return
+	case (kind == "BroadcastJob" || kind == "CloneSet" || kind == "DaemonSet") && api == "apps.kruise.io/v1alpha1",
+		kind == "StatefulSet" && api == "apps.kruise.io/v1beta1",
+		(kind == "Pool" || kind == "BatchSandbox") && api == "sandbox.opensandbox.io/v1alpha1",
+		kind == "SpotDeployment" && api == "spot.io/v1beta1":
 		path = "spec.template.spec"
 	case kind == "AdvancedCronJob" && api == "apps.kruise.io/v1alpha1":
 		path = "spec.template.broadcastJobTemplate.spec.template.spec"
@@ -201,7 +228,15 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	case kind == "Service" && api == "serving.knative.dev/v1":
 		path = "spec.template.spec"
 	case kind == "RabbitmqCluster" && api == "rabbitmq.com/v1beta1",
-		(kind == "Prometheus" || kind == "Alertmanager") && api == "monitoring.coreos.com/v1",
+		(kind == "Prometheus" || kind == "Alertmanager" || kind == "ThanosRuler") && api == "monitoring.coreos.com/v1",
+		kind == "WebApplication" && api == "kro.run/v1alpha1",
+		kind == "ClickHouse" && api == "clickhouse.gitlab.com/v1alpha1",
+		kind == "SpinApp" && api == "core.spinkube.dev/v1alpha1",
+		kind == "Keycloak" && api == "k8s.keycloak.org/v2alpha1",
+		kind == "KafkaConnect" && api == "kafka.strimzi.io/v1beta1",
+		kind == "Function" && api == "openfaas.com/v1",
+		kind == "DynamoGraphDeploymentRequest" && api == "nvidia.com/v1beta1",
+		kind == "GovernedAgent" && api == "mesh.agentmesh.ai/v1",
 		kind == "HumioCluster" && api == "core.humio.com/v1alpha1",
 		kind == "Task" && api == "ax.io/v1alpha1",
 		kind == "ImageRepository" && (api == "image.toolkit.fluxcd.io/v1" || api == "image.toolkit.fluxcd.io/v1beta2"),
@@ -263,6 +298,14 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 			switch component["type"] {
 			case "webservice", "worker":
 				images.add(component["properties"], fmt.Sprintf("%sspec.components[%d].properties", prefix, i))
+			}
+			traits, _ := component["traits"].([]any)
+			for j, rawTrait := range traits {
+				trait, _ := asStringMap(rawTrait)
+				switch trait["type"] {
+				case "sidecar", "init-container":
+					images.add(trait["properties"], fmt.Sprintf("%sspec.components[%d].traits[%d].properties", prefix, i, j))
+				}
 			}
 		}
 		return

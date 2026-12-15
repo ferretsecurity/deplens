@@ -262,3 +262,24 @@ func TestKubernetesProviderScan(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestKubernetesTraitScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "traits.yaml")
+	want := map[string]string{
+		"example/metrics": "spec.components[0].traits[0].properties.image",
+		"example/setup":   "spec.components[0].traits[1].properties.image",
+	}
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != len(want) {
+		t.Fatalf("%+v", s)
+	}
+	for _, d := range s.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Version == "" {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}

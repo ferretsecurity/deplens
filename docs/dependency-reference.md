@@ -880,7 +880,16 @@ or follow references to external tasks or steps.
 
 For KubeVela Application resources (`core.oam.dev/v1beta1`), the detector
 reads `spec.components[i].properties.image` for `webservice` and `worker`
-components. Custom component definitions are left unresolved.
+components. The `sidecar` and `init-container` traits use
+`spec.components[i].traits[j].properties.image`. Custom component properties
+remain unresolved.
+
+Other direct `spec.image` declarations include ClickHouse, WebApplication,
+ThanosRuler, SpinApp, Keycloak, KafkaConnect, OpenFaaS Function,
+DynamoGraphDeploymentRequest and GovernedAgent. Tigera ImageSet entries
+use `spec.images[i].image`. Fission environments support runtime and builder
+images and their nested Pod specs. DevWorkspace container components use
+`spec.template.components[i].container.image`.
 
 For NVIDIA Dynamo, the detector reads service main containers in
 `nvidia.com/v1alpha1` DynamoGraphDeployment resources. In `nvidia.com/v1beta1`

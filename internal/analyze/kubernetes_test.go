@@ -631,6 +631,17 @@ spec:
 
 func TestKubernetesOperatorReferences(t *testing.T) {
 	for _, tc := range []struct{ api, kind, spec, group string }{
+		{"core.strimzi.io/v1", "StrimziPodSet", "{pods: [{spec: {containers: [{image: example/app:1}]}}]}", "spec.pods[0].spec.containers[0].image"},
+		{"apps.kruise.io/v1alpha1", "SidecarSet", "{containers: [{image: example/app:1}]}", "spec.containers[0].image"},
+		{"sandbox.opensandbox.io/v1alpha1", "Pool", "{template: {spec: {initContainers: [{image: example/app:1}]}}}", "spec.template.spec.initContainers[0].image"},
+		{"workspace.devfile.io/v1alpha2", "DevWorkspace", "{template: {components: [{container: {image: example/app:1}}]}}", "spec.template.components[0].container.image"},
+		{"fission.io/v1", "Environment", "{runtime: {podspec: {containers: [{image: example/app:1}]}}}", "spec.runtime.podspec.containers[0].image"},
+		{"fission.io/v1", "Environment", "{runtime: {image: example/app:1}}", "spec.runtime.image"},
+		{"openfaas.com/v1", "Function", "{image: example/app:1}", "spec.image"},
+		{"operator.tigera.io/v1", "ImageSet", "{images: [{image: example/app}]}", "spec.images[0].image"},
+		{"apps.kruise.io/v1alpha1", "Other", "{template: {spec: {containers: [{image: wrong:1}]}}}", ""},
+		{"core.strimzi.io/v1", "StrimziPodSet", "{pods: [{status: {image: wrong:1}}]}", ""},
+		{"example.org/v1", "Function", "{image: wrong:1}", ""},
 		{"monitoring.coreos.com/v1", "Prometheus", "{image: example/app:1}", "spec.image"},
 		{"image.toolkit.fluxcd.io/v1", "ImageRepository", "{image: example/app}", "spec.image"},
 		{"postgresql.cnpg.io/v1", "ClusterImageCatalog", "{images: [{image: example/app:1}]}", "spec.images[0].image"},

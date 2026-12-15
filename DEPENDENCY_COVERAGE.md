@@ -62,6 +62,8 @@ The `go-sum` analyzer emits one Go reference per distinct module path and versio
 
 The `kubernetes-images` analyzer extracts literal runtime images from Kubernetes workloads and PodTemplates, OpenShift Templates and DeploymentConfigs, agent Sandboxes and SandboxTemplates, Argo Rollouts and workflow templates, KubeVela applications, NVIDIA Dynamo deployments and Grove pod cliques in YAML or JSON. It also reads rendered KubeVela workloads and standalone resource lists. It reads kind node images, operator ClusterServiceVersion images and Talos machine and component images. It also extracts Tekton step, sidecar and StepAction images as build dependencies.
 It detects runtime images in kOps, Agones, MinIO, Ray, Numaflow, Numaplane, KServe, Knative, Spark, Rook Ceph and NemoClaw resources. It also reads KubeVirt container disks and pinned OpenSandbox release images. Operator Framework Scorecard images have test scope.
+Supported workloads also include OpenKruise CloneSet, DaemonSet, StatefulSet and SidecarSet, OpenSandbox Pool and BatchSandbox, SpotDeployment, StrimziPodSet, Fission Environment and DevWorkspace. KubeVela sidecar and init-container traits can declare additional images.
+
 The detector also reads Crossplane Provider OCI packages, Flux ImageRepository names, CloudNativePG ClusterImageCatalog entries and images for Prometheus, Alertmanager, HumioCluster, RabbitmqCluster and ax.io Task. Supported Pod templates include KEDA ScaledJob, OpenKruise BroadcastJob and AdvancedCronJob, Grafana and Argo Experiment.
 
 In `templates/` directories, the detector can recover literal Pod and workload images from YAML with single-line Go template actions. It marks these results partial and assigns test scope to recovered Helm test hooks.
