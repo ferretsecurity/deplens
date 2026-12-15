@@ -113,3 +113,4 @@
 115,74ae9a3b,Detect Flux and Rancher Helm dependency sources v101,85,0,0,0,158056,0,22.3,2966
 116,a802243c,"Recognize ko build inputs, Flux buckets and templated Git and Helm sources v102",12,22,0,0,158090,0,21.81,2981
 117,e408db01,Scan KubeVela workloads and Nocalhost development images v103,7,13,6,0,158116,0,23.02,2755
+118,dd3caaa5,Read OLM ConfigMap catalogs and parameterized OpenShift pod templates v104,14,20,8,0,158158,0,23.24,2863
