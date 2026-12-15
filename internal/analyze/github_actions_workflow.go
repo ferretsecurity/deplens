@@ -10,14 +10,15 @@ import (
 )
 
 type githubActionsWorkflowMatcherConfig struct {
-	Forge bool `yaml:"forge"`
+	Forge    bool `yaml:"forge"`
+	Template bool `yaml:"template"`
 }
-type githubActionsWorkflowParser struct{ forge bool }
+type githubActionsWorkflowParser struct{ forge, template bool }
 
 type githubActionsDefaults struct{ Run struct{ Shell string } }
 
 func newGithubActionsWorkflowParser(config githubActionsWorkflowMatcherConfig) (sourceAnalyzer, error) {
-	return githubActionsWorkflowParser{forge: config.Forge}, nil
+	return githubActionsWorkflowParser{forge: config.Forge, template: config.Template}, nil
 }
 
 func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
@@ -37,6 +38,21 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 	}
 	if p.forge && len(workflow.Jobs) == 0 {
 		return sourceAnalyzerResult{}, nil
+	}
+	if p.template {
+		if githubYAMLField(node, "on") == nil {
+			return sourceAnalyzerResult{}, nil
+		}
+		hasJob := false
+		for _, job := range workflow.Jobs {
+			if len(job.Steps) > 0 || strings.TrimSpace(job.Uses) != "" {
+				hasJob = true
+				break
+			}
+		}
+		if !hasJob {
+			return sourceAnalyzerResult{}, nil
+		}
 	}
 	var dependencies []DependencyReference
 	var incomplete []string

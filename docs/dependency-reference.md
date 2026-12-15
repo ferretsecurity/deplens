@@ -876,6 +876,15 @@ Corepack integrity suffixes stay in `raw` and are omitted from
 version leaves `version_constraint` empty. These declarations alone do
 not require a lockfile.
 
+## GitHub Actions templates and nested workflows
+
+`github-actions-template` scans YAML files directly in `workflow-templates/`.
+`github-actions-nested` scans YAML files in subdirectories of
+`.github/workflows/`, including archived examples. Both rules use
+`template: true` and require an `on` key and a job with steps or a reusable
+workflow call. They report the same dependency fields as regular workflows.
+A match does not establish that GitHub runs the file.
+
 ## Forgejo and Gitea workflows
 
 The `forgejo-actions-workflow` and `gitea-actions-workflow` detectors read

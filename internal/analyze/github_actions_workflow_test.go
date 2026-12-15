@@ -144,3 +144,19 @@ jobs:
 		}
 	}
 }
+
+func TestWorkflowTemplateRequiresTriggerAndJob(t *testing.T) {
+	parser := githubActionsWorkflowParser{template: true}
+	for _, input := range []string{
+		"jobs: {build: {uses: acme/shared@v1}}",
+		"on: push\njobs: {}",
+		"on: push\njobs: {build: {steps: []}}",
+		"on: push\njobs: {build: {uses: ' '}}",
+		"name: example",
+	} {
+		result, err := parser.Analyze("ci.yaml", []byte(input))
+		if err != nil || result.Recognized {
+			t.Errorf("%q: got %+v, %v", input, result, err)
+		}
+	}
+}

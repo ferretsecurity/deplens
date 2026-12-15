@@ -4056,6 +4056,8 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	want := []DetectorID{
 		DetectorID("github-actions-workflow"),
+		DetectorID("github-actions-template"),
+		DetectorID("github-actions-nested"),
 		DetectorID("forgejo-actions-workflow"),
 		DetectorID("gitea-actions-workflow"),
 		DetectorID("github-actions-lock"),
