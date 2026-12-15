@@ -134,3 +134,4 @@
 139,54774afd,"Read apt package names with variable versions, quoted patterns and grouped Bash options v124",0,1848,0,0,168061,0,26.62,2978
 140,fdd4678b,Read Pixi Conda and PyPI dependencies in standalone and embedded manifests v125,122,1409,176,0,169768,0,29.1,2894
 141,f7f7f56d,"Read numeric versions from Node, Ruby, Bun, Terraform and Bazel files v126",1294,1294,574,0,172930,0,24.6,2785
+142,e864e5d6,Read Travis CI Node.js selectors including 385 partial versions and 26 full pins v127,0,269,411,0,173610,0,29.25,2891
