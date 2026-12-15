@@ -210,3 +210,22 @@ func TestScanLegacyCorepackPin(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestScanAdditionalPackageManagers(t *testing.T) {
+	root := t.TempDir()
+	managers := map[string]string{"nub": "0.8.3", "aube": "1"}
+	for name, version := range managers {
+		raw := name + "@" + version
+		mustWriteFile(t, filepath.Join(root, name, "package.json"), `{"packageManager":"`+raw+`"}`)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, version := range managers {
+		deps := sourceForPath(t, result, name+"/package.json").Dependencies
+		if len(deps) != 1 || deps[0].Name != name || deps[0].VersionConstraint != version || deps[0].Version != "" || deps[0].SourceGroup != "packageManager" {
+			t.Errorf("%s: %+v", name, deps)
+		}
+	}
+}

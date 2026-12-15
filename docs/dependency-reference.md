@@ -889,7 +889,7 @@ A local catalog or separate workspace still establishes its own boundary.
 
 ## JavaScript package manager requirements
 
-A numeric npm, pnpm, Yarn, vlt or Bun version in `packageManager` produces
+A numeric npm, pnpm, Yarn, vlt, nub, aube or Bun version in `packageManager` produces
 a generic build tool reference. Major and major.minor requirements stay
 partial. For example, `npm@11` records `11` in `version_constraint` and
 leaves `version` empty. The `raw` field retains the full declaration, including

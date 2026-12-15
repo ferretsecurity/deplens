@@ -296,7 +296,7 @@ func replacementPackageName(group, selector string) string {
 func packageManagerRequirement(raw string) (DependencyReference, bool) {
 	name, version, _ := strings.Cut(raw, "@")
 	switch name {
-	case "npm", "pnpm", "yarn", "bun", "vlt":
+	case "npm", "pnpm", "yarn", "bun", "vlt", "nub", "aube":
 	default:
 		return DependencyReference{}, false
 	}
