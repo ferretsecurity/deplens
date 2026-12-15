@@ -514,6 +514,9 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 			}
 		}
 		return
+	case api == "core.oam.dev/v1beta1" && (kind == "ComponentDefinition" || kind == "TraitDefinition"):
+		images.addVelaDefinition(root, prefix)
+		return
 	case (kind == "Application" || kind == "ApplicationRevision") && api == "core.oam.dev/v1beta1":
 		if kind == "ApplicationRevision" {
 			root = workloadMap(root, "spec.application")
@@ -923,9 +926,13 @@ func incompleteWorkloadImage(text string) (DependencyReference, bool) {
 		}
 		prefix = text[:colon]
 	}
+	return workloadRepository(prefix, text, hasDigest)
+}
+
+func workloadRepository(prefix, text string, allowTag bool) (DependencyReference, bool) {
 	parsed, err := reference.Parse(prefix)
 	named, ok := parsed.(reference.Named)
-	if err != nil || !ok || (!hasDigest && named.Name() != prefix) {
+	if err != nil || !ok || (!allowTag && named.Name() != prefix) {
 		return DependencyReference{}, false
 	}
 	return DependencyReference{PackageType: "docker", Name: named.Name(), Raw: text, OriginKind: OriginRegistry}, true

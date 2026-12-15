@@ -632,3 +632,23 @@ func TestKubernetesVelaSiblingDefinitions(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesVelaLiteralScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "vela-literal.yaml")
+	if len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(s)
+	}
+	const base = "spec.schematic.cue.template.output.spec.template.spec."
+	initImage := dependencyByName(t, s.Dependencies, "example.org/setup")
+	if initImage.Version != "3" || initImage.SourceGroup != base+"initContainers[0].image" || initImage.Scope != ScopeRuntime {
+		t.Fatal(initImage)
+	}
+	app := dependencyByName(t, s.Dependencies, "example.org/api")
+	if app.Version != "" || app.Raw != `"example.org/api:"+parameter.version` || app.SourceGroup != base+"containers[0].image" {
+		t.Fatal(app)
+	}
+}

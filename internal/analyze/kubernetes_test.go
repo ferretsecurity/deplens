@@ -1138,3 +1138,31 @@ func TestKubernetesVelaExplicitWorkload(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesVelaTraitImages(t *testing.T) {
+	const cue = `outputs: {helper: {apiVersion: "v1", kind: "Pod", spec: containers: [{image: "alpine:3"}]}}`
+	for _, tc := range []struct {
+		from, to string
+		want     int
+	}{
+		{"", "", 1},
+		{"outputs:", "notes:", 0},
+		{"containers:", "labels:", 0},
+		{"Pod", "Service", 0},
+		{"v1", "v2", 0},
+		{`"alpine:3"`, "parameter.image", 0},
+		{`"alpine:3"`, "string", 0},
+		{`"alpine:3"`, `"alpine:" + parameter.tag + extra`, 0},
+		{`"alpine:3"`, `"alpine:3", image: "redis:7"`, 0},
+		{"helper:", "helper: {}, helper:", 0},
+	} {
+		body := "apiVersion: core.oam.dev/v1beta1\nkind: TraitDefinition\nspec:\n  schematic:\n    cue:\n      template: |\n        " + strings.Replace(cue, tc.from, tc.to, 1) + "\n"
+		got, err := (kubernetesParser{}).Analyze("trait.yaml", []byte(body))
+		if err != nil || len(got.Dependencies) != tc.want || got.Recognized != (tc.want > 0) {
+			t.Fatal(body, got, err)
+		}
+		if tc.want > 0 && got.Dependencies[0].SourceGroup != "spec.schematic.cue.template.outputs.helper.spec.containers[0].image" {
+			t.Fatal(got)
+		}
+	}
+}

@@ -2,9 +2,14 @@ package analyze
 
 import (
 	"bytes"
+	"fmt"
+	"go/token"
+	"iter"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"text/scanner"
 
@@ -86,20 +91,10 @@ func (v *velaDefinitions) read(dir string, defs map[string]bool) {
 
 // Read a small subset of CUE as data. Keep newlines as field separators,
 // quoted strings as single tokens and skip comments. Never evaluate CUE.
-func velaWorkloadImage(doc map[string]any) bool {
-	workload := workloadMap(doc, "spec.workload.definition")
-	api, _ := workload["apiVersion"].(string)
-	kind, _ := workload["kind"].(string)
-	switch {
-	case api == "apps/v1" && kind == "Deployment",
-		api == "apps.kruise.io/v1alpha1" && kind == "CloneSet",
-		api == "argoproj.io/v1alpha1" && kind == "Rollout":
-	default:
-		return false
-	}
+func velaTokens(doc map[string]any) []string {
 	cue, _ := workloadMap(doc, "spec.schematic.cue")["template"].(string)
-	if !strings.Contains(cue, "parameter.image") || strings.Contains(cue, `"""`) || strings.Contains(cue, "/*") || strings.Contains(cue, "'''") {
-		return false
+	if !strings.Contains(cue, "image") || strings.Contains(cue, `"""`) || strings.Contains(cue, "/*") || strings.Contains(cue, "'''") {
+		return nil
 	}
 	var lexer scanner.Scanner
 	lexer.Init(strings.NewReader(cue))
@@ -114,15 +109,30 @@ func velaWorkloadImage(doc map[string]any) bool {
 			stack = append(stack, t)
 		case "}", ")", "]":
 			if len(stack) == 0 || !slices.Contains([]string{"{}", "()", "[]"}, stack[len(stack)-1]+t) {
-				return false
+				return nil
 			}
 			stack = stack[:len(stack)-1]
 		}
 		tokens = append(tokens, t)
 	}
 	if lexer.ErrorCount != 0 || len(stack) != 0 {
+		return nil
+	}
+	return tokens
+}
+
+func velaWorkloadImage(doc map[string]any) bool {
+	workload := workloadMap(doc, "spec.workload.definition")
+	api, _ := workload["apiVersion"].(string)
+	kind, _ := workload["kind"].(string)
+	switch {
+	case api == "apps/v1" && kind == "Deployment",
+		api == "apps.kruise.io/v1alpha1" && kind == "CloneSet",
+		api == "argoproj.io/v1alpha1" && kind == "Rollout":
+	default:
 		return false
 	}
+	tokens := velaTokens(doc)
 	output := velaEntry(tokens, "output", kind == "Deployment")
 	if len(output) == 0 || output[0] != "{" {
 		return false
@@ -165,32 +175,45 @@ func velaField(tokens []string, key string) []string {
 	return velaEntry(tokens, key, false)
 }
 
+// Split only at the current nesting level.
+func velaEntries(tokens []string) iter.Seq2[int, []string] {
+	return func(yield func(int, []string) bool) {
+		index := 0
+		start, depth := 0, 0
+		for i := 0; i <= len(tokens); i++ {
+			if i < len(tokens) {
+				switch tokens[i] {
+				case "{", "[", "(":
+					depth++
+					continue
+				case "}", "]", ")":
+					depth--
+					continue
+				case ",", "\n":
+					if depth != 0 {
+						continue
+					}
+				default:
+					continue
+				}
+			}
+			entry := tokens[start:i]
+			start = i + 1
+			if len(entry) == 0 {
+				continue
+			}
+			if !yield(index, entry) {
+				return
+			}
+			index++
+		}
+	}
+}
+
 // Find one direct field or, for an empty key, the first list element.
 func velaEntry(tokens []string, key string, allowDeploymentType bool) []string {
 	var found []string
-	start, depth := 0, 0
-	for i := 0; i <= len(tokens); i++ {
-		if i < len(tokens) {
-			switch tokens[i] {
-			case "{", "[", "(":
-				depth++
-				continue
-			case "}", "]", ")":
-				depth--
-				continue
-			case ",", "\n":
-				if depth != 0 {
-					continue
-				}
-			default:
-				continue
-			}
-		}
-		entry := tokens[start:i]
-		start = i + 1
-		if len(entry) == 0 {
-			continue
-		}
+	for _, entry := range velaEntries(tokens) {
 		if key == "" {
 			return entry
 		}
@@ -202,4 +225,84 @@ func velaEntry(tokens []string, key string, allowDeploymentType bool) []string {
 		}
 	}
 	return found
+}
+
+// A definition can supply its own container images independently of any
+// Application. Only literal workload outputs can identify those packages.
+func (images *workloadImages) addVelaDefinition(doc map[string]any, prefix string) {
+	tokens := velaTokens(doc)
+	prefix += "spec.schematic.cue.template."
+	if doc["kind"] == "ComponentDefinition" {
+		images.addVelaOutput(velaField(tokens, "output"), prefix+"output", workloadMap(doc, "spec.workload.definition"))
+		return
+	}
+	outputs := velaField(tokens, "outputs")
+	if len(outputs) < 2 || outputs[0] != "{" || outputs[len(outputs)-1] != "}" {
+		return
+	}
+	named := make(map[string][]string)
+	for _, entry := range velaEntries(outputs[1 : len(outputs)-1]) {
+		if len(entry) < 3 || entry[1] != ":" || !token.IsIdentifier(entry[0]) {
+			continue
+		}
+		if _, exists := named[entry[0]]; exists {
+			named[entry[0]] = nil
+			continue
+		}
+		named[entry[0]] = entry[2:]
+	}
+	for _, name := range slices.Sorted(maps.Keys(named)) {
+		images.addVelaOutput(named[name], prefix+"outputs."+name, nil)
+	}
+}
+
+func (images *workloadImages) addVelaOutput(output []string, prefix string, workload map[string]any) {
+	api, kind := velaField(output, "apiVersion"), velaField(output, "kind")
+	if len(api) != 1 || len(kind) != 1 {
+		return
+	}
+	if workload != nil && (api[0] != fmt.Sprintf("%q", workload["apiVersion"]) || kind[0] != fmt.Sprintf("%q", workload["kind"])) {
+		return
+	}
+	pod := velaField(output, "spec")
+	switch {
+	case api[0] == `"v1"` && kind[0] == `"Pod"`:
+		prefix += ".spec"
+	case api[0] == `"apps/v1"` && kind[0] == `"Deployment"`,
+		api[0] == `"argoproj.io/v1alpha1"` && kind[0] == `"Rollout"`,
+		api[0] == `"apps.kruise.io/v1alpha1"` && kind[0] == `"CloneSet"`:
+		pod = velaField(velaField(pod, "template"), "spec")
+		prefix += ".spec.template.spec"
+	default:
+		return
+	}
+	for _, field := range []string{"containers", "initContainers", "ephemeralContainers"} {
+		list := velaField(pod, field)
+		if len(list) < 2 || list[0] != "[" || list[len(list)-1] != "]" {
+			continue
+		}
+		for i, container := range velaEntries(list[1 : len(list)-1]) {
+			if container[0] != "{" {
+				continue
+			}
+			value := velaField(container, "image")
+			if len(value) == 0 {
+				continue
+			}
+			literal, err := strconv.Unquote(value[0])
+			if err != nil || !strings.HasPrefix(value[0], `"`) {
+				continue
+			}
+			group := fmt.Sprintf("%s.%s[%d].image", prefix, field, i)
+			if len(value) == 1 {
+				images.addReference(literal, group, ScopeRuntime)
+			} else if len(value) == 5 && strings.HasSuffix(literal, ":") && slices.Equal(value[1:4], []string{"+", "parameter", "."}) && token.IsIdentifier(value[4]) {
+				if dep, ok := workloadRepository(strings.TrimSuffix(literal, ":"), strings.Join(value, ""), false); ok {
+					dep.SourceGroup, dep.Scope, dep.Relationship = group, ScopeRuntime, RelationshipDirect
+					images.dependencies = append(images.dependencies, dep)
+					images.incomplete = append(images.incomplete, group+" has a configurable image tag")
+				}
+			}
+		}
+	}
 }

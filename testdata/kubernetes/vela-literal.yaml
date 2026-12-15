@@ -1,0 +1,19 @@
+apiVersion: core.oam.dev/v1beta1
+kind: ComponentDefinition
+metadata:
+  name: api
+spec:
+  workload:
+    definition: {apiVersion: apps/v1, kind: Deployment}
+  schematic:
+    cue:
+      template: |
+        parameter: {version: string}
+        output: {
+          apiVersion: "apps/v1"
+          kind: "Deployment"
+          spec: template: spec: {
+            initContainers: [{image: "example.org/setup:3"}]
+            containers: [{image: "example.org/api:"+parameter.version}]
+          }
+        }
