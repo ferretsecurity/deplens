@@ -43,10 +43,10 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		if err.Error() == "file with no instructions" && len(lastDockerfileLine(content)) == 0 {
 			return semanticAnalyzerResult(nil, nil), nil
 		}
-		return sourceAnalyzerResult{}, fmt.Errorf("parse Dockerfile %q: %w", path, err)
+		return dockerfileParseFailure(content, fmt.Errorf("parse Dockerfile %q: %w", path, err))
 	}
 	if dockerfileHasTrailingContinuation(tree, content) {
-		return sourceAnalyzerResult{}, fmt.Errorf("parse Dockerfile %q: unterminated line continuation", path)
+		return dockerfileParseFailure(content, fmt.Errorf("parse Dockerfile %q: unterminated line continuation", path))
 	}
 
 	args := make(map[string]string)
@@ -109,7 +109,7 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		}
 		instruction, err := instructions.ParseInstructionWithLinter(&imageNode, lint)
 		if err != nil {
-			return sourceAnalyzerResult{}, fmt.Errorf("parse Dockerfile %q line %d: %w", path, node.StartLine, err)
+			return dockerfileParseFailure(content, fmt.Errorf("parse Dockerfile %q line %d: %w", path, node.StartLine, err))
 		}
 		switch cmd := instruction.(type) {
 		case *instructions.ArgCommand:
@@ -212,20 +212,39 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	for _, dependency := range copyImages {
 		dependencies = appendOrMergeDockerDependency(dependencies, indexByRaw, dependency)
 	}
-	if frontend, _, _, found := parser.ParseDirective("syntax", content); found {
-		dep, ok := dockerImageDependency(frontend)
-		if _, err := reference.Parse(frontend); err != nil || !ok {
-			incomplete = append(incomplete, "Dockerfile syntax directive is not a literal image")
-		} else {
-			dep.SourceGroup = "syntax"
-			dep.Relationship = RelationshipDirect
-			dep.Scope = ScopeBuild
-			dependencies = append(dependencies, dep)
-		}
+	if frontend, warning := dockerfileFrontend(content); frontend != nil {
+		dependencies = append(dependencies, *frontend)
+	} else if warning != "" {
+		incomplete = append(incomplete, warning)
 	}
 	dependencies = append(dependencies, runPackages...)
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
+}
+
+func dockerfileFrontend(content []byte) (*DependencyReference, string) {
+	frontend, _, _, found := parser.ParseDirective("syntax", content)
+	if !found {
+		return nil, ""
+	}
+	dep, ok := dockerImageDependency(frontend)
+	if _, err := reference.Parse(frontend); err != nil || !ok {
+		return nil, "Dockerfile syntax directive is not a literal image"
+	}
+	dep.SourceGroup = "syntax"
+	dep.Relationship = RelationshipDirect
+	dep.Scope = ScopeBuild
+	return &dep, ""
+}
+
+// The frontend is selected before parsing the build instructions. A broken
+// instruction makes stage resolution unreliable but leaves this choice intact.
+func dockerfileParseFailure(content []byte, err error) (sourceAnalyzerResult, error) {
+	frontend, _ := dockerfileFrontend(content)
+	if frontend == nil {
+		return sourceAnalyzerResult{}, err
+	}
+	return semanticAnalyzerResult([]DependencyReference{*frontend}, []string{err.Error()}), nil
 }
 
 // BuildKit accepts an unfinished continuation at EOF. Keep reporting it as a

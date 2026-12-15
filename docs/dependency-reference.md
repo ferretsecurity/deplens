@@ -812,6 +812,8 @@ A Dockerfile with build instructions and a leading `# syntax=docker/dockerfile:1
 directive reports `docker/dockerfile` as a direct build dependency in the
 `syntax` group. The tag is stored in `version` and an optional digest in
 `attributes.digest`. This image is separate from the final runtime image.
+If a later instruction fails to parse, Deplens reports only the literal frontend,
+marks extraction as partial and includes the parse error in the diagnostics.
 
 ## Helm values
 

@@ -324,3 +324,18 @@ func TestScanComposeDirectory(t *testing.T) {
 		t.Fatal(want)
 	}
 }
+
+func TestDockerfileFrontendSurvivesParseError(t *testing.T) {
+	for _, body := range []string{"FROM alpine\nFROM invalid extra", "FROM scratch\nRUN echo \\", "FROM alpine\nRUN <<EOF\nmissing"} {
+		got, err := (dockerfileParser{}).Analyze("Dockerfile", []byte("# syntax=docker/dockerfile:1\n"+body))
+		if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 || len(got.Dependencies) != 1 || got.Dependencies[0].SourceGroup != "syntax" {
+			t.Errorf("%q: %+v %v", body, got, err)
+		}
+	}
+	for _, prefix := range []string{"", "# syntax=$FRONTEND\n", "FROM alpine\n# syntax=docker/dockerfile:1\n"} {
+		got, err := (dockerfileParser{}).Analyze("Dockerfile", []byte(prefix+"FROM invalid extra"))
+		if err == nil || len(got.Dependencies) != 0 {
+			t.Errorf("%q: %+v %v", prefix, got, err)
+		}
+	}
+}
