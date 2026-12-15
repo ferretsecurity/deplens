@@ -546,11 +546,23 @@ extraction behavior. Invalid YAML and invalid entry structures still fail parsin
 
 ### pnpm lockfile attributes
 
-Root importer declarations and older top-level declarations retain their
+In pnpm v5, v6, and v9, root importer and top-level declarations retain their
 source-facing resolution in `raw`. Their normalized `version` excludes peer
 context. The `peer_context` attribute retains the exact suffix, including its
 leading `(` or `_`, such as `(typescript@5.2.2)` or `_react@18.2.0`. Nested
 parenthesized contexts remain intact.
+
+In v13, the root project is `projects["."]`. A scalar declaration supplies
+the specifier. A mapping can also supply a selected version. For example,
+`{specifier: ^4.0.0, version: 4.0.0}` gives `attributes.specifier` of
+`^4.0.0` and `version` of `4.0.0`. Catalog references keep the original
+`catalog:` or `catalog:<name>` specifier and use the target from
+`settings.catalogs`. The attributes `catalog_name` and `catalog_specifier`
+identify the catalog and its target specifier.
+
+For v13 declarations, `peer_context` stores the `with` mapping as a JSON
+string, including nested peer selections. A declaration with `optional: true`
+keeps its source group and sets `attributes.optional` to `"true"`.
 
 Aliases use the target package's `name` and selected `version`. When the name
 differs from the declaration, `declared_name` retains the declaration name.
@@ -571,13 +583,16 @@ different host or an unqualified key leaves those registry fields unset.
 `link:` and `file:` resolutions omit `version` and use `origin_kind: "path"`.
 Their `protocol` and `path` attributes retain the protocol without the colon
 and the path after it. A `workspace:` specifier resolved through `link:` uses
-`origin_kind: "workspace"` with the same attributes.
+`origin_kind: "workspace"` with the same attributes. In v13, a unique
+project name supplies the link path. An injected workspace package uses
+the path from its `name@file:<path>` store entry and keeps workspace origin.
 
 Entries from the `packages` store are deduplicated by normalized name and
 version against importer references and other store entries. Separate importer
 declarations retain their own `raw`, `source_group`, and attributes even when
-their normalized names and versions match. Only the `.` importer is read for
-declarations; the store can include packages used by other importers.
+their normalized names and versions match. Deplens reads declarations only
+from the root importer or project. The store can include packages used by
+other projects.
 
 ### Maven profiles
 
