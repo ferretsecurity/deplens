@@ -155,3 +155,4 @@
 160,1cfcca2d,Read numeric Python interpreter selectors in .python-version files v144,600,600,250,0,195909,0,42.35,3273
 161,58e1876a,Read Maven distribution ZIPs and wrapper JARs in Maven Wrapper properties v145,325,371,157,0,196762,0,28.13,3025
 162,43880426,Read Microsoft Graph v1.0 and Radius API declarations in Bicep v146,0,192,16,0,196970,0,25.68,2933
+163,445362ae,Preserve Dockerfile frontend declarations after instruction parse errors v147,0,2,1,0,196973,0,24.6,2870
