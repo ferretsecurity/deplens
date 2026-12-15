@@ -21,6 +21,18 @@ func TestDockerfileRunPackages(t *testing.T) {
 		{"dynamic flags stop extraction", `RUN apt-get install $FLAGS wrong; apt install "${OPTIONS}" wrong; apk add --$FLAG wrong; apt install $(echo x) wrong; apt-get install --unknown lib* wrong; pip install lib* wrong`, nil},
 		{"glob version is unresolved", `RUN apt install lib=1.2* real`, []string{"deb:real"}},
 		{"unquoted glob", `RUN apt-get install kit=2.27.*`, nil},
+		{"ash grouped options", `SHELL ["/bin/ash","-euo","pipefail","-c"]
+RUN apk add jq`, []string{"apk:jq"}},
+		{"ash options after c", `SHELL ["ash","-e","-x","-c","-o","pipefail"]
+RUN apk --no-cache add curl`, []string{"apk:curl"}},
+		{"ash no execution", `SHELL ["ash","-eno","pipefail","-c"]
+RUN apk add fake
+SHELL ["ash","-c","-o","noexec"]
+RUN apk add fake
+SHELL ["ash","-eo","pipefail"]
+RUN apk add fake
+SHELL ["ash","-c","echo"]
+RUN apk add fake`, nil},
 		{"bash grouped options", "SHELL [\"/bin/bash\", \"-Eeuo\", \"pipefail\", \"-xc\"]\nRUN apt install jq", []string{"deb:jq"}},
 		{"bash no execution", "SHELL [\"/bin/bash\", \"-eno\", \"pipefail\", \"-c\"]\nRUN apt install fake", nil},
 		{"chains", `RUN apt-get update && apt-get install -y jq curl=8.0 && apk add --no-cache bash=5.2 && pip install 'requests==2.32'`, []string{"apk:bash=5.2", "deb:curl=8.0", "deb:jq", "pypi:requests==2.32"}},
@@ -136,6 +148,34 @@ func TestScanDockerAptVersionOperands(t *testing.T) {
 		dep := dependencyByName(t, source.Dependencies, name)
 		if dep.PackageType != "deb" || dep.VersionConstraint != constraint || dep.Version != "" || dep.SourceGroup != "RUN" || dep.Scope != ScopeBuild {
 			t.Fatalf("%s: %+v", name, dep)
+		}
+	}
+}
+
+func TestScanAshStageShells(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "Dockerfile"), `FROM scratch AS base
+SHELL ["/bin/ash","-eo","pipefail","-c"]
+FROM base AS build
+RUN apk add build-base
+SHELL ["ash","-n","-c"]
+FROM build AS disabled
+RUN apk add fake
+FROM scratch
+RUN apk add curl
+`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	deps := sourceForPath(t, result, "Dockerfile").Dependencies
+	if len(deps) != 2 {
+		t.Fatalf("unexpected dependencies %+v", deps)
+	}
+	for _, name := range []string{"build-base", "curl"} {
+		d := dependencyByName(t, deps, name)
+		if d.PackageType != "apk" || d.Scope != ScopeBuild || d.SourceGroup != "RUN" {
+			t.Fatalf("unexpected package %+v", d)
 		}
 	}
 }

@@ -16,7 +16,9 @@ func dockerShellAcceptsScript(node *parser.Node) bool {
 	}
 	shell := path.Base(node.Next.Value)
 	switch shell {
-	case "sh", "bash", "ash", "dash", "ksh":
+	case "ash":
+		return ashAcceptsScript(node.Next.Next)
+	case "sh", "bash", "dash", "ksh":
 	default:
 		return false
 	}
@@ -40,6 +42,42 @@ func dockerShellAcceptsScript(node *parser.Node) bool {
 		}
 	}
 	return false
+}
+
+// ash consumes options even after -c. Each o in a short option group
+// consumes the next argument, so the script must still be the first operand.
+func ashAcceptsScript(arg *parser.Node) bool {
+	command := false
+	for ; arg != nil; arg = arg.Next {
+		flags, ok := strings.CutPrefix(arg.Value, "-")
+		if arg.Value == "+o" {
+			flags, ok = "o", true
+		}
+		if !ok || flags == "" {
+			return false
+		}
+		for _, flag := range flags {
+			switch flag {
+			case 'c':
+				command = true
+			case 'o':
+				arg = arg.Next
+				if arg == nil {
+					return false
+				}
+				switch arg.Value {
+				case "pipefail", "errexit", "nounset", "xtrace", "noglob", "noclobber", "verbose",
+					"allexport", "notify", "monitor", "errtrace", "vi":
+				default:
+					return false
+				}
+			case 'a', 'b', 'e', 'f', 'l', 'm', 'u', 'v', 'x', 'C', 'E':
+			default:
+				return false
+			}
+		}
+	}
+	return command
 }
 
 func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference, []string) {

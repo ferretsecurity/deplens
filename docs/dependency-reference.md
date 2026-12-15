@@ -1497,3 +1497,8 @@ In `project/build.properties`, `sbt.version=1.10.7` yields a generic build depen
 For `RUN apt-get install jq=${JQ_VERSION}`, Deplens reports `jq` as a Debian build dependency, preserves the variable in `raw` and leaves both version fields empty. A quoted pattern such as `'curl=7.88.*'` gives `version_constraint` the value `=7.88.*`. Neither declaration establishes a resolved version.
 
 For `RUN apt-get install clang-$LLVM_VER cmake`, Deplens reports `cmake` and skips the computed package name. This also applies to `apk add` and unquoted patterns such as `libflac*`. A standalone variable like `$OPTIONS` can supply flags, so extraction stops there while options are allowed. The scanner reads shell words as written and does not simulate field splitting or pathname expansion at runtime.
+
+For Dockerfile stages using `SHELL ["/bin/ash", "-eo", "pipefail", "-c"]`,
+Deplens reads package commands in shell-form `RUN` instructions. It also
+accepts `-o pipefail` after `-c`. With `-n` or `-o noexec`, Deplens skips
+shell-form instructions. Exec-form instructions bypass the shell.
