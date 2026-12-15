@@ -117,3 +117,4 @@
 119,35e54ea0,Retain Kubernetes image names with variable tags v107,0,46,0,0,158248,0,24.81,2897
 120,607c1c7a,Retain image names with incomplete digests and placeholder tags v108,0,27,0,0,158275,0,22.83,2745
 121,150bc377,Extract operator image fields and nested pod templates v109,27,29,12,0,158343,0,25.59,2937
+122,595e791b,Resolve KubeVela images from local Deployment definitions v110,13,13,0,0,158369,0,22.25,2928
