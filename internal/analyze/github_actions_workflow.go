@@ -9,16 +9,18 @@ import (
 	"github.com/distribution/reference"
 )
 
-type githubActionsWorkflowMatcherConfig struct{}
-type githubActionsWorkflowParser struct{}
+type githubActionsWorkflowMatcherConfig struct {
+	Forge bool `yaml:"forge"`
+}
+type githubActionsWorkflowParser struct{ forge bool }
 
 type githubActionsDefaults struct{ Run struct{ Shell string } }
 
-func newGithubActionsWorkflowParser(githubActionsWorkflowMatcherConfig) (sourceAnalyzer, error) {
-	return githubActionsWorkflowParser{}, nil
+func newGithubActionsWorkflowParser(config githubActionsWorkflowMatcherConfig) (sourceAnalyzer, error) {
+	return githubActionsWorkflowParser{forge: config.Forge}, nil
 }
 
-func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	var workflow struct {
 		Defaults githubActionsDefaults
 		Jobs     map[string]struct {
@@ -33,6 +35,9 @@ func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceA
 	if err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse GitHub Actions workflow %q: %w", path, err)
 	}
+	if p.forge && len(workflow.Jobs) == 0 {
+		return sourceAnalyzerResult{}, nil
+	}
 	var dependencies []DependencyReference
 	var incomplete []string
 	jobsNode := githubYAMLField(node, "jobs")
@@ -41,7 +46,7 @@ func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceA
 		jobNode := githubYAMLField(jobsNode, id)
 		group := "jobs." + id
 		uses := strings.TrimSpace(job.Uses)
-		if dep, ok := githubRepositoryDependency(uses, group+".uses"); ok && isReusableWorkflow(dep) {
+		if dep, ok := p.repositoryDependency(uses, group+".uses"); ok && p.isReusableWorkflow(dep) {
 			addGitHubVersionComment(&dep, githubYAMLField(jobNode, "uses"))
 			dependencies = append(dependencies, dep)
 		}
@@ -49,7 +54,7 @@ func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceA
 		if shell == "" {
 			shell = workflow.Defaults.Run.Shell
 		}
-		steps, messages := githubActionsStepDependencies(job.Steps, githubYAMLField(jobNode, "steps"), group+".steps", shell)
+		steps, messages := p.stepDependencies(job.Steps, githubYAMLField(jobNode, "steps"), group+".steps", shell)
 		dependencies = append(dependencies, steps...)
 		incomplete = append(incomplete, messages...)
 		images, messages := githubActionsWorkflowContainerDependencies(job.Container, job.Services, group)
@@ -110,11 +115,17 @@ func githubActionsWorkflowContainerDependencies(container, rawServices any, grou
 	return dependencies, incomplete
 }
 
-func isReusableWorkflow(dep DependencyReference) bool {
+func (p githubActionsWorkflowParser) isReusableWorkflow(dep DependencyReference) bool {
 	path := dep.Attributes["source_path"]
 	if dep.OriginKind == OriginPath {
 		path = strings.TrimPrefix(path, "./")
 	}
 	filename, ok := strings.CutPrefix(path, ".github/workflows/")
+	if p.forge && !ok {
+		filename, ok = strings.CutPrefix(path, ".forgejo/workflows/")
+		if !ok {
+			filename, ok = strings.CutPrefix(path, ".gitea/workflows/")
+		}
+	}
 	return ok && !strings.Contains(filename, "/") && (strings.HasSuffix(filename, ".yml") || strings.HasSuffix(filename, ".yaml"))
 }

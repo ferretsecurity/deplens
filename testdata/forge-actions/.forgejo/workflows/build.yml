@@ -1,0 +1,9 @@
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: alpine:3.20
+    steps:
+      - uses: https://code.example.org/team/tools/build@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'

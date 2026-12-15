@@ -876,6 +876,18 @@ Corepack integrity suffixes stay in `raw` and are omitted from
 version leaves `version_constraint` empty. These declarations alone do
 not require a lockfile.
 
+## Forgejo and Gitea workflows
+
+The `forgejo-actions-workflow` and `gitea-actions-workflow` detectors read
+YAML files directly under `.forgejo/workflows` and `.gitea/workflows`.
+They share the GitHub Actions workflow parser with `forge: true`.
+Repository actions have generic package type and Git origin. A shorthand
+reference such as `actions/checkout@v4` keeps `actions/checkout` as its name
+and omits `attributes.source_url` because the instance chooses the host.
+An explicit HTTPS action keeps its repository URL in `attributes.source_url`
+and any subdirectory in `attributes.source_path`. The scanner makes no
+network requests. Setup tools and container images remain separate references.
+
 ## GitHub Actions setup tools
 
 Workflows and composite actions can declare two versions in one step.
