@@ -575,11 +575,14 @@ jobs:
         with: {java-version: 17, version: 22.3.0}
       - uses: helm/chart-testing-action@v2
         with: {version: 3.15.0}
+      - uses: pulumi/actions@v6
+        with: {pulumi-version: dev}
 `))
-	if err != nil || len(got.Dependencies) != 9 {
+	if err != nil || len(got.Dependencies) != 11 {
 		t.Fatalf("%+v %v", got, err)
 	}
 	for _, tc := range []struct{ name, group, value string }{
+		{"pulumi", "jobs.build.steps[4].with.pulumi-version", "dev"},
 		{"python", "jobs.build.steps[0].with.python-version", "3.10"},
 		{"miniforge", "jobs.build.steps[0].with.miniforge-version", "latest"},
 		{"java", "jobs.build.steps[1].with.java-version", "17"},

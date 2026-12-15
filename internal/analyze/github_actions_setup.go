@@ -76,6 +76,7 @@ var githubSetupInputs = map[string][]githubSetupInput{
 	"pnpm/action-setup":                    {{"version", "pnpm"}},
 	"pnpm/setup":                           {{"version", "pnpm"}, {"runtime", "node"}},
 	"prefix-dev/setup-pixi":                {{"pixi-version", "pixi"}},
+	"pulumi/actions":                       {{"pulumi-version", "pulumi"}},
 	"pyo3/maturin-action":                  {{"maturin-version", "maturin"}},
 	"raven-actions/actionlint":             {{"version", "actionlint"}},
 	"reviewdog/action-setup":               {{"reviewdog_version", "reviewdog"}},

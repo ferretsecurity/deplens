@@ -997,6 +997,7 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `superfly/flyctl-actions/setup-flyctl` | `version` | `flyctl` |
 | `swift-actions/setup-swift` | `swift-version` | `swift` |
 | `voidzero-dev/setup-vp` | `version` | `vite-plus` |
+| `pulumi/actions` | `pulumi-version` | `pulumi` |
 | `chia-network/actions/setup-python` | `python-version` | `python` |
 | `conda-incubator/setup-miniconda` | `python-version` | `python` |
 | `graalvm/setup-graalvm` | `java-version` | `java` |
