@@ -112,3 +112,27 @@ func TestDockerActionImageValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestForgeCompositeActionHosts(t *testing.T) {
+	for _, dir := range []string{".forgejo", ".gitea"} {
+		got, err := (githubActionsActionParser{}).Analyze(filepath.Join("project", dir, "actions", "ci", "action.yml"), []byte(`
+runs:
+  using: composite
+  steps:
+    - uses: https://forge.example/team/tool/setup@v2
+    - uses: actions/cache@v4
+    - uses: https://user@forge.example/team/untrusted@v1
+`))
+		if err != nil || len(got.Dependencies) != 2 {
+			t.Fatalf("%+v %v", got, err)
+		}
+		explicit := dependencyByName(t, got.Dependencies, "team/tool/setup")
+		if explicit.PackageType != "generic" || explicit.Attributes["source_path"] != "setup" || explicit.Attributes["source_url"] != "https://forge.example/team/tool" {
+			t.Errorf("%+v", explicit)
+		}
+		shorthand := dependencyByName(t, got.Dependencies, "actions/cache")
+		if shorthand.PackageType != "generic" || shorthand.Attributes["source_url"] != "" {
+			t.Errorf("%+v", shorthand)
+		}
+	}
+}

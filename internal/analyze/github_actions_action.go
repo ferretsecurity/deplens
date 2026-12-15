@@ -3,6 +3,7 @@ package analyze
 import (
 	"fmt"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -37,7 +38,9 @@ func (githubActionsActionParser) Analyze(path string, content []byte) (sourceAna
 	}
 
 	steps, _ := runs["steps"].([]any)
-	dependencies, incomplete := (githubActionsWorkflowParser{}).stepDependencies(steps, githubYAMLField(node, "runs", "steps"), "runs.steps", "")
+	dir := "/" + filepath.ToSlash(filepath.Clean(path))
+	parser := githubActionsWorkflowParser{forge: strings.Contains(dir, "/.forgejo/") || strings.Contains(dir, "/.gitea/")}
+	dependencies, incomplete := parser.stepDependencies(steps, githubYAMLField(node, "runs", "steps"), "runs.steps", "")
 	if using == "docker" {
 		raw, _ := runs["image"].(string)
 		raw = strings.TrimSpace(raw)
@@ -91,6 +94,9 @@ func (p githubActionsWorkflowParser) stepDependencies(steps []any, nodes *yaml.N
 		}
 		dependency, ok := p.actionDependency(uses, group)
 		if ok {
+			if p.forge && dependency.OriginKind == OriginGit {
+				dependency.PackageType = "generic"
+			}
 			dependencies = append(dependencies, dependency)
 			if stepNode != nil {
 				addGitHubVersionComment(&dependencies[len(dependencies)-1], githubYAMLField(stepNode, "uses"))

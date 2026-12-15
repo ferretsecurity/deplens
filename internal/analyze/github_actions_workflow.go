@@ -23,7 +23,7 @@ func newGithubActionsWorkflowParser(config githubActionsWorkflowMatcherConfig) (
 }
 
 func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	var workflow struct {
+	type workflowDocument struct {
 		Defaults githubActionsDefaults
 		Jobs     map[string]struct {
 			Defaults  githubActionsDefaults
@@ -33,7 +33,16 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 			Services  any
 		}
 	}
+	var workflow workflowDocument
+	var incomplete []string
 	node, err := decodeGitHubActionsYAML(content, &workflow)
+	if err != nil && node != nil {
+		incomplete = dropDuplicateStepEnv(node)
+		if len(incomplete) > 0 {
+			workflow = workflowDocument{}
+			err = node.Decode(&workflow)
+		}
+	}
 	if err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse GitHub Actions workflow %q: %w", path, err)
 	}
@@ -56,7 +65,6 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 		}
 	}
 	var dependencies []DependencyReference
-	var incomplete []string
 	jobsNode := githubYAMLField(node, "jobs")
 	for _, id := range sortedStringKeys(workflow.Jobs) {
 		job := workflow.Jobs[id]
@@ -175,4 +183,39 @@ func (p githubActionsWorkflowParser) isReusableWorkflow(dep DependencyReference)
 		}
 	}
 	return ok && !strings.Contains(filename, "/") && (strings.HasSuffix(filename, ".yml") || strings.HasSuffix(filename, ".yaml"))
+}
+
+// Step environment variables do not participate in dependency extraction.
+// Discard both conflicting entries and retry normal validation of all other keys.
+func dropDuplicateStepEnv(root *yaml.Node) []string {
+	jobs := githubYAMLField(root, "jobs")
+	if jobs == nil || jobs.Kind != yaml.MappingNode {
+		return nil
+	}
+	var warnings []string
+	for i := 0; i < len(jobs.Content); i += 2 {
+		steps := githubYAMLField(jobs.Content[i+1], "steps")
+		if steps == nil || steps.Kind != yaml.SequenceNode {
+			continue
+		}
+		for _, step := range steps.Content {
+			if step.Kind != yaml.MappingNode || step.Anchor != "" {
+				continue
+			}
+			var fields []*yaml.Node
+			count := 0
+			for j := 0; j < len(step.Content); j += 2 {
+				if step.Content[j].Value == "env" {
+					count++
+					continue
+				}
+				fields = append(fields, step.Content[j], step.Content[j+1])
+			}
+			if count > 1 {
+				step.Content = fields
+				warnings = append(warnings, fmt.Sprintf("line %d: duplicate step env keys ignored", step.Line))
+			}
+		}
+	}
+	return warnings
 }

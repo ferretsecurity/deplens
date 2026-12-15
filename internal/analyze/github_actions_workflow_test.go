@@ -203,3 +203,26 @@ func TestWorkflowModuleRecognition(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkflowDuplicateStepEnv(t *testing.T) {
+	const workflow = `
+jobs:
+  test:
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: 3.10}
+        env: {A: first}
+        env: {B: second}
+`
+	parser := githubActionsWorkflowParser{}
+	got, err := parser.Analyze("ci.yml", []byte(workflow))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 || !strings.Contains(got.Diagnostics[0].Message, "duplicate step env") || len(got.Dependencies) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if dep := dependencyByName(t, got.Dependencies, "python"); dep.VersionConstraint != "3.10" {
+		t.Errorf("%+v", dep)
+	}
+	if _, err := parser.Analyze("ci.yml", []byte(workflow+"        uses: other/action@v2\n")); err == nil {
+		t.Error("conflicting action declarations must fail")
+	}
+}

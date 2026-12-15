@@ -899,11 +899,17 @@ marker and named step lists in place of a trigger. The list name supplies
 the step group. References belong to the module file. Deplens does not
 expand includes in other workflows.
 
+When a workflow step repeats the `env` key, Deplens skips the conflicting
+environment mappings and reports a warning. Other YAML errors, including
+duplicate `uses` keys, still fail validation.
+
 ## Forgejo and Gitea workflows
 
 The `forgejo-actions-workflow` and `gitea-actions-workflow` detectors read
 YAML files directly under `.forgejo/workflows` and `.gitea/workflows`.
 They share the GitHub Actions workflow parser with `forge: true`.
+Composite action metadata under `.forgejo/` and `.gitea/` follows the
+same repository URL rules.
 Repository actions have generic package type and Git origin. A shorthand
 reference such as `actions/checkout@v4` keeps `actions/checkout` as its name
 and omits `attributes.source_url` because the instance chooses the host.
