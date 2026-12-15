@@ -209,3 +209,24 @@ func TestDevelopmentManagerIntegrity(t *testing.T) {
 		}
 	}
 }
+
+func TestFirefoxEngineVersions(t *testing.T) {
+	for _, spec := range []string{">=38.0a1", "<120.0b12", "115.0.2"} {
+		data := `{"engines":{"firefox":"` + spec + `"}}`
+		got, err := (packageJSONParser{}).Analyze("package.json", []byte(data))
+		if err != nil || len(got.Dependencies) != 1 {
+			t.Fatalf("%+v %v", got, err)
+		}
+		d := got.Dependencies[0]
+		if d.Name != "firefox" || d.Scope != ScopeRuntime || d.VersionConstraint != spec || d.Raw != "firefox@"+spec || d.Version != "" {
+			t.Errorf("%+v", d)
+		}
+	}
+	for _, spec := range []string{"unknown", "38.0a", ">=38.0a1 junk", "https://example.org", "38.0b1/2"} {
+		data := `{"engines":{"firefox":"` + spec + `"}}`
+		got, err := (packageJSONParser{}).Analyze("package.json", []byte(data))
+		if err != nil || len(got.Dependencies) != 0 || len(got.Diagnostics) == 0 {
+			t.Errorf("%s: %+v %v", spec, got, err)
+		}
+	}
+}

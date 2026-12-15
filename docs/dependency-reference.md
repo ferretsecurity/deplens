@@ -847,6 +847,10 @@ The underlying version appears in `version_constraint`. Local files retain
 `attributes.protocol` and `attributes.path` without a version. The scanner
 does not read or apply the patch.
 
+Firefox extension manifests can declare a numeric `engines.firefox` requirement
+with a comparison operator and an optional alpha or beta suffix. Deplens
+keeps constraints such as `>=38.0a1` on a generic runtime reference.
+
 The `volta`, `devEngines.runtime` and `devEngines.packageManager` groups
 report generic build requirements. Volta entries can name Node.js, npm,
 pnpm and Yarn. Deplens skips `volta.extends` paths. Development engines

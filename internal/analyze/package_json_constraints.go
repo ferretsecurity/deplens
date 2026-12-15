@@ -4,10 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"golang.org/x/mod/semver"
 )
+
+// Firefox extensions use versions such as 38.0a1 outside npm range syntax.
+var firefoxEngineVersion = regexp.MustCompile(`^([<>]=?|=)?[0-9]+(\.[0-9]+){0,3}([ab][0-9]+)?$`)
 
 func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyReference, []string) {
 	var refs []DependencyReference
@@ -17,7 +21,7 @@ func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyRefere
 		for _, name := range sortedStringKeys(engines) {
 			scope := ScopeRuntime
 			switch name {
-			case "node", "deno", "bun", "vscode", "electron", "atom", "brackets",
+			case "node", "deno", "bun", "firefox", "vscode", "electron", "atom", "brackets",
 				"nylas", "mailspring", "twenty", "dsh", "podman-desktop", "uni-app", "uni-app-x",
 				"azdata", "bb", "bbPluginSdk", "iojs", "jan", "kaneo", "magpie",
 				"oni", "openclaw", "sketch", "teleport", "zed", "hydrooj", "kitten", "sigmaFileManager":
@@ -27,7 +31,11 @@ func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyRefere
 				continue
 			}
 			var spec string
-			if json.Unmarshal(engines[name], &spec) != nil || strings.TrimSpace(spec) == "" || !npmOverrideRegistrySpec(spec) {
+			valid := npmOverrideRegistrySpec
+			if name == "firefox" {
+				valid = firefoxEngineVersion.MatchString
+			}
+			if json.Unmarshal(engines[name], &spec) != nil || strings.TrimSpace(spec) == "" || !valid(spec) {
 				messages = append(messages, fmt.Sprintf("engines.%s: expected a version constraint", name))
 				continue
 			}
