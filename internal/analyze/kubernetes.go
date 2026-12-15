@@ -96,7 +96,7 @@ func (images *workloadImages) addDocument(root map[string]any) {
 		return
 	case root["kind"] == "List" && root["apiVersion"] == "v1":
 		field = "items"
-	case root["kind"] == "Template" && root["apiVersion"] == "template.openshift.io/v1":
+	case root["kind"] == "Template" && (root["apiVersion"] == "template.openshift.io/v1" || (root["apiVersion"] == "v1" && root["parameters"] != nil)):
 		field = "objects"
 	default:
 		images.addWorkload(root, "")
@@ -243,8 +243,55 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	case kind == "RunnerDeployment" && api == "actions.summerwind.dev/v1alpha1":
 		images.add(workloadMap(root, "spec.template.spec"), prefix+"spec.template.spec")
 		return
+	case kind == "Simple" && (api == "k3d.io/v1alpha4" || api == "k3d.io/v1alpha5"):
+		if image, ok := root["image"]; ok {
+			images.addReference(image, prefix+"image", ScopeRuntime)
+		}
+		return
+	case kind == "BuildFile" && api == "jib/v1alpha1":
+		images.addScoped(root["from"], prefix+"from", ScopeBuild)
+		return
+	case kind == "JobSet" && api == "jobset.x-k8s.io/v1alpha2":
+		images.addPodTemplates(root, prefix, "replicatedJobs", "template.spec.template.spec")
+		return
+	case kind == "EnvoyProxy" && api == "gateway.envoyproxy.io/v1alpha1":
+		path = "spec.provider.kubernetes.envoyDeployment.patch.value.spec.template.spec"
 	case kind == "RedisFailover" && api == "databases.spotahome.com/v1":
-		images.add(workloadMap(root, "spec.redis.exporter"), prefix+"spec.redis.exporter")
+		images.addImageFields(root, prefix, "spec.redis", "spec.redis.exporter", "spec.sentinel")
+		return
+	case kind == "CouchbaseCluster" && api == "couchbase.com/v2":
+		images.addImageFields(root, prefix, "spec", "spec.monitoring.prometheus", "spec.backup")
+		return
+	case kind == "Service" && api == "serving.knative.dev/v1alpha1":
+		images.addImageFields(root, prefix, "spec.runLatest.configuration.revisionTemplate.spec.container")
+		return
+	case kind == "BenchmarkProfile" && api == "bench.opensandbox.io/v1alpha1":
+		images.addImageFields(root, prefix, "environment.registry")
+		return
+	case kind == "SqlServer" && api == "mssql.microsoft.com/v1":
+		images.addImageFields(root, prefix, "spec.sqlServerContainer")
+		return
+	case kind == "Pooler" && api == "postgresql.cnpg.io/v1":
+		images.addImageFields(root, prefix, "spec.pgbouncer")
+		return
+	case kind == "Tenant" && api == "opstrace.com/v1alpha1":
+		images.addImageFields(root, prefix, "spec.goui")
+		return
+	case kind == "Package" && api == "data.packaging.carvel.dev/v1alpha1":
+		for i, item := range workloadItems(workloadMap(root, "spec.template.spec")["fetch"]) {
+			images.addImageFields(item, fmt.Sprintf("%sspec.template.spec.fetch[%d].", prefix, i), "imgpkgBundle")
+		}
+		return
+	case kind == "Pipeline" && api == "dataflow.argoproj.io/v1alpha1":
+		for i, item := range workloadItems(workloadMap(root, "spec")["steps"]) {
+			images.addImageFields(item, fmt.Sprintf("%sspec.steps[%d].", prefix, i), "container", "git")
+		}
+		return
+	case kind == "LoadTest" && api == "e2etest.grpc.io/v1":
+		for i, item := range workloadItems(workloadMap(root, "spec")["clients"]) {
+			client, _ := asStringMap(item)
+			images.addList(client["run"], fmt.Sprintf("%sspec.clients[%d].run", prefix, i))
+		}
 		return
 	case kind == "TraefikProxy" && api == "gateway.traefik.io/v1alpha1":
 		images.add(workloadMap(root, "spec.deployment"), prefix+"spec.deployment")
@@ -351,18 +398,19 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		}
 		images.addNumaflow(workloadMap(root, path), prefix+path, kind == "PipelineRollout")
 		return
-	case api == "kubevirt.io/v1" && (kind == "VirtualMachine" || kind == "VirtualMachineInstance"):
-		spec, _ := asStringMap(root["spec"])
-		path = prefix + "spec"
-		if kind == "VirtualMachine" {
-			template, _ := asStringMap(spec["template"])
-			spec, _ = asStringMap(template["spec"])
-			path += ".template.spec"
+	case api == "kubevirt.io/v1" && (kind == "VirtualMachine" || kind == "VirtualMachineInstance" || kind == "VirtualMachineInstanceReplicaSet"),
+		api == "pool.kubevirt.io/v1beta1" && kind == "VirtualMachinePool":
+		path = "spec.template.spec"
+		switch kind {
+		case "VirtualMachineInstance":
+			path = "spec"
+		case "VirtualMachinePool":
+			path = "spec.virtualMachineTemplate.spec.template.spec"
 		}
-		volumes, _ := spec["volumes"].([]any)
-		for i, raw := range volumes {
-			volume, _ := asStringMap(raw)
-			images.add(volume["containerDisk"], fmt.Sprintf("%s.volumes[%d].containerDisk", path, i))
+		spec := workloadMap(root, path)
+		images.addImageFields(spec, prefix+path+".", "domain.firmware.kernelBoot.container")
+		for i, raw := range workloadItems(spec["volumes"]) {
+			images.addImageFields(raw, fmt.Sprintf("%s%s.volumes[%d].", prefix, path, i), "containerDisk")
 		}
 		return
 	case api == "opensandbox.io/v1" && kind == "UmbrellaRelease":
@@ -404,9 +452,15 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		kind == "Task" && api == "ax.io/v1alpha1",
 		kind == "ImageRepository" && (api == "image.toolkit.fluxcd.io/v1" || api == "image.toolkit.fluxcd.io/v1beta2"),
 		kind == "Image" && api == "caching.internal.knative.dev/v1alpha1",
-		kind == "SparkApplication" && api == "sparkoperator.k8s.io/v1beta2",
+		kind == "SparkApplication" && (api == "sparkoperator.k8s.io/v1beta1" || api == "sparkoperator.k8s.io/v1beta2"),
+		kind == "ConfigurationRevision" && api == "pkg.crossplane.io/v1",
+		kind == "FairwayManifest" && api == "fairway/v1",
+		kind == "FlinkDeployment" && api == "flink.apache.org/v1beta1",
 		kind == "Tenant" && api == "minio.min.io/v2":
 		images.add(root["spec"], prefix+"spec")
+		if kind == "Prometheus" {
+			images.addList(workloadMap(root, "spec")["containers"], prefix+"spec.containers")
+		}
 		if api == "ax.io/v1alpha1" {
 			images.add(workloadMap(root, "spec.profile"), prefix+"spec.profile")
 		}
@@ -756,6 +810,12 @@ type workloadImages struct {
 	templatedImage bool
 	dependencies   []DependencyReference
 	incomplete     []string
+}
+
+func (images *workloadImages) addImageFields(root any, prefix string, paths ...string) {
+	for _, path := range paths {
+		images.add(workloadMap(root, path), prefix+path)
+	}
 }
 
 func (images *workloadImages) addList(raw any, path string) {

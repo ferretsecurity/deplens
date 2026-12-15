@@ -511,3 +511,29 @@ func TestKubernetesVelaDefinitionScan(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesClusterImagesScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "cluster-images.yaml")
+	want := map[string]struct {
+		group string
+		scope DependencyScope
+	}{
+		"example.org/node:v1":  {"image", ScopeRuntime},
+		"example.org/base:2":   {"from.image", ScopeBuild},
+		"example.org/kernel:4": {"spec.template.spec.domain.firmware.kernelBoot.container.image", ScopeRuntime},
+	}
+	for _, d := range s.Dependencies {
+		expected, ok := want[d.Raw]
+		if !ok || d.Scope != expected.scope || d.SourceGroup != expected.group || d.Version == "" {
+			t.Fatal(d)
+		}
+		delete(want, d.Raw)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}

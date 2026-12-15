@@ -849,6 +849,10 @@ not included. CloudNativePG uses `spec.imageName` for clusters and
 and OLM CatalogSource use `spec.image`. Milvus uses `spec.components.image`
 and ax.io tasks also read `spec.profile.image`.
 
+Jib BuildFile uses `from.image` in build scope. k3d Simple uses the root `image` in runtime scope. KubeVirt uses `domain.firmware.kernelBoot.container.image` and `volumes[i].containerDisk.image` under the instance spec, including replicas and pools. JobSet and EnvoyProxy use pod templates. Legacy OpenShift v1 templates with parameters use indexed `objects`.
+
+Carvel packages use `fetch[i].imgpkgBundle.image`. Other runtime image fields include Couchbase server, backup and exporter, RedisFailover server and sentinel, Prometheus containers, Knative revision containers, SQL Server, CloudNativePG poolers, OpenSandbox registries, Opstrace UI, Argo Dataflow steps, gRPC load test clients and `spec.image` in Spark, Flink, Crossplane ConfigurationRevision and Fairway manifests.
+
 For a custom KubeVela Application component, `properties.image` is a runtime image when a unique local ComponentDefinition maps `parameter.image` directly to the first Deployment container. The scanner checks YAML files in the application directory and its immediate `definitions` directory. It recognizes a limited set of literal output shapes and does not evaluate CUE.
 
 Operator images use the declared API version and kind. Elasticsearch and Infinispan use `spec.image`. Other fields include KServe `predictor.sklearn`, MilvusCluster components, Traefik deployments, Tailscale proxy containers, ax.io workspace profiles, GovernedAgent sidecars, RunnerDeployment templates, RedisFailover exporters and RunwayService sidecars. Dynamo also reads init containers under `extraPodSpec`.

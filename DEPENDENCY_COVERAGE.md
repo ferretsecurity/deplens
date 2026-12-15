@@ -74,6 +74,8 @@ Kubernetes Pod specs support Go build imports in `ko://` images. GitOps detectio
 
 Kubernetes images with a literal repository and a variable tag or an incomplete SHA-256 digest retain the repository name without a resolved version.
 
+The Kubernetes detector reads k3d node images, Jib base images, KubeVirt kernel and disk images, JobSet pods, legacy OpenShift templates and image fields in Carvel, Couchbase, RedisFailover, Knative, Spark, Flink, Envoy, Prometheus, Crossplane, CloudNativePG, OpenSandbox, SQL Server, Opstrace, Fairway, Argo Dataflow and gRPC load tests.
+
 For custom KubeVela components the scanner checks nearby ComponentDefinition files for a direct mapping from an image parameter to a Deployment container.
 
 The Kubernetes detector also reads operator images and nested pod templates for KServe, MLService, Elasticsearch, Dynamo, Cloud Run, Traefik, MilvusCluster, Tailscale, Infinispan, Volcano, Argo AnalysisRun, SandboxPool, ax.io Workspace, TFJob, Framework, Crossplane, LeaderWorkerSet, AgentgatewayParameters, GovernedAgent, RunnerDeployment, RedisFailover and RunwayService.
