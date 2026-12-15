@@ -60,7 +60,7 @@ var githubSetupInputs = map[string][]githubSetupInput{
 	"pdm-project/setup-pdm":          {{"version", "pdm"}},
 	"peaceiris/actions-hugo":         {{"hugo-version", "hugo"}},
 	"pnpm/action-setup":              {{"version", "pnpm"}},
-	"pnpm/setup":                     {{"version", "pnpm"}},
+	"pnpm/setup":                     {{"version", "pnpm"}, {"runtime", "node"}},
 	"prefix-dev/setup-pixi":          {{"pixi-version", "pixi"}},
 	"pyo3/maturin-action":            {{"maturin-version", "maturin"}},
 	"ruby/setup-ruby":                {{"ruby-version", "ruby"}},
@@ -68,6 +68,7 @@ var githubSetupInputs = map[string][]githubSetupInput{
 	"snok/install-poetry":            {{"version", "poetry"}},
 	"subosito/flutter-action":        {{"flutter-version", "flutter"}},
 	"terraform-linters/setup-tflint": {{"tflint_version", "tflint"}},
+	"voidzero-dev/setup-vp":          {{"node-version", "node"}},
 }
 
 var githubToolWildcard = regexp.MustCompile(`^[vV]?[0-9]+(?:\.[0-9]+)?\.[xX*]$`)
@@ -146,18 +147,25 @@ func appendGitHubSetupDependencies(deps []DependencyReference, action Dependency
 		return append(deps, githubSetupReference("rust", action.VersionConstraint, fmt.Sprintf("%s[%d].uses", group, index)))
 	}
 	for _, input := range githubSetupInputs[name] {
-		deps = input.appendDependencies(deps, step, group, index)
+		deps = input.appendDependencies(deps, step, name, group, index)
 	}
 	return deps
 }
 
-func (input githubSetupInput) appendDependencies(deps []DependencyReference, step *yaml.Node, group string, index int) []DependencyReference {
+func (input githubSetupInput) appendDependencies(deps []DependencyReference, step *yaml.Node, action, group string, index int) []DependencyReference {
 	node := githubYAMLField(step, "with", input.field)
 	if node == nil || node.Kind != yaml.ScalarNode {
 		return deps
 	}
 	// Read the original scalar so a Python version like 3.10 retains its last digit.
 	value := strings.TrimSpace(node.Value)
+	if input.field == "runtime" {
+		selector, constraint, ok := strings.Cut(value, "@")
+		if !ok || selector != input.name || strings.TrimSpace(constraint) != constraint {
+			return deps
+		}
+		value = constraint
+	}
 	if strings.Contains(value, "\n") {
 		switch input.name {
 		case "java", "dotnet", "python":
@@ -172,7 +180,8 @@ func (input githubSetupInput) appendDependencies(deps []DependencyReference, ste
 			continue
 		}
 		version := strings.TrimSpace(line)
-		if !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) &&
+		bareLTS := input.name == "node" && version == "lts" && (action == "pnpm/setup" || action == "voidzero-dev/setup-vp")
+		if !bareLTS && !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) &&
 			!githubSetupChannel(input.name, version) {
 			continue
 		}

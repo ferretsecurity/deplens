@@ -323,3 +323,48 @@ jobs:
 		t.Errorf("missing inputs %v", want)
 	}
 }
+
+func TestGitHubSetupNodeRuntime(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - uses: pnpm/setup@v1
+        with: {version: 10, runtime: node@^26.12.1}
+      - uses: voidzero-dev/setup-vp@v1
+        with: {node-version: lts}
+      - uses: pnpm/setup@v1
+        with: {runtime: node@lts}
+      - uses: pnpm/setup@v1
+        with: {runtime: bun@24}
+      - uses: pnpm/setup@v1
+        with: {runtime: 24}
+      - uses: pnpm/setup@v1
+        with: {runtime: 'node@${{ matrix.node }}'}
+      - uses: pnpm/setup@v1
+        with: {runtime: node@24@25}
+      - uses: other/setup-vp@v1
+        with: {node-version: 24}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"jobs.build.steps[0].with.version":      "pnpm@10",
+		"jobs.build.steps[0].with.runtime":      "node@^26.12.1",
+		"jobs.build.steps[1].with.node-version": "node@lts",
+		"jobs.build.steps[2].with.runtime":      "node@lts",
+	}
+	for _, dep := range got.Dependencies {
+		if dep.PackageType != "generic" {
+			continue
+		}
+		if want[dep.SourceGroup] != dep.Raw || dep.Raw != dep.Name+"@"+dep.VersionConstraint || dep.Version != "" {
+			t.Errorf("unexpected tool %+v", dep)
+		}
+		delete(want, dep.SourceGroup)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing tools %v", want)
+	}
+}

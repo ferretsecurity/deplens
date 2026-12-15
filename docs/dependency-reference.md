@@ -955,6 +955,8 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `pdm-project/setup-pdm` | `version` | `pdm` |
 | `peaceiris/actions-hugo` | `hugo-version` | `hugo` |
 | `pnpm/setup` | `version` | `pnpm` |
+| `pnpm/setup` | `runtime` with a `node@` prefix | `node` |
+| `voidzero-dev/setup-vp` | `node-version` | `node` |
 | `prefix-dev/setup-pixi` | `pixi-version` | `pixi` |
 | `pyo3/maturin-action` | `maturin-version` | `maturin` |
 | `sigstore/cosign-installer` | `cosign-release` | `cosign` |
@@ -973,6 +975,10 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 An action can declare several tools. For example, `helm/kind-action` can
 supply both `version` for Kind and `kubectl_version` for kubectl. Each
 reference points to its own input. Most actions require an explicit tool input.
+
+For example, `pnpm/setup` with `runtime: node@^26.12.1` emits a Node.js
+reference with the constraint `^26.12.1`. Both `pnpm/setup` and
+`voidzero-dev/setup-vp` also accept the Node.js selector `lts`.
 
 For `actions/setup-java`, `actions/setup-dotnet` and `actions/setup-python`,
 a multiline version input emits one reference per recognized line. All
