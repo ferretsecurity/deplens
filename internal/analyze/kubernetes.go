@@ -211,12 +211,54 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 			}
 		}
 		return
+	case kind == "LLMInferenceService" && api == "serving.kserve.io/v1alpha2":
+		path = "spec.template"
+	case kind == "Job" && api == "run.googleapis.com/v1":
+		path = "spec.template.spec.template.spec"
+	case kind == "WorkerPool" && api == "run.googleapis.com/v1":
+		path = "spec.template.spec"
+	case kind == "SandboxPool" && api == "sandbox.fast.io/v1alpha2":
+		path = "spec.fastletTemplate.spec"
+	case kind == "DeploymentRuntimeConfig" && api == "pkg.crossplane.io/v1beta1":
+		path = "spec.deploymentTemplate.spec.template.spec"
+	case kind == "AgentgatewayParameters" && api == "agentgateway.dev/v1alpha1":
+		path = "spec.deployment.spec.template.spec"
+	case kind == "LeaderWorkerSet" && api == "leaderworkerset.x-k8s.io/v1":
+		images.addPodSpec(root, prefix, "spec.leaderWorkerTemplate.leaderTemplate.spec")
+		path = "spec.leaderWorkerTemplate.workerTemplate.spec"
+	case kind == "TFJob" && api == "kubeflow.org/v1":
+		replicas := workloadMap(root, "spec.tfReplicaSpecs")
+		for _, name := range slices.Sorted(maps.Keys(replicas)) {
+			images.addPodSpec(replicas[name], prefix+"spec.tfReplicaSpecs."+name+".", "template.spec")
+		}
+		return
+	case kind == "ProxyClass" && api == "tailscale.com/v1alpha1":
+		for _, field := range []string{"spec.statefulSet.pod.tailscaleContainer", "spec.statefulSet.pod.tailscaleInitContainer"} {
+			images.add(workloadMap(root, field), prefix+field)
+		}
+		return
+	case kind == "Workspace" && api == "ax.io/v1alpha1":
+		images.add(workloadMap(root, "spec.profile"), prefix+"spec.profile")
+		return
+	case kind == "RunnerDeployment" && api == "actions.summerwind.dev/v1alpha1":
+		images.add(workloadMap(root, "spec.template.spec"), prefix+"spec.template.spec")
+		return
+	case kind == "RedisFailover" && api == "databases.spotahome.com/v1":
+		images.add(workloadMap(root, "spec.redis.exporter"), prefix+"spec.redis.exporter")
+		return
+	case kind == "TraefikProxy" && api == "gateway.traefik.io/v1alpha1":
+		images.add(workloadMap(root, "spec.deployment"), prefix+"spec.deployment")
+		return
+	case kind == "RunwayService" && api == "runway/v1":
+		images.addList(workloadMap(root, "spec")["sidecars"], prefix+"spec.sidecars")
+		return
 	case kind == "InferenceService" && api == "serving.kserve.io/v1beta1":
+		images.add(workloadMap(root, "spec.predictor.sklearn"), prefix+"spec.predictor.sklearn")
 		for _, role := range []string{"predictor", "transformer", "explainer"} {
 			images.addPodSpec(root, prefix, "spec."+role)
 		}
 		return
-	case kind == "Milvus" && api == "milvus.io/v1beta1":
+	case kind == "Milvus" && api == "milvus.io/v1beta1", kind == "MilvusCluster" && api == "milvus.io/v1alpha1":
 		images.add(workloadMap(root, "spec.components"), prefix+"spec.components")
 		return
 	case kind == "Template" && api == "zeabur.com/v1":
@@ -244,11 +286,19 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		}
 		return
 	case kind == "Experiment" && api == "argoproj.io/v1alpha1":
-		spec, _ := asStringMap(root["spec"])
-		templates, _ := spec["templates"].([]any)
-		for i, template := range templates {
-			images.addPodSpec(template, fmt.Sprintf("%sspec.templates[%d].", prefix, i), "template.spec")
-		}
+		images.addPodTemplates(root, prefix, "templates", "template.spec")
+		return
+	case kind == "AnalysisRun" && api == "argoproj.io/v1alpha1":
+		images.addPodTemplates(root, prefix, "metrics", "provider.job.spec.template.spec")
+		return
+	case kind == "MLService" && api == "mlplatform.volcengine.com/v1":
+		images.addPodTemplates(root, prefix, "roles", "template.spec.template.spec")
+		return
+	case kind == "Framework" && api == "frameworkcontroller.microsoft.com/v1":
+		images.addPodTemplates(root, prefix, "taskRoles", "task.pod.spec")
+		return
+	case kind == "Job" && api == "batch.volcano.sh/v1alpha1":
+		images.addPodTemplates(root, prefix, "tasks", "template.spec")
 		return
 	case kind == "ScaledJob" && api == "keda.sh/v1alpha1":
 		path = "spec.jobTargetRef.template.spec"
@@ -333,6 +383,10 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		return
 	case kind == "Service" && api == "serving.knative.dev/v1":
 		path = "spec.template.spec"
+	case kind == "GovernedAgent" && api == "mesh.agentmesh.ai/v1":
+		images.add(root["spec"], prefix+"spec")
+		images.add(workloadMap(root, "spec.sidecar"), prefix+"spec.sidecar")
+		return
 	case kind == "OpenTelemetryCollector" && api == "opentelemetry.io/v1beta1",
 		kind == "CatalogSource" && api == "operators.coreos.com/v1alpha1",
 		kind == "RabbitmqCluster" && api == "rabbitmq.com/v1beta1",
@@ -344,7 +398,8 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		kind == "KafkaConnect" && api == "kafka.strimzi.io/v1beta1",
 		kind == "Function" && api == "openfaas.com/v1",
 		kind == "DynamoGraphDeploymentRequest" && api == "nvidia.com/v1beta1",
-		kind == "GovernedAgent" && api == "mesh.agentmesh.ai/v1",
+		kind == "Elasticsearch" && api == "elasticsearch.k8s.elastic.co/v1",
+		kind == "Infinispan" && api == "infinispan.org/v1",
 		kind == "HumioCluster" && api == "core.humio.com/v1alpha1",
 		kind == "Task" && api == "ax.io/v1alpha1",
 		kind == "ImageRepository" && (api == "image.toolkit.fluxcd.io/v1" || api == "image.toolkit.fluxcd.io/v1beta2"),
@@ -555,6 +610,7 @@ func (images *workloadImages) addDynamoGraph(root map[string]any, api, prefix st
 		for _, name := range sortedStringKeys(services) {
 			service, _ := asStringMap(services[name])
 			extra, _ := asStringMap(service["extraPodSpec"])
+			images.addList(extra["initContainers"], prefix+"spec.services."+name+".extraPodSpec.initContainers")
 			images.add(extra["mainContainer"], prefix+"spec.services."+name+".extraPodSpec.mainContainer")
 		}
 		return
@@ -619,6 +675,12 @@ func workloadMap(raw any, path string) map[string]any {
 		spec, _ = asStringMap(spec[field])
 	}
 	return spec
+}
+
+func (images *workloadImages) addPodTemplates(root map[string]any, prefix, field, path string) {
+	for i, item := range workloadItems(workloadMap(root, "spec")[field]) {
+		images.addPodSpec(item, fmt.Sprintf("%sspec.%s[%d].", prefix, field, i), path)
+	}
 }
 
 func (images *workloadImages) addPodSpec(raw any, prefix, path string) {

@@ -849,6 +849,10 @@ not included. CloudNativePG uses `spec.imageName` for clusters and
 and OLM CatalogSource use `spec.image`. Milvus uses `spec.components.image`
 and ax.io tasks also read `spec.profile.image`.
 
+Operator images use the declared API version and kind. Elasticsearch and Infinispan use `spec.image`. Other fields include KServe `predictor.sklearn`, MilvusCluster components, Traefik deployments, Tailscale proxy containers, ax.io workspace profiles, GovernedAgent sidecars, RunnerDeployment templates, RedisFailover exporters and RunwayService sidecars. Dynamo also reads init containers under `extraPodSpec`.
+
+Pod templates retain list indexes and replica names for MLService roles, Volcano tasks, Framework task roles, Argo AnalysisRun jobs and TFJob replicas. KServe LLMInferenceService, Cloud Run Job and WorkerPool, SandboxPool, Crossplane DeploymentRuntimeConfig, LeaderWorkerSet and AgentgatewayParameters also use their embedded pod specs.
+
 PodList items, legacy DeploymentConfig templates, ClickHouse replica
 templates and KServe predictor, transformer and explainer pod specs retain
 their indexed paths. Kanister Blueprints read `args.image` for KubeTask phases.

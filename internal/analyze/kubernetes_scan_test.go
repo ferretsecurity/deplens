@@ -445,3 +445,24 @@ func TestKubernetesIncompleteImageScan(t *testing.T) {
 		t.Fatal(want)
 	}
 }
+
+func TestKubernetesOperatorTemplatesScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "operators.yaml")
+	want := map[string]string{
+		"spec.template.containers[0].image":                             "example.org/model:2",
+		"spec.roles[0].template.spec.template.spec.containers[0].image": "example.org/worker:1",
+	}
+	for _, d := range s.Dependencies {
+		if d.Raw != want[d.SourceGroup] || d.Scope != ScopeRuntime || d.Version == "" {
+			t.Fatal(d)
+		}
+		delete(want, d.SourceGroup)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}

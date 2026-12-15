@@ -74,6 +74,8 @@ Kubernetes Pod specs support Go build imports in `ko://` images. GitOps detectio
 
 Kubernetes images with a literal repository and a variable tag or an incomplete SHA-256 digest retain the repository name without a resolved version.
 
+The Kubernetes detector also reads operator images and nested pod templates for KServe, MLService, Elasticsearch, Dynamo, Cloud Run, Traefik, MilvusCluster, Tailscale, Infinispan, Volcano, Argo AnalysisRun, SandboxPool, ax.io Workspace, TFJob, Framework, Crossplane, LeaderWorkerSet, AgentgatewayParameters, GovernedAgent, RunnerDeployment, RedisFailover and RunwayService.
+
 The Kubernetes detector reads OCI URLs from Higress WasmPlugin and Flux OCIRepository, plus images in PodList, legacy OpenShift DeploymentConfig, CloudNativePG, OpenTelemetry, OLM catalogs (including ConfigMap entries), OpenShift templates with parameterized workload kinds, ClickHouse, Milvus, KServe, Kanister, Zeabur, KubeVela applications and revisions (including task, daemon, statefulset, embedded workloads and explicit Nocalhost development images), ax.io task profiles, Chaos Mesh and Argo inline workflows.
 
 The detector can recover Pod and workload images in `templates/` directories or manifests starting with `apiVersion` or `kind`. It handles single-line template actions and uppercase bracket placeholders such as `[PROJECT]`. It marks recovered literal images as partial and assigns test scope to Helm test hooks. When all images are templated, it reports the source with an extraction warning and no package references.
