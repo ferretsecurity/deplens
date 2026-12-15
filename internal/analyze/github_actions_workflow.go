@@ -50,6 +50,13 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 			return semanticAnalyzerResult(deps, []string{"workflow contains template syntax: only literal step actions were extracted"}), nil
 		}
 	}
+	if err != nil && node == nil && !p.forge && !p.template {
+		if clean := withoutWorkflowInputs(content); clean != nil {
+			if deps := p.literalStepActions(clean); len(deps) > 0 {
+				return semanticAnalyzerResult(deps, []string{fmt.Sprintf("invalid workflow YAML (%v): only literal actions recovered after skipping triggers and inputs", err)}), nil
+			}
+		}
+	}
 	if err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse GitHub Actions workflow %q: %w", path, err)
 	}
@@ -270,6 +277,42 @@ func (p githubActionsWorkflowParser) templateStepActions(path string, content []
 	if len(clean) == 0 || bytes.Equal(clean, content) {
 		return nil
 	}
+	return p.literalStepActions(clean)
+}
+
+// On a syntax error, retry the YAML parser without the bodies of block-style
+// triggers and inputs. Preserve indentation and line numbers everywhere else.
+func withoutWorkflowInputs(content []byte) []byte {
+	var clean []byte
+	skipIndent := -1
+	offset := 0
+	for line := range bytes.SplitSeq(content, []byte("\n")) {
+		start := offset
+		offset += len(line) + 1
+		body := bytes.TrimLeft(line, " ")
+		indent := len(line) - len(body)
+		if len(body) == 0 || body[0] == '#' {
+			continue
+		}
+		if indent > skipIndent && skipIndent >= 0 {
+			if clean == nil {
+				clean = bytes.Clone(content)
+			}
+			for i := start; i < start+len(line); i++ {
+				clean[i] = ' '
+			}
+			continue
+		}
+		skipIndent = -1
+		key := string(bytes.TrimSpace(body))
+		if (indent == 0 && key == "on:") || (indent > 0 && key == "with:") {
+			skipIndent = indent
+		}
+	}
+	return clean
+}
+
+func (p githubActionsWorkflowParser) literalStepActions(clean []byte) []DependencyReference {
 	var doc struct {
 		Jobs map[string]struct {
 			Steps []struct{ Uses string }

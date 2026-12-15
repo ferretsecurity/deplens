@@ -364,3 +364,36 @@ func TestWorkflowTemplateStepActions(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkflowRecoverLiteralSteps(t *testing.T) {
+	const workflow = `jobs:
+  build:
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          message: "broken "quote""
+          uses: example/input@v1
+      - run: |
+          with:
+            uses: example/script@v1
+      - uses: example/checkout@v2
+`
+	p := githubActionsWorkflowParser{}
+	for _, body := range []string{workflow, "on:\n  workflow_dispatch\n  push:\n    branches: [main]\n" + strings.Replace(workflow, `"broken "quote""`, "ok", 1)} {
+		got, err := p.Analyze("ci.yml", []byte(body))
+		if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 || len(got.Dependencies) != 2 {
+			t.Fatalf("%+v %v", got, err)
+		}
+		for _, d := range got.Dependencies {
+			if d.Raw != "actions/setup-node@v4" && d.Raw != "example/checkout@v2" {
+				t.Errorf("%+v", d)
+			}
+		}
+	}
+	for _, bad := range []string{workflow + "  broken: [", workflow + "        uses: duplicate/action@v3\n", "on:\n  bad: [\njobs: {}\n"} {
+		if _, err := p.Analyze("ci.yml", []byte(bad)); err == nil {
+			t.Errorf("expected parse error for %q", bad)
+		}
+	}
+}
