@@ -1009,6 +1009,7 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `pnpm/setup` | `version` | `pnpm` |
 | `tempoxyz/gh-actions/vendor/pnpm/action-setup` | `version` | `pnpm` |
 | `pnpm/setup` | `runtime` with a `node@` prefix | `node` |
+| `pnpm/setup` | Bare `runtime` name without a version | `node`, `bun` or `deno` |
 | `voidzero-dev/setup-vp` | `node-version` | `node` |
 | `prefix-dev/setup-pixi` | `pixi-version` | `pixi` |
 | `pyo3/maturin-action` | `maturin-version` | `maturin` |
@@ -1027,6 +1028,7 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `conda-incubator/setup-miniconda` | `miniforge-version` | `miniforge` |
 | `crystal-lang/install-crystal` | `crystal` | `crystal` |
 | `docker/setup-docker-action` | `version` | `docker` |
+| `docker/setup-docker-action` | `channel` of `stable`, `edge` or `test` when `version` is absent | `docker` |
 | `foundry-rs/foundry-toolchain` | `version` | `foundry` |
 | `github/gh-aw-actions/setup-cli` | `version` | `gh-aw` |
 | `hashicorp/setup-packer` | `version` | `packer` |

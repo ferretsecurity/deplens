@@ -242,6 +242,16 @@ func appendGitHubSetupDependencies(deps []DependencyReference, action Dependency
 		if pkg != nil && pkg.Kind == yaml.ScalarNode && strings.TrimSpace(pkg.Value) == "jre" {
 			return (githubSetupInput{"java-version", "java-jre"}).appendDependencies(deps, step, name, group, index)
 		}
+	case "docker/setup-docker-action":
+		inputs := githubYAMLField(step, "with")
+		if githubYAMLField(inputs, "version") == nil {
+			if channel := githubYAMLField(inputs, "channel"); channel != nil && channel.Kind == yaml.ScalarNode {
+				switch value := strings.TrimSpace(channel.Value); value {
+				case "stable", "edge", "test":
+					return append(deps, githubSetupReference("docker", value, fmt.Sprintf("%s[%d].with.channel", group, index)))
+				}
+			}
+		}
 	case "subosito/flutter-action":
 		inputs := githubYAMLField(step, "with")
 		if githubYAMLField(inputs, "flutter-version") == nil && githubYAMLField(inputs, "flutter-version-file") == nil {
@@ -287,6 +297,10 @@ func (input githubSetupInput) appendDependencies(deps []DependencyReference, ste
 		}
 	}
 	if input.field == "runtime" {
+		switch value {
+		case "node", "bun", "deno":
+			return append(deps, githubSetupReference(value, "", fmt.Sprintf("%s[%d].with.runtime", group, index)))
+		}
 		selector, constraint, ok := strings.Cut(value, "@")
 		if !ok || selector != input.name || strings.TrimSpace(constraint) != constraint {
 			return deps
@@ -320,8 +334,12 @@ func (input githubSetupInput) appendDependencies(deps []DependencyReference, ste
 }
 
 func githubSetupReference(name, version, group string) DependencyReference {
+	raw := name
+	if version != "" {
+		raw += "@" + version
+	}
 	return DependencyReference{
-		PackageType: "generic", Raw: name + "@" + version, Name: name,
+		PackageType: "generic", Raw: raw, Name: name,
 		VersionConstraint: version, SourceGroup: group,
 		Relationship: RelationshipDirect, Scope: ScopeBuild,
 	}

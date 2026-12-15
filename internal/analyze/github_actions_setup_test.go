@@ -899,3 +899,42 @@ func TestFastDotnetSDK(t *testing.T) {
 		t.Errorf("missing SDKs %v", want)
 	}
 }
+
+func TestSetupRuntimeNamesAndDockerChannels(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`jobs:
+  test:
+    steps:
+      - uses: pnpm/setup@v3
+        with: {runtime: node}
+      - uses: pnpm/setup@v3
+        with: {runtime: deno}
+      - uses: pnpm/setup@v3
+        with: {runtime: bun}
+      - uses: pnpm/setup@v3
+        with: {runtime: node@}
+      - uses: docker/setup-docker-action@v4
+        with: {channel: stable}
+      - uses: docker/setup-docker-action@v4
+        with: {channel: test, version: 27}
+      - uses: docker/setup-docker-action@v4
+        with: {channel: edge, version: "${{ inputs.version }}"}
+      - uses: docker/setup-docker-action@v4
+        with: {channel: nightly}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"node": "", "bun": "", "deno": "", "docker@stable": "stable", "docker@27": "27"}
+	for _, dep := range got.Dependencies {
+		if dep.PackageType != "generic" {
+			continue
+		}
+		if v, ok := want[dep.Raw]; !ok || dep.VersionConstraint != v || dep.Version != "" {
+			t.Errorf("%+v", dep)
+		}
+		delete(want, dep.Raw)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing %v", want)
+	}
+}
