@@ -15,45 +15,54 @@ func newBazelArchiveMacroParser(struct{}) (sourceAnalyzer, error) {
 const bazelHTTPRules = "@bazel_tools//tools/build_defs/repo:http.bzl"
 
 func (bazelArchiveMacroParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	if !bytes.Contains(content, []byte(bazelHTTPRules)) || !bytes.Contains(content, []byte("http_archive")) {
+	if !bytes.Contains(content, []byte(bazelHTTPRules)) && !bytes.Contains(content, []byte(bazelJVMRules)) {
 		return sourceAnalyzerResult{}, nil
 	}
-	statements := func(root *sitter.Node) []*sitter.Node {
-		if !loadsBazelArchive(root, content) {
-			return nil
-		}
-		var calls []*sitter.Node
-		shadowed := false
-		walkNamedNodes(root, func(n *sitter.Node) bool {
-			switch n.Kind() {
-			case "expression_statement":
-				calls = append(calls, n)
-			case "identifier":
-				// Ignore files that could bind a different function to this name.
-				if n.Utf8Text(content) != "http_archive" {
-					return true
-				}
-				switch n.Parent().Kind() {
-				case "call", "argument_list", "attribute":
-				default:
-					shadowed = true
-				}
-			}
-			return !shadowed
-		})
-		if shadowed {
-			return nil
-		}
-		return calls
-	}
-	result, err := bazelCalls(path, content, statements, "http_archive", bazelArchive)
+	result, err := bazelCalls(path, content, bazelMacroFile)
 	if len(result.Dependencies) == 0 && len(result.Diagnostics) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
 	return result, err
 }
 
-func loadsBazelArchive(root *sitter.Node, content []byte) bool {
+// A local binding can shadow an imported rule. Suppress only that rule.
+func bazelStatements(root *sitter.Node, content []byte, kind bazelFileKind) ([]*sitter.Node, bool, bool) {
+	statements := namedChildren(root)
+	if kind == bazelModuleFile {
+		return statements, false, false
+	}
+	archive := kind == bazelWorkspaceFile || loadsBazelRule(root, content, bazelHTTPRules, "http_archive")
+	maven := loadsBazelRule(root, content, bazelJVMRules, "maven_install")
+	if kind == bazelWorkspaceFile && !maven {
+		return statements, archive, false
+	}
+	if kind == bazelMacroFile {
+		statements = nil
+	}
+	walkNamedNodes(root, func(n *sitter.Node) bool {
+		switch n.Kind() {
+		case "expression_statement":
+			if kind == bazelMacroFile {
+				statements = append(statements, n)
+			}
+		case "identifier":
+			switch n.Parent().Kind() {
+			case "call", "argument_list", "attribute":
+				return true
+			}
+			switch n.Utf8Text(content) {
+			case "http_archive":
+				archive = false
+			case "maven_install":
+				maven = false
+			}
+		}
+		return archive || maven
+	})
+	return statements, archive, maven
+}
+
+func loadsBazelRule(root *sitter.Node, content []byte, module, symbol string) bool {
 	for _, stmt := range namedChildren(root) {
 		if stmt.Kind() != "expression_statement" || stmt.NamedChildCount() != 1 {
 			continue
@@ -69,11 +78,11 @@ func loadsBazelArchive(root *sitter.Node, content []byte) bool {
 			}
 			value, ok := pythonDependencyStringLiteral(arg.Utf8Text(content))
 			if first {
-				if !ok || value != bazelHTTPRules {
+				if !ok || value != module {
 					break
 				}
 				first = false
-			} else if ok && value == "http_archive" {
+			} else if ok && value == symbol {
 				return true
 			}
 		}

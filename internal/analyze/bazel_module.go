@@ -18,10 +18,18 @@ func newBazelModuleParser(bazelModuleConfig) (sourceAnalyzer, error) {
 var bazelModuleName = regexp.MustCompile(`^[a-z](?:[a-z0-9._-]*[a-z0-9])?$`)
 
 func (bazelModuleParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	return bazelCalls(path, content, namedChildren, "bazel_dep", bazelDependency)
+	return bazelCalls(path, content, bazelModuleFile)
 }
 
-func bazelCalls(path string, content []byte, statements func(*sitter.Node) []*sitter.Node, target string, extract func(*sitter.Node, []byte) (DependencyReference, bool)) (sourceAnalyzerResult, error) {
+type bazelFileKind int
+
+const (
+	bazelModuleFile bazelFileKind = iota
+	bazelWorkspaceFile
+	bazelMacroFile
+)
+
+func bazelCalls(path string, content []byte, kind bazelFileKind) (sourceAnalyzerResult, error) {
 	// Starlark shares Python's call syntax. Inspect direct statements only,
 	// without evaluating the file or following includes.
 	parser := sitter.NewParser()
@@ -37,7 +45,8 @@ func bazelCalls(path string, content []byte, statements func(*sitter.Node) []*si
 	}
 	var deps []DependencyReference
 	var incomplete []string
-	for _, stmt := range statements(root) {
+	statements, archive, maven := bazelStatements(root, content, kind)
+	for _, stmt := range statements {
 		if stmt.Kind() != "expression_statement" || stmt.NamedChildCount() != 1 {
 			continue
 		}
@@ -46,10 +55,33 @@ func bazelCalls(path string, content []byte, statements func(*sitter.Node) []*si
 			continue
 		}
 		fn := call.ChildByFieldName("function")
-		if fn.Kind() != "identifier" || fn.Utf8Text(content) != target {
+		if fn.Kind() != "identifier" {
 			continue
 		}
-		dep, ok := extract(call.ChildByFieldName("arguments"), content)
+		args := call.ChildByFieldName("arguments")
+		var dep DependencyReference
+		var ok bool
+		switch fn.Utf8Text(content) {
+		case "bazel_dep":
+			if kind != bazelModuleFile {
+				continue
+			}
+			dep, ok = bazelDependency(args, content)
+		case "http_archive":
+			if !archive {
+				continue
+			}
+			dep, ok = bazelArchive(args, content)
+		case "maven_install":
+			if !maven {
+				continue
+			}
+			var artifacts []DependencyReference
+			artifacts, ok = bazelMavenArtifacts(args, content)
+			deps = append(deps, artifacts...)
+		default:
+			continue
+		}
 		if !ok && len(incomplete) == 0 {
 			incomplete = append(incomplete, "Bazel dependency arguments could not be statically extracted")
 		}

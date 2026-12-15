@@ -272,11 +272,11 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract npm commands and Node.js selectors |
 | `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
-| `bazel-workspace` | `workspace-definition` | `workspace, configuration` | `bazel-workspace` | select, recognize, extract literal GitHub archives |
+| `bazel-workspace` | `workspace-definition` | `workspace, configuration` | `bazel-workspace` | select, recognize, extract literal GitHub archives and Maven artifacts |
 | `bazel-module` | `manifest` | `declaration, constraint` | `bazel-module` | select, recognize, extract, normalize, relate |
 | `bazel-module-lock` | `lockfile` | `resolution, integrity` | — | select |
 | `bazel-build-file` | `build-definition` | `declaration, constraint, configuration` | — | select |
-| `bazel-archive-macro` | `build-definition` | `declaration, constraint, configuration` | `bazel-archive-macro` | recognize and extract literal GitHub archives in Starlark macros |
+| `bazel-archive-macro` | `build-definition` | `declaration, constraint, configuration` | `bazel-archive-macro` | recognize and extract literal GitHub archives and Maven artifacts in Starlark macros |
 | `bazel-third-party-bzl` | `build-definition` | `declaration, constraint, configuration` | — | select |
 | `js-nx` | `tool-config` | `configuration` | — | select |
 | `js-lerna` | `tool-config` | `configuration` | — | select |

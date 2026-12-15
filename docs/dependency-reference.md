@@ -1488,6 +1488,10 @@ In `WORKSPACE` and `WORKSPACE.bazel`, direct `http_archive` calls with literal G
 
 In `.bzl` files, Deplens also reads standalone `http_archive` calls inside macro bodies and conditional branches when the file loads `http_archive` by name from `@bazel_tools//tools/build_defs/repo:http.bzl`. The same URL and revision fields apply. These are declared dependencies. Deplens does not determine whether a macro runs or a branch is taken.
 
+### Bazel Maven artifacts
+
+In `WORKSPACE`, `WORKSPACE.bazel` and `.bzl` files, Deplens reads literal strings in the `artifacts` list of `maven_install` loaded from `@rules_jvm_external//:defs.bzl`. For example, `org.example:ui:aar:2.0` declares a Maven build dependency named `org.example:ui` with `version_constraint` set to `[2.0]` and `attributes.type` set to `aar`. An optional classifier follows the type and precedes the version. The original coordinate is preserved in `raw`. Computed entries produce incomplete extraction.
+
 ### Bazel module dependencies
 
 A top-level `bazel_dep(name = "rules_cc", version = "0.2.16")` declares a direct generic dependency named `rules_cc`. Deplens records the requested version in `version_constraint`, leaves the resolved `version` empty and sets `source_group` to `bazel_dep`. The default scope is `build`. A literal `dev_dependency = True` sets it to `development`. A repository alias does not change the module name. For a computed version, Deplens keeps the literal name and reports incomplete extraction.
