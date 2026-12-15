@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 )
@@ -38,6 +39,10 @@ func (pylockParser) Analyze(path string, content []byte) (sourceAnalyzerResult, 
 			Version:     version,
 			SourceGroup: "packages.name",
 		})
+	}
+	version, _ := root["lock-version"].(string)
+	if major, _, ok := pythonLockVersion(version); ok && strings.Count(version, ".") == 1 && major != 1 {
+		return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "pylock.toml", version), nil
 	}
 	if len(dependencies) == 0 {
 		return sourceAnalyzerResult{}, nil

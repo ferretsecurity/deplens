@@ -57,17 +57,17 @@ func (pdmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 	}
 
 	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
+		dependencies = nil
 	}
-
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	result := semanticAnalyzerResult(dependencies, nil)
+	// The legacy top-level version is only a recognition hint.
+	if file.Metadata != nil {
+		version := file.Metadata.LockVersion
+		if major, minor, ok := pythonLockVersion(version); ok && (major != 4 || minor > 6) {
+			return withUnsupportedLockfileVersions(result, "PDM", version), nil
+		}
+	}
+	return result, nil
 }
 
 func hasPDMLockVersion(file pdmLockFile) bool {

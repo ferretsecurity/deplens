@@ -18,6 +18,16 @@ uses the existing pip requirements parser.
 
 `python-uv` and `dotnet-deps-json` report [project identities](docs/dependency-reference.md#project-identities) separately from dependencies. These include versioned uv editable roots, virtual projects, explicit workspace entries and .NET project libraries. An editable root also appears as a path dependency when a resolved edge from another package uniquely selects it.
 
+Python lockfile analyzers report an `unsupported-lockfile-version` warning for explicit incompatible versions. Recovered dependencies give `present` presence and `partial` extraction. With no recovered dependencies, the result is `unknown` with `unsupported` extraction.
+
+| Python lockfile | Schema field | Supported by the analyzer |
+| --- | --- | --- |
+| [uv.lock](https://github.com/astral-sh/uv/blob/main/crates/uv-lock/src/lock/mod.rs) | `version` | 1, regardless of `revision` |
+| [poetry.lock](https://github.com/python-poetry/poetry/blob/main/src/poetry/packages/locker.py) | `metadata.lock-version` | 1.x and 2.x |
+| [pdm.lock](https://github.com/pdm-project/pdm/blob/main/src/pdm/project/lockfile/pdmlock.py) | `metadata.lock_version` | 4.0 through 4.6, including patch updates. A top-level `version` alone still identifies legacy files. |
+| [pylock.toml and named variants](https://packaging.python.org/en/latest/specifications/pylock-toml/#lock-version) | `lock-version` | 1.0 and newer 1.x minors for package extraction |
+| [Pipfile.lock](https://github.com/pypa/pipenv/blob/main/pipenv/vendor/plette/lockfiles.py) | `_meta.pipfile-spec` | 6 |
+
 JavaScript scans also resolve used `package.json` catalog references through the owning pnpm workspace configuration, Yarn `.yarnrc.yml`, or Bun root `package.json`, independently of policy checks. Default and named catalogs enrich the manifest references with normalized targets and catalog provenance. Explicit workspace membership and nested project boundaries constrain ownership. Missing, ambiguous, malformed, or unsupported targets produce partial extraction and diagnostics. The `js-pnpm-workspace` and `js-yarnrc` sources remain identification-only and do not emit unused catalog definitions as dependencies.
 
 When an npm, pnpm, or Bun text lockfile declares an unsupported `lockfileVersion`, the scan reports an `unsupported-lockfile-version` warning. If the analyzer can read dependency references, it keeps them and reports `present` with `partial` extraction. Otherwise, it reports `unknown` presence with `unsupported` extraction.

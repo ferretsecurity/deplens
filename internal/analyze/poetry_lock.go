@@ -117,17 +117,16 @@ func (p poetryLockParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 	}
 
 	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
+		dependencies = nil
 	}
-
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	result := semanticAnalyzerResult(dependencies, nil)
+	if file.Metadata != nil {
+		version := file.Metadata.LockVersion
+		if major, _, ok := pythonLockVersion(version); ok && (major < 1 || major >= 3) {
+			return withUnsupportedLockfileVersions(result, "Poetry", version), nil
+		}
+	}
+	return result, nil
 }
 
 func hasPoetryLockMetadata(metadata *poetryLockMetadata) bool {
