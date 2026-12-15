@@ -120,12 +120,16 @@ func (p uvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	if len(dependencies) == 0 {
 		dependencies = nil
 	}
-	return sourceAnalyzerResult{
+	result := sourceAnalyzerResult{
 		Recognized:   true,
 		Analysis:     completeAnalysis(dependencies),
 		Projects:     projects,
 		Dependencies: dependencies,
-	}, nil
+	}
+	if *file.Version != 1 {
+		return withUnsupportedLockfileVersions(result, "uv", fmt.Sprint(*file.Version)), nil
+	}
+	return result, nil
 }
 
 func (s uvLockSource) project() (kind, path string) {

@@ -37,18 +37,14 @@ func (p pipfileLockParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		pipfileLockDependencyGroup{Name: "default", Packages: file.Default},
 		pipfileLockDependencyGroup{Name: "develop", Packages: file.Develop},
 	)
-	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
+	result := semanticAnalyzerResult(dependencies, nil)
+	var meta struct {
+		Spec *int `json:"pipfile-spec"`
 	}
-
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	if json.Unmarshal(file.Meta, &meta) == nil && meta.Spec != nil && *meta.Spec != 6 {
+		return withUnsupportedLockfileVersions(result, "Pipenv", fmt.Sprint(*meta.Spec)), nil
+	}
+	return result, nil
 }
 
 type pipfileLockDependencyGroup struct {

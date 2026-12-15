@@ -2,8 +2,10 @@ package analyze
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/BurntSushi/toml"
+	"golang.org/x/mod/semver"
 )
 
 type pdmLockParserConfig struct{}
@@ -57,17 +59,21 @@ func (pdmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 	}
 
 	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
+		dependencies = nil
 	}
 
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	versions := []string{file.Version}
+	if file.Metadata != nil {
+		versions = append(versions, file.Metadata.LockVersion)
+	}
+	var unsupported []string
+	for _, version := range versions {
+		v := "v" + version
+		if semver.IsValid(v) && (semver.Major(v) != "v4" || semver.Compare(semver.MajorMinor(v), "v4.6") > 0) && !slices.Contains(unsupported, version) {
+			unsupported = append(unsupported, version)
+		}
+	}
+	return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "PDM", unsupported...), nil
 }
 
 func hasPDMLockVersion(file pdmLockFile) bool {
