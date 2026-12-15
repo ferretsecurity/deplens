@@ -8,6 +8,13 @@ Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize
 
 `py-requirements` reads UTF-8 and BOM-marked UTF-16 in either byte order, including files loaded through `-r` directives.
 
+`helm-chart` reads inline dependencies in `Chart.yaml`. For API v1 charts, it
+reads dependencies from a sibling `requirements.yaml` within the scan root.
+A chart with a name, version, and a sibling dependency list also supports an
+omitted `apiVersion`. Legacy dependencies appear once on `Chart.yaml`.
+The sibling remains an Ansible source when it also declares `roles` or
+`collections`. API v2 charts keep their inline dependencies.
+
 The `python-compiled-requirements-lock` fallback scans `.lock` files after
 the other built-in detectors and all extension rules. It requires supported
 pip syntax throughout the file and a registry pin with a pip-compile or

@@ -44,6 +44,7 @@ func TestScanHelmRequirementsOwnership(t *testing.T) {
 		{"nested v1", "apiVersion: v1\n" + metadata, requirements, true, false, "redis"},
 		{"v1 sibling overrides inline", "apiVersion: v1\n" + metadata + inline, requirements, true, false, "redis"},
 		{"v2 inline stays inline", "apiVersion: v2\n" + metadata + inline, requirements, true, true, "inline"},
+		{"v2 ignores malformed sibling", "apiVersion: v2\n" + metadata + inline, "dependencies: [\n", true, true, "inline"},
 		{"v2 ignores legacy sibling", "apiVersion: v2\n" + metadata, requirements, true, true, ""},
 		{"v1 without sibling", "apiVersion: v1\n" + metadata, "", true, false, ""},
 		{"missing API without sibling", metadata, "", false, false, ""},
@@ -57,6 +58,8 @@ func TestScanHelmRequirementsOwnership(t *testing.T) {
 		{"missing API with Ansible sibling", metadata, "roles: [geerlingguy.redis]\n", false, true, ""},
 		{"mixed Helm and Ansible sibling", "apiVersion: v1\n" + metadata, requirements + "roles: [geerlingguy.redis]\n", true, true, "redis"},
 		{"empty legacy dependencies", "apiVersion: v1\n" + metadata, "dependencies: []\n", true, false, ""},
+		{"missing API with empty legacy list", metadata, "dependencies: []\n", true, false, ""},
+		{"null legacy dependencies", "apiVersion: v1\n" + metadata, "dependencies: null\n", true, true, ""},
 	}
 	ruleset := mustLoadDefaultRules(t)
 	for _, test := range tests {
@@ -69,11 +72,12 @@ func TestScanHelmRequirementsOwnership(t *testing.T) {
 				mustWriteFile(t, filepath.Join(root, "nested", "requirements.yaml"), test.requirements)
 			}
 			mustWriteFile(t, filepath.Join(root, "ansible", "requirements.yaml"), "roles: [geerlingguy.redis]\n")
+			mustWriteFile(t, filepath.Join(root, "nested", "requirements.yml"), "collections: [community.general]\n")
 			result, err := Scan(root, nil, ruleset)
 			if err != nil {
 				t.Fatal(err)
 			}
-			wantCount := 1
+			wantCount := 2
 			if test.wantChart {
 				wantCount++
 				source := sourceForPath(t, result, "nested/Chart.yaml")
@@ -102,7 +106,26 @@ func TestScanHelmRequirementsOwnership(t *testing.T) {
 			if sourceForPath(t, result, "ansible/requirements.yaml").Detector != "ansible-requirements" {
 				t.Fatal("lost unrelated Ansible source")
 			}
+			if sourceForPath(t, result, "nested/requirements.yml").Detector != "ansible-requirements" {
+				t.Fatal("lost Ansible .yml sibling")
+			}
 		})
+	}
+}
+
+func TestScanHelmRequirementsSymlinkInsideRoot(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "shared", "legacy.yaml"), "dependencies: [{name: redis, version: 1.2.3}]\n")
+	mustWriteFile(t, filepath.Join(root, "nested", "Chart.yaml"), "apiVersion: v1\nname: demo\nversion: 1.0.0\n")
+	if err := os.Symlink("../shared/legacy.yaml", filepath.Join(root, "nested", "requirements.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 || len(result.Sources[0].Dependencies) != 1 || result.Sources[0].Dependencies[0].Name != "redis" {
+		t.Fatalf("sources = %+v, want redis once on the chart", result.Sources)
 	}
 }
 

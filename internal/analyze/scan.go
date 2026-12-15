@@ -140,6 +140,7 @@ type DependencySourceResult struct {
 	constraintsOnly  bool
 	packageLockLinks []packageLockLink
 	packageJSON      bool
+	helmRequirements bool
 }
 
 type FindingSubject struct {
@@ -306,6 +307,16 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	if err != nil {
 		return ScanResult{}, fmt.Errorf("walk root: %w", err)
 	}
+
+	helmRequirements := make(map[string]bool)
+	for _, source := range result.Sources {
+		if source.helmRequirements {
+			helmRequirements[path.Join(path.Dir(source.Path), "requirements.yaml")] = true
+		}
+	}
+	result.Sources = slices.DeleteFunc(result.Sources, func(source DependencySourceResult) bool {
+		return source.Detector == "ansible-requirements" && helmRequirements[source.Path]
+	})
 
 	slices.SortFunc(result.Sources, func(a, b DependencySourceResult) int {
 		if a.Path == b.Path {
