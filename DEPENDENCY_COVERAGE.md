@@ -56,7 +56,7 @@ POMs and their local parents also support Maven's built-in HTML 4 named entities
 
 The `python-pyproject` analyzer records the interpreter constraint from `project.requires-python`. It extracts named Poetry dependencies from the main table, named groups, and the legacy development table. It also follows explicit setuptools dynamic dependency files within the scan root. Unreadable or unsupported dynamic declarations produce incomplete extraction diagnostics. The `python-setup-py` analyzer extracts literal lists and tuples, plus explicit list conversions of locally bound sets and set unions and reports unresolved expressions, even when literal extras are readable. See [Python declarations](docs/extraction-notes.md#python-declarations) for supported syntax and limits.
 
-The `go-mod` analyzer reports Go language requirements and toolchain suggestions in build scope. It records matching module or local directory replacements on the declared requirement.
+The `go-mod` analyzer reports Go language requirements and toolchain suggestions in build scope. It records matching module or local directory replacements on the declared requirement. If full parsing fails, valid header requirements can still be reported with a diagnostic.
 
 The `haskell-stack-lock` analyzer extracts resolved Hackage versions from plain package coordinates and coordinates with a SHA-256 digest and size in `stack.yaml.lock`. See [Stack lockfile packages](docs/dependency-reference.md#stack-lockfile-packages) for the output fields.
 

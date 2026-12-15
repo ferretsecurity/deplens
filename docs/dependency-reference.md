@@ -69,6 +69,10 @@ In `go.mod`, `go 1.23` produces a generic build reference named `go` with
 such as `toolchain go1.23.4` has group `toolchain` and version `1.23.4`.
 This describes the declaration. Deplens does not check the installed toolchain.
 `toolchain default` adds no version. Neither directive requires a `go.sum`.
+If the full module file fails to parse, Deplens checks literal `go` and
+`toolchain` lines immediately following a single-line module declaration.
+Successful recovery reports partial extraction with the original parse error.
+It does not infer module dependencies from the malformed file.
 
 ## Go module replacements
 

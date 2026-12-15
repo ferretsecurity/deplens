@@ -210,3 +210,50 @@ func TestGoToolchainSuggestion(t *testing.T) {
 		}
 	}
 }
+
+func TestGoModHeaderRecovery(t *testing.T) {
+	for _, text := range []string{
+		"module {{project}}/app\ngo 1.22\ntoolchain go1.22.3\nrequire example.org/lib v1.0.0",
+		"// comment\nmodule example.org/app\ngo 1.22 // minimum\ntoolchain go1.22.3\nrequire example.org/lib v9.0.0",
+	} {
+		result, err := (goModMatcher{}).Analyze("go.mod", []byte(text))
+		if err != nil || result.Analysis.Extraction != ExtractionPartial || len(result.Diagnostics) != 1 || len(result.Dependencies) != 2 {
+			t.Fatalf("unexpected recovery %+v %v", result, err)
+		}
+		lang, tool := result.Dependencies[0], result.Dependencies[1]
+		if lang.Name != "go" || lang.SourceGroup != "go" || lang.VersionConstraint != ">= 1.22" || lang.Version != "" || tool.SourceGroup != "toolchain" || tool.Version != "1.22.3" {
+			t.Fatalf("unexpected metadata %+v", result.Dependencies)
+		}
+	}
+}
+
+func TestGoModRejectsAmbiguousHeaders(t *testing.T) {
+	for _, text := range []string{
+		"module (\ngo 1.21\n)",
+		"module app\nrequire (\ngo 1.21\n)",
+		"module app\n// go 1.21\ninvalid",
+		"module app\ngo 1.21\nrequire bad\ngo 1.22",
+		"module app\ngo 1.21\ngo 1.21",
+		"module app\ngo $VERSION\ninvalid",
+		"module app\ntoolchain default\ninvalid",
+		"module app\ntoolchain go1.21.1\ntoolchain go1.22.1",
+		"module app\ngo 1.22 extra\ninvalid",
+	} {
+		if result, err := (goModMatcher{}).Analyze("go.mod", []byte(text)); err == nil {
+			t.Errorf("accepted %q: %+v", text, result)
+		}
+	}
+}
+
+func TestScanPartialGoModHeader(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "go.mod"), "module ${PROJECT}\ngo 1.20\nrequire example.org/lib v1.0.0\n")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "go.mod")
+	if s.Analysis.Extraction != ExtractionPartial || len(s.Diagnostics) != 1 || len(s.Dependencies) != 1 || s.Dependencies[0].PackageType != "generic" || s.Dependencies[0].Scope != ScopeBuild {
+		t.Fatalf("unexpected source %+v", s)
+	}
+}
