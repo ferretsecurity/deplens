@@ -26,3 +26,22 @@ func TestBicepIgnoresExamplesAndInvalidTypes(t *testing.T) {
 		}
 	}
 }
+
+func TestBicepProviderVersions(t *testing.T) {
+	result, err := (bicepParser{}).Analyze("main.bicep", []byte(`resource child 'Microsoft.Graph/applications/federatedIdentityCredentials@v1.0' = {}
+resource app 'Radius.Compute/containers@2025-08-01-preview' = {}
+resource other 'Microsoft.Graphical/apps@v1.0' = {}
+resource wrong 'Radius.Core/recipePacks@v1.0' = {}
+resource invalid 'Radius.Core/recipePacks@2025-02-29' = {}
+resource unknown 'Example.Core/demo@2025-01-01' = {}
+`))
+	if err != nil || len(result.Dependencies) != 2 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(result, err)
+	}
+	if dependencyByName(t, result.Dependencies, "Microsoft.Graph/applications/federatedIdentityCredentials").VersionConstraint != "v1.0" {
+		t.Fatal(result)
+	}
+	if dependencyByName(t, result.Dependencies, "Radius.Compute/containers").VersionConstraint != "2025-08-01-preview" {
+		t.Fatal(result)
+	}
+}

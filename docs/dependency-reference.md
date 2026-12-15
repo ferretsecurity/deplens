@@ -86,7 +86,7 @@ dependency entries.
 
 ## Azure Bicep resources
 
-In `.bicep` files, Deplens reads literal Microsoft resource types and dated API versions, including preview versions and `existing` declarations. For example, `resource store 'Microsoft.Storage/storageAccounts@2023-05-01' = {` produces a direct generic reference named `Microsoft.Storage/storageAccounts` with `source_group` set to `resource.store`. The declared API version goes in `version_constraint`. The `raw` field preserves the type and version joined by `@`. Deplens does not resolve relative child types, evaluate expressions or contact Azure.
+In `.bicep` files, Deplens reads literal Microsoft and Radius resource types and dated API versions, including preview versions and `existing` declarations. For example, `resource store 'Microsoft.Storage/storageAccounts@2023-05-01' = {` produces a direct generic reference named `Microsoft.Storage/storageAccounts` with `source_group` set to `resource.store`. For Microsoft Graph resources, Deplens also accepts `v1.0`. The declared API version goes in `version_constraint`, including the leading `v` for Graph. The `raw` field preserves the type and version joined by `@`. Deplens does not resolve relative child types, evaluate expressions or contact Azure.
 
 ## Terraform and OpenTofu providers, modules and tools
 

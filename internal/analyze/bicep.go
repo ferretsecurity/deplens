@@ -10,7 +10,7 @@ type bicepParser struct{}
 
 func newBicepParser(struct{}) (sourceAnalyzer, error) { return bicepParser{}, nil }
 
-var bicepResource = regexp.MustCompile(`^[ \t]*resource[ \t]+([a-zA-Z_]\w*)[ \t]+'((?i:Microsoft)\.[\w.]+(?:/[\w.-]+)+)@(\d{4}-\d{2}-\d{2}(?:-preview)?)'[ \t]*(?:existing[ \t]*)?=\s*(?:\{|\[|if[ \t]*\()`)
+var bicepResource = regexp.MustCompile(`^[ \t]*resource[ \t]+([a-zA-Z_]\w*)[ \t]+'((?i:Microsoft|Radius)\.[\w.]+(?:/[\w.-]+)+)@(v1\.0|\d{4}-\d{2}-\d{2}(?:-preview)?)'[ \t]*(?:existing[ \t]*)?=\s*(?:\{|\[|if[ \t]*\()`)
 
 func (bicepParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
 	var deps []DependencyReference
@@ -21,7 +21,7 @@ func (bicepParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, erro
 		text := strings.TrimSpace(line)
 		if end == "" && (strings.HasPrefix(text, "resource ") || strings.HasPrefix(text, "resource\t")) {
 			match := bicepResource.FindStringSubmatch(rest)
-			if match != nil && validBicepAPIVersion(match[3]) {
+			if match != nil && validBicepAPIVersion(match[2], match[3]) {
 				deps = append(deps, DependencyReference{
 					Name: match[2], Raw: match[2] + "@" + match[3], VersionConstraint: match[3],
 					PackageType: "generic", SourceGroup: "resource." + match[1], Relationship: RelationshipDirect,
@@ -40,7 +40,11 @@ func (bicepParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, erro
 	return semanticAnalyzerResult(deps, incomplete), nil
 }
 
-func validBicepAPIVersion(version string) bool {
+func validBicepAPIVersion(resourceType, version string) bool {
+	if version == "v1.0" {
+		provider, _, _ := strings.Cut(resourceType, "/")
+		return strings.EqualFold(provider, "Microsoft.Graph")
+	}
 	_, err := time.Parse(time.DateOnly, strings.TrimSuffix(version, "-preview"))
 	return err == nil
 }

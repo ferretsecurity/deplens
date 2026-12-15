@@ -16,3 +16,20 @@ func TestScanBicep(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestScanBicepExtensions(t *testing.T) {
+	result, err := Scan("../../testdata/bicep", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "extensions.bicep")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 2 {
+		t.Fatal(s)
+	}
+	for name, version := range map[string]string{"Microsoft.Graph/applications": "v1.0", "Radius.Core/recipePacks": "2025-08-01-preview"} {
+		d := dependencyByName(t, s.Dependencies, name)
+		if d.VersionConstraint != version || d.Raw != name+"@"+version || d.Version != "" {
+			t.Fatal(d)
+		}
+	}
+}
