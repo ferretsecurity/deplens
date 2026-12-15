@@ -837,7 +837,10 @@ Links and portals have path origin. Workspace references keep workspace
 origin and a range such as `*` or `^1.2.0` in `version_constraint`.
 Explicit relative workspace paths starting with `./` or `../` use the
 same `attributes.protocol` and `attributes.path` fields as links and
-portals. Paths have no version. No local targets are opened.
+portals. Yarn resolutions also recognize project-relative paths with multiple
+segments such as `workspace:packages/@team/widget`. The reference keeps
+the selector name even when the member package has a different name.
+Paths have no version. No local targets are opened.
 
 For Yarn `resolutions` with a `patch:` replacement, deplens reads a same-name
 source with an exact version, an explicit `npm:` range or tag, or a `file:`

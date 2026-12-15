@@ -229,3 +229,22 @@ func TestScanAdditionalPackageManagers(t *testing.T) {
 		}
 	}
 }
+
+func TestScanYarnWorkspaceResolutionPath(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "package.json"), `{
+		"workspaces":["packages/@team/*"],
+		"resolutions":{"widget@npm:^2":"workspace:packages/@team/widget"}
+	}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := dependencyByName(t, sourceForPath(t, result, "package.json").Dependencies, "widget")
+	if d.OriginKind != OriginWorkspace || d.VersionConstraint != "" || d.Attributes["protocol"] != "workspace" || d.Attributes["path"] != "packages/@team/widget" || d.Attributes["selector"] != "widget@npm:^2" {
+		t.Errorf("%+v", d)
+	}
+	if _, ok := javascriptReplacement("pnpm.overrides", "widget", "workspace:packages/widget"); ok {
+		t.Error("accepted a Yarn workspace path in pnpm overrides")
+	}
+}

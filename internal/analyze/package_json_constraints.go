@@ -3,6 +3,7 @@ package analyze
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net/url"
 	"regexp"
 	"strings"
@@ -178,6 +179,10 @@ func javascriptReplacements(group string, entries map[string]any) ([]DependencyR
 	return refs, messages
 }
 
+// A Yarn workspace path may include scoped directories. A leading scope
+// or a version suffix could instead be a package alias.
+var yarnWorkspacePath = regexp.MustCompile(`^[a-zA-Z0-9_.-]+(/@?[a-zA-Z0-9_.-]+)+$`)
+
 func javascriptReplacement(group, name, spec string) (DependencyReference, bool) {
 	protocol, target, found := strings.Cut(spec, ":")
 	if !found {
@@ -210,10 +215,14 @@ func javascriptReplacement(group, name, spec string) (DependencyReference, bool)
 	if protocol == "link" {
 		return dep, true
 	}
-	if protocol == "workspace" && !strings.HasPrefix(target, "./") && !strings.HasPrefix(target, "../") {
-		// A workspace alias needs its own package identity.
-		valid := target == "^" || target == "~" || (npmOverrideRangeToken.MatchString(target) && strings.ContainsAny(target, "0123456789*xX"))
-		return dep, valid
+	if protocol == "workspace" {
+		path := strings.HasPrefix(target, "./") || strings.HasPrefix(target, "../") ||
+			(group == "resolutions" && fs.ValidPath(target) && yarnWorkspacePath.MatchString(target))
+		if !path {
+			// A workspace alias needs its own package identity.
+			valid := target == "^" || target == "~" || (npmOverrideRangeToken.MatchString(target) && strings.ContainsAny(target, "0123456789*xX"))
+			return dep, valid
+		}
 	}
 	if protocol == "portal" {
 		dep.OriginKind = OriginPath

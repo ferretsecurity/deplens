@@ -141,7 +141,7 @@ func TestYarnPatchReplacement(t *testing.T) {
 }
 
 func TestLocalReplacementBoundaries(t *testing.T) {
-	for _, spec := range []string{"link:", "link:https://example.org", "portal: ", "workspace:", "workspace:>", "workspace:other@*", "workspace:../bad\npath"} {
+	for _, spec := range []string{"link:", "link:https://example.org", "portal: ", "workspace:", "workspace:>", "workspace:other@*", "workspace:@team/other", "workspace:libs/pkg@*", "workspace:libs/../pkg", "workspace:libs//pkg", "workspace:/libs/pkg", "workspace:../bad\npath"} {
 		if _, ok := javascriptReplacement("resolutions", "lib", spec); ok {
 			t.Errorf("accepted %q", spec)
 		}
