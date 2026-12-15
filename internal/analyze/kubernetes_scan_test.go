@@ -341,3 +341,18 @@ func TestKubernetesOCIPluginScan(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestKubernetesKoScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "ko.yaml")
+	if len(s.Dependencies) != 1 {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "example.org/team/project/cmd/service" || d.Raw != "ko://"+d.Name || d.PackageType != "golang" || d.Scope != ScopeBuild || d.Version != "" || d.SourceGroup != "spec.containers[0].image" {
+		t.Fatal(d)
+	}
+}

@@ -1,0 +1,4 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+spec:
+  chart: https://%{KUBERNETES_API}%/static/foo.tgz

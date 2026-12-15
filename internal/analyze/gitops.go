@@ -16,6 +16,8 @@ type gitOpsParser struct{}
 
 func newGitOpsParser(gitOpsConfig) (sourceAnalyzer, error) { return gitOpsParser{}, nil }
 
+var gitOpsVariable = regexp.MustCompile(`\$\{[a-zA-Z_][a-zA-Z0-9_]*\}|%\{[a-zA-Z_][a-zA-Z0-9_]*\}%`)
+
 var gitOpsName = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$`)
 
 func (gitOpsParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
@@ -32,8 +34,14 @@ func (gitOpsParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, err
 			break
 		}
 		if err != nil {
-			messages = append(messages, "Could not parse a GitOps document.")
+			if len(dependencies)+len(messages) > 0 {
+				messages = append(messages, "Could not parse a GitOps document.")
+			}
 			break
+		}
+		if field := unresolvedGitOpsURL(d); field != "" {
+			messages = append(messages, field+" contains an unresolved URL placeholder")
+			continue
 		}
 		dep := gitOpsDependency(d)
 		if dep.Raw != "" {
@@ -42,11 +50,28 @@ func (gitOpsParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, err
 			dependencies = append(dependencies, dep)
 		}
 	}
-	if len(dependencies) == 0 {
+	if len(dependencies)+len(messages) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, messages), nil
+}
+
+func unresolvedGitOpsURL(d map[string]any) string {
+	spec, _ := asStringMap(d["spec"])
+	switch {
+	case d["kind"] == "GitRepository" && (d["apiVersion"] == "source.toolkit.fluxcd.io/v1" || d["apiVersion"] == "source.toolkit.fluxcd.io/v1beta2"):
+		raw, _ := spec["url"].(string)
+		if gitOpsVariable.MatchString(raw) && gitOpsURL(gitOpsVariable.ReplaceAllString(raw, "placeholder"), "http", "https", "ssh") {
+			return "spec.url"
+		}
+	case d["kind"] == "HelmChart" && d["apiVersion"] == "helm.cattle.io/v1":
+		raw, _ := spec["chart"].(string)
+		if gitOpsVariable.MatchString(raw) && gitOpsURL(gitOpsVariable.ReplaceAllString(raw, "placeholder"), "http", "https", "oci") {
+			return "spec.chart"
+		}
+	}
+	return ""
 }
 
 func gitOpsDependency(d map[string]any) DependencyReference {
@@ -57,6 +82,12 @@ func gitOpsDependency(d map[string]any) DependencyReference {
 	case "source.toolkit.fluxcd.io/v1", "source.toolkit.fluxcd.io/v1beta2":
 		raw, _ := spec["url"].(string)
 		switch kind {
+		case "Bucket":
+			name, _ := spec["bucketName"].(string)
+			endpoint, _ := spec["endpoint"].(string)
+			if gitOpsName.MatchString(name) && gitOpsName.MatchString(endpoint) {
+				return DependencyReference{Raw: name, Name: name, SourceGroup: "spec.bucketName", OriginKind: OriginURL, Attributes: map[string]string{"endpoint": endpoint}}
+			}
 		case "GitRepository":
 			if gitOpsURL(raw, "https", "http", "ssh") {
 				dep := DependencyReference{Raw: raw, Name: raw, SourceGroup: "spec.url", OriginKind: OriginGit, Attributes: map[string]string{"source_url": raw}}

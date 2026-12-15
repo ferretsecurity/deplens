@@ -785,3 +785,18 @@ func TestKubernetesOperatorImagePaths(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesKoImportPaths(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("pod.yaml", []byte(`apiVersion: v1
+kind: Pod
+spec:
+  containers:
+    - image: ko://
+    - image: ko://example.org/...
+    - image: ko://example.org/tool:tag
+    - image: redis:7
+`))
+	if err != nil || len(result.Dependencies) != 1 || result.Dependencies[0].Raw != "redis:7" || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(result, err)
+	}
+}

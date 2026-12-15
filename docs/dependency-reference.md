@@ -776,6 +776,8 @@ does not render templates or merge chart defaults.
 
 ## GitOps sources
 
+Flux Bucket sources use `spec.bucketName` as the name and store the endpoint in `attributes.endpoint`. A Flux GitRepository URL or Rancher HelmChart URL containing a variable placeholder identifies a source without resolving a package or version.
+
 `gitops-sources` reads Flux GitRepository and HelmRepository URLs, Flux
 HelmChart and HelmRelease chart declarations, and Rancher HelmChart
 repositories or chart URLs. It reports direct runtime dependencies with
@@ -808,6 +810,8 @@ containers use build scope and verification containers use test scope.
 Those containers have registry origin if no workspace artifact matches.
 
 ## Kubernetes workload images
+
+Pod spec images using `ko://` are direct Go build dependencies. The import path becomes `name`, the URI remains in `raw`, and the version is empty.
 
 The `kubernetes-images` detector reads Pod, Deployment, ReplicaSet, DaemonSet,
 StatefulSet, ReplicationController, Job and CronJob manifests in YAML or JSON, including

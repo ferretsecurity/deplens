@@ -32,3 +32,17 @@ func TestGitOpsResourceKinds(t *testing.T) {
 		}
 	}
 }
+
+func TestGitOpsUnresolved(t *testing.T) {
+	const header = "apiVersion: source.toolkit.fluxcd.io/v1\n"
+	for _, body := range []string{"kind: Bucket\nspec: {bucketName: deploy}", "kind: GitRepository\nspec: {url: 'invalid${VAR}'}", "kind: Bucket\nspec: ["} {
+		result, err := (gitOpsParser{}).Analyze("source.yaml", []byte(header+body))
+		if err != nil || result.Recognized {
+			t.Fatal(result, err)
+		}
+	}
+	result, err := (gitOpsParser{}).Analyze("source.yaml", []byte(header+"kind: GitRepository\nspec: {url: 'ssh://git@example.org/team/${REPO_NAME}'}\n---\n"+header+"kind: Bucket\nspec: {bucketName: deploy, endpoint: storage.example.org}"))
+	if err != nil || result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 1 || result.Dependencies[0].Name != "deploy" {
+		t.Fatal(result, err)
+	}
+}

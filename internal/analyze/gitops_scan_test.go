@@ -10,6 +10,14 @@ func TestGitOpsScan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	bucket := sourceForPath(t, result, "bucket.yaml")
+	if len(bucket.Dependencies) != 1 || bucket.Dependencies[0].Attributes["endpoint"] != "storage.example.org" || bucket.Dependencies[0].SourceGroup != "spec.bucketName" {
+		t.Fatal(bucket)
+	}
+	chart := sourceForPath(t, result, "unresolved.yaml")
+	if chart.Analysis.Extraction != ExtractionUnsupported || len(chart.Dependencies) != 0 {
+		t.Fatal(chart)
+	}
 	s := sourceForPath(t, result, "sources.yaml")
 	if s.Detector != "gitops-sources" || len(s.Dependencies) != 3 || s.Analysis.Extraction != ExtractionComplete {
 		t.Fatalf("%+v", s)

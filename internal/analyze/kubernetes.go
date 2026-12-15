@@ -12,6 +12,7 @@ import (
 
 	"github.com/distribution/reference"
 	"go.yaml.in/yaml/v4"
+	"golang.org/x/mod/module"
 )
 
 type kubernetesConfig struct{}
@@ -567,7 +568,19 @@ func workloadMap(raw any, path string) map[string]any {
 func (images *workloadImages) addPodSpec(raw any, prefix, path string) {
 	spec := workloadMap(raw, path)
 	for _, field := range []string{"containers", "initContainers", "ephemeralContainers"} {
-		images.addList(spec[field], prefix+path+"."+field)
+		for i, raw := range workloadItems(spec[field]) {
+			group := fmt.Sprintf("%s%s.%s[%d]", prefix, path, field, i)
+			container, _ := asStringMap(raw)
+			image, _ := container["image"].(string)
+			if name, ok := strings.CutPrefix(image, "ko://"); ok && !strings.Contains(name, "...") && module.CheckImportPath(name) == nil {
+				images.dependencies = append(images.dependencies, DependencyReference{
+					PackageType: "golang", Raw: image, Name: name, Scope: ScopeBuild,
+					SourceGroup: group + ".image", Relationship: RelationshipDirect,
+				})
+				continue
+			}
+			images.add(container, group)
+		}
 	}
 }
 
