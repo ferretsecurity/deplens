@@ -13,6 +13,13 @@ func TestBufManifestFixturesExtractDependencyReferences(t *testing.T) {
 		want       []DependencyReference
 	}{
 		{
+			name:       "v1beta1 remote dependency without build roots",
+			fixtureDir: "manifest-v1beta1-deps",
+			want: []DependencyReference{
+				{PackageType: "generic", Raw: "buf.build/googleapis/googleapis", Name: "buf.build/googleapis/googleapis", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+			},
+		},
+		{
 			name:       "v1 remote dependency",
 			fixtureDir: "manifest-v1-deps",
 			want: []DependencyReference{

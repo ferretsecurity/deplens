@@ -40,6 +40,17 @@ same warning and recovery states for an explicit unsupported `version`.
 See [lockfile version compatibility](docs/lockfile-version-compatibility.md)
 for the supported versions, upstream evidence, and recovery limits.
 
+The `buf` manifest analyzer supports `buf.yaml` versions `v1beta1`, `v1`, and
+`v2`. It reads registry references from `deps` and workspace references from
+`modules[].path`. Legacy `build.roots` are import paths, not dependencies, as
+documented in the [Buf v1beta1 configuration reference](https://buf.build/docs/configuration/v1beta1/buf-yaml/#roots).
+Explicit unknown versions retain readable references with an
+`unsupported-manifest-version` warning and `present` / `partial` analysis.
+When no references can be read, including unfamiliar layouts such as `imports`,
+the result is `unknown` / `unsupported` with the same warning.
+Missing versions remain unrecognized; malformed YAML or incompatible field
+types fail analysis.
+
 The `js-npm-shrinkwrap` analyzer supports legacy `npm-shrinkwrap.json` files without `lockfileVersion`, as well as versions 1, 2, and 3. It also supports Meteor versions 4 and 5 for `npm-shrinkwrap.json` files inside a `.npm` directory with a nested `dependencies` tree and no `packages` map. Legacy files, v1 lockfiles, and these Meteor files include transitive dependencies from that tree, deduplicated by name and version. The `js-npm-lock` analyzer supports explicit versions 1, 2, and 3.
 
 The npm v2/v3 lockfile analyzers also extract non-root local package records outside `node_modules` when they have an explicit `name` and are not targets of installed links. This includes records marked `extraneous`. These references preserve recorded versions and have no root dependency group. They are lockfile evidence, not proof of installation or direct dependency status. Unnamed directory keys and root identity are excluded.
