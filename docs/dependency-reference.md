@@ -656,6 +656,14 @@ to the repository root. The enclosing source identifies the caller file.
 `runs.steps`, or the reusable workflow call at `jobs.<id>.uses`. Local
 references have no version or version constraint.
 
+### Docker action images
+
+When `runs.using` is `docker`, a literal registry reference such as
+`runs.image: docker://node:22` produces a Docker runtime dependency with
+`source_group` set to `runs.image`. The raw value retains the scheme.
+Tags populate `version` and digests populate `attributes.digest`.
+Local Dockerfile paths produce no registry reference.
+
 ### GitHub Actions workflow lockfiles
 
 Deplens reads `.github/workflows/actions.lock` versions v0.0.1 through v0.0.3

@@ -26,6 +26,14 @@ func TestGithubActionsActionFixtures(t *testing.T) {
 			want:     []DependencyReference{},
 		},
 		{
+			name:     "docker action with registry image",
+			fixture:  "docker-action-registry",
+			analysis: SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
+			want: []DependencyReference{
+				{PackageType: "docker", Raw: "docker://registry.example.org/team/build:v2@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", Name: "registry.example.org/team/build", Version: "v2", SourceGroup: "runs.image", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}},
+			},
+		},
+		{
 			name:     "composite action uses local and pinned actions",
 			fixture:  "composite-action-uses",
 			analysis: SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
@@ -84,5 +92,23 @@ func TestGithubActionsActionFixtures(t *testing.T) {
 				t.Fatalf("diagnostics = %#v, want warning %q", source.Diagnostics, test.wantDiagnostic)
 			}
 		})
+	}
+}
+
+func TestDockerActionImageValidation(t *testing.T) {
+	for _, tc := range []struct {
+		using, image string
+		unsupported  bool
+	}{
+		{"docker", "./build/Dockerfile", false},
+		{"node24", "docker://node:22", false},
+		{"docker", "docker://example/image:${{ inputs.tag }}", true},
+		{"docker", "docker://example/image@sha256:abcd", true},
+		{"docker", "docker://bad name", true},
+	} {
+		got, err := (githubActionsActionParser{}).Analyze("action.yml", []byte("runs:\n  using: "+tc.using+"\n  image: "+tc.image+"\n"))
+		if err != nil || len(got.Dependencies) != 0 || (got.Analysis.Extraction == ExtractionUnsupported) != tc.unsupported {
+			t.Errorf("%+v: %+v %v", tc, got, err)
+		}
 	}
 }

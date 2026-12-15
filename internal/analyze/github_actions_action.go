@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/distribution/reference"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -37,6 +38,18 @@ func (githubActionsActionParser) Analyze(path string, content []byte) (sourceAna
 
 	steps, _ := runs["steps"].([]any)
 	dependencies, incomplete := (githubActionsWorkflowParser{}).stepDependencies(steps, githubYAMLField(node, "runs", "steps"), "runs.steps", "")
+	if using == "docker" {
+		raw, _ := runs["image"].(string)
+		raw = strings.TrimSpace(raw)
+		if image, ok := strings.CutPrefix(raw, "docker://"); ok {
+			dep, parsed := (githubActionsWorkflowParser{}).actionDependency(raw, "runs.image")
+			if _, err := reference.Parse(image); err != nil || !parsed {
+				incomplete = append(incomplete, "runs.image could not be parsed as a Docker image: "+raw)
+			} else {
+				dependencies = append(dependencies, dep)
+			}
+		}
+	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
