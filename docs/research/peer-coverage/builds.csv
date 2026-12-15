@@ -122,3 +122,4 @@
 124,1a85f1e0,"Read Argo plugin images, workflow labels and Chainsaw test resources v112",7,8,1,0,158432,0,22.19,2675
 125,b54b2e4e,Keep literal image names when dotted template fields supply tags v113,3,11,0,0,158446,0,23.3,2765
 126,ceb676cb,Read conditional Helm CronJobs and exclude Istio proxy placeholders v114,7,11,7,0,158471,0,21.65,2943
+127,64f9ceb0,Read service images from custom YAML files in compose directories v115,1,13,13,0,158498,0,28.48,2913
