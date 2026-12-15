@@ -1,0 +1,21 @@
+apiVersion: core.oam.dev/v1beta1
+kind: ComponentDefinition
+metadata:
+  name: staged-api
+spec:
+  workload:
+    definition: {apiVersion: argoproj.io/v1alpha1, kind: Rollout}
+  schematic:
+    cue:
+      template: |
+        parameter: {image: string}
+        output: {
+          apiVersion: "argoproj.io/v1alpha1"
+          kind: "Rollout"
+          spec: {
+            template: {
+              metadata: labels: app: context.name
+              spec: containers: [{name: context.name, image: parameter.image}]
+            }
+          }
+        }

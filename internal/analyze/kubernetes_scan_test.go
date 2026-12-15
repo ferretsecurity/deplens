@@ -610,3 +610,25 @@ func TestKubernetesConditionalWorkloadKindScan(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+func TestKubernetesVelaSiblingDefinitions(t *testing.T) {
+	dir := filepath.Join("..", "..", "testdata", "kubernetes", "vela-project")
+	rules := mustLoadDefaultRules(t)
+	result, err := Scan(dir, nil, rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "apps/api.yaml")
+	if len(s.Dependencies) != 1 || s.Dependencies[0].Raw != "example.org/api:3" || s.Dependencies[0].SourceGroup != "spec.components[0].properties.image" {
+		t.Fatal(s)
+	}
+	for _, tc := range []struct {
+		root   string
+		ignore []string
+	}{{dir, []string{"definitions"}}, {filepath.Join(dir, "apps"), nil}} {
+		result, err := Scan(tc.root, tc.ignore, rules)
+		if err != nil || len(result.Sources) != 0 {
+			t.Fatal(result, err)
+		}
+	}
+}

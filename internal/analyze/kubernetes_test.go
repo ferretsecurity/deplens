@@ -1005,7 +1005,7 @@ func TestKubernetesVelaDeploymentImage(t *testing.T) {
 			"workload":  map[string]any{"definition": map[string]any{"apiVersion": "apps/v1", "kind": "Deployment"}},
 			"schematic": map[string]any{"cue": map[string]any{"template": tc.cue}},
 		}}
-		if got := velaDeploymentImage(doc); got != tc.want {
+		if got := velaWorkloadImage(doc); got != tc.want {
 			t.Errorf("%q got %v", tc.cue, got)
 		}
 	}
@@ -1094,6 +1094,42 @@ func TestKubernetesTemplateWorkloadKinds(t *testing.T) {
 		got, err := (kubernetesParser{}).Analyze("templates/app.yaml", []byte(input))
 		if err != nil || got.Recognized {
 			t.Fatal(input, got, err)
+		}
+	}
+}
+
+func TestKubernetesVelaExplicitWorkload(t *testing.T) {
+	const cue = `output: {
+ apiVersion: "apps.kruise.io/v1alpha1"
+ kind: "CloneSet"
+ metadata: {name: context.name}
+ spec: {template: {spec: containers: [{
+  env: [{name: "PORT", value: "80"}]
+  image: parameter.image
+ }]}}
+}`
+	for _, tc := range []struct {
+		from, to string
+		want     bool
+	}{
+		{"", "", true},
+		{"CloneSet", "Deployment", false},
+		{"apps.kruise.io/v1alpha1", "apps/v1", false},
+		{"image: parameter.image", "// image: parameter.image", false},
+		{"image: parameter.image", "notes: {image: parameter.image}", false},
+		{"image: parameter.image", "image: parameter.image, image: other", false},
+		{"image: parameter.image", "image: parameter.image + tag", false},
+		{"containers: [{", "containers: [{name: context.name}, {", false},
+		{"template:", "other:", false},
+		{"output:", "outputs:", false},
+		{"env: [", "env: (", false},
+	} {
+		doc := map[string]any{"spec": map[string]any{
+			"workload":  map[string]any{"definition": map[string]any{"apiVersion": "apps.kruise.io/v1alpha1", "kind": "CloneSet"}},
+			"schematic": map[string]any{"cue": map[string]any{"template": strings.Replace(cue, tc.from, tc.to, 1)}},
+		}}
+		if got := velaWorkloadImage(doc); got != tc.want {
+			t.Errorf("%q => %q got %v", tc.from, tc.to, got)
 		}
 	}
 }

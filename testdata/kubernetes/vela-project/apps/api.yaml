@@ -1,0 +1,8 @@
+apiVersion: core.oam.dev/v1beta1
+kind: Application
+spec:
+  components:
+    - name: api
+      type: staged-api
+      properties:
+        image: example.org/api:3
