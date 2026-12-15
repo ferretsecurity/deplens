@@ -68,6 +68,8 @@ Supported workloads also include OpenKruise CloneSet, DaemonSet, StatefulSet and
 
 The detector also reads Crossplane Provider OCI packages, Flux ImageRepository names, CloudNativePG ClusterImageCatalog entries and images for Prometheus, Alertmanager, HumioCluster, RabbitmqCluster and ax.io Task. Supported Pod templates include KEDA ScaledJob, OpenKruise BroadcastJob and AdvancedCronJob, Grafana and Argo Experiment.
 
+The Kubernetes detector reads OCI URLs from Higress WasmPlugin and Flux OCIRepository, plus images in PodList, legacy OpenShift DeploymentConfig, CloudNativePG, OpenTelemetry, OLM catalogs, ClickHouse, Milvus, KServe, Kanister, Zeabur, KubeVela revisions, ax.io task profiles, Chaos Mesh and Argo inline workflows.
+
 The detector can recover Pod and workload images in `templates/` directories or manifests starting with `apiVersion` or `kind`. It handles single-line template actions and uppercase bracket placeholders such as `[PROJECT]`. It marks recovered literal images as partial and assigns test scope to Helm test hooks. When all images are templated, it reports the source with an extraction warning and no package references.
 
 The `snapcraft` analyzer reads literal Debian packages in each named part of `snapcraft.yaml`. The source group records the full field path. Entries in `build-packages` have build scope and entries in `stage-packages` have runtime scope. Conditional entries produce an incomplete extraction diagnostic.

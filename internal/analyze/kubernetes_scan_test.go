@@ -326,3 +326,18 @@ func TestKubernetesBracketPlaceholderScan(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+func TestKubernetesOCIPluginScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "oci-plugin.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "registry.example/plugins/filter" || d.Version != "2" || d.SourceGroup != "spec.url" || d.Scope != ScopeRuntime {
+		t.Fatalf("%+v", d)
+	}
+}

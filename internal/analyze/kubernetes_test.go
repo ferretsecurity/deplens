@@ -758,3 +758,30 @@ func TestKubernetesTemplateDocumentHeaders(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesOperatorImagePaths(t *testing.T) {
+	for _, tc := range []struct{ api, kind, fields, path string }{
+		{"source.toolkit.fluxcd.io/v1beta2", "OCIRepository", "spec: {url: 'oci://registry.example/app:1'}", "spec.url"},
+		{"extensions.higress.io/v1alpha1", "WasmPlugin", "spec: {url: file:///plugin.wasm}", ""},
+		{"postgresql.cnpg.io/v1", "Cluster", "spec: {imageName: 'registry.example/app:1'}", "spec.imageName"},
+		{"postgresql.cnpg.io/v1", "ImageCatalog", "spec: {componentImages: [{image: 'registry.example/app:1'}]}", "spec.componentImages[0].image"},
+		{"cr.kanister.io/v1alpha1", "Blueprint", "actions: {backup: {phases: [{func: KubeTask, args: {image: 'registry.example/app:1'}}]}}", "actions.backup.phases[0].args.image"},
+		{"cr.kanister.io/v1alpha1", "Blueprint", "actions: {backup: {phases: [{func: Other, args: {image: wrong}}]}}", ""},
+		{"argoproj.io/v1alpha1", "Workflow", "spec: {templates: [{steps: [[{inline: {script: {image: 'registry.example/app:1'}}}]]}]}", "spec.templates[0].steps[0][0].inline.script.image"},
+		{"serving.kserve.io/v1beta1", "InferenceService", "spec: {transformer: {containers: [{image: 'registry.example/app:1'}]}}", "spec.transformer.containers[0].image"},
+		{"core.oam.dev/v1beta1", "ApplicationRevision", "spec: {application: {spec: {components: [{type: worker, properties: {image: 'registry.example/app:1'}}]}}}", "spec.application.spec.components[0].properties.image"},
+		{"v1", "PodList", "items: [{spec: {containers: [{image: 'registry.example/app:1'}]}}]", "items[0].spec.containers[0].image"},
+		{"other.io/v1", "PodList", "items: [{spec: {containers: [{image: wrong}]}}]", ""},
+	} {
+		got, err := (kubernetesParser{}).Analyze("resource.yaml", []byte("apiVersion: "+tc.api+"\nkind: "+tc.kind+"\n"+tc.fields+"\nstatus: {image: ignored}"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.path == "" && len(got.Dependencies) == 0 {
+			continue
+		}
+		if len(got.Dependencies) != 1 || got.Dependencies[0].SourceGroup != tc.path || got.Dependencies[0].Name != "registry.example/app" {
+			t.Fatalf("%s: %+v", tc.kind, got)
+		}
+	}
+}

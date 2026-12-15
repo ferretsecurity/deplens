@@ -811,6 +811,21 @@ Flux ImageRepository and supported operator images use `spec.image`.
 CloudNativePG catalogs use `spec.images[i].image`. A repository without a
 tag or digest has no inferred version. Status fields are ignored.
 
+Higress WasmPlugin and Flux OCIRepository use `spec.url`. Deplens strips
+`oci://` before parsing the image reference. Separate Flux selectors are
+not included. CloudNativePG uses `spec.imageName` for clusters and
+`spec.images` or `spec.componentImages` for catalogs. OpenTelemetryCollector
+and OLM CatalogSource use `spec.image`. Milvus uses `spec.components.image`
+and ax.io tasks also read `spec.profile.image`.
+
+PodList items, legacy DeploymentConfig templates, ClickHouse replica
+templates and KServe predictor, transformer and explainer pod specs retain
+their indexed paths. Kanister Blueprints read `args.image` for KubeTask phases.
+Zeabur templates use `spec.services[i].spec.source.image`. KubeVela revisions
+read the application under `spec.application`. Chaos Mesh workflows read
+task containers. Argo also reads inline steps and DAG tasks, template
+defaults and executor plugin sidecars. These references use runtime scope.
+
 If YAML parsing fails before any images are found, the detector retries in
 `templates/` directories and in files starting with `apiVersion` or `kind`.
 It masks single-line template actions or uppercase bracket placeholders
