@@ -919,6 +919,10 @@ the GitHub action reference and a generic build dependency named `node`
 with `version_constraint` set to `22.x`. Its `source_group` points to the
 specific input, such as `jobs.build.steps[0].with.node-version`.
 
+Steps inside a `parallel` list use the same extraction rules. For example,
+`jobs.build.steps[0].parallel[1].with.version` identifies the second
+parallel step inside the first step of the build job.
+
 Supported actions include `actions/setup-node`, `actions/setup-python`,
 `actions/setup-go`, `actions/setup-java`, `actions/setup-dotnet`,
 `ruby/setup-ruby`, `pnpm/action-setup`, `astral-sh/setup-uv`, and
@@ -971,6 +975,21 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `azure/setup-helm` | `version` | `helm` |
 | `gradle/actions/setup-gradle` | `gradle-version` | `gradle` |
 | `subosito/flutter-action` | `flutter-version` | `flutter` |
+| `conda-incubator/setup-miniconda` | `miniforge-version` | `miniforge` |
+| `crystal-lang/install-crystal` | `crystal` | `crystal` |
+| `docker/setup-docker-action` | `version` | `docker` |
+| `foundry-rs/foundry-toolchain` | `version` | `foundry` |
+| `github/gh-aw-actions/setup-cli` | `version` | `gh-aw` |
+| `hashicorp/setup-packer` | `version` | `packer` |
+| `j178/prek-action` | `prek-version` | `prek` |
+| `julia-actions/setup-julia` | `version` | `julia` |
+| `raven-actions/actionlint` | `version` | `actionlint` |
+| `reviewdog/action-setup` | `reviewdog_version` | `reviewdog` |
+| `stcarolas/setup-maven` | `maven-version` | `maven` |
+| `supabase/setup-cli` | `version` | `supabase` |
+| `superfly/flyctl-actions/setup-flyctl` | `version` | `flyctl` |
+| `swift-actions/setup-swift` | `swift-version` | `swift` |
+| `voidzero-dev/setup-vp` | `version` | `vite-plus` |
 
 An action can declare several tools. For example, `helm/kind-action` can
 supply both `version` for Kind and `kubectl_version` for kubectl. Each

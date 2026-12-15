@@ -62,6 +62,16 @@ func (p githubActionsWorkflowParser) stepDependencies(steps []any, nodes *yaml.N
 		if !ok {
 			continue
 		}
+		var stepNode *yaml.Node
+		if nodes != nil && nodes.Kind == yaml.SequenceNode && index < len(nodes.Content) {
+			stepNode = nodes.Content[index]
+		}
+		if parallel, ok := step["parallel"].([]any); ok && step["uses"] == nil && step["run"] == nil {
+			nested, messages := p.stepDependencies(parallel, githubYAMLField(stepNode, "parallel"), fmt.Sprintf("%s[%d].parallel", group, index), defaultShell)
+			dependencies = append(dependencies, nested...)
+			incomplete = append(incomplete, messages...)
+			continue
+		}
 		shell, _ := step["shell"].(string)
 		if shell == "" {
 			shell = defaultShell
@@ -82,8 +92,7 @@ func (p githubActionsWorkflowParser) stepDependencies(steps []any, nodes *yaml.N
 		dependency, ok := p.actionDependency(uses, group)
 		if ok {
 			dependencies = append(dependencies, dependency)
-			if nodes != nil && nodes.Kind == yaml.SequenceNode && index < len(nodes.Content) {
-				stepNode := nodes.Content[index]
+			if stepNode != nil {
 				addGitHubVersionComment(&dependencies[len(dependencies)-1], githubYAMLField(stepNode, "uses"))
 				dependencies = appendGitHubSetupDependencies(dependencies, dependency, stepNode, group, index)
 			}

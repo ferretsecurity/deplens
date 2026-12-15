@@ -396,3 +396,39 @@ jobs:
 		}
 	}
 }
+
+func TestGitHubParallelSetupSteps(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - parallel:
+          - uses: voidzero-dev/setup-vp@v1
+            with: {version: 1.9.0, node-version: 24}
+          - uses: actions/setup-python@v5
+            with: {python-version: 3.10}
+          - uses: other/setup-vp@v1
+            with: {version: 2}
+      - parallel: {uses: ignored/action@v1}
+      - run: echo ok
+        parallel:
+          - uses: ignored/action@v1
+      - uses: github/gh-aw-actions/setup-cli@v1
+        with: {version: v1.4.8}
+`))
+	if err != nil || len(got.Dependencies) != 8 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, tc := range []struct{ name, group, constraint string }{
+		{"voidzero-dev/setup-vp", "jobs.build.steps[0].parallel", "v1"},
+		{"vite-plus", "jobs.build.steps[0].parallel[0].with.version", "1.9.0"},
+		{"node", "jobs.build.steps[0].parallel[0].with.node-version", "24"},
+		{"python", "jobs.build.steps[0].parallel[1].with.python-version", "3.10"},
+		{"gh-aw", "jobs.build.steps[3].with.version", "v1.4.8"},
+	} {
+		dep := dependencyByName(t, got.Dependencies, tc.name)
+		if dep.SourceGroup != tc.group || dep.VersionConstraint != tc.constraint {
+			t.Errorf("%s: %+v", tc.name, dep)
+		}
+	}
+}
