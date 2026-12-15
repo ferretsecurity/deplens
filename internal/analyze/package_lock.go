@@ -63,13 +63,16 @@ func (p packageLockParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	if len(file.LockfileVersion) == 0 && filepath.Base(path) == "npm-shrinkwrap.json" {
 		return matchPackageLockV1Dependencies(file.Dependencies), nil
 	}
-	var version int
+	var version *int
 	if len(file.LockfileVersion) != 0 {
 		if err := json.Unmarshal(file.LockfileVersion, &version); err != nil {
 			return sourceAnalyzerResult{}, fmt.Errorf("parse json file %q: %w", path, err)
 		}
 	}
-	switch version {
+	if version == nil {
+		return sourceAnalyzerResult{}, nil
+	}
+	switch *version {
 	case 1:
 		return matchPackageLockV1Dependencies(file.Dependencies), nil
 	case 2, 3:
@@ -82,7 +85,13 @@ func (p packageLockParser) Analyze(path string, content []byte) (sourceAnalyzerR
 			return matchPackageLockV1Dependencies(file.Dependencies), nil
 		}
 	}
-	return sourceAnalyzerResult{}, nil
+	var result sourceAnalyzerResult
+	if len(file.Packages) > 0 {
+		result = matchPackageLockV2V3(file)
+	} else {
+		result = matchPackageLockV1Dependencies(file.Dependencies)
+	}
+	return withUnsupportedLockfileVersions(result, "npm", fmt.Sprint(*version)), nil
 }
 
 func matchPackageLockV1Dependencies(dependencies map[string]json.RawMessage) sourceAnalyzerResult {
