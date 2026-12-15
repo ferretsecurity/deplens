@@ -15,16 +15,22 @@ func TestRunDockerComposeLayouts(t *testing.T) {
 		content string
 		group   string
 	}{
-		{"legacy", "db: {image: redis:7}\n", "db.image"},
+		{"legacy", "", "db.image"},
 		{"modern unversioned", "services:\n  db: {image: redis:7}\n", "services.db.image"},
 		{"modern version 2", "version: '2'\nservices:\n  db: {image: redis:7}\n", "services.db.image"},
 		{"modern version 3", "version: '3.8'\nservices:\n  db: {image: redis:7}\n", "services.db.image"},
 		{"modern unknown version", "version: future\nservices:\n  db: {image: redis:7}\n", "services.db.image"},
 		{"modern null version", "version: null\nservices:\n  db: {image: redis:7}\n", "services.db.image"},
+		{"modern structured version", "version: {ignored: value}\nservices:\n  db: {image: redis:7}\n", "services.db.image"},
+		{"modern metadata service name", "services:\n  networks: {image: redis:7}\n", "services.networks.image"},
+		{"modern extension service name", "services:\n  x-db: {image: redis:7}\n", "services.x-db.image"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			dir := t.TempDir()
-			writeFile(t, filepath.Join(dir, "docker-compose.yml"), tc.content)
+			dir := filepath.Join("..", "..", "testdata", "docker", "compose-format-1")
+			if tc.content != "" {
+				dir = t.TempDir()
+				writeFile(t, filepath.Join(dir, "docker-compose.yml"), tc.content)
+			}
 			var stdout, stderr bytes.Buffer
 			if code := run([]string{dir}, &stdout, &stderr); code != 0 {
 				t.Fatalf("exit %d: %s", code, &stderr)

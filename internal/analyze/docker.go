@@ -313,12 +313,17 @@ func (dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Docker Compose file %q: %w", path, err)
 	}
 	rawServices, exists := root["services"]
-	if !exists {
+	services := root
+	servicePrefix := ""
+	if exists {
+		var ok bool
+		services, ok = asStringMap(rawServices)
+		if !ok {
+			return sourceAnalyzerResult{}, fmt.Errorf("parse Docker Compose file %q: services must be a mapping", path)
+		}
+		servicePrefix = "services."
+	} else if _, versioned := root["version"]; versioned {
 		return semanticAnalyzerResult(nil, nil), nil
-	}
-	services, ok := asStringMap(rawServices)
-	if !ok {
-		return sourceAnalyzerResult{}, fmt.Errorf("parse Docker Compose file %q: services must be a mapping", path)
 	}
 
 	dependencies := make([]DependencyReference, 0)
@@ -329,6 +334,15 @@ func (dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	}
 	slices.Sort(serviceNames)
 	for _, serviceName := range serviceNames {
+		if servicePrefix == "" {
+			switch serviceName {
+			case "name", "networks", "volumes", "secrets", "configs", "include":
+				continue
+			}
+			if strings.HasPrefix(serviceName, "x-") {
+				continue
+			}
+		}
 		service, ok := asStringMap(services[serviceName])
 		if !ok {
 			continue
@@ -337,21 +351,22 @@ func (dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		if !exists {
 			continue
 		}
+		imagePath := servicePrefix + serviceName + ".image"
 		image, ok := rawImage.(string)
 		if !ok || strings.TrimSpace(image) == "" {
-			incomplete = append(incomplete, fmt.Sprintf("services.%s.image is not a non-empty string", serviceName))
+			incomplete = append(incomplete, fmt.Sprintf("%s is not a non-empty string", imagePath))
 			continue
 		}
 		if strings.Contains(image, "$") {
-			incomplete = append(incomplete, fmt.Sprintf("services.%s.image contains unresolved interpolation: %s", serviceName, image))
+			incomplete = append(incomplete, fmt.Sprintf("%s contains unresolved interpolation: %s", imagePath, image))
 			continue
 		}
 		dependency, ok := dockerImageDependency(image)
 		if !ok {
-			incomplete = append(incomplete, fmt.Sprintf("services.%s.image could not be parsed: %s", serviceName, image))
+			incomplete = append(incomplete, fmt.Sprintf("%s could not be parsed: %s", imagePath, image))
 			continue
 		}
-		dependency.SourceGroup = "services." + serviceName + ".image"
+		dependency.SourceGroup = imagePath
 		dependency.Relationship = RelationshipDirect
 		dependency.Scope = ScopeRuntime
 		dependencies = append(dependencies, dependency)

@@ -54,6 +54,21 @@ preserves the package UUID. Manifest metadata and nested extension or weak
 dependency tables are not separate package references. Origin, scope, and
 relationship are omitted because the manifest alone does not establish them.
 
+## Compose service images
+
+Compose image references use `package_type: "docker"`, preserve the image in
+`raw`, and record its name, optional tag in `version`, and optional digest in
+`attributes.digest`. They have registry origin, direct relationship, and runtime
+scope. The `source_group` is `services.<service>.image` for modern Compose files
+and `<service>.image` for unversioned format 1 files with top-level services.
+
+Modern `services` mappings take precedence regardless of the obsolete `version`
+field. The format 1 fallback applies only when both `services` and `version` are
+absent. It requires a direct `image` field in a service mapping and skips
+top-level metadata and `x-*` extensions. Build-only services add no image
+reference. Unresolved interpolation and invalid image values produce incomplete
+extraction diagnostics.
+
 ## Stack lockfile packages
 
 Hackage entries in `stack.yaml.lock` take their name and resolved version from
