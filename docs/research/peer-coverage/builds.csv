@@ -99,3 +99,4 @@
 101,27205bfa,kind nodes and operator images v83,43,96,108,0,153216,0,24.54,2995
 102,3c64dee3,Rendered Kubernetes workloads and resource lists v84,333,456,43,0,154048,0,22.01,2604
 103,04a45fb8,Talos machine and component images v85,65,248,34,0,154395,0,27.47,2848
+104,4721a453,Kubernetes component and Scorecard test images v86,57,73,37,0,154562,0,24.76,2890
