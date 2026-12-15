@@ -851,7 +851,10 @@ and the commit in `attributes.source_ref`. The package version stays empty.
 
 For Yarn `resolutions` with a `patch:` replacement, deplens reads a same-name
 source with an exact version, an explicit `npm:` range or tag, or a `file:`
-path. It follows up to eight nested patches for the same package and keeps
+path. An outer patch can also name another package at a bare exact version,
+as in `patch:lib@1.2.3#./fix.patch`. In that case `name` identifies the target
+and `attributes.declared_name` preserves the alias.
+Deplens follows up to eight nested patches for the same package and keeps
 the full replacement in `raw` and the outer fragment in `attributes.patch`.
 The underlying version appears in `version_constraint`. Local files retain
 `attributes.protocol` and `attributes.path` without a version. The scanner

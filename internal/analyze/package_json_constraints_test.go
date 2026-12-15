@@ -282,3 +282,17 @@ func TestPNPMArchiveTemplate(t *testing.T) {
 		}
 	}
 }
+
+func TestYarnPatchAlias(t *testing.T) {
+	const spec = "patch:@team/lib@1.2.3#./lib.patch"
+	d, ok := yarnPatchReplacement("local", spec)
+	if !ok || d.Name != "@team/lib" || d.Raw != "local@"+spec || d.VersionConstraint != "1.2.3" ||
+		d.Attributes["declared_name"] != "local" || d.Attributes["patch"] != "./lib.patch" || d.OriginKind != OriginRegistry {
+		t.Fatalf("%+v", d)
+	}
+	for _, spec := range []string{"patch:lib@^1.2.3#p", "patch:lib@1#p", "patch:../lib@1.2.3#p", "patch:local@patch%3Alib@1.2.3%23inner#outer"} {
+		if _, ok := yarnPatchReplacement("local", spec); ok {
+			t.Errorf("accepted %q", spec)
+		}
+	}
+}

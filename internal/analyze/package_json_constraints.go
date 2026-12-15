@@ -264,6 +264,7 @@ func javascriptReplacement(group, name, spec string) (DependencyReference, bool)
 
 // Yarn escapes the source descriptor separately from the patch fragment.
 func yarnPatchReplacement(name, spec string) (DependencyReference, bool) {
+	declared := name
 	source := spec
 	var patch string
 	// Bound repeated unescaping of nested patch descriptors.
@@ -277,8 +278,16 @@ func yarnPatchReplacement(name, spec string) (DependencyReference, bool) {
 		}
 		descriptor, err := url.PathUnescape(encoded)
 		inner, ok := strings.CutPrefix(descriptor, name+"@")
-		if err != nil || !ok {
+		if err != nil {
 			return DependencyReference{}, false
+		}
+		if !ok {
+			// Only the outer descriptor can rename a package at an exact release.
+			target, version := parseNPMAlias(descriptor)
+			if depth != 0 || !npmOverrideName.MatchString(target) || !packageLockExactVersion(version) {
+				return DependencyReference{}, false
+			}
+			name, inner = target, version
 		}
 		source = inner
 	}
@@ -298,7 +307,10 @@ func yarnPatchReplacement(name, spec string) (DependencyReference, bool) {
 		return DependencyReference{}, false
 	}
 	dep := packageJSONDependency(name, source, "resolutions", "")
-	dep.Raw = name + "@" + spec
+	dep.Raw = declared + "@" + spec
+	if declared != name {
+		ensureDependencyAttribute(&dep, "declared_name", declared)
+	}
 	dep.Relationship = RelationshipInconclusive
 	ensureDependencyAttribute(&dep, "patch", patch)
 	return dep, true
