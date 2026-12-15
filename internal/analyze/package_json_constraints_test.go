@@ -73,18 +73,19 @@ func TestDevelopmentToolRequirements(t *testing.T) {
 func TestPackageJSONHostEngines(t *testing.T) {
 	got, err := (packageJSONParser{}).Analyze("package.json", []byte(`{"engines":{
   "HBuilderX":"^3.99","uni-app-x":"^4.03","mailspring":"*",
+  "git":">=2.11.0","bbPluginSdk":">=0.4.8","bbpluginsdk":"1.0",
   "parcel":"2.x","custom":"1.0.0","atom":"file:../atom"
  }}`))
-	if err != nil || len(got.Diagnostics) != 1 || len(got.Dependencies) != 4 {
+	if err != nil || len(got.Diagnostics) != 1 || len(got.Dependencies) != 6 {
 		t.Fatalf("%+v %v", got, err)
 	}
 	for _, dep := range got.Dependencies {
 		switch dep.Name {
-		case "HBuilderX", "parcel":
+		case "HBuilderX", "parcel", "git":
 			if dep.Scope != ScopeBuild {
 				t.Errorf("%+v", dep)
 			}
-		case "uni-app-x", "mailspring":
+		case "uni-app-x", "mailspring", "bbPluginSdk":
 			if dep.Scope != ScopeRuntime {
 				t.Errorf("%+v", dep)
 			}

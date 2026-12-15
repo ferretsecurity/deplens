@@ -16,8 +16,10 @@ func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyRefere
 			scope := ScopeRuntime
 			switch name {
 			case "node", "deno", "bun", "vscode", "electron", "atom", "brackets",
-				"nylas", "mailspring", "twenty", "dsh", "podman-desktop", "uni-app", "uni-app-x":
-			case "pnpm", "npm", "yarn", "parcel", "HBuilderX":
+				"nylas", "mailspring", "twenty", "dsh", "podman-desktop", "uni-app", "uni-app-x",
+				"azdata", "bb", "bbPluginSdk", "iojs", "jan", "kaneo", "magpie",
+				"oni", "openclaw", "sketch", "teleport", "zed":
+			case "pnpm", "npm", "yarn", "parcel", "HBuilderX", "git":
 				scope = ScopeBuild
 			default:
 				continue

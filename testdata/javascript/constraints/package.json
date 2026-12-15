@@ -1,5 +1,5 @@
 {
-  "engines": {"node": ">= 20", "pnpm": "^10", "atom": ">=1.7 <2.0.0", "parcel": "2.x"},
+  "engines": {"node": ">= 20", "pnpm": "^10", "atom": ">=1.7 <2.0.0", "parcel": "2.x", "bb": ">=0.39", "azdata": "*"},
   "resolutions": {"**/@demo/core": "1.2.3"},
   "pnpm": {"overrides": {"foo@2>bar": "^4.0.0"}}
 }

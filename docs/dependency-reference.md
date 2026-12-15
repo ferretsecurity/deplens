@@ -804,8 +804,10 @@ remote resources.
 
 The `engines` group records runtime requirements for Node.js, Deno, Bun,
 VS Code, Electron, Atom, Brackets, Nylas, Mailspring, Twenty, dsh,
-Podman Desktop, uni-app and uni-app-x. Build requirements include npm,
-pnpm, Yarn, Parcel and HBuilderX. Unknown host keys and manager redirects
+Podman Desktop, uni-app, uni-app-x, io.js and plugin hosts identified by
+`azdata`, `bb`, `bbPluginSdk`, `jan`, `kaneo`, `magpie`, `oni`, `openclaw`,
+`sketch`, `teleport` and `zed`. Build requirements include npm, pnpm,
+Yarn, Parcel, Git and HBuilderX. Unknown host keys and manager redirects
 such as `"npm": "please-use-yarn"` are ignored. Each requirement uses
 the manifest key as its generic package name and preserves the declared range
 in `version_constraint`.
