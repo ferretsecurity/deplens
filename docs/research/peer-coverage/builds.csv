@@ -98,3 +98,4 @@
 100,d3022c59,Agent Sandbox and Argo Rollout pod images v82,148,176,13,0,152969,0,23.46,2778
 101,27205bfa,kind nodes and operator images v83,43,96,108,0,153216,0,24.54,2995
 102,3c64dee3,Rendered Kubernetes workloads and resource lists v84,333,456,43,0,154048,0,22.01,2604
+103,04a45fb8,Talos machine and component images v85,65,248,34,0,154395,0,27.47,2848
