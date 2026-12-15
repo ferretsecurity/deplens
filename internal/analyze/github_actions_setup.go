@@ -71,24 +71,40 @@ func githubRustChannel(value string) bool {
 	}
 }
 
-func githubSetupDependency(action DependencyReference, step *yaml.Node, group string, index int) (DependencyReference, bool) {
+func appendGitHubSetupDependencies(deps []DependencyReference, action DependencyReference, step *yaml.Node, group string, index int) []DependencyReference {
 	input, ok := githubSetupInputs[strings.ToLower(action.Name)]
 	if !ok || action.OriginKind != OriginGit {
-		return DependencyReference{}, false
+		return deps
 	}
 	node := githubYAMLField(step, "with", input.field)
 	if node == nil || node.Kind != yaml.ScalarNode {
-		return DependencyReference{}, false
+		return deps
 	}
 	// Read the original scalar so a Python version like 3.10 retains its last digit.
-	version := strings.TrimSpace(node.Value)
-	if !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) &&
-		!githubSetupChannel(input.name, version) {
-		return DependencyReference{}, false
+	value := strings.TrimSpace(node.Value)
+	if strings.Contains(value, "\n") {
+		switch input.name {
+		case "java", "dotnet", "python":
+		default:
+			return deps
+		}
 	}
-	return DependencyReference{
-		PackageType: "generic", Raw: input.name + "@" + version, Name: input.name,
-		VersionConstraint: version, SourceGroup: fmt.Sprintf("%s[%d].with.%s", group, index, input.field),
-		Relationship: RelationshipDirect, Scope: ScopeBuild,
-	}, true
+	inExpression := false
+	for line := range strings.SplitSeq(value, "\n") {
+		if inExpression || strings.Contains(line, "${{") {
+			inExpression = !strings.Contains(line, "}}")
+			continue
+		}
+		version := strings.TrimSpace(line)
+		if !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) &&
+			!githubSetupChannel(input.name, version) {
+			continue
+		}
+		deps = append(deps, DependencyReference{
+			PackageType: "generic", Raw: input.name + "@" + version, Name: input.name,
+			VersionConstraint: version, SourceGroup: fmt.Sprintf("%s[%d].with.%s", group, index, input.field),
+			Relationship: RelationshipDirect, Scope: ScopeBuild,
+		})
+	}
+	return deps
 }

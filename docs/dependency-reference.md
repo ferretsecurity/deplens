@@ -922,6 +922,12 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `gradle/actions/setup-gradle` | `gradle-version` | `gradle` |
 | `subosito/flutter-action` | `flutter-version` | `flutter` |
 
+For `actions/setup-java`, `actions/setup-dotnet` and `actions/setup-python`,
+a multiline version input emits one reference per recognized line. All
+references share the input's `source_group`. Blank lines and expressions
+are skipped. For example, a Python input with `3.10` and `3.12` on separate
+lines keeps both constraints with their original precision.
+
 Setup inputs can select a release channel. Deplens keeps the literal selector
 in `version_constraint` and leaves `version` empty.
 

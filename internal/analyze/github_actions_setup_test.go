@@ -187,3 +187,54 @@ runs:
 		}
 	}
 }
+
+func TestGitHubSetupMultipleVersions(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.10
+            ${{ matrix.runtime }}
+            ${{ inputs.python ||
+              3.11
+            }}
+            3.12
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x\r\n\r\n10.0.100"
+      - uses: actions/setup-java@v5
+        with:
+          java-version: |
+            17
+            21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20\n22"
+`))
+	if err != nil || len(got.Dependencies) != 10 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	want := map[string]string{
+		"python@3.10":     "jobs.build.steps[0].with.python-version",
+		"python@3.12":     "jobs.build.steps[0].with.python-version",
+		"dotnet@8.0.x":    "jobs.build.steps[1].with.dotnet-version",
+		"dotnet@10.0.100": "jobs.build.steps[1].with.dotnet-version",
+		"java@17":         "jobs.build.steps[2].with.java-version",
+		"java@21":         "jobs.build.steps[2].with.java-version",
+	}
+	for _, dep := range got.Dependencies {
+		if dep.Scope != ScopeBuild {
+			continue
+		}
+		if dep.SourceGroup != want[dep.Raw] || dep.Raw != dep.Name+"@"+dep.VersionConstraint || dep.Version != "" {
+			t.Errorf("%+v", dep)
+		}
+		delete(want, dep.Raw)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing inputs %v", want)
+	}
+}

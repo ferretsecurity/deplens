@@ -72,9 +72,7 @@ func (p githubActionsWorkflowParser) stepDependencies(steps []any, nodes *yaml.N
 			if nodes != nil && nodes.Kind == yaml.SequenceNode && index < len(nodes.Content) {
 				stepNode := nodes.Content[index]
 				addGitHubVersionComment(&dependencies[len(dependencies)-1], githubYAMLField(stepNode, "uses"))
-				if tool, found := githubSetupDependency(dependency, stepNode, group, index); found {
-					dependencies = append(dependencies, tool)
-				}
+				dependencies = appendGitHubSetupDependencies(dependencies, dependency, stepNode, group, index)
 			}
 		} else if strings.HasPrefix(strings.TrimSpace(uses), "docker://") {
 			incomplete = append(incomplete, fmt.Sprintf("%s[%d].uses could not be parsed as a Docker image: %s", group, index, strings.TrimSpace(uses)))
