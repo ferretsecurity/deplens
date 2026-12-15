@@ -802,6 +802,11 @@ remote resources.
 
 ## JavaScript engine and replacement constraints
 
+For `"react": "npm:^18.2.0"`, the name stays `react` and the constraint is
+`^18.2.0`. The same rule applies to exact versions and wildcard requirements.
+An explicit alias such as `"ui": "npm:@demo/ui@^2"` names `@demo/ui` and
+records `ui` in `attributes.declared_name`.
+
 The `engines` group records runtime requirements for Node.js, Deno, Bun,
 VS Code, Electron, Atom, Brackets, Nylas, Mailspring, Twenty, dsh,
 Podman Desktop, uni-app, uni-app-x, io.js and plugin hosts identified by

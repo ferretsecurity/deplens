@@ -110,7 +110,13 @@ func packageJSONDependency(declaredName, specifier, group string, scope Dependen
 	switch {
 	case strings.HasPrefix(specifier, "npm:"):
 		dependency.OriginKind = OriginRegistry
-		targetName, constraint := parseNPMAlias(strings.TrimPrefix(specifier, "npm:"))
+		// Yarn can use the registry protocol without renaming the package.
+		value := strings.TrimPrefix(specifier, "npm:")
+		if packageLockExactVersion(value) || (strings.IndexAny(value, "^~<>=*") == 0 && npmOverrideRegistrySpec(value)) {
+			dependency.VersionConstraint = value
+			break
+		}
+		targetName, constraint := parseNPMAlias(value)
 		if targetName != "" {
 			dependency.Name = targetName
 			dependency.VersionConstraint = constraint

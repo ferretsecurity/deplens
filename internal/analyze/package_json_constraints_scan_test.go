@@ -176,3 +176,19 @@ func TestScanCatalogReplacementOwnership(t *testing.T) {
 		}
 	}
 }
+
+func TestScanRegistryProtocolInManifestAndResolution(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "package.json"), `{"dependencies":{"react":"npm:^18.2.0"},"resolutions":{"js-yaml@npm:^4.3.0":"npm:4.3.2"}}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "package.json")
+	if d := dependencyByName(t, s.Dependencies, "react"); d.VersionConstraint != "^18.2.0" || d.SourceGroup != "dependencies" {
+		t.Fatalf("%+v", d)
+	}
+	if d := dependencyByName(t, s.Dependencies, "js-yaml"); d.VersionConstraint != "4.3.2" || d.Attributes["selector"] != "js-yaml@npm:^4.3.0" {
+		t.Fatalf("%+v", d)
+	}
+}
