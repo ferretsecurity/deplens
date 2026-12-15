@@ -156,3 +156,4 @@
 161,58e1876a,Read Maven distribution ZIPs and wrapper JARs in Maven Wrapper properties v145,325,371,157,0,196762,0,28.13,3025
 162,43880426,Read Microsoft Graph v1.0 and Radius API declarations in Bicep v146,0,192,16,0,196970,0,25.68,2933
 163,445362ae,Preserve Dockerfile frontend declarations after instruction parse errors v147,0,2,1,0,196973,0,24.6,2870
+164,6a5b745e,Name literal Pipfile registry dependencies and extract constraints v148,0,985,69,0,198027,0,25.55,2916
