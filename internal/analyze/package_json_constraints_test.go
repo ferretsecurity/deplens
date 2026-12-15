@@ -190,3 +190,22 @@ func TestManagerPartialRequirements(t *testing.T) {
 		}
 	}
 }
+
+func TestDevelopmentManagerIntegrity(t *testing.T) {
+	const hashed = "4.19.0+sha256.070ffef2a2b6877cd871864c16e29e8dd64a1a69070ffef2a2b6877cd871864c"
+	for _, tc := range []struct{ field, name, version, want string }{
+		{"packageManager", "yarn", hashed, "4.19.0"},
+		{"packageManager", "pnpm", "9.0.0+custom.123", "9.0.0+custom.123"},
+		{"runtime", "node", hashed, hashed},
+	} {
+		data := `{"devEngines":{"` + tc.field + `":{"name":"` + tc.name + `","version":"` + tc.version + `"}}}`
+		got, err := (packageJSONParser{}).Analyze("package.json", []byte(data))
+		if err != nil || len(got.Dependencies) != 1 {
+			t.Fatalf("%+v %v", got, err)
+		}
+		d := got.Dependencies[0]
+		if d.Raw != tc.name+"@"+tc.version || d.VersionConstraint != tc.want || d.Relationship != RelationshipInconclusive {
+			t.Errorf("%+v", d)
+		}
+	}
+}

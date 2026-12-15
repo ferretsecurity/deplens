@@ -83,6 +83,11 @@ func javascriptDevelopmentTools(root map[string]json.RawMessage) ([]DependencyRe
 				return
 			}
 			raw += "@" + version
+			if group == "devEngines.packageManager" {
+				if manager, ok := packageManagerRequirement(raw); ok {
+					version = manager.VersionConstraint
+				}
+			}
 		}
 		refs = append(refs, DependencyReference{
 			PackageType: "generic", Raw: raw, Name: name, VersionConstraint: version,

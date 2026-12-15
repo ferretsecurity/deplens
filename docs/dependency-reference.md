@@ -851,7 +851,9 @@ The `volta`, `devEngines.runtime` and `devEngines.packageManager` groups
 report generic build requirements. Volta entries can name Node.js, npm,
 pnpm and Yarn. Deplens skips `volta.extends` paths. Development engines
 accept single objects and lists for Node.js, Bun and Deno runtimes and
-npm, pnpm, Yarn and Bun package managers. A missing development engine
+npm, pnpm, Yarn and Bun package managers. For `devEngines.packageManager`,
+Corepack integrity suffixes stay in `raw` and are omitted from
+`version_constraint`, as for top-level `packageManager`. A missing development engine
 version leaves `version_constraint` empty. These declarations alone do
 not require a lockfile.
 
