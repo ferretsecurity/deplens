@@ -873,10 +873,14 @@ It masks single-line template actions or uppercase bracket placeholders
 such as `[PROJECT]`. Repeated unrelated keys in template branches are
 tolerated. Ambiguous image fields or workload paths stop recovery. It reads
 literal images from Pods, Deployments, StatefulSets, DaemonSets, ReplicaSets,
-Jobs and CronJobs. It reports partial extraction because conditions and values
-are unresolved. Images with templated names or tags are skipped. If all images
-are templated, the file has `present` presence and `unsupported` extraction.
-No package names or versions are inferred. Recovered
+Jobs, CronJobs, OceanBase OBCluster and RunwayKubernetesService. OceanBase
+uses `spec.observer.image` and `spec.monitor.image`. Runway uses `spec.image`.
+A standalone image field such as `image: example/app:{{ .Values.image.tag }}`
+retains the literal repository and raw text with no version. During template
+recovery this requires a qualified field path. Valid YAML can also use a
+single field such as `{{ .AppVersion }}`. Dynamic repository names and
+expressions with filters remain unresolved. Extraction is partial when
+some names are known and unsupported when none can be read. Recovered
 workloads annotated with `helm.sh/hook` set to `test`, `test-success` or
 `test-failure` have test scope. The detector never executes templates.
 

@@ -14,6 +14,12 @@ const templateImageMarker = "TEMPLATE$"
 
 var templateAction = regexp.MustCompile(`\{\{[^{}\r\n]*\}\}`)
 
+// During recovery keep only a qualified field in a tag on a standalone
+// image line. The YAML decoder still has to place it at a known workload site.
+var qualifiedImageLine = regexp.MustCompile(
+	`^(?:-\s+)?image:[ \t]+["']?[a-z0-9][a-z0-9._:/-]*:\{\{[ \t]*` +
+		qualifiedTagField + `[ \t]*\}\}["']?$`)
+
 var workloadHeader = regexp.MustCompile(`^(?:\s*#[^\n]*\n|\s*\n|---[ \t]*\n)*(?:apiVersion|kind):`)
 var bracketVariable = regexp.MustCompile(`\[[A-Z][A-Z0-9_]+\]`)
 
@@ -33,6 +39,10 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 		trimmed := bytes.TrimSpace(line)
 		if loc := templateAction.FindIndex(trimmed); loc != nil && loc[0] == 0 && loc[1] == len(trimmed) {
 			masked.WriteByte('\n')
+			continue
+		}
+		if actions && qualifiedImageLine.Match(trimmed) {
+			masked.Write(line)
 			continue
 		}
 		if actions {
@@ -66,7 +76,7 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 		}
 		root, _ := asStringMap(decoded)
 		switch root["kind"] {
-		case "Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob":
+		case "Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob", "OBCluster", "RunwayKubernetesService":
 			start := len(images.dependencies)
 			images.addWorkload(root, "")
 			switch workloadMap(root, "metadata.annotations")["helm.sh/hook"] {

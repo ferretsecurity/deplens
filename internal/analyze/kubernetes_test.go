@@ -605,13 +605,16 @@ spec:
 {{- end }}
 `)
 	result, err := (kubernetesParser{}).Analyze("chart/templates/app.yaml", content)
-	if err != nil || len(result.Dependencies) != 2 || result.Analysis.Extraction != ExtractionPartial {
+	if err != nil || len(result.Dependencies) != 3 || result.Analysis.Extraction != ExtractionPartial {
 		t.Fatalf("%+v %v", result, err)
 	}
-	want := map[string]string{"example/init": "spec.template.spec.initContainers[0].image", "nginx": "spec.template.spec.containers[2].image"}
+	want := map[string]string{"example/app": "spec.template.spec.containers[0].image", "example/init": "spec.template.spec.initContainers[0].image", "nginx": "spec.template.spec.containers[2].image"}
 	for _, d := range result.Dependencies {
 		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
 			t.Fatalf("%+v", d)
+		}
+		if d.Name == "example/app" && (d.Raw != "example/app:{{ .Values.tag }}" || d.Version != "" || d.VersionConstraint != "") {
+			t.Fatal(d)
 		}
 		delete(want, d.Name)
 	}
@@ -944,7 +947,7 @@ func TestOpenShiftKindParameter(t *testing.T) {
 
 func TestKubernetesVariableTags(t *testing.T) {
 	const repo = "localhost:5000/team/app"
-	for _, tag := range []string{"$VERSION", "${VERSION}", "v{{ version }}", "{version}", "[YOUR-VERSION]", "release-${TAG}-alpine"} {
+	for _, tag := range []string{"$VERSION", "${VERSION}", "v{{ version }}", "{version}", "[YOUR-VERSION]", "release-${TAG}-alpine", "{{ .Values.tag }}", "{{ $cfg.image.tag }}", "{{ .AppVersion }}"} {
 		raw := repo + ":" + tag
 		var images workloadImages
 		images.addReference(raw, "spec.image", ScopeRuntime)
@@ -956,7 +959,7 @@ func TestKubernetesVariableTags(t *testing.T) {
 			t.Fatal(d)
 		}
 	}
-	for _, raw := range []string{"${HOST}/app:$TAG", "host:$PORT/app", "repo:1:$TAG", "repo@sha256:$TAG", "repo:$TAG@sha256:abc", "repo:{{ .Values.tag }}", "repo:{{ version | quote }}", "repo:{{tag}", "repo:$", "repo:$TAG/$OTHER", "repo:{{}}", "repo:${TAG:-latest}", "repo:TEMPLATE$", "repo:TEMPLATE$tail", "repo:---$TAG", "repo:{{tag}}:suffix"} {
+	for _, raw := range []string{"${HOST}/app:$TAG", "host:$PORT/app", "repo:1:$TAG", "repo@sha256:$TAG", "repo:$TAG@sha256:abc", "repo:{{ .Values..tag }}", "repo:{{ .Values.tag | quote }}", "{{ .Values.repo }}:{{ .Values.tag }}", "repo:{{ version | quote }}", "repo:{{tag}", "repo:$", "repo:$TAG/$OTHER", "repo:{{}}", "repo:${TAG:-latest}", "repo:TEMPLATE$", "repo:TEMPLATE$tail", "repo:---$TAG", "repo:{{tag}}:suffix"} {
 		if d, ok := incompleteWorkloadImage(raw); ok {
 			t.Fatal(raw, d)
 		}

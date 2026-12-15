@@ -564,3 +564,23 @@ func TestKubernetesArgoChainsawScan(t *testing.T) {
 		t.Fatal(want)
 	}
 }
+
+func TestKubernetesDottedImageTagsScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ path, name, tag, group string }{
+		{"templates/qualified-image.yaml", "example.org/monitor", "{{ .Values.monitor.tag }}", "spec.monitor.image"},
+		{"runway.yaml", "example.org/gateway", "{{ .AppVersion }}", "spec.image"},
+	} {
+		s := sourceForPath(t, result, tc.path)
+		if len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionPartial {
+			t.Fatal(s)
+		}
+		d := s.Dependencies[0]
+		if d.Name != tc.name || d.Raw != tc.name+":"+tc.tag || d.SourceGroup != tc.group || d.Version != "" || d.VersionConstraint != "" || d.Attributes["digest"] != "" || d.Scope != ScopeRuntime {
+			t.Fatal(d)
+		}
+	}
+}

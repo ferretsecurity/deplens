@@ -296,6 +296,9 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	case kind == "TraefikProxy" && api == "gateway.traefik.io/v1alpha1":
 		images.add(workloadMap(root, "spec.deployment"), prefix+"spec.deployment")
 		return
+	case kind == "OBCluster" && api == "oceanbase.oceanbase.com/v1alpha1":
+		images.addImageFields(root, prefix, "spec.observer", "spec.monitor")
+		return
 	case kind == "RunwayService" && api == "runway/v1":
 		images.addList(workloadMap(root, "spec")["sidecars"], prefix+"spec.sidecars")
 		return
@@ -454,6 +457,7 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		kind == "Image" && api == "caching.internal.knative.dev/v1alpha1",
 		kind == "SparkApplication" && (api == "sparkoperator.k8s.io/v1beta1" || api == "sparkoperator.k8s.io/v1beta2"),
 		kind == "ConfigurationRevision" && api == "pkg.crossplane.io/v1",
+		kind == "RunwayKubernetesService" && api == "runway/v1",
 		kind == "FairwayManifest" && api == "fairway/v1",
 		kind == "FlinkDeployment" && api == "flink.apache.org/v1beta1",
 		kind == "Tenant" && api == "minio.min.io/v2":
@@ -886,9 +890,11 @@ func (images *workloadImages) addScoped(raw any, path string, scope DependencySc
 }
 
 // Match one variable in the tag only. Never evaluate template actions.
+const qualifiedTagField = `(?:\.|\$)[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)+`
+
 var workloadTagVariable = regexp.MustCompile(
 	`^(?:\w[\w.-]*)?` +
-		`(?:\$[a-zA-Z_]\w*|\$?\{[a-zA-Z_]\w*\}|\{\{[ \t]*[a-zA-Z_]\w*[ \t]*\}\}|\[[A-Z][A-Z0-9_-]*\]|<[a-zA-Z_][a-zA-Z0-9_ -]*>)` +
+		`(?:\$[a-zA-Z_]\w*|\$?\{[a-zA-Z_]\w*\}|\{\{[ \t]*(?:\.?[a-zA-Z_]\w*|` + qualifiedTagField + `)[ \t]*\}\}|\[[A-Z][A-Z0-9_-]*\]|<[a-zA-Z_][a-zA-Z0-9_ -]*>)` +
 		`[\w.-]*$`,
 )
 
