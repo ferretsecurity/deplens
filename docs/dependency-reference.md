@@ -811,8 +811,11 @@ Flux ImageRepository and supported operator images use `spec.image`.
 CloudNativePG catalogs use `spec.images[i].image`. A repository without a
 tag or digest has no inferred version. Status fields are ignored.
 
-If YAML parsing fails before any images are found in a `templates/` directory,
-the detector retries with single-line Go template actions masked. It reads
+If YAML parsing fails before any images are found, the detector retries in
+`templates/` directories and in files starting with `apiVersion` or `kind`.
+It masks single-line template actions or uppercase bracket placeholders
+such as `[PROJECT]`. Repeated unrelated keys in template branches are
+tolerated. Ambiguous image fields or workload paths stop recovery. It reads
 literal images from Pods, Deployments, StatefulSets, DaemonSets, ReplicaSets,
 Jobs and CronJobs. It reports partial extraction because conditions and values
 are unresolved. Images with templated names or tags are skipped. If all images

@@ -727,3 +727,22 @@ func TestKubernetesTemplateSourceWithoutLiteralImages(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesInlineTemplateBranches(t *testing.T) {
+	const prefix = "apiVersion: v1\nkind: Pod\nspec:\n  containers:\n    - image: example/app:1\n"
+	for _, tc := range []struct {
+		extra string
+		want  int
+	}{
+		{"      name: {{ .Name }}", 1},
+		{"      {{ if .Flag }}\n      name: a\n      {{ else }}\n      name: b\n      {{ end }}", 1},
+		{"      {{ if .Flag }}\n      image: other:1\n      {{ end }}", 0},
+		{"      name: {{ .Name }}\n  containers: []", 0},
+		{"      name: [BAD]-suffix\n      broken: [", 0},
+	} {
+		got, err := (kubernetesParser{}).Analyze("pod.yaml", []byte(prefix+tc.extra))
+		if err != nil || len(got.Dependencies) != tc.want || got.Recognized != (tc.want > 0) {
+			t.Fatalf("%s: %+v %v", tc.extra, got, err)
+		}
+	}
+}

@@ -14,10 +14,18 @@ const templateImageMarker = "TEMPLATE$"
 
 var templateAction = regexp.MustCompile(`\{\{[^{}\r\n]*\}\}`)
 
+var workloadHeader = regexp.MustCompile(`^(?:\s*#[^\n]*\n|\s*\n|---[ \t]*\n)*(?:apiVersion|kind):`)
+var bracketVariable = regexp.MustCompile(`\[[A-Z][A-Z0-9_]+\]`)
+
 // Recover literal image declarations when template actions prevent YAML decoding.
 // The marker is invalid in both Docker names and tags, including quoted ones.
 func templateWorkloadImages(path string, content []byte) workloadImages {
-	if !strings.Contains("/"+filepath.ToSlash(path), "/templates/") || !bytes.Contains(content, []byte("{{")) {
+	chart := strings.Contains("/"+filepath.ToSlash(path), "/templates/")
+	actions := bytes.Contains(content, []byte("{{"))
+	if (!actions && !bracketVariable.Match(content)) || (!chart && !workloadHeader.Match(content)) {
+		return workloadImages{}
+	}
+	if bytes.Contains(content, []byte(templateImageMarker)) {
 		return workloadImages{}
 	}
 	var masked bytes.Buffer
@@ -27,7 +35,11 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 			masked.WriteByte('\n')
 			continue
 		}
-		line = templateAction.ReplaceAllLiteral(line, []byte(templateImageMarker))
+		if actions {
+			line = templateAction.ReplaceAllLiteral(line, []byte(templateImageMarker))
+		} else {
+			line = bracketVariable.ReplaceAllLiteral(line, []byte(templateImageMarker))
+		}
 		if bytes.Contains(line, []byte("{{")) || bytes.Contains(line, []byte("}}")) {
 			return workloadImages{}
 		}
@@ -37,7 +49,7 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 	var images workloadImages
 	decoder := yaml.NewDecoder(&masked)
 	for {
-		var document any
+		var document yaml.Node
 		err := decoder.Decode(&document)
 		if err == io.EOF {
 			break
@@ -45,7 +57,13 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 		if err != nil {
 			return workloadImages{}
 		}
-		root, _ := asStringMap(document)
+		var root map[string]any
+		if err := document.Decode(&root); err != nil {
+			root = nil
+			if !actions || !removeTemplateDuplicates(&document) || document.Decode(&root) != nil {
+				return workloadImages{}
+			}
+		}
 		switch root["kind"] {
 		case "Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob":
 			start := len(images.dependencies)
@@ -58,9 +76,42 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 			}
 		}
 	}
-	if len(images.dependencies) == 0 && (!images.templatedImage || bytes.Contains(content, []byte(templateImageMarker))) {
+	if len(images.dependencies) == 0 && !images.templatedImage {
 		return workloadImages{}
 	}
 	images.incomplete = append(images.incomplete, "Only literal container images were read. Template actions were not evaluated.")
 	return images
+}
+
+// Flattening conditional branches can repeat unrelated fields such as labels.
+// Never choose between competing workload paths, images or hook scopes.
+func removeTemplateDuplicates(node *yaml.Node) bool {
+	if node.Kind != yaml.MappingNode {
+		for _, child := range node.Content {
+			if !removeTemplateDuplicates(child) {
+				return false
+			}
+		}
+		return true
+	}
+	seen := make(map[string]bool)
+	fields := node.Content[:0]
+	for i := 0; i < len(node.Content); i += 2 {
+		key, value := node.Content[i], node.Content[i+1]
+		if key.Kind != yaml.ScalarNode || !removeTemplateDuplicates(value) {
+			return false
+		}
+		if seen[key.Value] {
+			switch key.Value {
+			case "apiVersion", "kind", "metadata", "annotations", "helm.sh/hook",
+				"spec", "template", "jobTemplate", "containers", "initContainers", "ephemeralContainers", "image":
+				return false
+			}
+			continue
+		}
+		seen[key.Value] = true
+		fields = append(fields, key, value)
+	}
+	node.Content = fields
+	return true
 }

@@ -315,3 +315,14 @@ func TestKubernetesDynamicTemplateScan(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+func TestKubernetesBracketPlaceholderScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "placeholder.yaml")
+	if s.Analysis.Presence != PresencePresent || s.Analysis.Extraction != ExtractionUnsupported || len(s.Dependencies) != 0 {
+		t.Fatalf("%+v", s)
+	}
+}
