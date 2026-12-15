@@ -1102,7 +1102,7 @@ rules:
     package-type: docker
     form: deployment-definition
     roles: [declaration, configuration]
-    filename-regex: '(?i)\.ya?ml$'
+    filename-regex: '(?i)\.(ya?ml|json)$'
     analyzer:
       type: kubernetes-images
   - id: helm-values

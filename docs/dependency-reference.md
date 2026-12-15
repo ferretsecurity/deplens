@@ -777,8 +777,8 @@ does not render templates or merge chart defaults.
 ## Kubernetes workload images
 
 The `kubernetes-images` detector reads Pod, Deployment, ReplicaSet, DaemonSet,
-StatefulSet, ReplicationController, Job and CronJob manifests in YAML, including
-multi-document files and v1 Lists. Each literal image in a container, init
+StatefulSet, ReplicationController, Job and CronJob manifests in YAML or JSON, including
+multi-document YAML files and v1 Lists. Each literal image in a container, init
 container or ephemeral container is a direct runtime Docker dependency.
 The tag goes in `version` and the digest goes in `attributes.digest`.
 The `source_group` gives the field path within the document, for example

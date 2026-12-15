@@ -2,8 +2,10 @@ package analyze
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 
 	"github.com/distribution/reference"
@@ -21,51 +23,58 @@ func (kubernetesParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	if !bytes.Contains(content, []byte("apiVersion")) || !bytes.Contains(content, []byte("image")) {
 		return sourceAnalyzerResult{}, nil
 	}
-	var dependencies []DependencyReference
-	var incomplete []string
-	decoder := yaml.NewDecoder(bytes.NewReader(content))
-	for {
-		var document any
-		err := decoder.Decode(&document)
-		if err == io.EOF {
-			break
+	var images workloadImages
+	if strings.EqualFold(filepath.Ext(path), ".json") {
+		var root map[string]any
+		if err := json.Unmarshal(content, &root); err != nil {
+			return sourceAnalyzerResult{}, nil
 		}
-		if err != nil {
-			if len(dependencies) == 0 && len(incomplete) == 0 {
-				return sourceAnalyzerResult{}, nil
+		images.addDocument(root)
+	} else {
+		decoder := yaml.NewDecoder(bytes.NewReader(content))
+		for {
+			var document any
+			err := decoder.Decode(&document)
+			if err == io.EOF {
+				break
 			}
-			incomplete = append(incomplete, fmt.Sprintf("parse %q: %v", path, err))
-			break
-		}
-		root, _ := asStringMap(document)
-		if root["kind"] == "List" && root["apiVersion"] == "v1" {
-			items, _ := root["items"].([]any)
-			for i, item := range items {
-				workload, _ := asStringMap(item)
-				images, messages := kubernetesImages(workload, fmt.Sprintf("items[%d].", i))
-				dependencies = append(dependencies, images...)
-				incomplete = append(incomplete, messages...)
+			if err != nil {
+				if len(images.dependencies) > 0 || len(images.incomplete) > 0 {
+					images.incomplete = append(images.incomplete, fmt.Sprintf("parse %q: %v", path, err))
+				}
+				break
 			}
-			continue
+			root, _ := asStringMap(document)
+			images.addDocument(root)
 		}
-		images, messages := kubernetesImages(root, "")
-		dependencies = append(dependencies, images...)
-		incomplete = append(incomplete, messages...)
 	}
-	if len(dependencies) == 0 && len(incomplete) == 0 {
+	if len(images.dependencies) == 0 && len(images.incomplete) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
-	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	sortDependencyReferences(images.dependencies)
+	return semanticAnalyzerResult(images.dependencies, images.incomplete), nil
 }
 
-func kubernetesImages(root map[string]any, prefix string) ([]DependencyReference, []string) {
+func (images *workloadImages) addDocument(root map[string]any) {
+	if root["kind"] == "List" && root["apiVersion"] == "v1" {
+		items, _ := root["items"].([]any)
+		for i, item := range items {
+			workload, _ := asStringMap(item)
+			images.addWorkload(workload, fmt.Sprintf("items[%d].", i))
+		}
+		return
+	}
+	images.addWorkload(root, "")
+}
+
+func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	kind, _ := root["kind"].(string)
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
 	case api == "argoproj.io/v1alpha1":
-		return argoWorkflowImages(root, kind, prefix)
+		images.addArgoWorkflow(root, kind, prefix)
+		return
 	case kind == "Pod" && api == "v1":
 		path = "spec"
 	case kind == "CronJob" && (api == "batch/v1" || api == "batch/v1beta1"):
@@ -77,23 +86,21 @@ func kubernetesImages(root map[string]any, prefix string) ([]DependencyReference
 		case "Deployment", "ReplicaSet", "StatefulSet", "DaemonSet":
 			path = "spec.template.spec"
 		default:
-			return nil, nil
+			return
 		}
 	default:
-		return nil, nil
+		return
 	}
 	spec := root
 	for _, field := range strings.Split(path, ".") {
 		spec, _ = asStringMap(spec[field])
 	}
-	var images workloadImages
 	for _, field := range []string{"containers", "initContainers", "ephemeralContainers"} {
 		images.addList(spec[field], prefix+path+"."+field)
 	}
-	return images.dependencies, images.incomplete
 }
 
-func argoWorkflowImages(root map[string]any, kind, prefix string) ([]DependencyReference, []string) {
+func (images *workloadImages) addArgoWorkflow(root map[string]any, kind, prefix string) {
 	spec, _ := asStringMap(root["spec"])
 	path := prefix + "spec"
 	switch kind {
@@ -102,9 +109,8 @@ func argoWorkflowImages(root map[string]any, kind, prefix string) ([]DependencyR
 		spec, _ = asStringMap(spec["workflowSpec"])
 		path += ".workflowSpec"
 	default:
-		return nil, nil
+		return
 	}
-	var images workloadImages
 	templates, _ := spec["templates"].([]any)
 	for i, raw := range templates {
 		template, _ := asStringMap(raw)
@@ -118,7 +124,6 @@ func argoWorkflowImages(root map[string]any, kind, prefix string) ([]DependencyR
 		set, _ := asStringMap(template["containerSet"])
 		images.addList(set["containers"], base+"containerSet.containers")
 	}
-	return images.dependencies, images.incomplete
 }
 
 type workloadImages struct {

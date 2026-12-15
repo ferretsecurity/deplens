@@ -61,3 +61,17 @@ func TestArgoIgnoresUnrelatedTemplates(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesJSONRequiresWorkloadObject(t *testing.T) {
+	const pod = `{"kind":"Pod","apiVersion":"v1","spec":{"containers":[{"image":"redis:7"}]}}`
+	for _, content := range []string{
+		pod + pod, "[" + pod + "]", `{"example":` + pod + "}",
+		`{"kind":"Pod","apiVersion":"other/v1","spec":{"containers":[{"image":"wrong"}]}}`,
+		"kind: Pod\napiVersion: v1\nspec: {containers: [{image: wrong}]}",
+	} {
+		result, err := (kubernetesParser{}).Analyze("fixture.JSON", []byte(content))
+		if err != nil || len(result.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", content, result, err)
+		}
+	}
+}
