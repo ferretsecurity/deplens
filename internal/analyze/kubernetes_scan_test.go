@@ -160,3 +160,24 @@ func TestRenderedWorkloadScan(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestTalosMachineScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "talos.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	want := map[string]string{
+		"ghcr.io/siderolabs/kubelet":     "machine.kubelet.image",
+		"registry.k8s.io/kube-apiserver": "cluster.apiServer.image",
+	}
+	for _, d := range s.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Version != "v1.36.0" || d.Scope != ScopeRuntime {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}

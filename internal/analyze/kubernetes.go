@@ -20,7 +20,8 @@ func newKubernetesParser(kubernetesConfig) (sourceAnalyzer, error) {
 }
 
 func (kubernetesParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	if !bytes.Contains(content, []byte("apiVersion")) || !bytes.Contains(content, []byte("image")) {
+	if !bytes.Contains(content, []byte("image")) ||
+		(!bytes.Contains(content, []byte("apiVersion")) && !bytes.Contains(content, []byte("v1alpha1"))) {
 		return sourceAnalyzerResult{}, nil
 	}
 	var images workloadImages
@@ -58,6 +59,21 @@ func (kubernetesParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 func (images *workloadImages) addDocument(root map[string]any) {
 	var field string
 	switch {
+	case root["apiVersion"] == "v1alpha1":
+		images.addTalosComponent(root)
+		return
+	case root["version"] == "v1alpha1" && root["apiVersion"] == nil && root["kind"] == nil:
+		machine, _ := asStringMap(root["machine"])
+		cluster, ok := asStringMap(root["cluster"])
+		if !ok || (machine["type"] != "controlplane" && machine["type"] != "worker") {
+			return
+		}
+		images.add(machine["install"], "machine.install")
+		images.add(machine["kubelet"], "machine.kubelet")
+		for _, field := range []string{"apiServer", "controllerManager", "proxy", "scheduler", "etcd", "coreDNS"} {
+			images.add(cluster[field], "cluster."+field)
+		}
+		return
 	case len(root) == 1 && root["resources"] != nil:
 		field = "resources"
 	case root["calls"] != nil && root["outputs"] != nil && root["output"] != nil &&
@@ -83,6 +99,21 @@ func (images *workloadImages) addDocument(root map[string]any) {
 	for i, item := range items {
 		workload, _ := asStringMap(item)
 		images.addWorkload(workload, fmt.Sprintf("%s[%d].", field, i))
+	}
+}
+
+func (images *workloadImages) addTalosComponent(root map[string]any) {
+	switch root["kind"] {
+	case "KubeletConfig", "KubeAPIServerConfig", "KubeControllerManagerConfig", "KubeProxyConfig",
+		"KubeSchedulerConfig", "EtcdMemberConfig", "KubeCoreDNSConfig":
+		images.add(root, "")
+	case "UnattendedInstallConfig":
+		images.add(root["installer"], "installer")
+	case "KubeStaticPodConfig":
+		pod, _ := asStringMap(root["pod"])
+		if pod["apiVersion"] == "v1" && pod["kind"] == "Pod" {
+			images.addPodSpec(pod, "pod.", "spec")
+		}
 	}
 }
 
@@ -284,7 +315,10 @@ func (images *workloadImages) addScoped(raw any, path string, scope DependencySc
 	if !exists {
 		return
 	}
-	group := path + ".image"
+	group := "image"
+	if path != "" {
+		group = path + ".image"
+	}
 	text, _ := image.(string)
 	dep, ok := dockerImageDependency(text)
 	if _, err := reference.Parse(text); err != nil || !ok {

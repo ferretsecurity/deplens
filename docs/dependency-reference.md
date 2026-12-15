@@ -797,6 +797,13 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+For Talos `v1alpha1` machine configurations, the detector reads installer and
+kubelet images under `machine` and API server, controller manager, proxy,
+scheduler, etcd and CoreDNS images under `cluster`. It requires both sections
+and a machine type of `controlplane` or `worker`. It also reads explicit
+images in the corresponding `v1alpha1` component documents, unattended
+installers and static Pods. Image verification patterns are ignored.
+
 The detector also reads recognized workloads inside a standalone `resources`
 list when it is the only top-level field. In rendered KubeVela files with
 `calls`, `output`, `outputs` and optional `traits` maps, it reads the primary

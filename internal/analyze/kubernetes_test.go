@@ -387,3 +387,47 @@ output:
 		delete(want, d.Name)
 	}
 }
+
+func TestTalosComponentImages(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("components.yaml", []byte(`apiVersion: v1alpha1
+kind: KubeletConfig
+image: example/kubelet:1
+---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer: {image: "example/installer:1"}
+---
+apiVersion: v1alpha1
+kind: KubeStaticPodConfig
+pod:
+  apiVersion: v1
+  kind: Pod
+  spec: {containers: [{image: "nginx:1"}]}
+---
+apiVersion: v1alpha1
+kind: ImageVerificationConfig
+rules: [{image: "wrong:1"}]
+---
+apiVersion: other/v1alpha1
+kind: KubeletConfig
+image: wrong
+---
+version: v1alpha1
+machine: {type: other, install: {image: wrong}}
+cluster: {}
+`))
+	want := map[string]string{
+		"example/kubelet":   "image",
+		"example/installer": "installer.image",
+		"nginx":             "pod.spec.containers[0].image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}

@@ -1,0 +1,8 @@
+version: v1alpha1
+machine:
+  type: controlplane
+  kubelet:
+    image: ghcr.io/siderolabs/kubelet:v1.36.0
+cluster:
+  apiServer:
+    image: registry.k8s.io/kube-apiserver:v1.36.0
