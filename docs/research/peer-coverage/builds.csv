@@ -148,3 +148,4 @@
 153,ec408909,Recover literal Go headers in partially invalid manifests v137,0,7,1,0,182617,0,43.25,2816
 154,d52fd27f,Detect GitHub archives declared in Bazel Starlark macros v138,68,313,282,0,183280,0,27.72,2900
 155,e2f3762d,Read Maven coordinates in Bazel workspaces and macros v139,4,269,241,0,183794,0,26.13,2743
+156,2ebe9625,Read numeric releases and dated Rust toolchain channels v140,502,502,224,0,185022,0,29.22,2907
