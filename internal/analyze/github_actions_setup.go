@@ -38,6 +38,25 @@ const githubToolComparison = `(?:~>|[<>]=?|[=~^])[ \t]*[vV]?[0-9]+(?:\.[0-9]+){0
 
 var githubToolRange = regexp.MustCompile(`^` + githubToolComparison + `(?:(?:[ \t]+|[ \t]*\|\|[ \t]*)` + githubToolComparison + `)*$`)
 
+var githubNodeLTS = regexp.MustCompile(`^lts/(?:[A-Za-z]+|\*)$`)
+
+func githubSetupChannel(tool, value string) bool {
+	switch tool {
+	case "node":
+		return value == "latest" || value == "current" || value == "node" || githubNodeLTS.MatchString(value)
+	case "go":
+		return value == "stable" || value == "oldstable"
+	case "bun":
+		return value == "latest" || value == "canary"
+	case "uv":
+		return value == "latest" || value == "latest-known"
+	case "rust":
+		return githubRustChannel(value)
+	default:
+		return false
+	}
+}
+
 func githubRustChannel(value string) bool {
 	channel, date, dated := strings.Cut(value, "-")
 	switch channel {
@@ -64,7 +83,7 @@ func githubSetupDependency(action DependencyReference, step *yaml.Node, group st
 	// Read the original scalar so a Python version like 3.10 retains its last digit.
 	version := strings.TrimSpace(node.Value)
 	if !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) &&
-		!(input.name == "rust" && githubRustChannel(version)) {
+		!githubSetupChannel(input.name, version) {
 		return DependencyReference{}, false
 	}
 	return DependencyReference{

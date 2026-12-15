@@ -154,3 +154,36 @@ jobs:
 		t.Errorf("missing inputs %v", want)
 	}
 }
+
+func TestGitHubSetupChannelInputs(t *testing.T) {
+	got, err := (githubActionsActionParser{}).Analyze("action.yml", []byte(`
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with: {node-version: lts/Jod}
+    - uses: oven-sh/setup-bun@v2
+      with: {bun-version: canary}
+    - uses: astral-sh/setup-uv@v6
+      with: {version: latest-known}
+    - uses: actions/setup-go@v5
+      with: {go-version: oldstable}
+    - uses: actions/setup-go@v5
+      with: {go-version: latest-known}
+    - uses: actions/setup-node@v4
+      with: {node-version: lts/../../local}
+    - uses: actions/setup-python@v5
+      with: {python-version: stable}
+    - uses: other/setup-bun@v2
+      with: {bun-version: canary}
+`))
+	if err != nil || len(got.Dependencies) != 12 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for name, want := range map[string]string{"node": "lts/Jod", "bun": "canary", "uv": "latest-known", "go": "oldstable"} {
+		dep := dependencyByName(t, got.Dependencies, name)
+		if dep.Version != "" || dep.VersionConstraint != want || dep.Raw != name+"@"+want || dep.Scope != ScopeBuild {
+			t.Errorf("%+v", dep)
+		}
+	}
+}

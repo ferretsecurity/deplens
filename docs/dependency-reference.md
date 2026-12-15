@@ -922,6 +922,16 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `gradle/actions/setup-gradle` | `gradle-version` | `gradle` |
 | `subosito/flutter-action` | `flutter-version` | `flutter` |
 
+Setup inputs can select a release channel. Deplens keeps the literal selector
+in `version_constraint` and leaves `version` empty.
+
+| Tool | Recognized selectors |
+| --- | --- |
+| Node.js | `latest`, `current`, `node`, `lts/*` and `lts/` followed by an alphabetic name |
+| Go | `stable`, `oldstable` |
+| Bun | `latest`, `canary` |
+| uv | `latest`, `latest-known` |
+
 Explicit Rust inputs also accept `stable`, `beta` and `nightly`, optionally
 followed by a calendar date as in `nightly-2026-01-15`. These selectors
 stay in `version_constraint`. The action revision alone supplies no tool input.
