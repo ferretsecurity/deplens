@@ -237,7 +237,13 @@ func githubYAMLField(node *yaml.Node, path ...string) *yaml.Node {
 }
 
 // Require an explicit boundary so a suffix such as v2.x cannot become v2.
-var githubAnnotatedVersion = regexp.MustCompile(`^(v[0-9]+(?:\.[0-9]+)*)(?:[,;]\s+\S.*|\s+(?:\([^()]+\)|#\s+\S.*|https://github\.com/\S+|pinned to commit hash|for .+ pinned the tag .+))$`)
+var githubAnnotatedVersion = regexp.MustCompile(
+	`^(v[0-9]+(?:\.[0-9]+)*|[0-9]+\.[0-9]+\.[0-9]+)` +
+		`(?:[,;]\s+\S.*|\s+(?:` +
+		`\([^()]+\)|#\s+\S.*|https://github\.com/\S+|pinned to commit hash|for .+ pinned the tag .+|` +
+		`[0-9]{4}-[0-9]{2}-[0-9]{2}|zizmor: ignore\[[^\]]+\]|- @[\w-]+ fork|` +
+		`latest(?: version)?(?:, .+| \([^()]+\))?|(?i:deprecated)(?:/EOL)?(?: - .+)?|TODO(?:\([^)]+\))? .+` +
+		`))$`)
 
 func addGitHubVersionComment(dep *DependencyReference, uses *yaml.Node) {
 	if uses == nil || uses.Kind != yaml.ScalarNode || uses.LineComment == "" || strings.TrimSpace(uses.Value) != dep.Raw {
@@ -254,7 +260,7 @@ func addGitHubVersionComment(dep *DependencyReference, uses *yaml.Node) {
 	}
 	// A ratchet annotation repeats the full action path, including any subpath.
 	path, _, _ := strings.Cut(dep.Raw, "@")
-	for _, prefix := range []string{"ratchet:" + path + "@", "tag=", "@", "pin @"} {
+	for _, prefix := range []string{"ratchet:" + path + "@", "tag=", "renovate: tag=", "@", "pin @"} {
 		if version, ok := strings.CutPrefix(label, prefix); ok {
 			label = version
 			break

@@ -396,7 +396,7 @@ Common cross-ecosystem conventions include:
 | `source_ref` | Branch, tag, revision, or other source reference. |
 | `source_ref_kind` | Kind of `source_ref`, such as `branch`, `tag`, `commit`, `revision`, or `ref`. |
 | `source_requested_ref` | Requested branch, tag, or other ref when the lockfile also records a resolved revision. |
-| `version_comment` | Unverified version label from the trailing YAML comment on a SHA-pinned GitHub Actions `uses` value. Accepts a bare label or one prefixed by `tag=`, `@`, `pin @` or `ratchet:owner/repository@`. A ratchet annotation must repeat the exact action path, including any subpath. Also recognizes `pin v1.2.3` and leading numeric tags like `v1.2.3 (sha-pinned)`, `v2, pinned 2026-08-09` or `v4 # note`. The label keeps its original spelling. The SHA stays in `source_ref` and `version_constraint`. |
+| `version_comment` | Unverified version label from the trailing YAML comment on a SHA-pinned GitHub Actions `uses` value. Accepts a bare label or one prefixed by `tag=`, `renovate: tag=`, `@`, `pin @` or `ratchet:owner/repository@`. A ratchet annotation must repeat the exact action path, including any subpath. Also recognizes `pin v1.2.3` and leading numeric tags like `v1.2.3 (sha-pinned)`, `v2, pinned 2026-08-09` or `v4 # note`. A numeric version can also precede a date, release status such as `latest` or `Deprecated/EOL`, a fork credit, a TODO or a zizmor ignore directive. The label keeps its original spelling. The SHA stays in `source_ref` and `version_constraint`. |
 | `checksum` | Ecosystem-native checksum. |
 | `digest` | Content or image digest, including its algorithm when available. |
 | `integrity` | Ecosystem-native integrity value. |
