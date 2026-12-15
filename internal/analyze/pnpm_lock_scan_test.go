@@ -45,6 +45,26 @@ dependencies:
 			},
 		},
 		{
+			name: "v13 declaration also present in the bootstrap store",
+			content: `lockfileVersion: '9.0'
+packages:
+  pnpm@12.29.0: {}
+---
+{
+	"lockfileVersion": "13.0",
+	"projects": {
+		".": {
+			"devDependencies": {"pnpm": "12.29.0",},
+		},
+	},
+	"packages": {"pnpm@12.29.0": {},},
+}
+`,
+			want: []DependencyReference{
+				{PackageType: "npm", Raw: "pnpm@12.29.0", Name: "pnpm", Version: "12.29.0", SourceGroup: "devDependencies", Attributes: map[string]string{"specifier": "12.29.0"}},
+			},
+		},
+		{
 			name: "recognizes a later document",
 			content: `unrelated: true
 ---

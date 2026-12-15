@@ -16,8 +16,8 @@ func TestScanUnsupportedJavaScriptLockfileVersions(t *testing.T) {
 		{"npm-shrinkwrap.json", "99", `{"lockfileVersion":99}`, false},
 		{"bun.lock", "4", `{"lockfileVersion":4,"packages":{"foo":["foo@1.0.0","",{}]}}`, true},
 		{"bun.lock", "99", `{"lockfileVersion":99}`, false},
-		{"pnpm-lock.yaml", "13.0", "lockfileVersion: '13.0'\nprojects:\n  .:\n    dependencies:\n      foo: link:../foo", false},
-		{"pnpm-lock.yaml", "13.0", "lockfileVersion: '13.0'\npackages:\n  foo@1.0.0: {}", true},
+		{"pnpm-lock.yaml", "99.0", "lockfileVersion: '99.0'\nprojects:\n  .:\n    dependencies:\n      foo: link:../foo", false},
+		{"pnpm-lock.yaml", "99.0", "lockfileVersion: '99.0'\nprojects: [future]\npackages:\n  foo@1.0.0: {}", true},
 		{"pnpm-lock.yaml", "99", "lockfileVersion: 99\n---\nlockfileVersion: 9\npackages:\n  foo@1.0.0: {}", true},
 	} {
 		t.Run(tc.path+"/"+tc.version, func(t *testing.T) {

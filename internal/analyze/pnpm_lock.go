@@ -17,11 +17,9 @@ type pnpmLockParser struct{}
 var pnpmLockRegistryHost = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]+)?$`)
 
 type pnpmLockFile struct {
-	LockfileVersion      string                        `yaml:"lockfileVersion"`
-	Importers            map[string]pnpmLockImporter   `yaml:"importers"`
-	Dependencies         map[string]pnpmLockDependency `yaml:"dependencies"`
-	DevDependencies      map[string]pnpmLockDependency `yaml:"devDependencies"`
-	OptionalDependencies map[string]pnpmLockDependency `yaml:"optionalDependencies"`
+	LockfileVersion  string                      `yaml:"lockfileVersion"`
+	Importers        map[string]pnpmLockImporter `yaml:"importers"`
+	pnpmLockImporter `yaml:",inline"`
 	// `packages` lists every resolved version in the store (transitive, etc.).
 	Packages pnpmLockPackages `yaml:"packages"`
 }
@@ -67,8 +65,11 @@ type pnpmLockImporter struct {
 }
 
 type pnpmLockDependency struct {
-	Version   string `yaml:"version"`
-	Specifier string `yaml:"specifier"`
+	Version    string `yaml:"version"`
+	Specifier  string `yaml:"specifier"`
+	attributes map[string]string
+	originKind OriginKind
+	name       string
 }
 
 type pnpmLockPackageID struct {
@@ -103,10 +104,14 @@ func (p pnpmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	var unsupportedVersions []string
 	recognized := false
 	for {
-		var file pnpmLockFile
-		if err := decoder.Decode(&file); err == io.EOF {
+		var document yaml.Node
+		if err := decoder.Decode(&document); err == io.EOF {
 			break
 		} else if err != nil {
+			return sourceAnalyzerResult{}, fmt.Errorf("parse yaml file %q: %w", path, err)
+		}
+		var file pnpmLockFile
+		if err := document.Decode(&file); err != nil {
 			return sourceAnalyzerResult{}, fmt.Errorf("parse yaml file %q: %w", path, err)
 		}
 		if file.LockfileVersion == "" {
@@ -114,20 +119,23 @@ func (p pnpmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		}
 		recognized = true
 		major, _, _ := strings.Cut(file.LockfileVersion, ".")
-		if major != "5" && major != "6" && major != "9" && !slices.Contains(unsupportedVersions, file.LockfileVersion) {
+		if major != "5" && major != "6" && major != "9" && major != "13" && !slices.Contains(unsupportedVersions, file.LockfileVersion) {
 			unsupportedVersions = append(unsupportedVersions, file.LockfileVersion)
 		}
 
-		if importer, ok := file.Importers["."]; ok {
-			dependencies = file.appendDependencies(dependencies, seen, "dependencies", importer.Dependencies)
-			dependencies = file.appendDependencies(dependencies, seen, "devDependencies", importer.DevDependencies)
-			dependencies = file.appendDependencies(dependencies, seen, "optionalDependencies", importer.OptionalDependencies)
-		} else {
-			dependencies = file.appendDependencies(dependencies, seen, "dependencies", file.Dependencies)
-			dependencies = file.appendDependencies(dependencies, seen, "devDependencies", file.DevDependencies)
-			dependencies = file.appendDependencies(dependencies, seen, "optionalDependencies", file.OptionalDependencies)
+		importer, hasRoot := file.Importers["."]
+		if major == "13" {
+			var v13 pnpmLockV13
+			if err := document.Decode(&v13); err != nil {
+				return sourceAnalyzerResult{}, fmt.Errorf("parse yaml file %q: %w", path, err)
+			}
+			importer = v13.rootImporter(file.Packages)
+		} else if !hasRoot {
+			importer = file.pnpmLockImporter
 		}
-
+		dependencies = file.appendDependencies(dependencies, seen, "dependencies", importer.Dependencies)
+		dependencies = file.appendDependencies(dependencies, seen, "devDependencies", importer.DevDependencies)
+		dependencies = file.appendDependencies(dependencies, seen, "optionalDependencies", importer.OptionalDependencies)
 		dependencies = file.appendTransitiveFromPackages(dependencies, seen)
 	}
 
@@ -149,9 +157,12 @@ func (file pnpmLockFile) appendTransitiveFromPackages(dependencies []DependencyR
 		}
 	}
 	slices.Sort(keys)
+	major, _, _ := strings.Cut(file.LockfileVersion, ".")
 	for _, key := range keys {
 		id, _, registry := file.registryPackageID(key)
-		if id.name == "" {
+		if major == "13" {
+			id.name, id.version = pnpmLockLocatorNameVersion(key)
+		} else if id.name == "" {
 			packageKey, _, _ := strings.Cut(key, "(")
 			id.name, id.version = pnpmLockPackageKeyNameVersion(packageKey, file.LockfileVersion)
 			id.version, _ = pnpmLockVersionAndPeerContext(id.version)
@@ -167,7 +178,6 @@ func (file pnpmLockFile) appendTransitiveFromPackages(dependencies []DependencyR
 				if dep.Attributes["registry"] != registry {
 					dep.OriginKind = ""
 					dep.Attributes = nil
-					seen[id] = 0
 				}
 			}
 			continue
@@ -177,13 +187,14 @@ func (file pnpmLockFile) appendTransitiveFromPackages(dependencies []DependencyR
 			raw = name + "@" + version
 		}
 		dep := DependencyReference{Raw: raw, Name: name, Version: version}
-		storeIndex := 0
+		if major == "13" && (strings.HasPrefix(version, "file:") || strings.HasPrefix(version, "link:")) {
+			dep = file.importerDependency(name, pnpmLockDependency{Version: version}, "")
+		}
 		if registry != "" {
 			dep.OriginKind = OriginRegistry
 			dep.Attributes = map[string]string{"registry": registry}
-			storeIndex = len(dependencies) + 1
 		}
-		seen[id] = storeIndex
+		seen[id] = len(dependencies) + 1
 		dependencies = append(dependencies, dep)
 	}
 	return dependencies
@@ -302,10 +313,20 @@ func pnpmLockLocatorNameVersion(key string) (name, version string) {
 }
 
 func (file pnpmLockFile) appendDependencies(dependencies []DependencyReference, seen map[pnpmLockPackageID]int, sourceGroup string, values map[string]pnpmLockDependency) []DependencyReference {
+	major, _, _ := strings.Cut(file.LockfileVersion, ".")
 	for _, name := range sortedPNPMLockDependencyNames(values) {
 		dep := file.importerDependency(name, values[name], sourceGroup)
-		seen[pnpmLockPackageID{name: dep.Name, version: dep.Version}] = 0
-		dependencies = append(dependencies, dep)
+		id := pnpmLockPackageID{name: dep.Name, version: dep.Version}
+		if major == "13" && dep.Attributes["protocol"] != "" {
+			id.version = dep.Attributes["protocol"] + ":" + dep.Attributes["path"]
+		}
+		index := seen[id]
+		seen[id] = 0
+		if index > 0 {
+			dependencies[index-1] = dep
+		} else {
+			dependencies = append(dependencies, dep)
+		}
 	}
 	return dependencies
 }
@@ -316,14 +337,28 @@ func (file pnpmLockFile) importerDependency(name string, value pnpmLockDependenc
 		Name:        name,
 		Version:     value.Version,
 		SourceGroup: sourceGroup,
+		Attributes:  value.attributes,
+		OriginKind:  value.originKind,
+	}
+	if value.name != "" {
+		dep.Name = value.name
 	}
 	if value.Version == "" {
 		dep.VersionConstraint = value.Specifier
 		return dep
 	}
-	attributes := make(map[string]string)
+	attributes := value.attributes
+	if attributes == nil {
+		attributes = make(map[string]string)
+	}
 	if value.Specifier != "" {
 		attributes["specifier"] = value.Specifier
+	}
+	major, _, _ := strings.Cut(file.LockfileVersion, ".")
+	if major == "13" {
+		if target, version := pnpmLockLocatorNameVersion(value.Version); strings.HasPrefix(version, "file:") || strings.HasPrefix(version, "link:") {
+			dep.Name, value.Version = target, version
+		}
 	}
 	registryID, peerContext, registry := file.registryPackageID(value.Version)
 	switch {
@@ -335,9 +370,10 @@ func (file pnpmLockFile) importerDependency(name string, value pnpmLockDependenc
 	case strings.HasPrefix(value.Version, "link:"), strings.HasPrefix(value.Version, "file:"):
 		protocol, path, _ := strings.Cut(value.Version, ":")
 		dep.Version = ""
-		dep.OriginKind = OriginPath
-		if protocol == "link" && strings.HasPrefix(value.Specifier, "workspace:") {
+		if dep.OriginKind == OriginWorkspace || (protocol == "link" && strings.HasPrefix(value.Specifier, "workspace:")) {
 			dep.OriginKind = OriginWorkspace
+		} else {
+			dep.OriginKind = OriginPath
 		}
 		attributes["protocol"] = protocol
 		attributes["path"] = path
