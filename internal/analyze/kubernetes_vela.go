@@ -123,7 +123,7 @@ func velaWorkloadImage(doc map[string]any) bool {
 	if lexer.ErrorCount != 0 || len(stack) != 0 {
 		return false
 	}
-	output := velaField(tokens, "output")
+	output := velaEntry(tokens, "output", kind == "Deployment")
 	if len(output) == 0 || output[0] != "{" {
 		return false
 	}
@@ -139,8 +139,22 @@ func velaWorkloadImage(doc map[string]any) bool {
 	if len(containers) < 3 || containers[0] != "[" || containers[len(containers)-1] != "]" {
 		return false
 	}
-	first := velaEntry(containers[1:len(containers)-1], "")
+	first := velaEntry(containers[1:len(containers)-1], "", false)
 	return len(first) > 0 && first[0] == "{" && slices.Equal(velaField(first, "image"), []string{"parameter", ".", "image"})
+}
+
+// A Deployment can have a separate type constraint before its body.
+func velaDeploymentType(value []string) bool {
+	if slices.Equal(value, []string{"apps", ".", "#", "Deployment"}) {
+		return true
+	}
+	fields := make([]string, 0, 8)
+	for _, tok := range value {
+		if tok != "\n" && tok != "," {
+			fields = append(fields, tok)
+		}
+	}
+	return slices.Equal(fields, []string{"{", "apiVersion", ":", `"apps/v1"`, "kind", ":", `"Deployment"`, "}"})
 }
 
 // A field value can be a struct or shorthand such as spec: containers: [...].
@@ -148,11 +162,11 @@ func velaField(tokens []string, key string) []string {
 	if len(tokens) >= 2 && tokens[0] == "{" && tokens[len(tokens)-1] == "}" {
 		tokens = tokens[1 : len(tokens)-1]
 	}
-	return velaEntry(tokens, key)
+	return velaEntry(tokens, key, false)
 }
 
 // Find one direct field or, for an empty key, the first list element.
-func velaEntry(tokens []string, key string) []string {
+func velaEntry(tokens []string, key string, allowDeploymentType bool) []string {
 	var found []string
 	start, depth := 0, 0
 	for i := 0; i <= len(tokens); i++ {
@@ -181,7 +195,7 @@ func velaEntry(tokens []string, key string) []string {
 			return entry
 		}
 		if len(entry) >= 2 && (entry[0] == key || entry[0] == `"`+key+`"`) && entry[1] == ":" {
-			if found != nil {
+			if found != nil && !(allowDeploymentType && velaDeploymentType(found)) {
 				return []string{}
 			}
 			found = entry[2:]

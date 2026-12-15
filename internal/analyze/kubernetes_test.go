@@ -995,6 +995,11 @@ func TestKubernetesVelaDeploymentImage(t *testing.T) {
 		want bool
 	}{
 		{output, true},
+		{"output: apps.#Deployment\n" + output, true},
+		{"output: {\napiVersion: \"apps/v1\"\nkind: \"Deployment\"\n}\n" + output, true},
+		{"output: apps.#Service\n" + output, false},
+		{"output: {\napiVersion: \"apps/v1\"\nkind: \"Service\"\n}\n" + output, false},
+		{output + "\n" + output, false},
 		{"// " + output, false},
 		{"/*\n" + output + "\n*/", false},
 		{strings.Replace(output, "parameter.image", "parameter.imageName", 1), false},
