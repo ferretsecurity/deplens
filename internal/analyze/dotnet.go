@@ -128,7 +128,7 @@ func (dotnetPackagesLockParser) Analyze(path string, content []byte) (sourceAnal
 	if err := json.Unmarshal(content, &file); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse .NET packages lockfile %q: %w", path, err)
 	}
-	if file.Version == nil || (*file.Version != 1 && *file.Version != 2) {
+	if file.Version == nil {
 		return sourceAnalyzerResult{}, nil
 	}
 
@@ -162,7 +162,11 @@ func (dotnetPackagesLockParser) Analyze(path string, content []byte) (sourceAnal
 		}
 	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if *file.Version != 1 && *file.Version != 2 {
+		result = withUnsupportedLockfileVersions(result, "NuGet", fmt.Sprint(*file.Version))
+	}
+	return result, nil
 }
 
 func dotnetLockRelationship(lockType string) Relationship {

@@ -9,7 +9,7 @@ import (
 type swiftPackageResolvedParser struct{}
 
 type swiftPackageResolvedFile struct {
-	Version int                         `json:"version"`
+	Version *int                        `json:"version"`
 	Pins    []swiftPackageResolvedPin   `json:"pins"`
 	Object  *swiftPackageResolvedObject `json:"object"`
 }
@@ -42,11 +42,26 @@ func (swiftPackageResolvedParser) Analyze(path string, content []byte) (sourceAn
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Swift Package.resolved lockfile %q: %w", path, err)
 	}
 
-	pins, ok := swiftPackageResolvedPins(file)
-	if !ok {
+	if file.Version == nil {
 		return sourceAnalyzerResult{}, nil
 	}
-
+	var pins []swiftPackageResolvedPin
+	unsupported := false
+	switch *file.Version {
+	case 1:
+		if file.Object == nil {
+			return sourceAnalyzerResult{}, nil
+		}
+		pins = file.Object.Pins
+	case 2, 3:
+		pins = file.Pins
+	default:
+		pins = file.Pins
+		unsupported = true
+		if file.Object != nil {
+			pins = append(pins, file.Object.Pins...)
+		}
+	}
 	dependencies := make([]DependencyReference, 0, len(pins))
 	incomplete := make([]string, 0)
 	for index, pin := range pins {
@@ -59,21 +74,11 @@ func (swiftPackageResolvedParser) Analyze(path string, content []byte) (sourceAn
 	}
 
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
-}
-
-func swiftPackageResolvedPins(file swiftPackageResolvedFile) ([]swiftPackageResolvedPin, bool) {
-	switch file.Version {
-	case 1:
-		if file.Object == nil {
-			return nil, false
-		}
-		return file.Object.Pins, true
-	case 2, 3:
-		return file.Pins, true
-	default:
-		return nil, false
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if unsupported {
+		result = withUnsupportedLockfileVersions(result, "Swift", fmt.Sprint(*file.Version))
 	}
+	return result, nil
 }
 
 func swiftPackageResolvedDependency(pin swiftPackageResolvedPin) (DependencyReference, string) {

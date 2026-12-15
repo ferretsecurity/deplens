@@ -68,6 +68,17 @@ func TestPixiLockRequiresAnExplicitSelectedPyPIArtifact(t *testing.T) {
 	}
 }
 
+func TestPixiLockUnsupportedEmptySchema(t *testing.T) {
+	for _, version := range []string{"4", "8"} {
+		content := "version: " + version + "\nenvironments: {}\npackages: []\n"
+		result, err := (pixiLockParser{}).Analyze("pixi.lock", []byte(content))
+		if err != nil || !result.Recognized || result.Analysis != identifiedAnalysis() ||
+			len(result.Diagnostics) != 1 || result.Diagnostics[0].Code != "unsupported-lockfile-version" {
+			t.Fatalf("version %s: result = %+v, error = %v", version, result, err)
+		}
+	}
+}
+
 func TestPixiLockRecognition(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -76,8 +87,6 @@ func TestPixiLockRecognition(t *testing.T) {
 	}{
 		{name: "empty file"},
 		{name: "empty lock", content: "version: 7\nenvironments: {}\npackages: []\n"},
-		{name: "unsupported schema", content: "version: 4\nenvironments: {}\npackages: []\n"},
-		{name: "future schema", content: "version: 8\nenvironments: {}\npackages: []\n"},
 		{name: "foreign Conda lock", content: "version: 7\nmetadata: {}\npackage: []\n"},
 		{name: "foreign package mapping", content: "version: 7\nenvironments: {}\npackages: {}\n"},
 		{name: "invalid YAML", content: "version: 7\npackages: [\n", failed: true},

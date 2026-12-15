@@ -47,8 +47,12 @@ func analyzePixiLock(content []byte) (sourceAnalyzerResult, error) {
 	version := resolvePixiLockAlias(root["version"])
 	environments := resolvePixiLockAlias(root["environments"])
 	packages := resolvePixiLockAlias(root["packages"])
-	if version == nil || version.Tag != "!!int" || version.Value != "7" ||
-		environments == nil || environments.Kind != yaml.MappingNode || packages == nil || packages.Kind != yaml.SequenceNode {
+	if version == nil || version.Tag != "!!int" {
+		return sourceAnalyzerResult{}, nil
+	}
+	unsupported := version.Value != "7"
+	hasLayout := environments != nil && environments.Kind == yaml.MappingNode && packages != nil && packages.Kind == yaml.SequenceNode
+	if !hasLayout && !unsupported {
 		return sourceAnalyzerResult{}, nil
 	}
 	if err := decoder.Decode(&document); err != io.EOF {
@@ -58,6 +62,21 @@ func analyzePixiLock(content []byte) (sourceAnalyzerResult, error) {
 		return sourceAnalyzerResult{}, fmt.Errorf("expected one YAML document")
 	}
 
+	var result sourceAnalyzerResult
+	if hasLayout {
+		result, err = pixiLockPackages(environments, packages)
+		if err != nil {
+			return sourceAnalyzerResult{}, err
+		}
+	}
+	if unsupported {
+		result.Recognized = true
+		result = withUnsupportedLockfileVersions(result, "Pixi", version.Value)
+	}
+	return result, nil
+}
+
+func pixiLockPackages(environments, packages *yaml.Node) (sourceAnalyzerResult, error) {
 	selected, incomplete, err := pixiLockSelections(environments)
 	if err != nil {
 		return sourceAnalyzerResult{}, err

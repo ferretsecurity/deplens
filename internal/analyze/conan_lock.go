@@ -58,7 +58,17 @@ func (conanLockParser) Analyze(path string, content []byte) (sourceAnalyzerResul
 		}
 		dependencies, incomplete = conanLockV04Dependencies(file.GraphLock)
 	default:
-		return sourceAnalyzerResult{}, nil
+		if strings.TrimSpace(file.Version) == "" {
+			return sourceAnalyzerResult{}, nil
+		}
+		dependencies, incomplete = conanLockV05Dependencies(file)
+		if file.GraphLock != nil {
+			graphDeps, graphIncomplete := conanLockV04Dependencies(file.GraphLock)
+			dependencies = append(dependencies, graphDeps...)
+			incomplete = append(incomplete, graphIncomplete...)
+			sortDependencyReferences(dependencies)
+		}
+		return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, incomplete), "Conan", file.Version), nil
 	}
 
 	return semanticAnalyzerResult(dependencies, incomplete), nil
