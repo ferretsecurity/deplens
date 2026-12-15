@@ -774,6 +774,18 @@ registry, tag and digest. The YAML field path becomes `source_group`, the
 tag becomes `version` and the digest goes in `attributes.digest`. Deplens
 does not render templates or merge chart defaults.
 
+## Skaffold images
+
+The `skaffold-images` detector reads Skaffold v4 and v4 beta Config YAML.
+Custom action containers and artifact requirements have build scope.
+Verification containers have test scope. The detector checks the base
+configuration and each profile independently, without applying patches.
+
+An exact image match to a build artifact in the base or current profile
+has workspace origin. An unmatched artifact requirement produces a diagnostic.
+Other literal action and verification images have registry origin.
+The build output name alone does not declare a dependency.
+
 ## Kubernetes workload images
 
 The `kubernetes-images` detector reads Pod, Deployment, ReplicaSet, DaemonSet,

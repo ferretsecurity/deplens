@@ -202,6 +202,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newKustomizeParser)
 	case "pulumi-project":
 		return decodeAndCreate(raw.Analyzer, newPulumiParser)
+	case "skaffold-images":
+		return decodeAndCreate(raw.Analyzer, newSkaffoldParser)
 	case "kubernetes-images":
 		return decodeAndCreate(raw.Analyzer, newKubernetesParser)
 	case "docker-compose":

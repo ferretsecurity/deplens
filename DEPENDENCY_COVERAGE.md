@@ -218,6 +218,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `docker-dockerfile` | `deployment-definition` | `declaration, configuration` | `dockerfile` | select, recognize, extract, normalize, relate |
 | `kustomize-images` | `deployment-definition` | `declaration, configuration` | `kustomize-images` | select, recognize, extract, normalize, relate |
 | `pulumi-project` | `deployment-definition` | `declaration, configuration` | `pulumi-project` | select, recognize, extract, relate |
+| `skaffold-images` | `deployment-definition` | `declaration, configuration` | `skaffold-images` | select, recognize, extract, normalize, relate |
 | `kubernetes-images` | `deployment-definition` | `declaration, configuration` | `kubernetes-images` | select, recognize, extract, normalize, relate |
 | `helm-values` | `deployment-definition` | `declaration, configuration` | `helm-values` | select, recognize, extract, normalize, relate |
 | `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |

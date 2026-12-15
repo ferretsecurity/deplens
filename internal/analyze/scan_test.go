@@ -4220,6 +4220,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("docker-compose"),
 		DetectorID("kustomize-images"),
 		DetectorID("pulumi-project"),
+		DetectorID("skaffold-images"),
 		DetectorID("kubernetes-images"),
 		DetectorID("helm-values"),
 		DetectorID("github-actions-action"),

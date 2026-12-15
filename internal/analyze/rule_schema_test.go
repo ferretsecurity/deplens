@@ -159,6 +159,7 @@ func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 		"homebrew-formula",
 		"kustomize-images",
 		"pulumi-project",
+		"skaffold-images",
 		"kubernetes-images",
 		"docker-compose",
 		"clojure-boot",
