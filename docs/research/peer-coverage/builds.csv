@@ -1,123 +1,124 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
 0,503f47b7,Baseline v1,0,0,0,0,0,0,12.52,1609
-2,576fec80,Kubernetes v1,10555,11536,1839,0,23930,0,14.33,1709
-3,0f507088,Pulumi v2,3538,24,0,0,27492,0,14.36,1704
-4,b38cbf4c,Compose variants v3,314,926,266,0,28998,0,16.01,1660
-5,05a20f2a,Kustomize v3,75,148,51,0,29272,0,16.11,1965
-6,d79caa70,JavaScript constraints v4,0,18265,584,0,48121,0,15.76,1743
-7,028b25d4,Setup tools v4,0,17023,6337,0,71481,0,15.88,1754
-9,a2afd467,pnpm workspace overrides v4,0,5886,751,0,78118,0,15.31,1710
-11,ee41205c,Manager pins v4,0,2014,910,0,81042,0,15.42,1774
-12,e88e5b46,HTML cdnjs v5,213,15848,264,0,97367,0,14.64,1711
-13,6bfeccfd,Gradle wrapper v5,0,509,166,0,98042,0,14.66,1807
-14,7bccffee,Homebrew formulae v5,8521,5296,5245,0,117104,0,15.73,2139
-15,add09aa4,Gradle scripts v6,234,600,380,0,118318,0,15.64,2082
-16,2d1b3e76,BuildKit stability v6 and github-05557,0,0,0,0,118318,0,15.81,1988
-17,83e2f72b,Terraform modules and CLI v7,113,570,48,0,119049,0,15.85,2105
-18,1676e630,Helm values v7,688,1254,658,0,121649,0,15.34,2125
-20,53d6d129,Maven parent v7,0,6943,981,0,129573,0,15.34,2030
-21,0c50ccf6,Go language and toolchain v7,0,3327,59,0,132959,0,16.04,2177
-22,63ab26fc,Ansible and Puppet registries v7,3,60,26,0,133048,0,16.08,2289
-23,aa003d4f,Home Assistant v8,1163,1287,1198,0,136696,0,15.7,2099
-24,61ae5fbb,Python runtime v8,125,2450,0,0,139271,0,15.61,2100
-25,ff650de2,Docker frontend v8,0,614,288,0,140173,0,16.02,2198
-26,f8f03474,Gradle maps and named catalogs v8,1,164,155,0,140493,0,15.98,1999
-27,4ff960cd,Volta and devEngines v9,0,146,93,0,140732,0,15.07,2098
-28,36780953,JavaScript plugin hosts v10,0,715,2,0,141449,0,15.19,2255
-29,d2ee88d2,Skip manager redirects v10,0,0,0,0,141449,0,15.62,2327
-30,41158364,Yarn patch resolutions v11,0,197,0,0,141646,0,15.5,2294
-31,e14a1b1d,Local Yarn and pnpm replacements v12,0,270,0,0,141916,0,15.34,2293
-32,70387201,Catalog replacements v13,0,113,0,0,142029,0,14.85,2159
-33,7b623909,Plugin hosts and Git v14,0,207,4,0,142240,0,14.66,2107
-34,484b7869,Host requirements and vlt v15,0,22,2,0,142264,0,14.26,2289
-35,9e7194f5,Registry protocol ranges v16,0,5,0,0,142269,0,15.36,2104
-36,6995e0f4,Legacy Corepack integrity v17,0,0,9,0,142278,0,15.67,2186
-37,becc0c20,Yarn patch descriptors v18,0,5,0,0,142283,0,14.82,2108
-38,40aa1667,Yarn catalog ownership v19,0,8,0,0,142291,0,14.64,2115
-39,fea4f55d,pnpm convergence selectors v20,0,5,1,0,142297,0,14.34,2192
-40,46190c04,Partial manager requirements v20,0,15,0,0,142312,0,14.53,2185
-41,a401a2a7,Corepack development manager integrity v21,0,0,1,0,142313,0,14.31,2169
-42,93f0b599,nub and aube requirements v23,0,3,2,0,142318,0,14.29,2207
-43,41df3a03,Firefox extension engine constraints v23,0,2,0,0,142320,0,14.84,2178
-44,354bcc40,Yarn workspace resolution paths v23,0,1,0,0,142321,0,14.58,2264
-45,44e1417c,esy Git manifest resolutions v23,0,2,0,0,142323,0,14.66,2099
-46,298305b7,Incomplete manager metadata v23,0,4,0,0,142327,0,14.61,2179
-47,ea3248f7,pnpm tarball templates v24,0,1,0,0,142328,0,15.17,2088
-48,ce74e023,Exact Yarn patch aliases v24,0,1,0,0,142329,0,15.11,2099
-49,5cbda318,Bare Yarn workspace members v24,0,1,0,0,142330,0,15.03,2288
-50,8d3ce6b9,Six additional setup tools v26,0,462,318,0,143110,0,26.72,2707
-51,36c46f7c,Forgejo and Gitea workflows v28,168,480,237,0,143995,0,19.06,2664
-52,be091275,GitHub workflow templates and nested definitions v30,45,146,44,0,144230,0,19.4,2701
-53,da1e68bf,Anchored GitHub setup steps v30,0,2,0,0,144232,0,19.13,2736
-54,1db5f63b,Numeric GitHub setup ranges v31,0,246,0,0,144478,0,18.82,2693
-55,dcfe97c7,Explicit Rust setup inputs v33,0,520,71,0,145069,0,19.51,2719
-56,3c6fac15,Setup channels for Node.js Go Bun and uv v34,0,1086,0,0,146155,0,19.33,2723
-57,a76a9248,Multiline Java Python and .NET setup inputs v35,0,74,0,0,146229,0,20.28,2679
-58,0545e5ec,Multiple setup tools per action v36,0,625,304,0,147158,0,19.72,2839
-59,048db2a6,Rust toolchain action revisions v37,0,366,0,0,147524,0,22.95,2852
-60,e7915733,Structured SHA pin annotations v38,0,0,169,0,147693,0,19.82,2769
-61,2e6f3915,Docker action registry images v39,0,9,6,0,147708,0,23.44,2728
-62,120e896b,Action examples and template modules v40,2,2,1,0,147713,0,19.84,2849
-63,00c7a31e,Node runtime selectors in pnpm and Vite+ setup v41,0,90,23,0,147826,0,19.58,2614
-64,be4efaf9,Explicit latest setup selectors v42,0,224,0,0,148050,0,19.49,2751
-65,afd0c961,Parallel steps and setup inputs v43,0,181,86,0,148317,0,19.73,2792
-66,00b4dff5,Kind and Renovate images and tool selectors v44,0,48,45,0,148410,0,19.66,2760
-67,62ebb608,Cargo installer crate names and selectors v45,0,91,12,0,148513,0,19.93,2749
-68,2783d09e,Rust relative and target selectors v46,0,6,0,0,148519,0,20.67,2796
-69,9ef08399,Setup runtimes and release selectors v47,0,120,25,0,148664,0,19.91,2763
-70,b78add45,Forge composite actions and duplicate step env recovery v48,0,15,0,0,148679,0,19.71,3027
-71,5d022f65,Unverified labels on pinned actions v49,0,0,79,0,148758,0,19.89,2766
-72,b39c7556,Release installers and Flutter channels v50,0,34,4,0,148796,0,19.99,2598
-73,cafb2b4d,Docker scheme in job and service images v51,0,12,5,0,148813,0,24.36,3030
-74,4ac6b8c3,Cookiecutter workflow step actions v52,0,82,13,0,148908,0,22.14,2709
-75,4f249281,Annotated SHA version labels v53,0,0,11,0,148919,0,20.0,2764
-76,a7285c30,Docker setup image tag v54,0,5,0,0,148924,0,20.47,2864
-77,083b45bc,Python equality and hyphen ranges v55,0,2,1,0,148927,0,20.2,2792
-78,256db0b8,Workflow template action recovery v56,0,20,9,0,148956,0,23.46,2783
-79,760c9f33,Tool-specific channels and hashes v57,0,13,1,0,148970,0,22.61,2766
-80,9ed297f1,Java runtime and mise minimum v58,0,8,1,0,148979,0,20.81,2931
-81,d243e5a3,Local runtime input forwarding v59,0,12,7,0,148998,0,20.16,2898
-82,fa28450f,Java early access and local JDK inputs v60,0,4,0,0,149002,0,19.67,2670
-83,a8874160,Malformed workflow blocks v61,0,14,5,0,149021,0,19.53,2753
-84,e2c09429,Additional workflow documents v62,0,2,0,0,149023,0,21.31,2997
-85,448b5324,Annotated action pins v63,0,0,3,0,149026,0,20.36,2810
-86,f88e39c3,Vendored pnpm setup v64,0,1,1,0,149028,0,21.23,3022
-87,9da260be,Fast .NET SDK setup v65,0,2,0,0,149030,0,20.11,2860
-88,05913a1e,Terraform container images v65,0,0,1,0,149031,0,19.52,2823
-89,b684df18,Bare runtime and channel inputs v66,0,2,0,0,149033,0,23.4,3045
-90,4f2cc8e2,Misindented shell steps v67,0,2,0,0,149035,0,19.79,2874
-91,f75d0e92,Embedded workflow steps v68,0,4,0,0,149039,0,19.96,3000
-92,359ef8e1,Forgejo and local setup calls v69,0,2,0,0,149041,0,20.51,2790
-93,c73cdeb7,Argo workflow template images v75,808,886,23,0,150758,0,21.09,2795
-94,7e5ad27b,Kubernetes JSON manifests v76,183,342,59,0,151342,0,21.08,2815
-95,1a46c6b5,Dynamo and Grove workload images v77,542,704,86,0,152674,0,21.36,2932
-96,cdcfcc74,OpenShift and PodTemplate images v78,208,218,37,0,153137,0,22.05,3098
-97,39ba7fe1,Skaffold image inputs v79,28,38,1,0,153204,0,21.98,2859
-98,ec322e3c,KubeVela component images v80,123,140,19,0,153486,0,21.6,2777
-99,9302d6cd,Tekton task and pipeline images v81,158,195,27,0,153866,0,22.56,2768
-100,d3022c59,Agent Sandbox and Argo Rollout pod images v82,152,176,13,0,154207,0,23.46,2778
-101,27205bfa,kind nodes and operator images v83,44,101,112,0,154464,0,24.54,2995
-102,3c64dee3,Rendered Kubernetes workloads and resource lists v84,333,456,43,0,155296,0,22.01,2604
-103,04a45fb8,Talos machine and component images v85,65,248,34,0,155643,0,27.47,2848
-104,4721a453,Kubernetes component and Scorecard test images v86,61,73,37,0,155814,0,24.76,2890
-105,98e95217,KubeVirt container disks and OpenSandbox release images v88,63,280,0,0,156157,0,22.36,2847
-106,69accd98,"Ray, Numaflow, Agones and MinIO workload images v89",65,114,12,0,156348,0,28.23,2851
-107,f84f9272,Literal Kubernetes images in Go templates and Helm test hooks v90,218,226,51,0,156843,0,24.12,2913
-108,1a076451,Crossplane provider packages and Kubernetes operator images v92,114,74,16,0,157047,0,22.49,2838
-109,ba0924db,Operator Pod templates and KubeVela trait images v93,76,98,17,0,157238,0,24.98,2682
-110,0cadb662,"Images in embedded manifests, KRM functions and policy templates v94",56,70,43,0,157407,0,22.38,2792
-111,32d60a66,Recognize workload sources with templated images v96,190,0,0,0,157597,0,22.26,2862
-112,5872c7a0,Recover Kubernetes template branches and bracket placeholders v98,140,55,18,0,157810,0,22.21,2875
-113,3d16955e,"Extract operator images, OCI imports and inline workflow containers v99",86,65,16,0,157977,0,21.72,3026
-114,3afc9a81,"Resolve Skaffold build, test and Helm workspace images v100",16,22,0,0,158015,0,23.34,2881
-115,74ae9a3b,Detect Flux and Rancher Helm dependency sources v101,85,0,0,0,158100,0,22.3,2966
-116,a802243c,"Recognize ko build inputs, Flux buckets and templated Git and Helm sources v102",12,22,0,0,158134,0,21.81,2981
-117,e408db01,Scan KubeVela workloads and Nocalhost development images v103,7,13,6,0,158160,0,23.02,2755
-118,dd3caaa5,Read OLM ConfigMap catalogs and parameterized OpenShift pod templates v104,14,20,8,0,158202,0,23.24,2863
-119,35e54ea0,Retain Kubernetes image names with variable tags v107,0,46,0,0,158248,0,24.81,2897
-120,607c1c7a,Retain image names with incomplete digests and placeholder tags v108,0,27,0,0,158275,0,22.83,2745
-121,150bc377,Extract operator image fields and nested pod templates v109,27,29,12,0,158343,0,25.59,2937
-122,595e791b,Resolve KubeVela images from local Deployment definitions v110,13,13,0,0,158369,0,22.25,2928
-123,674f85c6,"Extract cluster, virtual machine and build images from typed manifests v111",24,31,16,0,158440,0,22.9,2765
-124,1a85f1e0,"Read Argo plugin images, workflow labels and Chainsaw test resources v112",7,8,1,0,158456,0,22.19,2675
-125,b54b2e4e,Keep literal image names when dotted template fields supply tags v113,3,11,0,0,158470,0,23.3,2765
+2,576fec80,Kubernetes v1,10555,11512,1839,0,23906,0,14.33,1709
+3,0f507088,Pulumi v2,3538,24,0,0,27468,0,14.36,1704
+4,b38cbf4c,Compose variants v3,314,926,266,0,28974,0,16.01,1660
+5,05a20f2a,Kustomize v3,75,148,51,0,29248,0,16.11,1965
+6,d79caa70,JavaScript constraints v4,0,18265,584,0,48097,0,15.76,1743
+7,028b25d4,Setup tools v4,0,17023,6337,0,71457,0,15.88,1754
+9,a2afd467,pnpm workspace overrides v4,0,5886,751,0,78094,0,15.31,1710
+11,ee41205c,Manager pins v4,0,2014,910,0,81018,0,15.42,1774
+12,e88e5b46,HTML cdnjs v5,213,15848,264,0,97343,0,14.64,1711
+13,6bfeccfd,Gradle wrapper v5,0,509,166,0,98018,0,14.66,1807
+14,7bccffee,Homebrew formulae v5,8521,5296,5245,0,117080,0,15.73,2139
+15,add09aa4,Gradle scripts v6,234,600,380,0,118294,0,15.64,2082
+16,2d1b3e76,BuildKit stability v6 and github-05557,0,0,0,0,118294,0,15.81,1988
+17,83e2f72b,Terraform modules and CLI v7,113,570,48,0,119025,0,15.85,2105
+18,1676e630,Helm values v7,688,1254,658,0,121625,0,15.34,2125
+20,53d6d129,Maven parent v7,0,6943,981,0,129549,0,15.34,2030
+21,0c50ccf6,Go language and toolchain v7,0,3327,59,0,132935,0,16.04,2177
+22,63ab26fc,Ansible and Puppet registries v7,3,60,26,0,133024,0,16.08,2289
+23,aa003d4f,Home Assistant v8,1163,1287,1198,0,136672,0,15.7,2099
+24,61ae5fbb,Python runtime v8,125,2450,0,0,139247,0,15.61,2100
+25,ff650de2,Docker frontend v8,0,614,288,0,140149,0,16.02,2198
+26,f8f03474,Gradle maps and named catalogs v8,1,164,155,0,140469,0,15.98,1999
+27,4ff960cd,Volta and devEngines v9,0,146,93,0,140708,0,15.07,2098
+28,36780953,JavaScript plugin hosts v10,0,715,2,0,141425,0,15.19,2255
+29,d2ee88d2,Skip manager redirects v10,0,0,0,0,141425,0,15.62,2327
+30,41158364,Yarn patch resolutions v11,0,197,0,0,141622,0,15.5,2294
+31,e14a1b1d,Local Yarn and pnpm replacements v12,0,270,0,0,141892,0,15.34,2293
+32,70387201,Catalog replacements v13,0,113,0,0,142005,0,14.85,2159
+33,7b623909,Plugin hosts and Git v14,0,207,4,0,142216,0,14.66,2107
+34,484b7869,Host requirements and vlt v15,0,22,2,0,142240,0,14.26,2289
+35,9e7194f5,Registry protocol ranges v16,0,5,0,0,142245,0,15.36,2104
+36,6995e0f4,Legacy Corepack integrity v17,0,0,9,0,142254,0,15.67,2186
+37,becc0c20,Yarn patch descriptors v18,0,5,0,0,142259,0,14.82,2108
+38,40aa1667,Yarn catalog ownership v19,0,8,0,0,142267,0,14.64,2115
+39,fea4f55d,pnpm convergence selectors v20,0,5,1,0,142273,0,14.34,2192
+40,46190c04,Partial manager requirements v20,0,15,0,0,142288,0,14.53,2185
+41,a401a2a7,Corepack development manager integrity v21,0,0,1,0,142289,0,14.31,2169
+42,93f0b599,nub and aube requirements v23,0,3,2,0,142294,0,14.29,2207
+43,41df3a03,Firefox extension engine constraints v23,0,2,0,0,142296,0,14.84,2178
+44,354bcc40,Yarn workspace resolution paths v23,0,1,0,0,142297,0,14.58,2264
+45,44e1417c,esy Git manifest resolutions v23,0,2,0,0,142299,0,14.66,2099
+46,298305b7,Incomplete manager metadata v23,0,4,0,0,142303,0,14.61,2179
+47,ea3248f7,pnpm tarball templates v24,0,1,0,0,142304,0,15.17,2088
+48,ce74e023,Exact Yarn patch aliases v24,0,1,0,0,142305,0,15.11,2099
+49,5cbda318,Bare Yarn workspace members v24,0,1,0,0,142306,0,15.03,2288
+50,8d3ce6b9,Six additional setup tools v26,0,462,318,0,143086,0,26.72,2707
+51,36c46f7c,Forgejo and Gitea workflows v28,168,480,237,0,143971,0,19.06,2664
+52,be091275,GitHub workflow templates and nested definitions v30,45,146,44,0,144206,0,19.4,2701
+53,da1e68bf,Anchored GitHub setup steps v30,0,2,0,0,144208,0,19.13,2736
+54,1db5f63b,Numeric GitHub setup ranges v31,0,246,0,0,144454,0,18.82,2693
+55,dcfe97c7,Explicit Rust setup inputs v33,0,520,71,0,145045,0,19.51,2719
+56,3c6fac15,Setup channels for Node.js Go Bun and uv v34,0,1086,0,0,146131,0,19.33,2723
+57,a76a9248,Multiline Java Python and .NET setup inputs v35,0,74,0,0,146205,0,20.28,2679
+58,0545e5ec,Multiple setup tools per action v36,0,625,304,0,147134,0,19.72,2839
+59,048db2a6,Rust toolchain action revisions v37,0,366,0,0,147500,0,22.95,2852
+60,e7915733,Structured SHA pin annotations v38,0,0,169,0,147669,0,19.82,2769
+61,2e6f3915,Docker action registry images v39,0,9,6,0,147684,0,23.44,2728
+62,120e896b,Action examples and template modules v40,2,2,1,0,147689,0,19.84,2849
+63,00c7a31e,Node runtime selectors in pnpm and Vite+ setup v41,0,90,23,0,147802,0,19.58,2614
+64,be4efaf9,Explicit latest setup selectors v42,0,224,0,0,148026,0,19.49,2751
+65,afd0c961,Parallel steps and setup inputs v43,0,181,86,0,148293,0,19.73,2792
+66,00b4dff5,Kind and Renovate images and tool selectors v44,0,48,45,0,148386,0,19.66,2760
+67,62ebb608,Cargo installer crate names and selectors v45,0,91,12,0,148489,0,19.93,2749
+68,2783d09e,Rust relative and target selectors v46,0,6,0,0,148495,0,20.67,2796
+69,9ef08399,Setup runtimes and release selectors v47,0,120,25,0,148640,0,19.91,2763
+70,b78add45,Forge composite actions and duplicate step env recovery v48,0,15,0,0,148655,0,19.71,3027
+71,5d022f65,Unverified labels on pinned actions v49,0,0,79,0,148734,0,19.89,2766
+72,b39c7556,Release installers and Flutter channels v50,0,34,4,0,148772,0,19.99,2598
+73,cafb2b4d,Docker scheme in job and service images v51,0,12,5,0,148789,0,24.36,3030
+74,4ac6b8c3,Cookiecutter workflow step actions v52,0,82,13,0,148884,0,22.14,2709
+75,4f249281,Annotated SHA version labels v53,0,0,11,0,148895,0,20.0,2764
+76,a7285c30,Docker setup image tag v54,0,5,0,0,148900,0,20.47,2864
+77,083b45bc,Python equality and hyphen ranges v55,0,2,1,0,148903,0,20.2,2792
+78,256db0b8,Workflow template action recovery v56,0,20,9,0,148932,0,23.46,2783
+79,760c9f33,Tool-specific channels and hashes v57,0,13,1,0,148946,0,22.61,2766
+80,9ed297f1,Java runtime and mise minimum v58,0,8,1,0,148955,0,20.81,2931
+81,d243e5a3,Local runtime input forwarding v59,0,12,7,0,148974,0,20.16,2898
+82,fa28450f,Java early access and local JDK inputs v60,0,4,0,0,148978,0,19.67,2670
+83,a8874160,Malformed workflow blocks v61,0,14,5,0,148997,0,19.53,2753
+84,e2c09429,Additional workflow documents v62,0,2,0,0,148999,0,21.31,2997
+85,448b5324,Annotated action pins v63,0,0,3,0,149002,0,20.36,2810
+86,f88e39c3,Vendored pnpm setup v64,0,1,1,0,149004,0,21.23,3022
+87,9da260be,Fast .NET SDK setup v65,0,2,0,0,149006,0,20.11,2860
+88,05913a1e,Terraform container images v65,0,0,1,0,149007,0,19.52,2823
+89,b684df18,Bare runtime and channel inputs v66,0,2,0,0,149009,0,23.4,3045
+90,4f2cc8e2,Misindented shell steps v67,0,2,0,0,149011,0,19.79,2874
+91,f75d0e92,Embedded workflow steps v68,0,4,0,0,149015,0,19.96,3000
+92,359ef8e1,Forgejo and local setup calls v69,0,2,0,0,149017,0,20.51,2790
+93,c73cdeb7,Argo workflow template images v75,808,886,23,0,150734,0,21.09,2795
+94,7e5ad27b,Kubernetes JSON manifests v76,183,342,59,0,151318,0,21.08,2815
+95,1a46c6b5,Dynamo and Grove workload images v77,542,704,86,0,152650,0,21.36,2932
+96,cdcfcc74,OpenShift and PodTemplate images v78,208,218,37,0,153113,0,22.05,3098
+97,39ba7fe1,Skaffold image inputs v79,28,38,1,0,153180,0,21.98,2859
+98,ec322e3c,KubeVela component images v80,123,140,19,0,153462,0,21.6,2777
+99,9302d6cd,Tekton task and pipeline images v81,158,195,27,0,153842,0,22.56,2768
+100,d3022c59,Agent Sandbox and Argo Rollout pod images v82,152,176,13,0,154183,0,23.46,2778
+101,27205bfa,kind nodes and operator images v83,44,101,112,0,154440,0,24.54,2995
+102,3c64dee3,Rendered Kubernetes workloads and resource lists v84,333,456,43,0,155272,0,22.01,2604
+103,04a45fb8,Talos machine and component images v85,65,248,34,0,155619,0,27.47,2848
+104,4721a453,Kubernetes component and Scorecard test images v86,61,73,37,0,155790,0,24.76,2890
+105,98e95217,KubeVirt container disks and OpenSandbox release images v88,63,280,0,0,156133,0,22.36,2847
+106,69accd98,"Ray, Numaflow, Agones and MinIO workload images v89",65,114,12,0,156324,0,28.23,2851
+107,f84f9272,Literal Kubernetes images in Go templates and Helm test hooks v90,218,226,51,0,156819,0,24.12,2913
+108,1a076451,Crossplane provider packages and Kubernetes operator images v92,114,74,16,0,157023,0,22.49,2838
+109,ba0924db,Operator Pod templates and KubeVela trait images v93,76,98,17,0,157214,0,24.98,2682
+110,0cadb662,"Images in embedded manifests, KRM functions and policy templates v94",56,70,43,0,157383,0,22.38,2792
+111,32d60a66,Recognize workload sources with templated images v96,190,0,0,0,157573,0,22.26,2862
+112,5872c7a0,Recover Kubernetes template branches and bracket placeholders v98,140,55,18,0,157786,0,22.21,2875
+113,3d16955e,"Extract operator images, OCI imports and inline workflow containers v99",86,65,16,0,157953,0,21.72,3026
+114,3afc9a81,"Resolve Skaffold build, test and Helm workspace images v100",16,22,0,0,157991,0,23.34,2881
+115,74ae9a3b,Detect Flux and Rancher Helm dependency sources v101,85,0,0,0,158076,0,22.3,2966
+116,a802243c,"Recognize ko build inputs, Flux buckets and templated Git and Helm sources v102",12,22,0,0,158110,0,21.81,2981
+117,e408db01,Scan KubeVela workloads and Nocalhost development images v103,7,13,6,0,158136,0,23.02,2755
+118,dd3caaa5,Read OLM ConfigMap catalogs and parameterized OpenShift pod templates v104,14,20,8,0,158178,0,23.24,2863
+119,35e54ea0,Retain Kubernetes image names with variable tags v107,0,46,0,0,158224,0,24.81,2897
+120,607c1c7a,Retain image names with incomplete digests and placeholder tags v108,0,27,0,0,158251,0,22.83,2745
+121,150bc377,Extract operator image fields and nested pod templates v109,27,29,12,0,158319,0,25.59,2937
+122,595e791b,Resolve KubeVela images from local Deployment definitions v110,13,13,0,0,158345,0,22.25,2928
+123,674f85c6,"Extract cluster, virtual machine and build images from typed manifests v111",24,31,16,0,158416,0,22.9,2765
+124,1a85f1e0,"Read Argo plugin images, workflow labels and Chainsaw test resources v112",7,8,1,0,158432,0,22.19,2675
+125,b54b2e4e,Keep literal image names when dotted template fields supply tags v113,3,11,0,0,158446,0,23.3,2765
+126,ceb676cb,Read conditional Helm CronJobs and exclude Istio proxy placeholders v114,7,11,7,0,158471,0,21.65,2943
