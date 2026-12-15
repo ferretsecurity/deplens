@@ -704,3 +704,38 @@ func TestDockerSetupImageTag(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestPythonSetupNumericRanges(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`jobs:
+  test:
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: |
+            ==3.8
+            3.8 - 3.15
+            3.8 - ${{ matrix.upper }}
+            3.8 -
+            3.8 - 3.9.0.1
+            ===3.10
+            ==3.10.txt
+      - uses: actions/setup-node@v5
+        with: {node-version: "==3.8"}
+`))
+	if err != nil || len(got.Dependencies) != 4 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	want := map[string]bool{"==3.8": true, "3.8 - 3.15": true}
+	for _, d := range got.Dependencies {
+		if d.Name != "python" {
+			continue
+		}
+		if !want[d.VersionConstraint] || d.Version != "" || d.SourceGroup != "jobs.test.steps[0].with.python-version" {
+			t.Errorf("%+v", d)
+		}
+		delete(want, d.VersionConstraint)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing %v", want)
+	}
+}

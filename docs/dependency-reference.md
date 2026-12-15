@@ -1097,8 +1097,9 @@ in `.uses`. An explicit toolchain takes precedence. A commit hash or
 `master` alone supplies no Rust version.
 
 The detector reads literal numeric versions, trailing wildcards and numeric
-ranges such as `^1.27`, `~> v2` and `>=22.18.0 <23`. Each comparison needs an
-operator. Alternatives can use `||`. The complete range stays in
+ranges such as `^1.27`, `~> v2` and `>=22.18.0 <23`. Python also accepts equality selectors such as
+`==3.8` and ranges with spaces around a hyphen, such as `3.8 - 3.15`.
+Comparison operators can be combined with `||`. The complete range stays in
 `version_constraint` and `version` stays empty. It skips expressions, version files, and runner labels.
 
 ## pnpm workspace overrides

@@ -104,6 +104,9 @@ var githubNodeLTS = regexp.MustCompile(`^lts/(?:[A-Za-z]+|\*)$`)
 
 var githubZizmorRC = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+rc[0-9]+$`)
 
+const githubPythonVersion = `[0-9]+(?:\.[0-9]+){0,2}`
+
+var githubPythonRange = regexp.MustCompile(`^(?:==[ \t]*` + githubPythonVersion + `|` + githubPythonVersion + `[ \t]+-[ \t]+` + githubPythonVersion + `)$`)
 var githubPythonSelector = regexp.MustCompile(`^(3\.[0-9]+(\.[0-9]+)?t|pypy-3\.[0-9]+(-nightly)?)$`)
 var githubDotnetBand = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]xx$`)
 var githubJRuby = regexp.MustCompile(`^jruby-[0-9]+(\.[0-9]+){1,3}$`)
@@ -118,7 +121,7 @@ func githubSetupChannel(tool, value string) bool {
 	case "go":
 		return value == "stable" || value == "oldstable" || (strings.HasPrefix(value, "^") && githubToolWildcard.MatchString(value[1:]))
 	case "python":
-		return value == "*" || githubPythonSelector.MatchString(value)
+		return value == "*" || githubPythonSelector.MatchString(value) || githubPythonRange.MatchString(value)
 	case "ruby":
 		return value == "ruby" || value == "head" || githubJRuby.MatchString(value)
 	case "dotnet":
