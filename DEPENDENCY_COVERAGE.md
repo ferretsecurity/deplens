@@ -259,3 +259,25 @@ and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records.
 Scalar manifest metadata, ordinary tables, and array records without a package
 UUID do not produce dependency references. It does not infer origin, scope,
 or direct versus transitive relationships.
+
+Julia, Rebar, and Jsonnet lockfiles report `unsupported-lockfile-version` for
+explicit unsupported versions. Recovered references remain visible with
+`present` presence and `partial` extraction. Without usable references, the
+source reports `unknown` presence and `unsupported` extraction.
+
+- Julia accepts `manifest_format` strings with major version 1 or 2, including
+  newer 2.x versions, as [Pkg's reader does](https://github.com/JuliaLang/Pkg.jl/blob/9b2dc8e5eb2c6c6f9a934f95c67887d0ad6a21dc/src/manifest.jl).
+  Version syntax follows [Julia's `VersionNumber`](https://github.com/JuliaLang/julia/blob/8f0cfa8fcadee72312c55013b0ab094c80936b13/base/version.jl).
+  Missing format metadata preserves legacy `[[Package]]` extraction.
+  Non-string or malformed version metadata retains its previous behavior.
+- Rebar accepts an unversioned list and string tags `1.1.0` and `1.2.0`, matching
+  [Rebar's supported versions](https://github.com/erlang/rebar3/blob/4990da474ff7e3ed822aa9b90e696dfd6616aac2/apps/rebar/src/rebar.hrl).
+  Other string tags warn, as [Rebar's reader does](https://github.com/erlang/rebar3/blob/4990da474ff7e3ed822aa9b90e696dfd6616aac2/apps/rebar/src/rebar_config.erl).
+  Atom tags and unrecognized tuple shapes retain their previous behavior.
+- Jsonnet accepts integer versions 0 and 1, matching
+  [jsonnet-bundler's reader](https://github.com/jsonnet-bundler/jsonnet-bundler/blob/1ed9abf9464091454c4a4248e7cb2380b60fb074/pkg/jsonnetfile/jsonnetfile.go).
+  Missing and null versions retain legacy extraction. Version metadata with an
+  invalid type or integer representation remains ignored. Dependency arrays
+  still use the existing Git reference extraction.
+
+Malformed TOML, Erlang, and JSON syntax still produces a parse error.
