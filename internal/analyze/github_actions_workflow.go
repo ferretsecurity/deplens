@@ -134,11 +134,13 @@ func githubActionsWorkflowContainerDependencies(container, rawServices any, grou
 			incomplete = append(incomplete, fmt.Sprintf("%s contains unresolved interpolation: %s", location, image))
 			return
 		}
-		dependency, ok := dockerImageDependency(image)
-		if _, err := reference.Parse(image); err != nil || !ok {
+		ref := strings.TrimPrefix(image, "docker://")
+		dependency, ok := dockerImageDependency(ref)
+		if _, err := reference.Parse(ref); err != nil || !ok {
 			incomplete = append(incomplete, fmt.Sprintf("%s could not be parsed as a Docker image: %s", location, image))
 			return
 		}
+		dependency.Raw = image
 		dependency.SourceGroup = location
 		dependency.Relationship = RelationshipDirect
 		dependency.Scope = ScopeRuntime

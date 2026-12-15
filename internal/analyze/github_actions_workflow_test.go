@@ -71,6 +71,7 @@ jobs:
 func TestGithubActionsWorkflowInvalidImagesKeepOtherReferences(t *testing.T) {
 	for _, declaration := range []string{
 		"container: ${{ matrix.image }}",
+		"container: docker://node:${{ matrix.version }}",
 		"container: {image: 'node:${{ matrix.version }}'}",
 		"container: [node:22]",
 		"container: {image: [node:22]}",
@@ -101,6 +102,10 @@ func TestGithubActionsWorkflowInvalidImagesKeepOtherReferences(t *testing.T) {
 func TestGithubActionsWorkflowMalformedImageReferences(t *testing.T) {
 	for _, image := range []string{
 		"https://registry.example.com/acme/tool:1",
+		"docker://",
+		"docker://docker://node:22",
+		"docker://team//tool:1",
+		"docker://rust@sha256:abc123",
 		"ghcr.io/acme/tool:",
 		"acme//tool:1",
 		"Acme/Tool:1",
@@ -238,5 +243,39 @@ jobs:
 	}
 	if _, err := parser.Analyze("ci.yml", []byte(workflow+"        uses: other/action@v2\n")); err == nil {
 		t.Error("conflicting action declarations must fail")
+	}
+}
+
+func TestWorkflowDockerScheme(t *testing.T) {
+	const digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  test:
+    container: docker://rust:1.90.0
+  build:
+    container:
+      image: docker://localhost:5000/org/tool:v2
+    services:
+      db:
+        image: docker://postgres:16@`+digest))
+	if err != nil || got.Analysis.Extraction != ExtractionComplete || len(got.Dependencies) != 3 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, tc := range []struct{ name, version, group string }{
+		{"rust", "1.90.0", "jobs.test.container"},
+		{"localhost:5000/org/tool", "v2", "jobs.build.container.image"},
+		{"postgres", "16", "jobs.build.services.db.image"},
+	} {
+		dep := dependencyByName(t, got.Dependencies, tc.name)
+		raw := "docker://" + tc.name + ":" + tc.version
+		if tc.name == "postgres" {
+			raw += "@" + digest
+			if dep.Attributes["digest"] != digest {
+				t.Errorf("%+v", dep)
+			}
+		}
+		if dep.Raw != raw || dep.Version != tc.version || dep.SourceGroup != tc.group || dep.OriginKind != OriginRegistry || dep.Scope != ScopeRuntime || dep.PackageType != "docker" {
+			t.Errorf("%+v", dep)
+		}
 	}
 }

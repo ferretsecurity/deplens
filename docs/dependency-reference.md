@@ -884,6 +884,15 @@ Corepack integrity suffixes stay in `raw` and are omitted from
 version leaves `version_constraint` empty. These declarations alone do
 not require a lockfile.
 
+## GitHub Actions job and service images
+
+Deplens accepts a literal image name with or without a `docker://` prefix
+in `jobs.<id>.container`, `container.image` and `services.<id>.image`.
+For example, `docker://rust:1.90.0` keeps the full value in `raw` and
+reports `rust` as the name and `1.90.0` as the version. A digest stays
+in `attributes.digest`. This describes the declared dependency without
+checking whether a runner can start the container.
+
 ## GitHub Actions templates and nested workflows
 
 `github-actions-template` scans YAML files directly in `workflow-templates/`.
