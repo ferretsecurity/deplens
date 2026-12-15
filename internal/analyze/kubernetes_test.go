@@ -337,3 +337,53 @@ items:
 		delete(want, d.Name)
 	}
 }
+
+func TestRenderedManifestBoundaries(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("rendered.yaml", []byte(`resources:
+  - apiVersion: custom.example/v1
+    kind: Pod
+    spec: {containers: [{image: wrong}]}
+  - apiVersion: v1
+    kind: Pod
+    spec: {initContainers: [{image: "busybox:1"}]}
+---
+calls: {}
+outputs: {metadata: {image: wrong}}
+output:
+  apiVersion: v1
+  kind: Pod
+  spec: {containers: [{image: "redis:7"}]}
+---
+apiVersion: custom.example/v1
+kind: Record
+resources:
+  - apiVersion: v1
+    kind: Pod
+    spec: {containers: [{image: wrong}]}
+---
+output:
+  apiVersion: v1
+  kind: Pod
+  spec: {containers: [{image: wrong}]}
+---
+calls: []
+outputs: {}
+output:
+  apiVersion: v1
+  kind: Pod
+  spec: {containers: [{image: wrong}]}
+`))
+	want := map[string]string{
+		"busybox": "resources[1].spec.initContainers[0].image",
+		"redis":   "output.spec.containers[0].image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}

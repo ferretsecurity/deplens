@@ -797,6 +797,12 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+The detector also reads recognized workloads inside a standalone `resources`
+list when it is the only top-level field. In rendered KubeVela files with
+`calls`, `output`, `outputs` and optional `traits` maps, it reads the primary
+workload under `output`. Field paths retain the `resources[i].` or `output.`
+prefix. No template evaluation takes place.
+
 For kind clusters (`kind.x-k8s.io/v1alpha4`), only explicit `nodes[].image`
 values count. For ClusterServiceVersion (`operators.coreos.com/v1alpha1`),
 the detector reads `spec.relatedImages[].image`. When `spec.install.strategy`

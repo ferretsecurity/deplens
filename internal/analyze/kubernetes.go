@@ -58,6 +58,19 @@ func (kubernetesParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 func (images *workloadImages) addDocument(root map[string]any) {
 	var field string
 	switch {
+	case len(root) == 1 && root["resources"] != nil:
+		field = "resources"
+	case root["calls"] != nil && root["outputs"] != nil && root["output"] != nil &&
+		(len(root) == 3 || len(root) == 4 && root["traits"] != nil):
+		// KubeVela renders the primary workload under output.
+		for _, raw := range root {
+			if _, ok := asStringMap(raw); !ok {
+				return
+			}
+		}
+		output, _ := asStringMap(root["output"])
+		images.addWorkload(output, "output.")
+		return
 	case root["kind"] == "List" && root["apiVersion"] == "v1":
 		field = "items"
 	case root["kind"] == "Template" && root["apiVersion"] == "template.openshift.io/v1":
