@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 198 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 151 have content analyzers and 47 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 216 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 178 have content analyzers and 38 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
@@ -242,6 +242,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `homebrew-formula` | `manifest` | `declaration, constraint` | `homebrew-formula` | select, recognize, extract, normalize, relate |
 | `homebrew-brewfile` | `manifest` | `declaration, constraint` | `homebrew-brewfile` | select, recognize, extract, normalize, relate |
 | `jsonnet-bundler` | `manifest` | `declaration, constraint` | `jsonnet-bundler` | select, recognize, extract, normalize, relate |
+| `tool-version-file` | `tool-config` | `configuration, constraint` | `tool-version-file` | select, recognize, extract numeric Node, Ruby, Bun, Terraform and Bazel versions |
 | `terraform-lock` | `lockfile` | `resolution, integrity` | `terraform-lock` | select, recognize, extract, normalize, relate |
 | `unity-packages-manifest` | `manifest` | `declaration, constraint` | `json` | select, recognize, assess-presence |
 | `unity-packages-lock` | `lockfile` | `resolution, integrity` | — | select |

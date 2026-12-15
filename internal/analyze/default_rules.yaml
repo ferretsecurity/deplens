@@ -129,6 +129,13 @@ rules:
     filename-regex: '^pylock\.([^.]+\.)?toml$'
     analyzer:
       type: pylock
+  - id: tool-version-file
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    filename-regex: '^\.(nvmrc|node-version|ruby-version|bun-version|terraform-version|bazelversion)$'
+    analyzer:
+      type: tool-version-file
   - id: python-pixi
     form: manifest
     roles: [declaration, constraint]

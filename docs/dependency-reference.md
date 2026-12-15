@@ -162,6 +162,10 @@ the following source fields when it has no dependencies.
 Project identities do not affect dependency counts or presence. Human
 output shows them as `project: name@version` even for project-only sources.
 
+## Tool version files
+
+Deplens reads one numeric selector in `.nvmrc`, `.node-version`, `.ruby-version`, `.bun-version`, `.terraform-version` or `.bazelversion`. It ignores blank lines and whole-line comments. Multiple selectors, aliases and expressions are skipped. The direct build reference uses package type `generic` and the file name as `source_group`. The `raw` field preserves the selector. The `version_constraint` field removes a leading `ruby-` for Ruby or `v` for the other tools. A major or minor selector stays a constraint.
+
 ## Pixi manifest dependencies
 
 In `pixi.toml` and under `tool.pixi` in `pyproject.toml`, Deplens reads Conda and PyPI dependencies from default, feature and target tables. Package run, host and build tables use Conda. Host and build dependencies have build scope. The table path appears in `source_group`. Version constraints retain their operators. Channel, build, index, git, URL and path values appear in `attributes` under their original keys. Deplens does not resolve environments or fetch packages.
