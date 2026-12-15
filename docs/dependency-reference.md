@@ -810,6 +810,12 @@ and `spec.workflowSpec.templates` in CronWorkflow. It extracts images from
 `containerSet.containers`. Template expressions remain unresolved.
 The scanner never runs scripts or fetches referenced templates.
 
+For Tekton, the detector reports literal step and sidecar images in Tasks
+and inline task specs in TaskRuns, Pipelines and PipelineRuns, including
+`finally` tasks. It also reads `spec.image` in alpha and beta StepActions.
+These images have build scope. The detector does not resolve parameters
+or follow references to external tasks or steps.
+
 For KubeVela Application resources (`core.oam.dev/v1beta1`), the detector
 reads `spec.components[i].properties.image` for `webservice` and `worker`
 components. Custom component definitions are left unresolved.

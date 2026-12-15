@@ -60,7 +60,7 @@ The `haskell-stack-lock` analyzer extracts resolved Hackage versions from plain 
 
 The `go-sum` analyzer emits one Go reference per distinct module path and version. Archive and `/go.mod` checksum records collapse into the same reference, including versions with only a `/go.mod` record. Module path suffixes and distinct versions remain intact. These references provide integrity evidence, not the selected build list.
 
-The `kubernetes-images` analyzer extracts literal runtime images from Kubernetes workloads and PodTemplates, OpenShift Templates and DeploymentConfigs, Argo workflow templates, KubeVela applications, NVIDIA Dynamo deployments and Grove pod cliques in YAML or JSON.
+The `kubernetes-images` analyzer extracts literal runtime images from Kubernetes workloads and PodTemplates, OpenShift Templates and DeploymentConfigs, Argo workflow templates, KubeVela applications, NVIDIA Dynamo deployments and Grove pod cliques in YAML or JSON. It also extracts Tekton step, sidecar and StepAction images as build dependencies.
 
 The `snapcraft` analyzer reads literal Debian packages in each named part of `snapcraft.yaml`. The source group records the full field path. Entries in `build-packages` have build scope and entries in `stage-packages` have runtime scope. Conditional entries produce an incomplete extraction diagnostic.
 

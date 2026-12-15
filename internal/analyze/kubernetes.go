@@ -78,6 +78,23 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
+	case api == "tekton.dev/v1" || api == "tekton.dev/v1beta1" || api == "tekton.dev/v1alpha1":
+		spec, _ := asStringMap(root["spec"])
+		switch kind {
+		case "Task":
+			images.addTektonTask(spec, prefix+"spec")
+		case "TaskRun":
+			images.addTektonTask(spec["taskSpec"], prefix+"spec.taskSpec")
+		case "Pipeline":
+			images.addTektonPipeline(spec, prefix+"spec")
+		case "PipelineRun":
+			images.addTektonPipeline(spec["pipelineSpec"], prefix+"spec.pipelineSpec")
+		case "StepAction":
+			if api != "tekton.dev/v1" {
+				images.addScoped(spec, prefix+"spec", ScopeBuild)
+			}
+		}
+		return
 	case kind == "Application" && api == "core.oam.dev/v1beta1":
 		spec, _ := asStringMap(root["spec"])
 		components, _ := spec["components"].([]any)
@@ -126,6 +143,31 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		return
 	}
 	images.addPodSpec(root, prefix, path)
+}
+
+func (images *workloadImages) addTektonPipeline(raw any, path string) {
+	spec, _ := asStringMap(raw)
+	for _, field := range []string{"tasks", "finally"} {
+		tasks, _ := spec[field].([]any)
+		for i, t := range tasks {
+			task, _ := asStringMap(t)
+			prefix := fmt.Sprintf("%s.%s[%d].", path, field, i)
+			if nested, ok := task["pipelineSpec"]; ok {
+				images.addTektonPipeline(nested, prefix+"pipelineSpec")
+			}
+			images.addTektonTask(task["taskSpec"], prefix+"taskSpec")
+		}
+	}
+}
+
+func (images *workloadImages) addTektonTask(raw any, path string) {
+	spec, _ := asStringMap(raw)
+	for _, field := range []string{"steps", "sidecars"} {
+		containers, _ := spec[field].([]any)
+		for i, c := range containers {
+			images.addScoped(c, fmt.Sprintf("%s.%s[%d]", path, field, i), ScopeBuild)
+		}
+	}
 }
 
 func (images *workloadImages) addDynamoGraph(root map[string]any, api, prefix string) {
@@ -200,6 +242,10 @@ func (images *workloadImages) addList(raw any, path string) {
 }
 
 func (images *workloadImages) add(raw any, path string) {
+	images.addScoped(raw, path, ScopeRuntime)
+}
+
+func (images *workloadImages) addScoped(raw any, path string, scope DependencyScope) {
 	container, _ := asStringMap(raw)
 	image, exists := container["image"]
 	if !exists {
@@ -214,6 +260,6 @@ func (images *workloadImages) add(raw any, path string) {
 	}
 	dep.SourceGroup = group
 	dep.Relationship = RelationshipDirect
-	dep.Scope = ScopeRuntime
+	dep.Scope = scope
 	images.dependencies = append(images.dependencies, dep)
 }

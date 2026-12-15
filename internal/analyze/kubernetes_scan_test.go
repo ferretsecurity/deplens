@@ -93,3 +93,18 @@ func TestKubeVelaScan(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestTektonPipelineRunScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "tekton.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[1]
+	if d.Name != "alpine" || d.Version != "3.20" || d.SourceGroup != "spec.pipelineSpec.finally[0].taskSpec.steps[0].image" || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect {
+		t.Fatalf("%+v", d)
+	}
+}

@@ -199,3 +199,50 @@ items:
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestTektonBuildImages(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("tasks.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: tekton.dev/v1
+    kind: Task
+    spec:
+      steps: [{ref: {name: external}}, {image: "golang:1.24"}, {image: "$(params.image)"}]
+      sidecars: [{image: "redis:7"}]
+      params: [{image: wrong}]
+  - apiVersion: tekton.dev/v1beta1
+    kind: TaskRun
+    spec:
+      taskSpec: {steps: [{image: "node:22"}]}
+  - apiVersion: tekton.dev/v1beta1
+    kind: StepAction
+    spec: {image: "python:3"}
+  - apiVersion: tekton.dev/v1
+    kind: Pipeline
+    spec:
+      tasks:
+        - taskRef: {name: external}
+        - pipelineSpec:
+            tasks:
+              - taskSpec: {steps: [{image: "busybox:1"}]}
+  - apiVersion: custom.example/v1
+    kind: Task
+    spec: {steps: [{image: wrong}]}
+`))
+	want := map[string]string{
+		"golang":  "items[0].spec.steps[1].image",
+		"redis":   "items[0].spec.sidecars[0].image",
+		"node":    "items[1].spec.taskSpec.steps[0].image",
+		"python":  "items[2].spec.image",
+		"busybox": "items[3].spec.tasks[1].pipelineSpec.tasks[0].taskSpec.steps[0].image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.Scope != ScopeBuild || d.SourceGroup != want[d.Name] {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
