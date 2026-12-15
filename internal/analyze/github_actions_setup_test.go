@@ -860,3 +860,42 @@ func TestVendoredPnpmSetup(t *testing.T) {
 		t.Fatalf("%+v", got.Dependencies)
 	}
 }
+
+func TestFastDotnetSDK(t *testing.T) {
+	const workflow = `jobs:
+  test:
+    steps:
+      - uses: fast-actions/setup-dotnet@v1.6.0
+        with:
+          sdk-version: |
+            11.x.x, 10.x
+            9.0.100-preview.7
+            lts, sts
+          aspnetcore-version: 8.0.1
+      - uses: fast-actions/setup-dotnet@v1
+        with: {runtime-version: 8.0.2}
+      - uses: fast-actions/setup-dotnet@v1
+        with: {sdk-version: "${{ format('x, 7.0.1, y', inputs.version) }}"}
+      - uses: other/setup-dotnet@v1
+        with: {sdk-version: 6.x.x}
+      - uses: fast-actions/setup-dotnet@v1
+        with: {sdk-version: 5.x.x.bad}
+`
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(workflow))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"11.x.x": true, "10.x": true, "9.0.100-preview.7": true, "lts": true, "sts": true}
+	for _, dep := range got.Dependencies {
+		if dep.Name != "dotnet" {
+			continue
+		}
+		if !want[dep.VersionConstraint] || dep.SourceGroup != "jobs.test.steps[0].with.sdk-version" || dep.Version != "" {
+			t.Errorf("%+v", dep)
+		}
+		delete(want, dep.VersionConstraint)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing SDKs %v", want)
+	}
+}

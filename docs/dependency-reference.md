@@ -993,6 +993,7 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `erlef/setup-beam` | `rebar3-version` | `rebar3` |
 | `expo/expo-github-action` | `eas-version` | `eas-cli` |
 | `extractions/setup-just` | `just-version` | `just` |
+| `fast-actions/setup-dotnet` | `sdk-version` | `dotnet` |
 | `hashicorp/setup-terraform` | `terraform_version` | `terraform` |
 | `helm/kind-action` | `kubectl_version` | `kubectl` |
 | `helm/kind-action` | `version` | `kind` |
@@ -1072,6 +1073,8 @@ For `jdx/mise-action`, a minimum such as `min_version: 2026.12.0` yields
 For `actions/setup-java`, an explicit `java-package: jre` names the runtime
 dependency `java-jre`. The default JDK keeps the name `java`. Both read
 `java-version` and have build scope.
+
+For `fast-actions/setup-dotnet`, literal scalar SDK inputs can contain comma-separated or multiline selectors, including `10.x.x`, `latest`, `lts` and `sts`. Runtime inputs are separate and do not supply SDK versions.
 
 For `actions/setup-java`, `actions/setup-dotnet` and `actions/setup-python`,
 a multiline version input emits one reference per recognized line. All

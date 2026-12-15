@@ -48,6 +48,7 @@ var githubSetupInputs = map[string][]githubSetupInput{
 	},
 	"expo/expo-github-action":        {{"eas-version", "eas-cli"}},
 	"extractions/setup-just":         {{"just-version", "just"}},
+	"fast-actions/setup-dotnet":      {{"sdk-version", "dotnet"}},
 	"foundry-rs/foundry-toolchain":   {{"version", "foundry"}},
 	"github/gh-aw-actions/setup-cli": {{"version", "gh-aw"}},
 	"golangci/golangci-lint-action":  {{"version", "golangci-lint"}},
@@ -112,6 +113,7 @@ const githubPythonVersion = `[0-9]+(?:\.[0-9]+){0,2}`
 
 var githubPythonRange = regexp.MustCompile(`^(?:==[ \t]*` + githubPythonVersion + `|` + githubPythonVersion + `[ \t]+-[ \t]+` + githubPythonVersion + `)$`)
 var githubPythonSelector = regexp.MustCompile(`^(3\.[0-9]+(\.[0-9]+)?t|pypy-3\.[0-9]+(-nightly)?)$`)
+var githubDotnetMajor = regexp.MustCompile(`^[0-9]+\.x\.x$`)
 var githubDotnetBand = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]xx$`)
 var githubGraalVMInnovation = regexp.MustCompile(`^[1-9][0-9]*i-latest$`)
 var githubJRuby = regexp.MustCompile(`^jruby-[0-9]+(\.[0-9]+){1,3}$`)
@@ -273,6 +275,9 @@ func (input githubSetupInput) appendDependencies(deps []DependencyReference, ste
 	}
 	// Read the original scalar so a Python version like 3.10 retains its last digit.
 	value := strings.TrimSpace(node.Value)
+	if action == "fast-actions/setup-dotnet" && !strings.Contains(value, "${{") {
+		value = strings.ReplaceAll(value, ",", "\n")
+	}
 	if action == "docker/setup-docker-action" {
 		if tag, ok := strings.CutPrefix(value, "type=image,tag="); ok {
 			if !githubVersionLabel.MatchString(tag) {
@@ -302,9 +307,10 @@ func (input githubSetupInput) appendDependencies(deps []DependencyReference, ste
 			continue
 		}
 		version := strings.TrimSpace(line)
+		fastSDK := action == "fast-actions/setup-dotnet" && (version == "lts" || version == "sts" || githubDotnetMajor.MatchString(version))
 		bareLTS := input.name == "node" && version == "lts" && (action == "pnpm/setup" || action == "voidzero-dev/setup-vp")
 		relativeRust := action == "dtolnay/rust-toolchain" && githubRustRelative.MatchString(version)
-		if !bareLTS && !relativeRust && !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) &&
+		if !fastSDK && !bareLTS && !relativeRust && !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) &&
 			!githubSetupChannel(input.name, version) {
 			continue
 		}
