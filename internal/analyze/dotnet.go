@@ -8,11 +8,12 @@ import (
 	"io"
 	"maps"
 	"regexp"
+	"slices"
 	"strings"
 )
 
 type dotnetProjectParser struct{}
-type dotnetCentralPackagesParser struct{}
+type dotnetCentralPackagesParser struct{ requirePackageItems bool }
 type dotnetPackagesConfigParser struct{}
 type dotnetPackagesLockParser struct{}
 
@@ -35,14 +36,15 @@ type dotnetXMLNode struct {
 	children   []*dotnetXMLNode
 }
 
+var literalNuGetName = regexp.MustCompile(`^[a-zA-Z0-9_]+(?:[.-][a-zA-Z0-9_]+)*$`)
 var msbuildPropertyExpression = regexp.MustCompile(`\$\(([^)]+)\)`)
 
 func newDotnetProjectParser(dotnetProjectMatcherConfig) (sourceAnalyzer, error) {
 	return dotnetProjectParser{}, nil
 }
 
-func newDotnetCentralPackagesParser(dotnetCentralPackagesMatcherConfig) (sourceAnalyzer, error) {
-	return dotnetCentralPackagesParser{}, nil
+func newDotnetCentralPackagesParser(config dotnetCentralPackagesMatcherConfig) (sourceAnalyzer, error) {
+	return dotnetCentralPackagesParser{requirePackageItems: config.RequirePackageItems}, nil
 }
 
 func newDotnetPackagesConfigParser(dotnetPackagesConfigMatcherConfig) (sourceAnalyzer, error) {
@@ -66,7 +68,11 @@ func (dotnetProjectParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
-func (dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+func (p dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	// Shared build files may contain only properties or unrelated targets.
+	if p.requirePackageItems && !bytes.Contains(content, []byte("PackageReference")) && !bytes.Contains(content, []byte("PackageVersion")) {
+		return sourceAnalyzerResult{}, nil
+	}
 	root, err := parseDotnetXML(path, content)
 	if err != nil {
 		return sourceAnalyzerResult{}, err
@@ -77,7 +83,21 @@ func (dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourceA
 	properties := dotnetProperties(root)
 	references, referenceDiagnostics := dotnetMSBuildItems(root, "PackageReference", RelationshipDirect, properties)
 	versions, versionDiagnostics := dotnetMSBuildItems(root, "PackageVersion", RelationshipInconclusive, properties)
-	return semanticAnalyzerResult(append(references, versions...), append(referenceDiagnostics, versionDiagnostics...)), nil
+	items := append(references, versions...)
+	diagnostics := append(referenceDiagnostics, versionDiagnostics...)
+	if p.requirePackageItems {
+		if len(items) == 0 {
+			return sourceAnalyzerResult{}, nil
+		}
+		items = slices.DeleteFunc(items, func(item DependencyReference) bool {
+			if literalNuGetName.MatchString(item.Name) {
+				return false
+			}
+			diagnostics = append(diagnostics, fmt.Sprintf("expected a literal NuGet package name, got %q", item.Name))
+			return true
+		})
+	}
+	return semanticAnalyzerResult(items, diagnostics), nil
 }
 
 func (dotnetPackagesConfigParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {

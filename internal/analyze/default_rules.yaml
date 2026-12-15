@@ -695,6 +695,14 @@ rules:
     filename-regex: '^Directory\.Build\.(props|targets)$'
     analyzer:
       type: dotnet-project
+  - id: dotnet-msbuild-packages
+    package-type: nuget
+    form: build-definition
+    roles: [declaration, constraint, configuration]
+    filename-regex: '^.+\.(props|targets)$'
+    analyzer:
+      type: dotnet-central-packages
+      require-package-items: true
   - id: dotnet-paket-references
     form: requirements
     roles: [declaration, constraint]

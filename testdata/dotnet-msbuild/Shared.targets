@@ -1,0 +1,8 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Target Name="BuildTools">
+    <ItemGroup>
+      <PackageReference Include="Example.Tools" Version="4.0" />
+      <PackageReference Update="Example.Library" Version="1.2.4" />
+    </ItemGroup>
+  </Target>
+</Project>

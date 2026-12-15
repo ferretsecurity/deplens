@@ -299,6 +299,11 @@ MSBuild project files, `Directory.Build.props`, `Directory.Build.targets`, and
 `Directory.Packages.props` emit explicit NuGet `PackageReference` items from
 item groups, including groups inside `Choose` branches and `Target` elements.
 `Directory.Packages.props` also emits `PackageVersion` catalog entries.
+Other `.props` and `.targets` files are recognized as shared MSBuild sources
+when their project XML contains `PackageReference` or `PackageVersion` items
+with an Include or Update name. Nonliteral names produce diagnostics.
+Deplens reads these files independently
+and does not evaluate imports or execute targets.
 Each item's XML element name is its `source_group`. Include references are
 direct. Update references and catalog entries have an inconclusive relationship.
 

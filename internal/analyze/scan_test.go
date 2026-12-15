@@ -4150,6 +4150,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("dotnet-fsproj"),
 		DetectorID("dotnet-vbproj"),
 		DetectorID("dotnet-directory-build"),
+		DetectorID("dotnet-msbuild-packages"),
 		DetectorID("dotnet-paket-references"),
 		DetectorID("dotnet-tools-manifest"),
 		DetectorID("go-mod"),
