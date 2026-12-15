@@ -304,3 +304,11 @@ func TestPyprojectRuntimeOnly(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+func TestScanSetupPySequenceBindings(t *testing.T) {
+	s := scanPythonSource(t, "../../testdata/python/setup-collections", "python-setup-py")
+	assertPythonAnalysis(t, s, PresencePresent, ExtractionComplete)
+	if !slices.Equal(dependencyNames(s.Dependencies), []string{"requests>=2", "urllib3==2.0.0", "pytest"}) {
+		t.Fatal(s)
+	}
+}

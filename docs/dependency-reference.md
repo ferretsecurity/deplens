@@ -371,6 +371,7 @@ their original `raw` value. Supported registry requirements also carry `name`,
 `attributes.marker` when present. For example, `requests[socks]>=2` has name
 `requests`, constraint `>=2` and extras `socks`. Unsupported literals such
 as direct URLs retain their raw representation.
+Literal tuple entries and supported `list(...)` conversions use the same fields. Unresolved expressions leave extraction incomplete.
 
 ### Relationship
 

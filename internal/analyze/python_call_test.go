@@ -329,3 +329,40 @@ func TestSetupPyParenthesizedImport(t *testing.T) {
 		})
 	}
 }
+
+func TestSetupPySequenceBindings(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	for _, tc := range []struct {
+		name, body string
+		want       []string
+		state      ExtractionState
+	}{
+		{"tuple", "setup(install_requires=('click',))", []string{"click"}, ExtractionComplete},
+		{"mixed tuple", "setup(install_requires=('click', resolve()))", []string{"click"}, ExtractionPartial},
+		{"grouped scalar", "setup(install_requires=('click'))", nil, ExtractionFailed},
+		{"guard", "deps=('click',)\nif __name__=='__main__':\n    setup(install_requires=deps)", []string{"click"}, ExtractionComplete},
+		{"list of set", "deps={'click', dynamic}\nsetup(install_requires=list(deps))", []string{"click"}, ExtractionPartial},
+		{"set read", "deps={'click'}\nother=deps.union({'ignored'})\nsetup(install_requires=list(deps))", []string{"click"}, ExtractionComplete},
+		{"set mutation", "deps={'click'}\ndeps.clear()\nsetup(install_requires=list(deps))", nil, ExtractionFailed},
+		{"shadowed", "deps={'click'}\nlist=custom\nsetup(install_requires=list(deps))", nil, ExtractionFailed},
+		{"dynamic namespace", "deps={'click'}\nexec(code)\nsetup(install_requires=list(deps))", nil, ExtractionFailed},
+		{"separate namespace", "meta={}\nexec(code,meta)\ndeps={'click'}\nsetup(install_requires=list(deps))", []string{"click"}, ExtractionComplete},
+		{"dict", "deps={'click':1}\nsetup(install_requires=list(deps))", nil, ExtractionFailed},
+		{"alias mutation", "deps={'click'}\nother=deps\nother.pop()\nsetup(install_requires=list(deps))", nil, ExtractionFailed},
+		{"mixed operands", "deps={'click'}\nother=['test']\nsetup(install_requires=list(deps|other))", nil, ExtractionFailed},
+		{"late binding", "extras={'test':list(deps)}\ndeps={'fake'}\nsetup(extras_require=extras)", nil, ExtractionFailed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "setup.py"), "from setuptools import setup\n"+tc.body+"\n")
+			result, err := Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s := sourceForPath(t, result, "setup.py")
+			if s.Analysis.Extraction != tc.state || !slices.Equal(dependencyNames(s.Dependencies), tc.want) {
+				t.Fatalf("%+v", s)
+			}
+		})
+	}
+}
