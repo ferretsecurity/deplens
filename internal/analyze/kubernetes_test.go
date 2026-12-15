@@ -1,6 +1,9 @@
 package analyze
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestKubernetesListSkipsUnrelatedImages(t *testing.T) {
 	result, err := (kubernetesParser{}).Analyze("items.yaml", []byte(`apiVersion: v1
@@ -947,6 +950,29 @@ func TestKubernetesIncompleteImageSelectors(t *testing.T) {
 		images.addReference(raw, "spec.image", ScopeRuntime)
 		if len(images.dependencies) != 0 || len(images.incomplete) != 1 {
 			t.Fatal(raw, images)
+		}
+	}
+}
+
+func TestKubernetesVelaDeploymentImage(t *testing.T) {
+	const output = "output: {spec: {template: {spec: {containers: [{image: parameter.image}]}}}}"
+	for _, tc := range []struct {
+		cue  string
+		want bool
+	}{
+		{output, true},
+		{"// " + output, false},
+		{"/*\n" + output + "\n*/", false},
+		{strings.Replace(output, "parameter.image", "parameter.imageName", 1), false},
+		{strings.Replace(output, "parameter.image", "parameter.image + tag", 1), false},
+		{strings.Replace(output, "containers", "annotations", 1), false},
+	} {
+		doc := map[string]any{"spec": map[string]any{
+			"workload":  map[string]any{"definition": map[string]any{"apiVersion": "apps/v1", "kind": "Deployment"}},
+			"schematic": map[string]any{"cue": map[string]any{"template": tc.cue}},
+		}}
+		if got := velaDeploymentImage(doc); got != tc.want {
+			t.Errorf("%q got %v", tc.cue, got)
 		}
 	}
 }

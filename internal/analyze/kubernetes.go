@@ -17,18 +17,18 @@ import (
 )
 
 type kubernetesConfig struct{}
-type kubernetesParser struct{}
+type kubernetesParser struct{ vela *velaDefinitions }
 
 func newKubernetesParser(kubernetesConfig) (sourceAnalyzer, error) {
 	return kubernetesParser{}, nil
 }
 
-func (kubernetesParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+func (parser kubernetesParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	if (!bytes.Contains(content, []byte("image")) && !bytes.Contains(content, []byte("pkg.crossplane.io/")) && !bytes.Contains(content, []byte("oci://"))) ||
 		(!bytes.Contains(content, []byte("apiVersion")) && !bytes.Contains(content, []byte("v1alpha1"))) {
 		return sourceAnalyzerResult{}, nil
 	}
-	var images workloadImages
+	images := workloadImages{vela: parser.vela, file: path}
 	if strings.EqualFold(filepath.Ext(path), ".json") {
 		var root map[string]any
 		if err := json.Unmarshal(content, &root); err != nil {
@@ -477,6 +477,12 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 				}
 			case "webservice", "worker", "task", "daemon", "statefulset":
 				images.add(component["properties"], fmt.Sprintf("%sspec.components[%d].properties", prefix, i))
+			default:
+				name, _ := component["type"].(string)
+				props, _ := asStringMap(component["properties"])
+				if kind == "Application" && props["image"] != nil && images.vela.hasImage(images.file, name) {
+					images.add(props, fmt.Sprintf("%sspec.components[%d].properties", prefix, i))
+				}
 			}
 			traits, _ := component["traits"].([]any)
 			for j, rawTrait := range traits {
@@ -745,6 +751,8 @@ func (images *workloadImages) addArgoWorkflow(root map[string]any, kind, prefix 
 }
 
 type workloadImages struct {
+	vela           *velaDefinitions
+	file           string
 	templatedImage bool
 	dependencies   []DependencyReference
 	incomplete     []string

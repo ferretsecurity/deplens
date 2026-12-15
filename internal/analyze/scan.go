@@ -219,11 +219,16 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	}
 	defer parentRoot.Close()
 	parents := mavenParentResolver{root: parentRoot, ignored: ignoreSet, models: make(map[string]mavenParentModelResult)}
+	vela := &velaDefinitions{root: parentRoot, ignored: ignoreSet, cache: make(map[string]map[string]bool)}
 	var providerRules Ruleset
 	ruleset.detectors = slices.Clone(ruleset.detectors)
 	for index := range ruleset.detectors {
 		if _, ok := ruleset.detectors[index].Analyzer.(terraformProvidersParser); ok {
 			providerRules.detectors = append(providerRules.detectors, ruleset.detectors[index])
+		}
+		if parser, ok := ruleset.detectors[index].Analyzer.(kubernetesParser); ok {
+			parser.vela = vela
+			ruleset.detectors[index].Analyzer = parser
 		}
 		if parser, ok := ruleset.detectors[index].Analyzer.(mavenPOMParser); ok {
 			parser.parents = &parents

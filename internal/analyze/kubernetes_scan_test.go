@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -464,5 +465,49 @@ func TestKubernetesOperatorTemplatesScan(t *testing.T) {
 	}
 	if len(want) != 0 {
 		t.Fatal(want)
+	}
+}
+
+func TestKubernetesVelaDefinitionScan(t *testing.T) {
+	dir := filepath.Join("..", "..", "testdata", "kubernetes", "vela")
+	rules := mustLoadDefaultRules(t)
+	result, err := Scan(dir, nil, rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "app.yaml")
+	if len(s.Dependencies) != 1 {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "example.org/worker" || d.Version != "v2" || d.Scope != ScopeRuntime || d.SourceGroup != "spec.components[0].properties.image" {
+		t.Fatal(d)
+	}
+	for _, ignore := range [][]string{{"definitions"}, nil} {
+		root := dir
+		if ignore == nil {
+			root = t.TempDir()
+			for _, name := range []string{"app.yaml", "definitions/deployment.yaml", "duplicate.yaml"} {
+				src := name
+				if name == "duplicate.yaml" {
+					src = "definitions/deployment.yaml"
+				}
+				data, err := os.ReadFile(filepath.Join(dir, src))
+				if err != nil {
+					t.Fatal(err)
+				}
+				target := filepath.Join(root, name)
+				if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(target, data, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		got, err := Scan(root, ignore, rules)
+		if err != nil || len(got.Sources) != 0 {
+			t.Fatal(got, err)
+		}
 	}
 }

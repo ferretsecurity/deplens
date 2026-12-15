@@ -1,0 +1,10 @@
+apiVersion: core.oam.dev/v1beta1
+kind: Application
+spec:
+  components:
+    - type: queue-consumer
+      properties:
+        image: example.org/worker:v2
+    - type: banner
+      properties:
+        image: example.org/ignored:1
