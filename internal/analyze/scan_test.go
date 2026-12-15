@@ -48,8 +48,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		want DetectorID
 	}{
 		{name: "bun.lockb", want: DetectorID("js-bun-lockb")},
-		{name: "settings.gradle", want: DetectorID("java-gradle-settings")},
-		{name: "settings.gradle.kts", want: DetectorID("java-gradle-settings-kts")},
 		{name: "cabal.project", want: DetectorID("haskell-cabal-project")},
 		{name: "go.work", want: DetectorID("go-work")},
 		{name: "demo.nimble", want: DetectorID("nim-nimble")},
@@ -311,6 +309,7 @@ func TestMatchSelectorOnlySourceIgnoresAnalyzerBackedSources(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
 	testCases := []string{
+		"settings.gradle", "settings.gradle.kts",
 		"Puppetfile",
 		"constraints.txt",
 		"requirements.txt",

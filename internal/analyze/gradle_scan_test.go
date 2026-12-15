@@ -458,6 +458,7 @@ func TestScanGradlePluginRequests(t *testing.T) {
 	}
 	want := map[DetectorID][]string{
 		"java-gradle-settings-kts": {"org.example.settings:2.0"},
+		"java-gradle-settings":     {"org.example.setup:1.0"},
 		"java-gradle":              {"org.example.build:1.2.3", "org.example:library:1.0"},
 	}
 	for _, s := range result.Sources {

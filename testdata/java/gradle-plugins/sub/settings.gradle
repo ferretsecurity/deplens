@@ -1,0 +1,1 @@
+plugins { id 'org.example.setup' version '1.0' }
