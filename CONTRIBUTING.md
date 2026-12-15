@@ -94,6 +94,15 @@ Update `README.md` only when a change affects why someone would use deplens, how
 
 ## Pull request checklist
 
+Write the description in the sections of the [ferretsecurity pull request template](https://github.com/ferretsecurity/.github/blob/main/pull_request_template.md).
+GitHub fills in the template when you open a pull request in the web UI.
+With the GitHub CLI, download the template, fill it in, and pass the file:
+
+```shell
+curl -sfL "https://raw.githubusercontent.com/ferretsecurity/.github/main/pull_request_template.md" > pr-body.md
+gh pr create --body-file pr-body.md
+```
+
 - [ ] Tests are added or updated, and `make test` passes.
 - [ ] Docs are updated in the same pull request.
 - [ ] For user-visible changes, the description shows CLI output before and after the change.
