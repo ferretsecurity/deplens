@@ -90,6 +90,9 @@ func githubSetupChannel(tool, value string) bool {
 		return value == "latest" || value == "canary"
 	case "uv":
 		return value == "latest" || value == "latest-known"
+	case "buildx", "deno", "docker-compose", "eas-cli", "golangci-lint", "goreleaser",
+		"helm", "hugo", "kubectl", "pnpm", "poetry", "ruff":
+		return value == "latest"
 	case "rust":
 		return githubRustChannel(value)
 	default:

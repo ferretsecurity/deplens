@@ -995,6 +995,11 @@ in `version_constraint` and leaves `version` empty.
 | Go | `stable`, `oldstable` |
 | Bun | `latest`, `canary` |
 | uv | `latest`, `latest-known` |
+| Buildx, Deno, Docker Compose, EAS CLI, golangci-lint, GoReleaser, Helm, Hugo, kubectl, pnpm, Poetry, Ruff | `latest` |
+
+For example, `docker/setup-buildx-action` with `version: latest` declares
+`buildx@latest`. Omitting the input leaves the tool version unspecified
+and produces no Buildx reference.
 
 Explicit Rust inputs also accept `stable`, `beta` and `nightly`, optionally
 followed by a calendar date as in `nightly-2026-01-15`. These selectors

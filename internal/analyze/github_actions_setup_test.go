@@ -368,3 +368,31 @@ jobs:
 		t.Errorf("missing tools %v", want)
 	}
 }
+
+func TestGitHubSetupLatestSelector(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - uses: docker/setup-buildx-action@v3
+        with: {version: latest}
+      - uses: peaceiris/actions-hugo@v3
+        with: {hugo-version: latest}
+      - uses: other/setup-buildx-action@v3
+        with: {version: latest}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v3
+        with: {version: latest-known}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: latest}
+`))
+	if err != nil || len(got.Dependencies) != 8 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for name, group := range map[string]string{"buildx": "jobs.build.steps[0].with.version", "hugo": "jobs.build.steps[1].with.hugo-version"} {
+		dep := dependencyByName(t, got.Dependencies, name)
+		if dep.Raw != name+"@latest" || dep.VersionConstraint != "latest" || dep.Version != "" || dep.SourceGroup != group || dep.Scope != ScopeBuild {
+			t.Errorf("unexpected selector %+v", dep)
+		}
+	}
+}
