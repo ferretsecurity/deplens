@@ -124,3 +124,4 @@
 126,ceb676cb,Read conditional Helm CronJobs and exclude Istio proxy placeholders v114,9,11,7,0,158473,0,21.65,2943
 127,64f9ceb0,Read service images from custom YAML files in compose directories v115,1,13,13,0,158500,0,28.48,2913
 128,237d86fd,Recognize default and conditional Kubernetes workload kinds v116,2,0,0,0,158502,0,27.58,2913
+130,d0756518,Trace custom KubeVela images and preserve split workload definitions v117,8,9,4,0,158523,0,21.81,2932
