@@ -53,3 +53,37 @@ func TestHelmChartFixturesExtractDependencyReferences(t *testing.T) {
 		})
 	}
 }
+
+func TestHelmChartLegacyRequirementsAnalysis(t *testing.T) {
+	for _, test := range []struct {
+		name         string
+		requirements string
+		wantError    bool
+	}{
+		{"malformed YAML", "dependencies: [\n", true},
+		{"wrong dependency shape", "dependencies: {name: redis}\n", true},
+		{"readable and incomplete entries", "dependencies: [{name: local, version: 1.0.0, repository: 'file://../local'}, {name: missing-version}]\n", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "requirements.yaml"), test.requirements)
+			result, err := (helmChartParser{}).AnalyzeInRoot(root, filepath.Join(root, "Chart.yaml"), []byte("apiVersion: v1\nname: demo\nversion: 1.0.0\n"))
+			if test.wantError {
+				if err == nil {
+					t.Fatal("expected requirements parse failure")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.Analysis != (SourceAnalysis{PresencePresent, ExtractionPartial}) || len(result.Diagnostics) != 1 {
+				t.Fatalf("result = %+v", result)
+			}
+			want := []DependencyReference{{Raw: "local@1.0.0", Name: "local", VersionConstraint: "1.0.0", SourceGroup: "dependencies", OriginKind: OriginPath, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"source_path": "../local"}}}
+			if !equalDependencies(result.Dependencies, want) {
+				t.Fatalf("dependencies = %#v, want %#v", result.Dependencies, want)
+			}
+		})
+	}
+}

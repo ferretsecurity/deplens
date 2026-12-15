@@ -759,6 +759,21 @@ assembled TOML containing the alias declaration and its referenced version,
 when present. It preserves unknown fields but does not retain comments or
 original whitespace.
 
+### Helm chart dependencies
+
+Helm chart references use `package_type: generic`, `source_group: dependencies`,
+`relationship: direct`, and `scope: runtime`. The declared version is a
+`version_constraint`, and `raw` uses `name@constraint`. Registry repositories
+use `origin_kind: registry` and `attributes.source_url`. A `file://` repository
+uses `origin_kind: path` and `attributes.source_path` without the prefix.
+
+For API v1 charts, a sibling `requirements.yaml` dependency list takes precedence
+over inline dependencies. Deplens reports these references on `Chart.yaml` and
+omits the sibling's Ansible source unless it also declares `roles` or
+`collections`. Sibling reads stay within the scan root. A chart must declare
+both `name` and `version`; an omitted `apiVersion` additionally requires a sibling
+dependency list. API v2 charts use their inline declarations.
+
 ### Elixir Mix lockfiles
 
 `elixir-mix-lock` reads the literal map format written by Mix, with quoted
