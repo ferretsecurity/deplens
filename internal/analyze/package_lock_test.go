@@ -347,15 +347,15 @@ func equalStringSets(got []string, want []string) bool {
 
 func TestPackageLockUnsupportedVersions(t *testing.T) {
 	for _, filename := range []string{"package-lock.json", "npm-shrinkwrap.json"} {
-		for _, version := range []string{"0", "-1", "4", "5", "99", "null"} {
+		for _, version := range []string{"0", "-1", "4", "5", "99"} {
 			t.Run(filename+"/"+version, func(t *testing.T) {
 				content := `{"lockfileVersion": ` + version + `, "dependencies": {"parent": {"version": "1.0.0"}}}`
 				got, err := (packageLockParser{}).Analyze(filename, []byte(content))
 				if err != nil {
 					t.Fatal(err)
 				}
-				if got.Recognized || len(got.Dependencies) != 0 {
-					t.Fatalf("unsupported version recognized: %+v", got)
+				if !got.Recognized || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "parent" {
+					t.Fatalf("expected partial dependency tree: %+v", got)
 				}
 			})
 		}
@@ -366,10 +366,10 @@ func TestMeteorShrinkwrapScopeAndShape(t *testing.T) {
 	const path = ".npm/package/npm-shrinkwrap.json"
 	const tree = `"dependencies":{"parent":{"version":"1.0.0"}}`
 	for _, tc := range []struct {
-		path       string
-		version    string
-		body       string
-		recognized bool
+		path      string
+		version   string
+		body      string
+		supported bool
 	}{
 		{".npm/package/package-lock.json", "4", tree, false},
 		{".npm/package/npm-shrinkwrap.json.bak", "5", tree, false},
@@ -387,13 +387,22 @@ func TestMeteorShrinkwrapScopeAndShape(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got.Recognized != tc.recognized || len(got.Dependencies) != 0 {
+			if !got.Recognized || (got.Analysis.Extraction == ExtractionComplete) != tc.supported {
 				t.Fatalf("unexpected result: %+v", got)
 			}
-			if tc.recognized && got.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) {
+			if tc.supported && got.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) {
 				t.Fatalf("unexpected analysis for empty tree: %+v", got.Analysis)
 			}
 		})
+	}
+}
+
+func TestPackageLockNullVersionRemainsUnrecognized(t *testing.T) {
+	for _, filename := range []string{"package-lock.json", "npm-shrinkwrap.json"} {
+		got, err := (packageLockParser{}).Analyze(filename, []byte(`{"lockfileVersion":null,"dependencies":{"parent":{"version":"1.0.0"}}}`))
+		if err != nil || got.Recognized {
+			t.Fatalf("expected unrecognized %s, got %+v, %v", filename, got, err)
+		}
 	}
 }
 
