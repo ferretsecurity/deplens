@@ -16,6 +16,12 @@ func TestScanMalformedLockfileRecords(t *testing.T) {
 		{"Cargo.lock", "version = 4\n[[package]]\nname = 'bad'", nil},
 		{"uv.lock", "version = 1\n[[package]]\nversion = '2.0.0'\n[[package]]\nname = 'good'\nversion = '1.0.0'", []string{"good==1.0.0"}},
 		{"uv.lock", "version = 1\n[[package]]\nversion = '2.0.0'", nil},
+		{"pdm.lock", "[metadata]\nlock_version = '4.6.0'\n[[package]]\nname = 'bad'\n[[package]]\nname = 'good'\nversion = '1.0.0'", []string{"good==1.0.0"}},
+		{"pdm.lock", "[metadata]\nlock_version = '4.6.0'\n[[package]]\nversion = '2.0.0'", nil},
+		{"poetry.lock", "[metadata]\nlock-version = '2.1'\n[[package]]\nname = 'bad'\n[[package]]\nname = 'good'\nversion = '1.0.0'", []string{"good==1.0.0"}},
+		{"poetry.lock", "[metadata]\nlock-version = '2.1'\n[[package]]\nversion = '2.0.0'", nil},
+		{"pylock.toml", "lock-version = '1.0'\n[[packages]]\nversion = '2.0.0'\n[[packages]]\nname = 'good'", []string{"good"}},
+		{"pylock.toml", "lock-version = '1.0'\n[[packages]]\nversion = '2.0.0'", nil},
 		{"deno.lock", `{"version":"5","npm":{"broken":{},"good@1.0.0":{}}}`, []string{"good@1.0.0"}},
 		{"deno.lock", `{"version":"5","npm":{"broken":{}}}`, nil},
 	} {

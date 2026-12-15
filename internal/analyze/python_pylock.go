@@ -25,14 +25,17 @@ func (pylockParser) Analyze(path string, content []byte) (sourceAnalyzerResult, 
 	}
 
 	packages := appendTOMLArrayValues(nil, root["packages"], "packages")
+	var incomplete []string
 	dependencies := make([]DependencyReference, 0, len(packages))
-	for _, node := range packages {
+	for i, node := range packages {
 		pkg, ok := node.value.(map[string]any)
 		if !ok {
+			incomplete = append(incomplete, fmt.Sprintf("packages[%d]: expected a package table", i))
 			continue
 		}
 		name, _ := pkg["name"].(string)
 		if name == "" {
+			incomplete = append(incomplete, fmt.Sprintf("packages[%d]: expected a package name", i))
 			continue
 		}
 		version, _ := pkg["version"].(string)
@@ -48,12 +51,8 @@ func (pylockParser) Analyze(path string, content []byte) (sourceAnalyzerResult, 
 	if pylockVersionPattern.MatchString(version) && major != "1" {
 		return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "PyPA", version), nil
 	}
-	if len(dependencies) == 0 {
+	if len(packages) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
