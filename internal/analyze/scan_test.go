@@ -52,8 +52,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "go.work", want: DetectorID("go-work")},
 		{name: "demo.nimble", want: DetectorID("nim-nimble")},
 		// Group 1b: Build systems and monorepo tools
-		{name: "WORKSPACE", want: DetectorID("bazel-workspace")},
-		{name: "WORKSPACE.bazel", want: DetectorID("bazel-workspace")},
 		{name: "MODULE.bazel.lock", want: DetectorID("bazel-module-lock")},
 		{name: "BUILD.bazel", want: DetectorID("bazel-build-file")},
 		// DRAFT (Group 3): {name: "BUILD", want: DetectorID("bazel-build-file-bare")},

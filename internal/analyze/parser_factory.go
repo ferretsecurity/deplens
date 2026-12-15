@@ -170,6 +170,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newCargoLockParser)
 	case "yarn-lock":
 		return decodeAndCreate(raw.Analyzer, newYarnLockParser)
+	case "bazel-workspace":
+		return decodeAndCreate(raw.Analyzer, newBazelWorkspaceParser)
 	case "bazel-module":
 		return decodeAndCreate(raw.Analyzer, newBazelModuleParser)
 	case "gradle-wrapper":

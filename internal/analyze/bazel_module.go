@@ -18,8 +18,12 @@ func newBazelModuleParser(bazelModuleConfig) (sourceAnalyzer, error) {
 var bazelModuleName = regexp.MustCompile(`^[a-z](?:[a-z0-9._-]*[a-z0-9])?$`)
 
 func (bazelModuleParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	return bazelDirectCalls(path, content, "bazel_dep", bazelDependency)
+}
+
+func bazelDirectCalls(path string, content []byte, target string, extract func(*sitter.Node, []byte) (DependencyReference, bool)) (sourceAnalyzerResult, error) {
 	// Starlark shares Python's call syntax. Inspect direct statements only,
-	// without evaluating the module or following includes.
+	// without evaluating the file or following includes.
 	parser := sitter.NewParser()
 	defer parser.Close()
 	if err := parser.SetLanguage(sitter.NewLanguage(python.Language())); err != nil {
@@ -29,7 +33,7 @@ func (bazelModuleParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 	defer tree.Close()
 	root := tree.RootNode()
 	if root.HasError() {
-		return sourceAnalyzerResult{}, fmt.Errorf("parse Bazel module %q: invalid syntax", path)
+		return sourceAnalyzerResult{}, fmt.Errorf("parse Bazel file %q: invalid syntax", path)
 	}
 	var deps []DependencyReference
 	var incomplete []string
@@ -42,10 +46,10 @@ func (bazelModuleParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 			continue
 		}
 		fn := call.ChildByFieldName("function")
-		if fn.Kind() != "identifier" || fn.Utf8Text(content) != "bazel_dep" {
+		if fn.Kind() != "identifier" || fn.Utf8Text(content) != target {
 			continue
 		}
-		dep, ok := bazelDependency(call.ChildByFieldName("arguments"), content)
+		dep, ok := extract(call.ChildByFieldName("arguments"), content)
 		if !ok && len(incomplete) == 0 {
 			incomplete = append(incomplete, "Bazel dependency arguments could not be statically extracted")
 		}

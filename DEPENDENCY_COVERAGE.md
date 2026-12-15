@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 217 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 179 have content analyzers and 38 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 217 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 180 have content analyzers and 37 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
@@ -268,7 +268,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract npm commands and Node.js selectors |
 | `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
-| `bazel-workspace` | `workspace-definition` | `workspace, configuration` | — | select |
+| `bazel-workspace` | `workspace-definition` | `workspace, configuration` | `bazel-workspace` | select, recognize, extract literal GitHub archives |
 | `bazel-module` | `manifest` | `declaration, constraint` | `bazel-module` | select, recognize, extract, normalize, relate |
 | `bazel-module-lock` | `lockfile` | `resolution, integrity` | — | select |
 | `bazel-build-file` | `build-definition` | `declaration, constraint, configuration` | — | select |

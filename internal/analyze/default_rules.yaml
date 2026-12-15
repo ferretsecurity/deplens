@@ -1188,6 +1188,8 @@ rules:
     form: workspace-definition
     roles: [workspace, configuration]
     filename-regex: '^WORKSPACE(\.bazel)?$'
+    analyzer:
+      type: bazel-workspace
   - id: bazel-module
     form: manifest
     roles: [declaration, constraint]
