@@ -75,6 +75,14 @@ func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyRefere
 	if json.Unmarshal(root["packageManager"], &manager) == nil {
 		if dep, ok := packageManagerRequirement(manager); ok {
 			refs = append(refs, dep)
+		} else if base, emptyBuild := strings.CutSuffix(manager, "+"); emptyBuild && !strings.Contains(base, "+") {
+			// A truncated integrity suffix identifies the manager but leaves its pin incomplete.
+			if dep, ok := packageManagerRequirement(base); ok && packageLockExactVersion(dep.VersionConstraint) {
+				dep.Raw = manager
+				dep.VersionConstraint = ""
+				refs = append(refs, dep)
+				messages = append(messages, "packageManager: missing build metadata after +")
+			}
 		}
 	}
 	return refs, messages

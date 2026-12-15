@@ -908,7 +908,10 @@ leaves `version` empty. The `raw` field retains the full declaration, including
 any Corepack integrity hash. The `version_constraint` field contains the
 requested version. For legacy Corepack pins, a `+sha1.` suffix followed
 by 40 hexadecimal digits is kept only in `raw`. Deplens does not verify
-the digest. A manager pin alone does not require a lockfile.
+the digest. If a full manager version ends with an empty build suffix, as
+in `pnpm@8.15.9+`, extraction is partial. Deplens reports the manager name
+and raw declaration with a diagnostic and leaves both version fields empty.
+A manager pin alone does not require a lockfile.
 
 ## cdnjs assets in HTML
 

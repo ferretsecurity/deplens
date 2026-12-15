@@ -248,3 +248,20 @@ func TestEsyManifestResolution(t *testing.T) {
 		t.Error("accepted an esy manifest in pnpm overrides")
 	}
 }
+
+func TestManagerWithTruncatedBuildMetadata(t *testing.T) {
+	got, err := (packageJSONParser{}).Analyze("package.json", []byte(`{"packageManager":"pnpm@8.15.9+"}`))
+	if err != nil || len(got.Dependencies) != 1 || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	d := got.Dependencies[0]
+	if d.Name != "pnpm" || d.Raw != "pnpm@8.15.9+" || d.Version != "" || d.VersionConstraint != "" || d.SourceGroup != "packageManager" {
+		t.Errorf("%+v", d)
+	}
+	for _, spec := range []string{"unknown@1.2.3+", "npm@+", "npm@1+", "npm@1.2.3++", "npm@1.2.3+meta+", "npm@latest+"} {
+		got, err := (packageJSONParser{}).Analyze("package.json", []byte(`{"packageManager":"`+spec+`"}`))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Errorf("%s: %+v %v", spec, got, err)
+		}
+	}
+}
