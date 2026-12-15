@@ -141,3 +141,4 @@
 146,33bd8b2e,Extract GitHub archive references and revisions from Bazel workspaces v131,0,417,404,0,177120,0,26.83,2931
 147,71c3cea6,Extract Google Cloud Build step images and digests v132,169,238,23,0,177550,0,30.41,2996
 148,ad1d988f,Keep literal Gradle module names with interpolated versions v133,0,3288,0,0,180838,0,28.06,3013
+149,3c24af8e,Detect NuGet packages in shared MSBuild props and targets v134,139,520,178,0,181675,0,28.13,3149
