@@ -198,6 +198,20 @@ func appendGitHubSetupDependencies(deps []DependencyReference, action Dependency
 		return append(deps, githubSetupReference("rust", action.VersionConstraint, fmt.Sprintf("%s[%d].uses", group, index)))
 	}
 	switch name {
+	case "jaxxstorm/action-install-gh-release", "sigoden/install-binary":
+		if strings.EqualFold(action.Attributes["source_url"], "https://github.com/"+name) {
+			return appendGitHubRelease(deps, step, fmt.Sprintf("%s[%d].with.tag", group, index))
+		}
+	case "subosito/flutter-action":
+		inputs := githubYAMLField(step, "with")
+		if githubYAMLField(inputs, "flutter-version") == nil && githubYAMLField(inputs, "flutter-version-file") == nil {
+			if channel := githubYAMLField(inputs, "channel"); channel != nil && channel.Kind == yaml.ScalarNode {
+				switch value := strings.TrimSpace(channel.Value); value {
+				case "stable", "beta", "master":
+					return append(deps, githubSetupReference("flutter", value, fmt.Sprintf("%s[%d].with.channel", group, index)))
+				}
+			}
+		}
 	case "baptiste0928/cargo-install":
 		return appendGitHubCargoInstall(deps, githubYAMLField(step, "with"), fmt.Sprintf("%s[%d].with.crate", group, index))
 	case "helm/kind-action":
@@ -328,4 +342,26 @@ func appendGitHubCargoInstall(deps []DependencyReference, inputs *yaml.Node, gro
 		deps = append(deps, dep)
 	}
 	return deps
+}
+
+var githubReleaseRepo = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+$`)
+var githubReleaseTag = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.+-]*(/[A-Za-z0-9_][A-Za-z0-9_.+-]*)*$`)
+
+func appendGitHubRelease(deps []DependencyReference, step *yaml.Node, group string) []DependencyReference {
+	repo, tag := githubYAMLField(step, "with", "repo"), githubYAMLField(step, "with", "tag")
+	if repo == nil || tag == nil || repo.Kind != yaml.ScalarNode || tag.Kind != yaml.ScalarNode || tag.Tag == "!!null" {
+		return deps
+	}
+	name, ref := strings.TrimSpace(repo.Value), strings.TrimSpace(tag.Value)
+	if !githubReleaseRepo.MatchString(name) || strings.HasSuffix(name, "/.") || strings.Contains(name, "..") || !githubReleaseTag.MatchString(ref) || strings.Contains(ref, "..") || strings.HasSuffix(ref, ".") || strings.HasSuffix(ref, ".lock") {
+		return deps
+	}
+	dep, ok := (githubActionsWorkflowParser{}).repositoryDependency(name+"@"+ref, group)
+	if !ok {
+		return deps
+	}
+	dep.PackageType = "github"
+	dep.Scope = ScopeBuild
+	dep.Attributes["source_ref_kind"] = "tag"
+	return append(deps, dep)
 }

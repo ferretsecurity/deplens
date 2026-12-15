@@ -929,6 +929,16 @@ Steps inside a `parallel` list use the same extraction rules. For example,
 `jobs.build.steps[0].parallel[1].with.version` identifies the second
 parallel step inside the first step of the build job.
 
+For `jaxxstorm/action-install-gh-release` and `sigoden/install-binary` on
+GitHub, a literal `repo` and `tag` pair adds a direct GitHub build dependency.
+For example, `repo: WebAssembly/binaryen` and `tag: version_133` produce
+`WebAssembly/binaryen@version_133`. The tag stays in `version_constraint`
+and `attributes.source_ref`. The source group ends in `.with.tag`.
+
+For `subosito/flutter-action`, an explicit `channel` of `stable`, `beta`
+or `master` supplies the Flutter constraint when both `flutter-version`
+and `flutter-version-file` are absent.
+
 For `baptiste0928/cargo-install`, the `crate` input names a direct Cargo
 build dependency. Its source group ends in `.with.crate`. For example,
 `crate: cargo-nextest` produces a registry reference even when no version

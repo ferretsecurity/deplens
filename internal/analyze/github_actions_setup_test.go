@@ -612,3 +612,71 @@ func TestGitHubSetupToolSpecificSelectors(t *testing.T) {
 		}
 	}
 }
+
+func TestGitHubReleaseInstallers(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - uses: sigoden/install-binary@v1
+        with: {repo: WebAssembly/binaryen, tag: version_133}
+      - uses: jaxxstorm/action-install-gh-release@v1
+        with: {repo: team/tool, tag: release/v2.0}
+      - uses: other/install-binary@v1
+        with: {repo: team/wrong, tag: v1}
+      - uses: sigoden/install-binary@v1
+        with: {repo: team/nested/tool, tag: v1}
+      - uses: sigoden/install-binary@v1
+        with: {repo: team/dynamic, tag: '${{ inputs.tag }}'}
+      - uses: sigoden/install-binary@v1
+        with: {repo: team/untagged}
+      - uses: sigoden/install-binary@v1
+        with: {repo: team/invalid, tag: '../v2'}
+`))
+	if err != nil || len(got.Dependencies) != 9 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, tc := range []struct{ name, tag, group string }{
+		{"WebAssembly/binaryen", "version_133", "jobs.build.steps[0].with.tag"},
+		{"team/tool", "release/v2.0", "jobs.build.steps[1].with.tag"},
+	} {
+		dep := dependencyByName(t, got.Dependencies, tc.name)
+		if dep.Raw != tc.name+"@"+tc.tag || dep.VersionConstraint != tc.tag || dep.Version != "" || dep.SourceGroup != tc.group || dep.OriginKind != OriginGit || dep.Scope != ScopeBuild || dep.Attributes["source_ref_kind"] != "tag" || dep.Attributes["source_url"] != "https://github.com/"+tc.name {
+			t.Errorf("%+v", dep)
+		}
+	}
+}
+
+func TestGitHubFlutterChannelFallback(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - uses: subosito/flutter-action@v2
+        with: {channel: beta}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, flutter-version: 3.10}
+      - uses: subosito/flutter-action@v2
+        with: {channel: master, flutter-version-file: pubspec.yaml}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, flutter-version: '${{ inputs.version }}'}
+      - uses: subosito/flutter-action@v2
+        with: {channel: arbitrary}
+`))
+	if err != nil || len(got.Dependencies) != 7 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	want := map[string]string{"jobs.build.steps[0].with.channel": "beta", "jobs.build.steps[1].with.flutter-version": "3.10"}
+	for _, dep := range got.Dependencies {
+		if dep.Name != "flutter" {
+			continue
+		}
+		if dep.VersionConstraint != want[dep.SourceGroup] || dep.Version != "" {
+			t.Errorf("%+v", dep)
+		}
+		delete(want, dep.SourceGroup)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing %+v", want)
+	}
+}
