@@ -29,8 +29,9 @@ var githubSetupInputs = map[string][]githubSetupInput{
 	"azure/setup-kubectl":                    {{"version", "kubectl"}},
 	"biomejs/setup-biome":                    {{"version", "biome"}},
 	"bufbuild/buf-setup-action":              {{"version", "buf"}},
+	"chia-network/actions/setup-python":      {{"python-version", "python"}},
 	"cloudflare/wrangler-action":             {{"wranglerVersion", "wrangler"}},
-	"conda-incubator/setup-miniconda":        {{"miniforge-version", "miniforge"}},
+	"conda-incubator/setup-miniconda":        {{"miniforge-version", "miniforge"}, {"python-version", "python"}},
 	"crystal-lang/install-crystal":           {{"crystal", "crystal"}},
 	"cycjimmy/semantic-release-action":       {{"semantic_version", "semantic-release"}},
 	"dart-lang/setup-dart":                   {{"sdk", "dart"}},
@@ -51,9 +52,12 @@ var githubSetupInputs = map[string][]githubSetupInput{
 	"github/gh-aw-actions/setup-cli": {{"version", "gh-aw"}},
 	"golangci/golangci-lint-action":  {{"version", "golangci-lint"}},
 	"goreleaser/goreleaser-action":   {{"version", "goreleaser"}},
+	"graalvm/setup-graalvm":          {{"java-version", "java"}, {"version", "graalvm"}},
 	"gradle/actions/setup-gradle":    {{"gradle-version", "gradle"}},
 	"hashicorp/setup-packer":         {{"version", "packer"}},
 	"hashicorp/setup-terraform":      {{"terraform_version", "terraform"}},
+	"helm/chart-releaser-action":     {{"version", "chart-releaser"}},
+	"helm/chart-testing-action":      {{"version", "chart-testing"}},
 	"helm/kind-action": {
 		{"kubectl_version", "kubectl"},
 		{"version", "kind"},
@@ -99,19 +103,37 @@ var githubNodeLTS = regexp.MustCompile(`^lts/(?:[A-Za-z]+|\*)$`)
 
 var githubZizmorRC = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+rc[0-9]+$`)
 
+var githubPythonSelector = regexp.MustCompile(`^(3\.[0-9]+(\.[0-9]+)?t|pypy-3\.[0-9]+(-nightly)?)$`)
+var githubDotnetBand = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]xx$`)
+var githubJRuby = regexp.MustCompile(`^jruby-[0-9]+(\.[0-9]+){1,3}$`)
+var githubNodeAlternatives = regexp.MustCompile(`^[0-9]+([ \t]*\|\|[ \t]*[0-9]+)+$`)
+
 func githubSetupChannel(tool, value string) bool {
 	switch tool {
 	case "zizmor":
 		return value == "latest" || githubZizmorRC.MatchString(value)
 	case "node":
-		return value == "latest" || value == "current" || value == "node" || githubNodeLTS.MatchString(value)
+		return value == "*" || githubNodeAlternatives.MatchString(value) || value == "latest" || value == "current" || value == "node" || githubNodeLTS.MatchString(value)
 	case "go":
-		return value == "stable" || value == "oldstable"
-	case "bun":
+		return value == "stable" || value == "oldstable" || (strings.HasPrefix(value, "^") && githubToolWildcard.MatchString(value[1:]))
+	case "python":
+		return value == "*" || githubPythonSelector.MatchString(value)
+	case "ruby":
+		return value == "ruby" || value == "head" || githubJRuby.MatchString(value)
+	case "dotnet":
+		return value == "latest" || githubDotnetBand.MatchString(value)
+	case "dart":
+		return value == "latest" || value == "stable"
+	case "pulumi":
+		return value == "latest" || value == "dev"
+	case "goreleaser":
+		return value == "latest" || value == "nightly"
+	case "bun", "deno":
 		return value == "latest" || value == "canary"
 	case "uv":
 		return value == "latest" || value == "latest-known"
-	case "buildx", "deno", "docker-compose", "eas-cli", "golangci-lint", "goreleaser",
+	case "buildx", "docker", "docker-compose", "eas-cli", "golangci-lint",
+		"miniforge", "packer", "pixi", "reviewdog", "supabase",
 		"helm", "hugo", "kubectl", "pnpm", "poetry", "renovate", "ruff":
 		return value == "latest"
 	case "rust":

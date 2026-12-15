@@ -561,3 +561,51 @@ jobs:
 		t.Errorf("missing %v", want)
 	}
 }
+
+func TestGitHubSetupRuntimeAndDistribution(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - uses: conda-incubator/setup-miniconda@v3
+        with: {python-version: 3.10, miniforge-version: latest}
+      - uses: graalvm/setup-graalvm@v1
+        with: {java-version: 17, version: 22.3.0}
+      - uses: other/setup-graalvm@v1
+        with: {java-version: 17, version: 22.3.0}
+      - uses: helm/chart-testing-action@v2
+        with: {version: 3.15.0}
+`))
+	if err != nil || len(got.Dependencies) != 9 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, tc := range []struct{ name, group, value string }{
+		{"python", "jobs.build.steps[0].with.python-version", "3.10"},
+		{"miniforge", "jobs.build.steps[0].with.miniforge-version", "latest"},
+		{"java", "jobs.build.steps[1].with.java-version", "17"},
+		{"graalvm", "jobs.build.steps[1].with.version", "22.3.0"},
+		{"chart-testing", "jobs.build.steps[3].with.version", "3.15.0"},
+	} {
+		dep := dependencyByName(t, got.Dependencies, tc.name)
+		if dep.SourceGroup != tc.group || dep.VersionConstraint != tc.value || dep.Version != "" || dep.Scope != ScopeBuild {
+			t.Errorf("%+v", dep)
+		}
+	}
+}
+
+func TestGitHubSetupToolSpecificSelectors(t *testing.T) {
+	for _, tc := range []struct{ tool, valid, invalid string }{
+		{"python", "3.14t", "3.14tt"},
+		{"python", "pypy-3.11-nightly", "pypy-3.11/script"},
+		{"dotnet", "10.0.1xx", "10.0.1xx.zip"},
+		{"go", "^1.16.x", "^1.16.x.0"},
+		{"node", "16 || 22", "16 ||"},
+		{"ruby", "jruby-9.4", "jruby-9."},
+		{"goreleaser", "nightly", "ruby"},
+		{"dart", "stable", "dev"},
+	} {
+		if !githubSetupChannel(tc.tool, tc.valid) || githubSetupChannel(tc.tool, tc.invalid) {
+			t.Errorf("%+v", tc)
+		}
+	}
+}

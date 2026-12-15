@@ -997,6 +997,12 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `superfly/flyctl-actions/setup-flyctl` | `version` | `flyctl` |
 | `swift-actions/setup-swift` | `swift-version` | `swift` |
 | `voidzero-dev/setup-vp` | `version` | `vite-plus` |
+| `chia-network/actions/setup-python` | `python-version` | `python` |
+| `conda-incubator/setup-miniconda` | `python-version` | `python` |
+| `graalvm/setup-graalvm` | `java-version` | `java` |
+| `graalvm/setup-graalvm` | `version` | `graalvm` |
+| `helm/chart-releaser-action` | `version` | `chart-releaser` |
+| `helm/chart-testing-action` | `version` | `chart-testing` |
 | `zizmorcore/zizmor-action` | `version` | `zizmor` |
 | `renovatebot/github-action` | `renovate-version` when `renovate-image` is absent | `renovate` |
 
@@ -1030,11 +1036,17 @@ in `version_constraint` and leaves `version` empty.
 
 | Tool | Recognized selectors |
 | --- | --- |
-| Node.js | `latest`, `current`, `node`, `lts/*` and `lts/` followed by an alphabetic name |
-| Go | `stable`, `oldstable` |
-| Bun | `latest`, `canary` |
+| Node.js | `*`, major version alternatives such as `16 || 22`, `latest`, `current`, `node`, `lts/*` and `lts/` followed by an alphabetic name |
+| Go | `stable`, `oldstable`, caret wildcards such as `^1.16.x` |
+| Python | `*`, free-threaded versions such as `3.14t`, PyPy selectors such as `pypy-3.11` and `pypy-3.11-nightly` |
+| Ruby | `ruby`, `head`, JRuby versions such as `jruby-9.4` |
+| .NET SDK | `latest`, feature bands such as `10.0.1xx` |
+| Dart | `latest`, `stable` |
+| Pulumi | `latest`, `dev` |
+| GoReleaser | `latest`, `nightly` |
+| Bun, Deno | `latest`, `canary` |
 | uv | `latest`, `latest-known` |
-| Buildx, Deno, Docker Compose, EAS CLI, golangci-lint, GoReleaser, Helm, Hugo, kubectl, pnpm, Poetry, Ruff | `latest` |
+| Buildx, Docker, Docker Compose, EAS CLI, golangci-lint, Helm, Hugo, kubectl, Miniforge, Packer, Pixi, pnpm, Poetry, reviewdog, Ruff, Supabase | `latest` |
 
 For example, `docker/setup-buildx-action` with `version: latest` declares
 `buildx@latest`. Omitting the input leaves the tool version unspecified
