@@ -105,3 +105,4 @@
 107,f84f9272,Literal Kubernetes images in Go templates and Helm test hooks v90,218,226,51,0,156550,0,24.12,2913
 108,1a076451,Crossplane provider packages and Kubernetes operator images v92,111,74,16,0,156751,0,22.49,2838
 109,ba0924db,Operator Pod templates and KubeVela trait images v93,76,98,17,0,156942,0,24.98,2682
+110,0cadb662,"Images in embedded manifests, KRM functions and policy templates v94",56,70,43,0,157111,0,22.38,2792
