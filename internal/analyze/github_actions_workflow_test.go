@@ -160,3 +160,30 @@ func TestWorkflowTemplateRequiresTriggerAndJob(t *testing.T) {
 		}
 	}
 }
+
+func TestGitHubActionPinAnnotations(t *testing.T) {
+	const sha = "de0fac2e4500dabe0009e67214ff5f5447ce83dd"
+	for _, tc := range []struct{ comment, want string }{
+		{"ratchet:owner/actions/test@v1.2.3", "v1.2.3"},
+		{"tag=v3", "v3"},
+		{"@2.10.0", "2.10.0"},
+		{"pin @v2.0.0-beta.1", "v2.0.0-beta.1"},
+		{"ratchet:other/actions/test@v1", ""},
+		{"ratchet:owner/actions@v1", ""},
+		{"tag=v3 # extra", ""},
+		{"@main", ""},
+		{"pin @@v2", ""},
+		{"tag=@v2", ""},
+	} {
+		raw := "owner/actions/test@" + sha
+		input := "jobs:\n  test:\n    steps:\n      - uses: '" + raw + "' # " + tc.comment + "\n"
+		got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(input))
+		if err != nil || len(got.Dependencies) != 1 {
+			t.Fatalf("%+v %v", got, err)
+		}
+		dep := got.Dependencies[0]
+		if dep.Attributes["version_comment"] != tc.want || dep.Attributes["source_ref"] != sha || dep.VersionConstraint != sha || dep.Raw != raw || dep.Version != "" {
+			t.Errorf("%q: %+v", tc.comment, dep)
+		}
+	}
+}

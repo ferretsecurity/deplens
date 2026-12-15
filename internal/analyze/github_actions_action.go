@@ -216,6 +216,14 @@ func addGitHubVersionComment(dep *DependencyReference, uses *yaml.Node) {
 		return
 	}
 	label := strings.TrimSpace(strings.TrimPrefix(uses.LineComment, "#"))
+	// A ratchet annotation repeats the full action path, including any subpath.
+	path, _, _ := strings.Cut(dep.Raw, "@")
+	for _, prefix := range []string{"ratchet:" + path + "@", "tag=", "@", "pin @"} {
+		if version, ok := strings.CutPrefix(label, prefix); ok {
+			label = version
+			break
+		}
+	}
 	if githubVersionLabel.MatchString(label) {
 		dep.Attributes["version_comment"] = label
 	}
