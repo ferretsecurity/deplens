@@ -133,10 +133,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: nightly}
 `))
-	if err != nil || len(got.Dependencies) != 10 {
+	if err != nil || len(got.Dependencies) != 11 {
 		t.Fatalf("%+v %v", got, err)
 	}
 	want := map[string]string{
+		"jobs.build.steps[3].uses":           "stable",
 		"jobs.build.steps[0].with.toolchain": "stable",
 		"jobs.build.steps[1].with.toolchain": "nightly-2024-02-29",
 		"jobs.build.steps[2].with.channel":   "1.90",
@@ -283,6 +284,40 @@ jobs:
 			t.Errorf("%+v", dep)
 		}
 		delete(want, dep.Raw)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing inputs %v", want)
+	}
+}
+
+func TestGitHubRustRevisionDefaults(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  test:
+    steps:
+      - uses: dtolnay/rust-toolchain@1.89.0
+        with: {components: clippy}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: nightly}
+      - uses: dtolnay/rust-toolchain@nightly
+        with: {toolchain: "${{ matrix.toolchain }}"}
+      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@1234567890123456789012345678901234567890
+      - uses: other/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@v1
+`))
+	if err != nil || len(got.Dependencies) != 9 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	want := map[string]string{"jobs.test.steps[0].uses": "1.89.0", "jobs.test.steps[1].with.toolchain": "nightly"}
+	for _, dep := range got.Dependencies {
+		if dep.Name != "rust" {
+			continue
+		}
+		if dep.Version != "" || dep.VersionConstraint != want[dep.SourceGroup] {
+			t.Errorf("%+v", dep)
+		}
+		delete(want, dep.SourceGroup)
 	}
 	if len(want) != 0 {
 		t.Errorf("missing inputs %v", want)

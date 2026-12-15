@@ -110,11 +110,42 @@ func githubRustChannel(value string) bool {
 	}
 }
 
+var githubRustRelease = regexp.MustCompile(`^1\.[0-9]+(?:\.[0-9]+)?$`)
+
+// dtolnay/rust-toolchain uses the action ref as the default toolchain.
+func githubRustRevision(action DependencyReference, step *yaml.Node) bool {
+	if !strings.EqualFold(action.Attributes["source_url"], "https://github.com/dtolnay/rust-toolchain") ||
+		!(githubRustChannel(action.VersionConstraint) || githubRustRelease.MatchString(action.VersionConstraint)) {
+		return false
+	}
+	if githubYAMLField(step, "<<") != nil {
+		return false
+	}
+	inputs := githubYAMLField(step, "with")
+	if inputs == nil {
+		return true
+	}
+	if inputs.Kind != yaml.MappingNode {
+		return false
+	}
+	for i := 0; i < len(inputs.Content); i += 2 {
+		key := inputs.Content[i].Value
+		if key == "<<" || strings.EqualFold(key, "toolchain") {
+			return false
+		}
+	}
+	return true
+}
+
 func appendGitHubSetupDependencies(deps []DependencyReference, action DependencyReference, step *yaml.Node, group string, index int) []DependencyReference {
 	if action.OriginKind != OriginGit {
 		return deps
 	}
-	for _, input := range githubSetupInputs[strings.ToLower(action.Name)] {
+	name := strings.ToLower(action.Name)
+	if name == "dtolnay/rust-toolchain" && githubRustRevision(action, step) {
+		return append(deps, githubSetupReference("rust", action.VersionConstraint, fmt.Sprintf("%s[%d].uses", group, index)))
+	}
+	for _, input := range githubSetupInputs[name] {
 		deps = input.appendDependencies(deps, step, group, index)
 	}
 	return deps
@@ -145,11 +176,15 @@ func (input githubSetupInput) appendDependencies(deps []DependencyReference, ste
 			!githubSetupChannel(input.name, version) {
 			continue
 		}
-		deps = append(deps, DependencyReference{
-			PackageType: "generic", Raw: input.name + "@" + version, Name: input.name,
-			VersionConstraint: version, SourceGroup: fmt.Sprintf("%s[%d].with.%s", group, index, input.field),
-			Relationship: RelationshipDirect, Scope: ScopeBuild,
-		})
+		deps = append(deps, githubSetupReference(input.name, version, fmt.Sprintf("%s[%d].with.%s", group, index, input.field)))
 	}
 	return deps
+}
+
+func githubSetupReference(name, version, group string) DependencyReference {
+	return DependencyReference{
+		PackageType: "generic", Raw: name + "@" + version, Name: name,
+		VersionConstraint: version, SourceGroup: group,
+		Relationship: RelationshipDirect, Scope: ScopeBuild,
+	}
 }

@@ -958,7 +958,7 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 
 An action can declare several tools. For example, `helm/kind-action` can
 supply both `version` for Kind and `kubectl_version` for kubectl. Each
-reference points to its own input. Omitted inputs produce no reference.
+reference points to its own input. Most actions require an explicit tool input.
 
 For `actions/setup-java`, `actions/setup-dotnet` and `actions/setup-python`,
 a multiline version input emits one reference per recognized line. All
@@ -978,7 +978,14 @@ in `version_constraint` and leaves `version` empty.
 
 Explicit Rust inputs also accept `stable`, `beta` and `nightly`, optionally
 followed by a calendar date as in `nightly-2026-01-15`. These selectors
-stay in `version_constraint`. The action revision alone supplies no tool input.
+stay in `version_constraint`.
+
+For [dtolnay/rust-toolchain](https://github.com/dtolnay/rust-toolchain#example-workflow)
+on GitHub, a channel or numeric Rust 1.x revision also selects the toolchain
+when the step omits `with.toolchain`. For example, `dtolnay/rust-toolchain@1.89.0`
+keeps the action reference and adds `rust@1.89.0` with a `source_group` ending
+in `.uses`. An explicit toolchain takes precedence. A commit hash or
+`master` alone supplies no Rust version.
 
 The detector reads literal numeric versions, trailing wildcards and numeric
 ranges such as `^1.27`, `~> v2` and `>=22.18.0 <23`. Each comparison needs an
