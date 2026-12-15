@@ -133,7 +133,7 @@ dependencies {
 	if err != nil {
 		t.Fatalf("Analyze: %v", err)
 	}
-	if result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 1 || len(result.Diagnostics) != 2 {
+	if result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 2 || len(result.Diagnostics) != 2 {
 		t.Fatalf("unexpected result: %+v", result)
 	}
 }
@@ -214,16 +214,20 @@ dependencies {
 	if err != nil {
 		t.Fatalf("Analyze: %v", err)
 	}
-	if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(result.Dependencies) != 1 {
+	if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(result.Dependencies) != 2 {
 		t.Fatalf("unexpected result: %+v", result)
 	}
-	dependency := result.Dependencies[0]
+	dynamic := result.Dependencies[0]
+	if dynamic.Name != "org.example:dynamic" || dynamic.VersionConstraint != "" || dynamic.SourceGroup != "constraints.implementation" || dynamic.Relationship != RelationshipInconclusive {
+		t.Fatalf("unexpected dynamic constraint: %+v", dynamic)
+	}
+	dependency := result.Dependencies[1]
 	if dependency.Name != "org.example:runtime" || dependency.VersionConstraint != "" ||
 		dependency.SourceGroup != "constraints.runtimeOnly" || dependency.Relationship != RelationshipInconclusive || dependency.Scope != ScopeRuntime {
 		t.Fatalf("unexpected dependency: %+v", dependency)
 	}
 	wantMessages := []string{
-		"dynamic Gradle dependency in configuration implementation could not be extracted: org.example:dynamic:$libraryVersion",
+		"dynamic Gradle version in configuration implementation could not be extracted",
 		"dynamic Gradle version in configuration runtimeOnly could not be extracted",
 		"dynamic Gradle map dependency in configuration testImplementation could not be fully extracted",
 		"version-catalog alias libs.core could not be resolved from this build file",

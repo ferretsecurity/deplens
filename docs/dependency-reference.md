@@ -1454,6 +1454,12 @@ The `java-gradle-script` detector reads dependency declarations from additional
 the same Maven coordinates and configuration groups as the Gradle build
 detectors. Standard build and settings filenames retain their own detectors.
 
+For standard configurations such as `implementation` and `testRuntimeOnly`,
+Deplens keeps the Maven name in `"org.example:lib:$version"` or
+`"org.example:lib:${versions.lib}"`. It preserves the raw coordinate, leaves
+the version and constraint empty, and reports partial extraction. It never
+evaluates Gradle expressions.
+
 Gradle catalogs under `gradle/*.versions.toml` can declare libraries and
 plugins. Automatic `libs` accessor resolution uses `libs.versions.toml`.
 In Groovy builds, literal Maven coordinates in `ext.dependencies`,

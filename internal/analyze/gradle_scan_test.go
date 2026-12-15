@@ -473,3 +473,31 @@ func TestScanGradlePluginRequests(t *testing.T) {
 		t.Fatalf("missing sources %v", want)
 	}
 }
+
+func TestScanGradleInterpolatedVersions(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "build.gradle"), `dependencies {
+ implementation "org.example:lib:$libVersion"
+ api(platform("org.example:bom:${versions.bom}"))
+ implementation "$group:wrong:$v"
+ api("g:${artifact}:$v")
+ println("g:wrong:$v")
+ api("g:wrong:$v" + suffix)
+ api("g:wrong:${lookup()}")
+ api 'g:wrong:$v'
+ }`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := result.Sources[0]
+	if source.Analysis.Extraction != ExtractionPartial || len(source.Dependencies) != 2 {
+		t.Fatalf("unexpected result %+v", source)
+	}
+	for _, d := range source.Dependencies {
+		raw := map[string]string{"implementation": "org.example:lib:$libVersion", "api": "org.example:bom:${versions.bom}"}[d.SourceGroup]
+		if raw == "" || d.Raw != raw || d.Name != raw[:strings.LastIndex(raw, ":")] || d.VersionConstraint != "" || d.Version != "" {
+			t.Fatalf("unexpected dependency %+v", d)
+		}
+	}
+}
