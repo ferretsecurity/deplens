@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Deplens validation panel 79</title>
+<style>body{font:16px/1.55 system-ui;color:#172939;background:#f6fafb;max-width:1180px;margin:5vh auto;padding:1rem}progress{width:100%;accent-color:teal}a,strong{color:#00634d}table{border-collapse:collapse;width:100%;background:white;font-variant-numeric:tabular-nums}div{overflow:auto}th,td{padding:.45rem;text-align:right;border-bottom:1px solid #dee6e9}th{background:#193849;color:white}td:nth-child(3),td:first-child{text-align:left}p{max-width:85ch}</style>
+<strong>DEPLENS / PANEL 79 / EXPERIMENT 97</strong><h1>151,971 of 153,086 candidates matched</h1>
+<section id="target"><style>
+ #target .scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-height:none}
+ #target article{background:white;border:1px solid #d5e4e6;padding:14px;border-radius:10px}
+ #target strong,#target span{display:block;font-variant-numeric:tabular-nums}
+ #target strong{font-size:1.75rem}#target progress{height:10px} #target td:not(:first-child){text-align:right}
+ #target tr:last-child td{background:#e5f3ed;font-weight:bold}#target td{white-space:nowrap}
+ </style><h2>Progress toward target</h2>
+ <p>The goal is to review every original difference and close every confirmed gap. Build <b>39ba7fe1</b> on panel v79.</p>
+ <div class="scores"><article><b>Panel checks matched</b><strong>99.27%</strong><span>151,971 of 153,086</span><progress aria-label="Panel checks matched" max="153086" value="151971"></progress></article><article><b>Full inventory accounted for</b><strong>60.82%</strong><span>508,669 of 836,411</span><progress aria-label="Full inventory accounted for" max="836411" value="508669"></progress></article><article><b>Confirmed gaps closed</b><strong>100.00%</strong><span>85,763 of 85,763</span><progress aria-label="Confirmed gaps closed" max="85763" value="85763"></progress></article></div>
+ <h3>Validation panel</h3><p>Checks represent 5,587 of 11,108 entries (50.30%). The panel includes historical candidates. Some unmatched checks may be excluded after review.</p>
+ <div><table><tr><th>Measure</th><th>Checks</th><th>Matched</th><th>Matched %</th><th>Unmatched</th><th>Unmatched %</th></tr>
+<tr><td>Source files</td><td>27,230</td><td>27,148</td><td>99.70%</td><td>82</td><td>0.30%</td></tr>
+<tr><td>Named references</td><td>104,138</td><td>103,346</td><td>99.24%</td><td>792</td><td>0.76%</td></tr>
+<tr><td>Package versions</td><td>21,718</td><td>21,477</td><td>98.89%</td><td>241</td><td>1.11%</td></tr>
+<tr><td>Total</td><td>153,086</td><td>151,971</td><td>99.27%</td><td>1,115</td><td>0.73%</td></tr>
+</table></div>
+ <h3>Full population</h3><p>Across 11,108 entries, 327,742 differences (39.18%) still need review. The accounted-for count includes closed gaps, previously covered findings, false positives and documented exclusions. It excludes open confirmed gaps.</p>
+ <div><table><tr><th>Measure</th><th>Original</th><th>Reviewed</th><th>Reviewed %</th><th>Accounted for</th><th>Accounted %</th><th>Remaining</th><th>Remaining %</th></tr>
+<tr><td>Source files</td><td>58,311</td><td>17,109</td><td>29.34%</td><td>17,109</td><td>29.34%</td><td>41,202</td><td>70.66%</td></tr>
+<tr><td>Named references</td><td>642,032</td><td>468,247</td><td>72.93%</td><td>468,247</td><td>72.93%</td><td>173,785</td><td>27.07%</td></tr>
+<tr><td>Package versions</td><td>136,068</td><td>23,313</td><td>17.13%</td><td>23,313</td><td>17.13%</td><td>112,755</td><td>82.87%</td></tr>
+<tr><td>Total</td><td>836,411</td><td>508,669</td><td>60.82%</td><td>508,669</td><td>60.82%</td><td>327,742</td><td>39.18%</td></tr>
+</table></div>
+ <h3>Confirmed gaps within the full population</h3>
+ <div><table><tr><th>Measure</th><th>Confirmed</th><th>Closed</th><th>Closed %</th><th>Open</th><th>Unreviewed</th></tr>
+<tr><td>Source files</td><td>11,992</td><td>11,992</td><td>100.00%</td><td>0</td><td>41,202</td></tr>
+<tr><td>Named references</td><td>63,143</td><td>63,143</td><td>100.00%</td><td>0</td><td>173,785</td></tr>
+<tr><td>Package versions</td><td>10,628</td><td>10,628</td><td>100.00%</td><td>0</td><td>112,755</td></tr>
+<tr><td>Total</td><td>85,763</td><td>85,763</td><td>100.00%</td><td>0</td><td>327,742</td></tr>
+</table></div>
+ <p>Closed gaps represent 10.25% of the original inventory. The final coverage rate remains unknown while review continues. Multiple original findings can share a panel check.</p>
+ <p>All four original scans succeeded for 10,779 of 11,108 entries (97.04%). 329 entries (2.96%) had partial or failed scans. Missing results may hide additional gaps.</p>
+ <p><a href="progress.csv">Download progress counts and percentages (CSV)</a></p></section>
+
+<h2>Build history</h2><p>Each row compares a retained build with the previous row on the same files. Control hits cover selected negative fixtures only. Experiment 29 removed all 62 manager redirect false positives found in experiment 27. Separate checks cover 365 local replacements and 255 workspace catalog overrides. Of these overrides, 254 have matching catalog targets. One names a missing target. These counts include multiple declarations of the same file and package, so they differ from unique coverage gains.</p>
+<div><table><tr><th>#</th><th>Build</th><th>Change</th><th>+ Sources</th><th>+ Names</th><th>+ Versions</th><th>Lost</th><th>Matched</th><th>Control hits</th><th>Seconds</th><th>MiB</th></tr>
+<tr><td>97</td><td>39ba7fe1</td><td>Skaffold image inputs v79</td><td>22</td><td>38</td><td>1</td><td>0</td><td>151,971</td><td>0</td><td>21.98</td><td>2,859</td></tr>
+<tr><td>96</td><td>cdcfcc74</td><td>OpenShift and PodTemplate images v78</td><td>207</td><td>218</td><td>37</td><td>0</td><td>151,910</td><td>0</td><td>22.05</td><td>3,098</td></tr>
+<tr><td>95</td><td>1a46c6b5</td><td>Dynamo and Grove workload images v77</td><td>523</td><td>701</td><td>86</td><td>0</td><td>151,448</td><td>0</td><td>21.36</td><td>2,932</td></tr>
+<tr><td>94</td><td>7e5ad27b</td><td>Kubernetes JSON manifests v76</td><td>183</td><td>342</td><td>59</td><td>0</td><td>150,138</td><td>0</td><td>21.08</td><td>2,815</td></tr>
+<tr><td>93</td><td>c73cdeb7</td><td>Argo workflow template images v75</td><td>806</td><td>886</td><td>23</td><td>0</td><td>149,554</td><td>0</td><td>21.09</td><td>2,795</td></tr>
+<tr><td>92</td><td>359ef8e1</td><td>Forgejo and local setup calls v69</td><td>0</td><td>2</td><td>0</td><td>0</td><td>147,839</td><td>0</td><td>20.51</td><td>2,790</td></tr>
+<tr><td>91</td><td>f75d0e92</td><td>Embedded workflow steps v68</td><td>0</td><td>4</td><td>0</td><td>0</td><td>147,837</td><td>0</td><td>19.96</td><td>3,000</td></tr>
+<tr><td>90</td><td>4f2cc8e2</td><td>Misindented shell steps v67</td><td>0</td><td>2</td><td>0</td><td>0</td><td>147,833</td><td>0</td><td>19.79</td><td>2,874</td></tr>
+<tr><td>89</td><td>b684df18</td><td>Bare runtime and channel inputs v66</td><td>0</td><td>2</td><td>0</td><td>0</td><td>147,831</td><td>0</td><td>23.4</td><td>3,045</td></tr>
+<tr><td>88</td><td>05913a1e</td><td>Terraform container images v65</td><td>0</td><td>0</td><td>1</td><td>0</td><td>147,829</td><td>0</td><td>19.52</td><td>2,823</td></tr>
+<tr><td>87</td><td>9da260be</td><td>Fast .NET SDK setup v65</td><td>0</td><td>2</td><td>0</td><td>0</td><td>147,828</td><td>0</td><td>20.11</td><td>2,860</td></tr>
+<tr><td>86</td><td>f88e39c3</td><td>Vendored pnpm setup v64</td><td>0</td><td>1</td><td>1</td><td>0</td><td>147,826</td><td>0</td><td>21.23</td><td>3,022</td></tr>
+<tr><td>85</td><td>448b5324</td><td>Annotated action pins v63</td><td>0</td><td>0</td><td>3</td><td>0</td><td>147,824</td><td>0</td><td>20.36</td><td>2,810</td></tr>
+<tr><td>84</td><td>e2c09429</td><td>Additional workflow documents v62</td><td>0</td><td>2</td><td>0</td><td>0</td><td>147,821</td><td>0</td><td>21.31</td><td>2,997</td></tr>
+<tr><td>83</td><td>a8874160</td><td>Malformed workflow blocks v61</td><td>0</td><td>14</td><td>5</td><td>0</td><td>147,819</td><td>0</td><td>19.53</td><td>2,753</td></tr>
+<tr><td>82</td><td>fa28450f</td><td>Java early access and local JDK inputs v60</td><td>0</td><td>4</td><td>0</td><td>0</td><td>147,800</td><td>0</td><td>19.67</td><td>2,670</td></tr>
+<tr><td>81</td><td>d243e5a3</td><td>Local runtime input forwarding v59</td><td>0</td><td>12</td><td>7</td><td>0</td><td>147,796</td><td>0</td><td>20.16</td><td>2,898</td></tr>
+<tr><td>80</td><td>9ed297f1</td><td>Java runtime and mise minimum v58</td><td>0</td><td>8</td><td>1</td><td>0</td><td>147,777</td><td>0</td><td>20.81</td><td>2,931</td></tr>
+<tr><td>79</td><td>760c9f33</td><td>Tool-specific channels and hashes v57</td><td>0</td><td>13</td><td>1</td><td>0</td><td>147,768</td><td>0</td><td>22.61</td><td>2,766</td></tr>
+<tr><td>78</td><td>256db0b8</td><td>Workflow template action recovery v56</td><td>0</td><td>20</td><td>9</td><td>0</td><td>147,754</td><td>0</td><td>23.46</td><td>2,783</td></tr>
+<tr><td>77</td><td>083b45bc</td><td>Python equality and hyphen ranges v55</td><td>0</td><td>2</td><td>1</td><td>0</td><td>147,725</td><td>0</td><td>20.2</td><td>2,792</td></tr>
+<tr><td>76</td><td>a7285c30</td><td>Docker setup image tag v54</td><td>0</td><td>5</td><td>0</td><td>0</td><td>147,722</td><td>0</td><td>20.47</td><td>2,864</td></tr>
+<tr><td>75</td><td>4f249281</td><td>Annotated SHA version labels v53</td><td>0</td><td>0</td><td>11</td><td>0</td><td>147,717</td><td>0</td><td>20.0</td><td>2,764</td></tr>
+<tr><td>74</td><td>4ac6b8c3</td><td>Cookiecutter workflow step actions v52</td><td>0</td><td>82</td><td>13</td><td>0</td><td>147,706</td><td>0</td><td>22.14</td><td>2,709</td></tr>
+<tr><td>73</td><td>cafb2b4d</td><td>Docker scheme in job and service images v51</td><td>0</td><td>12</td><td>5</td><td>0</td><td>147,611</td><td>0</td><td>24.36</td><td>3,030</td></tr>
+<tr><td>72</td><td>b39c7556</td><td>Release installers and Flutter channels v50</td><td>0</td><td>34</td><td>4</td><td>0</td><td>147,594</td><td>0</td><td>19.99</td><td>2,598</td></tr>
+<tr><td>71</td><td>5d022f65</td><td>Unverified labels on pinned actions v49</td><td>0</td><td>0</td><td>79</td><td>0</td><td>147,556</td><td>0</td><td>19.89</td><td>2,766</td></tr>
+<tr><td>70</td><td>b78add45</td><td>Forge composite actions and duplicate step env recovery v48</td><td>0</td><td>15</td><td>0</td><td>0</td><td>147,477</td><td>0</td><td>19.71</td><td>3,027</td></tr>
+<tr><td>69</td><td>9ef08399</td><td>Setup runtimes and release selectors v47</td><td>0</td><td>120</td><td>25</td><td>0</td><td>147,462</td><td>0</td><td>19.91</td><td>2,763</td></tr>
+<tr><td>68</td><td>2783d09e</td><td>Rust relative and target selectors v46</td><td>0</td><td>6</td><td>0</td><td>0</td><td>147,317</td><td>0</td><td>20.67</td><td>2,796</td></tr>
+<tr><td>67</td><td>62ebb608</td><td>Cargo installer crate names and selectors v45</td><td>0</td><td>91</td><td>12</td><td>0</td><td>147,311</td><td>0</td><td>19.93</td><td>2,749</td></tr>
+<tr><td>66</td><td>00b4dff5</td><td>Kind and Renovate images and tool selectors v44</td><td>0</td><td>48</td><td>45</td><td>0</td><td>147,208</td><td>0</td><td>19.66</td><td>2,760</td></tr>
+<tr><td>65</td><td>afd0c961</td><td>Parallel steps and setup inputs v43</td><td>0</td><td>181</td><td>86</td><td>0</td><td>147,115</td><td>0</td><td>19.73</td><td>2,792</td></tr>
+<tr><td>64</td><td>be4efaf9</td><td>Explicit latest setup selectors v42</td><td>0</td><td>224</td><td>0</td><td>0</td><td>146,848</td><td>0</td><td>19.49</td><td>2,751</td></tr>
+<tr><td>63</td><td>00c7a31e</td><td>Node runtime selectors in pnpm and Vite+ setup v41</td><td>0</td><td>90</td><td>23</td><td>0</td><td>146,624</td><td>0</td><td>19.58</td><td>2,614</td></tr>
+<tr><td>62</td><td>120e896b</td><td>Action examples and template modules v40</td><td>2</td><td>2</td><td>1</td><td>0</td><td>146,511</td><td>0</td><td>19.84</td><td>2,849</td></tr>
+<tr><td>61</td><td>2e6f3915</td><td>Docker action registry images v39</td><td>0</td><td>9</td><td>6</td><td>0</td><td>146,506</td><td>0</td><td>23.44</td><td>2,728</td></tr>
+<tr><td>60</td><td>e7915733</td><td>Structured SHA pin annotations v38</td><td>0</td><td>0</td><td>169</td><td>0</td><td>146,491</td><td>0</td><td>19.82</td><td>2,769</td></tr>
+<tr><td>59</td><td>048db2a6</td><td>Rust toolchain action revisions v37</td><td>0</td><td>366</td><td>0</td><td>0</td><td>146,322</td><td>0</td><td>22.95</td><td>2,852</td></tr>
+<tr><td>58</td><td>0545e5ec</td><td>Multiple setup tools per action v36</td><td>0</td><td>625</td><td>304</td><td>0</td><td>145,956</td><td>0</td><td>19.72</td><td>2,839</td></tr>
+<tr><td>57</td><td>a76a9248</td><td>Multiline Java Python and .NET setup inputs v35</td><td>0</td><td>74</td><td>0</td><td>0</td><td>145,027</td><td>0</td><td>20.28</td><td>2,679</td></tr>
+<tr><td>56</td><td>3c6fac15</td><td>Setup channels for Node.js Go Bun and uv v34</td><td>0</td><td>1,086</td><td>0</td><td>0</td><td>144,953</td><td>0</td><td>19.33</td><td>2,723</td></tr>
+<tr><td>55</td><td>dcfe97c7</td><td>Explicit Rust setup inputs v33</td><td>0</td><td>520</td><td>71</td><td>0</td><td>143,867</td><td>0</td><td>19.51</td><td>2,719</td></tr>
+<tr><td>54</td><td>1db5f63b</td><td>Numeric GitHub setup ranges v31</td><td>0</td><td>246</td><td>0</td><td>0</td><td>143,276</td><td>0</td><td>18.82</td><td>2,693</td></tr>
+<tr><td>53</td><td>da1e68bf</td><td>Anchored GitHub setup steps v30</td><td>0</td><td>2</td><td>0</td><td>0</td><td>143,030</td><td>0</td><td>19.13</td><td>2,736</td></tr>
+<tr><td>52</td><td>be091275</td><td>GitHub workflow templates and nested definitions v30</td><td>45</td><td>146</td><td>44</td><td>0</td><td>143,028</td><td>0</td><td>19.4</td><td>2,701</td></tr>
+<tr><td>51</td><td>36c46f7c</td><td>Forgejo and Gitea workflows v28</td><td>168</td><td>480</td><td>237</td><td>0</td><td>142,793</td><td>0</td><td>19.06</td><td>2,664</td></tr>
+<tr><td>50</td><td>8d3ce6b9</td><td>Six additional setup tools v26</td><td>0</td><td>462</td><td>318</td><td>0</td><td>141,908</td><td>0</td><td>26.72</td><td>2,707</td></tr>
+<tr><td>49</td><td>5cbda318</td><td>Bare Yarn workspace members v24</td><td>0</td><td>1</td><td>0</td><td>0</td><td>141,128</td><td>0</td><td>15.03</td><td>2,288</td></tr>
+<tr><td>48</td><td>ce74e023</td><td>Exact Yarn patch aliases v24</td><td>0</td><td>1</td><td>0</td><td>0</td><td>141,127</td><td>0</td><td>15.11</td><td>2,099</td></tr>
+<tr><td>47</td><td>ea3248f7</td><td>pnpm tarball templates v24</td><td>0</td><td>1</td><td>0</td><td>0</td><td>141,126</td><td>0</td><td>15.17</td><td>2,088</td></tr>
+<tr><td>46</td><td>298305b7</td><td>Incomplete manager metadata v23</td><td>0</td><td>4</td><td>0</td><td>0</td><td>141,125</td><td>0</td><td>14.61</td><td>2,179</td></tr>
+<tr><td>45</td><td>44e1417c</td><td>esy Git manifest resolutions v23</td><td>0</td><td>2</td><td>0</td><td>0</td><td>141,121</td><td>0</td><td>14.66</td><td>2,099</td></tr>
+<tr><td>44</td><td>354bcc40</td><td>Yarn workspace resolution paths v23</td><td>0</td><td>1</td><td>0</td><td>0</td><td>141,119</td><td>0</td><td>14.58</td><td>2,264</td></tr>
+<tr><td>43</td><td>41df3a03</td><td>Firefox extension engine constraints v23</td><td>0</td><td>2</td><td>0</td><td>0</td><td>141,118</td><td>0</td><td>14.84</td><td>2,178</td></tr>
+<tr><td>42</td><td>93f0b599</td><td>nub and aube requirements v23</td><td>0</td><td>3</td><td>2</td><td>0</td><td>141,116</td><td>0</td><td>14.29</td><td>2,207</td></tr>
+<tr><td>41</td><td>a401a2a7</td><td>Corepack development manager integrity v21</td><td>0</td><td>0</td><td>1</td><td>0</td><td>141,111</td><td>0</td><td>14.31</td><td>2,169</td></tr>
+<tr><td>40</td><td>46190c04</td><td>Partial manager requirements v20</td><td>0</td><td>15</td><td>0</td><td>0</td><td>141,110</td><td>0</td><td>14.53</td><td>2,185</td></tr>
+<tr><td>39</td><td>fea4f55d</td><td>pnpm convergence selectors v20</td><td>0</td><td>5</td><td>1</td><td>0</td><td>141,095</td><td>0</td><td>14.34</td><td>2,192</td></tr>
+<tr><td>38</td><td>40aa1667</td><td>Yarn catalog ownership v19</td><td>0</td><td>8</td><td>0</td><td>0</td><td>141,089</td><td>0</td><td>14.64</td><td>2,115</td></tr>
+<tr><td>37</td><td>becc0c20</td><td>Yarn patch descriptors v18</td><td>0</td><td>5</td><td>0</td><td>0</td><td>141,081</td><td>0</td><td>14.82</td><td>2,108</td></tr>
+<tr><td>36</td><td>6995e0f4</td><td>Legacy Corepack integrity v17</td><td>0</td><td>0</td><td>9</td><td>0</td><td>141,076</td><td>0</td><td>15.67</td><td>2,186</td></tr>
+<tr><td>35</td><td>9e7194f5</td><td>Registry protocol ranges v16</td><td>0</td><td>5</td><td>0</td><td>0</td><td>141,067</td><td>0</td><td>15.36</td><td>2,104</td></tr>
+<tr><td>34</td><td>484b7869</td><td>Host requirements and vlt v15</td><td>0</td><td>22</td><td>2</td><td>0</td><td>141,062</td><td>0</td><td>14.26</td><td>2,289</td></tr>
+<tr><td>33</td><td>7b623909</td><td>Plugin hosts and Git v14</td><td>0</td><td>207</td><td>4</td><td>0</td><td>141,038</td><td>0</td><td>14.66</td><td>2,107</td></tr>
+<tr><td>32</td><td>70387201</td><td>Catalog replacements v13</td><td>0</td><td>113</td><td>0</td><td>0</td><td>140,827</td><td>0</td><td>14.85</td><td>2,159</td></tr>
+<tr><td>31</td><td>e14a1b1d</td><td>Local Yarn and pnpm replacements v12</td><td>0</td><td>270</td><td>0</td><td>0</td><td>140,714</td><td>0</td><td>15.34</td><td>2,293</td></tr>
+<tr><td>30</td><td>41158364</td><td>Yarn patch resolutions v11</td><td>0</td><td>197</td><td>0</td><td>0</td><td>140,444</td><td>0</td><td>15.5</td><td>2,294</td></tr>
+<tr><td>29</td><td>d2ee88d2</td><td>Skip manager redirects v10</td><td>0</td><td>0</td><td>0</td><td>0</td><td>140,247</td><td>0</td><td>15.62</td><td>2,327</td></tr>
+<tr><td>28</td><td>36780953</td><td>JavaScript plugin hosts v10</td><td>0</td><td>715</td><td>2</td><td>0</td><td>140,247</td><td>0</td><td>15.19</td><td>2,255</td></tr>
+<tr><td>27</td><td>4ff960cd</td><td>Volta and devEngines v9</td><td>0</td><td>146</td><td>93</td><td>0</td><td>139,530</td><td>0</td><td>15.07</td><td>2,098</td></tr>
+<tr><td>26</td><td>f8f03474</td><td>Gradle maps and named catalogs v8</td><td>1</td><td>164</td><td>155</td><td>0</td><td>139,291</td><td>0</td><td>15.98</td><td>1,999</td></tr>
+<tr><td>25</td><td>ff650de2</td><td>Docker frontend v8</td><td>0</td><td>614</td><td>288</td><td>0</td><td>138,971</td><td>0</td><td>16.02</td><td>2,198</td></tr>
+<tr><td>24</td><td>61ae5fbb</td><td>Python runtime v8</td><td>125</td><td>2,450</td><td>0</td><td>0</td><td>138,069</td><td>0</td><td>15.61</td><td>2,100</td></tr>
+<tr><td>23</td><td>aa003d4f</td><td>Home Assistant v8</td><td>1,163</td><td>1,287</td><td>1,198</td><td>0</td><td>135,494</td><td>0</td><td>15.7</td><td>2,099</td></tr>
+<tr><td>22</td><td>63ab26fc</td><td>Ansible and Puppet registries v7</td><td>3</td><td>60</td><td>26</td><td>0</td><td>131,846</td><td>0</td><td>16.08</td><td>2,289</td></tr>
+<tr><td>21</td><td>0c50ccf6</td><td>Go language and toolchain v7</td><td>0</td><td>3,327</td><td>59</td><td>0</td><td>131,757</td><td>0</td><td>16.04</td><td>2,177</td></tr>
+<tr><td>20</td><td>53d6d129</td><td>Maven parent v7</td><td>0</td><td>6,943</td><td>981</td><td>0</td><td>128,371</td><td>0</td><td>15.34</td><td>2,030</td></tr>
+<tr><td>18</td><td>1676e630</td><td>Helm values v7</td><td>688</td><td>1,254</td><td>658</td><td>0</td><td>120,447</td><td>0</td><td>15.34</td><td>2,125</td></tr>
+<tr><td>17</td><td>83e2f72b</td><td>Terraform modules and CLI v7</td><td>113</td><td>570</td><td>48</td><td>0</td><td>117,847</td><td>0</td><td>15.85</td><td>2,105</td></tr>
+<tr><td>16</td><td>2d1b3e76</td><td>BuildKit stability v6 and github-05557</td><td>0</td><td>0</td><td>0</td><td>0</td><td>117,116</td><td>0</td><td>15.81</td><td>1,988</td></tr>
+<tr><td>15</td><td>add09aa4</td><td>Gradle scripts v6</td><td>234</td><td>600</td><td>380</td><td>0</td><td>117,116</td><td>0</td><td>15.64</td><td>2,082</td></tr>
+<tr><td>14</td><td>7bccffee</td><td>Homebrew formulae v5</td><td>8,521</td><td>5,296</td><td>5,245</td><td>0</td><td>115,902</td><td>0</td><td>15.73</td><td>2,139</td></tr>
+<tr><td>13</td><td>6bfeccfd</td><td>Gradle wrapper v5</td><td>0</td><td>509</td><td>166</td><td>0</td><td>96,840</td><td>0</td><td>14.66</td><td>1,807</td></tr>
+<tr><td>12</td><td>e88e5b46</td><td>HTML cdnjs v5</td><td>213</td><td>15,848</td><td>264</td><td>0</td><td>96,165</td><td>0</td><td>14.64</td><td>1,711</td></tr>
+<tr><td>11</td><td>ee41205c</td><td>Manager pins v4</td><td>0</td><td>2,014</td><td>910</td><td>0</td><td>79,840</td><td>0</td><td>15.42</td><td>1,774</td></tr>
+<tr><td>9</td><td>a2afd467</td><td>pnpm workspace overrides v4</td><td>0</td><td>5,886</td><td>751</td><td>0</td><td>76,916</td><td>0</td><td>15.31</td><td>1,710</td></tr>
+<tr><td>7</td><td>028b25d4</td><td>Setup tools v4</td><td>0</td><td>17,023</td><td>6,338</td><td>0</td><td>70,279</td><td>0</td><td>15.88</td><td>1,754</td></tr>
+<tr><td>6</td><td>d79caa70</td><td>JavaScript constraints v4</td><td>0</td><td>18,265</td><td>584</td><td>0</td><td>46,918</td><td>0</td><td>15.76</td><td>1,743</td></tr>
+<tr><td>5</td><td>05a20f2a</td><td>Kustomize v3</td><td>75</td><td>148</td><td>55</td><td>0</td><td>28,069</td><td>0</td><td>16.11</td><td>1,965</td></tr>
+<tr><td>4</td><td>b38cbf4c</td><td>Compose variants v3</td><td>314</td><td>926</td><td>266</td><td>0</td><td>27,791</td><td>0</td><td>16.01</td><td>1,660</td></tr>
+<tr><td>3</td><td>0f507088</td><td>Pulumi v2</td><td>3,538</td><td>24</td><td>0</td><td>0</td><td>26,285</td><td>0</td><td>14.36</td><td>1,704</td></tr>
+<tr><td>2</td><td>576fec80</td><td>Kubernetes v1</td><td>10,204</td><td>11,216</td><td>1,303</td><td>0</td><td>22,723</td><td>0</td><td>14.33</td><td>1,709</td></tr>
+<tr><td>0</td><td>503f47b7</td><td>Baseline v1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>12.52</td><td>1,609</td></tr>
+</table></div>
+<p><a href="builds.csv">Download build history (CSV)</a></p></html>
