@@ -840,7 +840,9 @@ same `attributes.protocol` and `attributes.path` fields as links and
 portals. Yarn resolutions also recognize project-relative paths with multiple
 segments such as `workspace:packages/@team/widget`. The reference keeps
 the selector name even when the member package has a different name.
-Paths have no version. No local targets are opened.
+Paths have no version. In `pnpm.overrides`, tarball templates such as
+`@ROOT@/dist/lib-@VERSION@.tgz` keep the literal path in `attributes.path`.
+No variables are expanded and no local targets are opened.
 
 For esy `resolutions` of the form `owner/repo:manifest.json#commit` with
 a full 40-digit hexadecimal commit, the Git reference stores the repository

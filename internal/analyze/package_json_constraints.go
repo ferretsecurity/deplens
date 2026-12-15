@@ -194,9 +194,19 @@ var yarnWorkspacePath = regexp.MustCompile(`^[a-zA-Z0-9_.-]+(/@?[a-zA-Z0-9_.-]+)
 // esy resolutions can select a JSON manifest in a pinned repository.
 var esyManifestResolution = regexp.MustCompile(`^([A-Za-z0-9_-]+/[A-Za-z0-9_-][A-Za-z0-9_.-]*):([A-Za-z0-9_-][A-Za-z0-9_.-]*\.json)#([a-fA-F0-9]{40})$`)
 
+var pnpmArchiveTemplate = regexp.MustCompile(`^@[A-Za-z_][A-Za-z0-9_]*@/[A-Za-z0-9_@./-]+\.(tgz|tar\.gz)$`)
+
 func javascriptReplacement(group, name, spec string) (DependencyReference, bool) {
 	protocol, target, found := strings.Cut(spec, ":")
 	if !found {
+		if group == "pnpm.overrides" && pnpmArchiveTemplate.MatchString(spec) && fs.ValidPath(spec) {
+			// Keep the template literal. No substitution or filesystem lookup.
+			return DependencyReference{
+				Name: name, Raw: name + "@" + spec, OriginKind: OriginPath,
+				Relationship: RelationshipInconclusive, SourceGroup: group,
+				Attributes: map[string]string{"path": spec},
+			}, true
+		}
 		return npmOverrideReplacement(name, spec)
 	}
 	switch protocol {

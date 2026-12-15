@@ -265,3 +265,20 @@ func TestManagerWithTruncatedBuildMetadata(t *testing.T) {
 		}
 	}
 }
+
+func TestPNPMArchiveTemplate(t *testing.T) {
+	const spec = "@BUILD_DIR@/packages/lib-@VERSION@.tgz"
+	deps, messages := javascriptReplacements("pnpm.overrides", map[string]any{"@team/lib": spec})
+	if len(deps) != 1 || len(messages) != 0 {
+		t.Fatalf("%+v %v", deps, messages)
+	}
+	d := deps[0]
+	if d.Name != "@team/lib" || d.Raw != "@team/lib@"+spec || d.OriginKind != OriginPath || d.Attributes["path"] != spec || d.VersionConstraint != "" || d.Relationship != RelationshipInconclusive {
+		t.Errorf("%+v", d)
+	}
+	for _, invalid := range []string{"@ROOT@/../lib.tgz", "@ROOT@//lib.tgz", "@ROOT@/lib.js", "@scope/lib.tgz", "@ROOT@/https://example.org/lib.tgz"} {
+		if _, ok := javascriptReplacement("pnpm.overrides", "lib", invalid); ok {
+			t.Errorf("accepted %q", invalid)
+		}
+	}
+}
