@@ -98,6 +98,8 @@ prefix of a resource type. These references use `source_group` of
 provider uses `terraform.io/builtin/terraform` and has no registry origin.
 Deplens reads modules present in the scan tree without downloading modules.
 
+For a `docker_container` resource, a static `image` such as `ubuntu:22.04` adds a direct runtime Docker dependency. Its `source_group` is `docker_container.<label>.image`. Tags use `version` and digests use `attributes.digest`. Unresolved expressions, full image IDs and invalid image references produce a partial extraction warning.
+
 A module call has `source_group` of `module`, the source string in `raw`
 and its label in `attributes.declared_name`. A registry module uses the
 package address as `name` and keeps the declared `version_constraint`.

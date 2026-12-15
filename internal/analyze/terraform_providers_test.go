@@ -50,3 +50,27 @@ module "known" {
 		t.Fatalf("%+v", result.Dependencies)
 	}
 }
+
+func TestTerraformDockerContainer(t *testing.T) {
+	const digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	result, err := (terraformProvidersParser{}).Analyze("main.tofu", []byte(`
+resource "docker_container" "app" { image = "registry.example:5000/org/app:v2@`+digest+`" }
+resource "docker_container" "dynamic" { image = "repo:${var.tag}" }
+resource "docker_container" "local" { image = docker_image.test.image_id }
+resource "docker_container" "id" { image = "`+digest+`" }
+resource "docker_container" "bad" { image = "bad tag" }
+data "docker_container" "inspect" { image = "ignored:1" }
+resource "docker_network" "other" { image = "ignored:2" }
+`))
+	if err != nil || len(result.Dependencies) != 2 || len(result.Diagnostics) != 4 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, dep := range result.Dependencies {
+		if dep.SourceGroup == "implied_providers" && dep.Name == "hashicorp/docker" {
+			continue
+		}
+		if dep.Name != "registry.example:5000/org/app" || dep.Version != "v2" || dep.Attributes["digest"] != digest || dep.SourceGroup != "docker_container.app.image" || dep.Scope != ScopeRuntime || dep.Relationship != RelationshipDirect || dep.OriginKind != OriginRegistry {
+			t.Errorf("%+v", dep)
+		}
+	}
+}

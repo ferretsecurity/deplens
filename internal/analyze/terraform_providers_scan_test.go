@@ -107,3 +107,25 @@ func TestTerraformModulesAndRequirements(t *testing.T) {
 		}
 	}
 }
+
+func TestTerraformDockerContainerScan(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "providers.tf"), `terraform {
+  required_providers {
+    docker = { source = "kreuzwerker/docker" }
+  }
+}`)
+	mustWriteFile(t, filepath.Join(root, "main.tf"), `resource "docker_container" "workspace" { image = "ubuntu:22.04" }`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := sourceForPath(t, result, "main.tf")
+	if len(src.Dependencies) != 1 || src.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", src)
+	}
+	dep := src.Dependencies[0]
+	if dep.PackageType != "docker" || dep.Raw != "ubuntu:22.04" || dep.Name != "ubuntu" || dep.Version != "22.04" || dep.SourceGroup != "docker_container.workspace.image" {
+		t.Errorf("%+v", dep)
+	}
+}
