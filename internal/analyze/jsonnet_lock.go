@@ -19,14 +19,22 @@ func (jsonnetLockParser) Analyze(pathname string, content []byte) (sourceAnalyze
 		return sourceAnalyzerResult{}, fmt.Errorf("parse jsonnet-bundler lockfile %q: %w", pathname, err)
 	}
 
-	rawDependencies, exists := lock["dependencies"]
-	if !exists || isJSONNull(rawDependencies) {
-		return semanticAnalyzerResult(nil, nil), nil
+	result := jsonnetLockDependencies(lock["dependencies"])
+	var version uint
+	if err := json.Unmarshal(lock["version"], &version); err == nil && version > 1 {
+		return withUnsupportedLockfileVersions(result, "jsonnet-bundler", fmt.Sprint(version)), nil
+	}
+	return result, nil
+}
+
+func jsonnetLockDependencies(rawDependencies json.RawMessage) sourceAnalyzerResult {
+	if rawDependencies == nil || isJSONNull(rawDependencies) {
+		return semanticAnalyzerResult(nil, nil)
 	}
 
 	var entries []json.RawMessage
 	if err := json.Unmarshal(rawDependencies, &entries); err != nil {
-		return semanticAnalyzerResult(nil, []string{"dependencies: expected an array of resolved dependencies"}), nil
+		return semanticAnalyzerResult(nil, []string{"dependencies: expected an array of resolved dependencies"})
 	}
 
 	dependencies := make([]DependencyReference, 0, len(entries))
@@ -41,7 +49,7 @@ func (jsonnetLockParser) Analyze(pathname string, content []byte) (sourceAnalyze
 	}
 
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	return semanticAnalyzerResult(dependencies, incomplete)
 }
 
 func jsonnetLockDependency(rawEntry json.RawMessage, index int) (DependencyReference, string) {

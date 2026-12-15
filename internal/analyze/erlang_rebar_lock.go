@@ -3,6 +3,8 @@ package analyze
 import (
 	"fmt"
 	"strconv"
+
+	"golang.org/x/mod/semver"
 )
 
 type erlangRebarLockMatcherConfig struct{}
@@ -19,7 +21,7 @@ func (erlangRebarLockParser) Analyze(path string, content []byte) (sourceAnalyze
 		return sourceAnalyzerResult{}, fmt.Errorf("parse rebar.lock file %q: %w", path, err)
 	}
 
-	entries, ok := rebarLockEntries(terms)
+	entries, version, ok := rebarLockEntries(terms)
 	if !ok {
 		return sourceAnalyzerResult{}, nil
 	}
@@ -35,20 +37,28 @@ func (erlangRebarLockParser) Analyze(path string, content []byte) (sourceAnalyze
 		dependencies = append(dependencies, dependency)
 	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if version != "1.1.0" && version != "1.2.0" && semver.IsValid("v"+version) {
+		return withUnsupportedLockfileVersions(result, "rebar3", version), nil
+	}
+	return result, nil
 }
 
-func rebarLockEntries(terms []erlangTerm) (erlangTerm, bool) {
+func rebarLockEntries(terms []erlangTerm) (erlangTerm, string, bool) {
 	if len(terms) == 0 {
-		return erlangTerm{}, false
+		return erlangTerm{}, "", false
 	}
 	if terms[0].kind == erlangList {
-		return terms[0], true
+		return terms[0], "", true
 	}
 	if terms[0].kind != erlangTuple || len(terms[0].values) != 2 || !isErlangName(terms[0].values[0]) || terms[0].values[1].kind != erlangList {
-		return erlangTerm{}, false
+		return erlangTerm{}, "", false
 	}
-	return terms[0].values[1], true
+	var version string
+	if terms[0].values[0].kind == erlangString {
+		version = terms[0].values[0].value
+	}
+	return terms[0].values[1], version, true
 }
 
 func rebarLockDependency(entry erlangTerm) (DependencyReference, string) {

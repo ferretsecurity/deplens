@@ -259,3 +259,14 @@ and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records.
 Scalar manifest metadata, ordinary tables, and array records without a package
 UUID do not produce dependency references. It does not infer origin, scope,
 or direct versus transitive relationships.
+
+The following lockfiles report an `unsupported-lockfile-version` warning for
+unrecognized format versions. Recovered dependencies give `present` presence
+and `partial` extraction. With no recovered dependencies, the result is
+`unknown` presence and `unsupported` extraction.
+
+| Lockfile | Format field | Supported formats |
+| --- | --- | --- |
+| Julia `Manifest.toml` | `manifest_format` | [Majors 1 and 2](https://github.com/JuliaLang/Pkg.jl/blob/master/src/manifest.jl), including unversioned legacy manifests |
+| Erlang `rebar.lock` | First element of the versioned tuple | [`1.1.0` and `1.2.0`](https://github.com/erlang/rebar3/blob/main/apps/rebar/src/rebar.hrl), plus legacy lists |
+| `jsonnetfile.lock.json` | Top-level `version` | [0 and 1](https://github.com/jsonnet-bundler/jsonnet-bundler/blob/master/pkg/jsonnetfile/jsonnetfile.go), including unversioned v0 files |

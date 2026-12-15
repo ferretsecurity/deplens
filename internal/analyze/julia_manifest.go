@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/BurntSushi/toml"
+	"golang.org/x/mod/semver"
 )
 
 type juliaManifestMatcherConfig struct{}
@@ -55,5 +56,12 @@ func (juliaManifestParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		}
 	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	format, _ := manifest["manifest_format"].(string)
+	switch semver.Major("v" + format) {
+	case "", "v1", "v2":
+		return result, nil
+	default:
+		return withUnsupportedLockfileVersions(result, "Julia", format), nil
+	}
 }
