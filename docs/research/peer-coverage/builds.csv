@@ -131,3 +131,4 @@
 136,00e277c0,Read versioned Gradle plugins in Groovy and Kotlin build and settings scripts v121,5,2030,1197,0,161800,0,23.97,2974
 137,a20bf97b,Extract direct Bazel module requests and development dependencies v122,0,1885,1502,0,165187,0,29.99,3052
 138,c302832d,"Read sbt plugins, Scala project dependencies and the sbt build version v123",0,623,403,0,166213,0,27.17,2897
+139,54774afd,"Read apt package names with variable versions, quoted patterns and grouped Bash options v124",0,1848,0,0,168061,0,26.62,2978
