@@ -106,3 +106,4 @@
 108,1a076451,Crossplane provider packages and Kubernetes operator images v92,111,74,16,0,156977,0,22.49,2838
 109,ba0924db,Operator Pod templates and KubeVela trait images v93,76,98,17,0,157168,0,24.98,2682
 110,0cadb662,"Images in embedded manifests, KRM functions and policy templates v94",56,70,43,0,157337,0,22.38,2792
+111,32d60a66,Recognize workload sources with templated images v96,190,0,0,0,157527,0,22.26,2862
