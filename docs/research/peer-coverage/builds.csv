@@ -138,11 +138,12 @@
 143,390dc5c9,Read explicit Git repositories and revisions for Ansible roles and collections v128,0,41,35,0,173685,0,29.9,3101
 144,7867984f,"Read Dev Container images, OCI features and explicit runtime selectors v129",451,1105,892,0,176133,0,31.92,2988
 145,5bbaee0f,Read setup.py tuple requirements and list conversions of bound collections v130,0,163,2,0,176298,0,25.96,2904
-146,33bd8b2e,Extract GitHub archive references and revisions from Bazel workspaces v131,0,417,404,0,177119,0,26.83,2931
-147,71c3cea6,Extract Google Cloud Build step images and digests v132,169,238,23,0,177549,0,30.41,2996
-148,ad1d988f,Keep literal Gradle module names with interpolated versions v133,0,3288,0,0,180837,0,28.06,3013
-149,3c24af8e,Detect NuGet packages in shared MSBuild props and targets v134,139,520,178,0,181674,0,28.13,3149
-150,8ca65e45,Keep literal apt and apk names after unresolved package patterns v135,0,489,0,0,182163,0,26.15,2939
-151,dd0397d2,Read Alpine package commands under grouped ash shell options v136,0,164,0,0,182327,0,30.15,3035
-152,a24a63f3,Read gemspec dependency names around Ruby globs and percent literals v137,0,281,0,0,182608,0,41.87,3098
-153,ec408909,Recover literal Go headers in partially invalid manifests v137,0,7,1,0,182616,0,43.25,2816
+146,33bd8b2e,Extract GitHub archive references and revisions from Bazel workspaces v131,0,417,405,0,177120,0,26.83,2931
+147,71c3cea6,Extract Google Cloud Build step images and digests v132,169,238,23,0,177550,0,30.41,2996
+148,ad1d988f,Keep literal Gradle module names with interpolated versions v133,0,3288,0,0,180838,0,28.06,3013
+149,3c24af8e,Detect NuGet packages in shared MSBuild props and targets v134,139,520,178,0,181675,0,28.13,3149
+150,8ca65e45,Keep literal apt and apk names after unresolved package patterns v135,0,489,0,0,182164,0,26.15,2939
+151,dd0397d2,Read Alpine package commands under grouped ash shell options v136,0,164,0,0,182328,0,30.15,3035
+152,a24a63f3,Read gemspec dependency names around Ruby globs and percent literals v137,0,281,0,0,182609,0,41.87,3098
+153,ec408909,Recover literal Go headers in partially invalid manifests v137,0,7,1,0,182617,0,43.25,2816
+154,d52fd27f,Detect GitHub archives declared in Bazel Starlark macros v138,68,313,282,0,183280,0,27.72,2900
