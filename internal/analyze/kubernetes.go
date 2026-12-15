@@ -122,6 +122,37 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
+	case kind == "Cluster" && api == "kops.k8s.io/v1alpha2":
+		images.addKopsCluster(root, prefix)
+		return
+	case kind == "Configuration" && api == "scorecard.operatorframework.io/v1alpha3":
+		stages, _ := root["stages"].([]any)
+		for i, raw := range stages {
+			stage, _ := asStringMap(raw)
+			tests, _ := stage["tests"].([]any)
+			for j, test := range tests {
+				images.addScoped(test, fmt.Sprintf("%sstages[%d].tests[%d]", prefix, i, j), ScopeTest)
+			}
+		}
+		return
+	case kind == "Service" && api == "serving.knative.dev/v1":
+		path = "spec.template.spec"
+	case kind == "Image" && api == "caching.internal.knative.dev/v1alpha1",
+		kind == "SparkApplication" && api == "sparkoperator.k8s.io/v1beta2":
+		images.add(root["spec"], prefix+"spec")
+		return
+	case api == "serving.kserve.io/v1alpha1" && (kind == "ClusterServingRuntime" || kind == "ServingRuntime"):
+		spec, _ := asStringMap(root["spec"])
+		images.addList(spec["containers"], prefix+"spec.containers")
+		return
+	case kind == "CephCluster" && api == "ceph.rook.io/v1":
+		spec, _ := asStringMap(root["spec"])
+		images.add(spec["cephVersion"], prefix+"spec.cephVersion")
+		return
+	case kind == "ServingRecipe" && api == "nemoclaw.nvidia.com/managed-inference/v1":
+		spec, _ := asStringMap(root["spec"])
+		images.add(spec["runtime"], prefix+"spec.runtime")
+		return
 	case kind == "Cluster" && api == "kind.x-k8s.io/v1alpha4":
 		images.addList(root["nodes"], prefix+"nodes")
 		return
@@ -207,6 +238,24 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		return
 	}
 	images.addPodSpec(root, prefix, path)
+}
+
+func (images *workloadImages) addKopsCluster(root map[string]any, prefix string) {
+	spec, _ := asStringMap(root["spec"])
+	clusters, _ := spec["etcdClusters"].([]any)
+	for i, raw := range clusters {
+		cluster, _ := asStringMap(raw)
+		path := fmt.Sprintf("%sspec.etcdClusters[%d]", prefix, i)
+		images.add(cluster, path)
+		images.add(cluster["manager"], path+".manager")
+	}
+	hooks, _ := spec["hooks"].([]any)
+	for i, raw := range hooks {
+		hook, _ := asStringMap(raw)
+		images.add(hook["execContainer"], fmt.Sprintf("%sspec.hooks[%d].execContainer", prefix, i))
+	}
+	networking, _ := asStringMap(spec["networking"])
+	images.add(networking["kindnet"], prefix+"spec.networking.kindnet")
 }
 
 func (images *workloadImages) addTektonPipeline(raw any, path string) {

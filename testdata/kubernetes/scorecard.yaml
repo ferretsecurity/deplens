@@ -1,0 +1,6 @@
+apiVersion: scorecard.operatorframework.io/v1alpha3
+kind: Configuration
+stages:
+  - tests:
+      - image: quay.io/operator-framework/scorecard-test:v1.37.0
+        entrypoint: [scorecard-test, basic-check-spec]

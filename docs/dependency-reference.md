@@ -797,6 +797,18 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+Operator Framework Scorecard `Configuration` files declare test images in
+`stages[].tests[].image`. These additional fields declare runtime images.
+
+| Resource | Image fields |
+| --- | --- |
+| kOps Cluster | `spec.etcdClusters[].image`, `spec.etcdClusters[].manager.image`, `spec.hooks[].execContainer.image`, `spec.networking.kindnet.image` |
+| KServe ServingRuntime and ClusterServingRuntime | `spec.containers[].image` |
+| Knative Service | Pod containers under `spec.template.spec` |
+| Knative cache Image and SparkApplication | `spec.image` |
+| Rook CephCluster | `spec.cephVersion.image` |
+| NemoClaw ServingRecipe | `spec.runtime.image` |
+
 For Talos `v1alpha1` machine configurations, the detector reads installer and
 kubelet images under `machine` and API server, controller manager, proxy,
 scheduler, etcd and CoreDNS images under `cluster`. It requires both sections

@@ -181,3 +181,18 @@ func TestTalosMachineScan(t *testing.T) {
 		delete(want, d.Name)
 	}
 }
+
+func TestScorecardScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "scorecard.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "quay.io/operator-framework/scorecard-test" || d.Version != "v1.37.0" || d.SourceGroup != "stages[0].tests[0].image" || d.Scope != ScopeTest {
+		t.Fatalf("%+v", d)
+	}
+}

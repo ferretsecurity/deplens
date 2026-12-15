@@ -431,3 +431,62 @@ cluster: {}
 		delete(want, d.Name)
 	}
 }
+
+func TestKubernetesComponentImagePaths(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("components.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: kops.k8s.io/v1alpha2
+    kind: Cluster
+    spec:
+      etcdClusters: [{image: etcd, manager: {image: manager}}]
+      hooks: [{execContainer: {image: hook}}]
+      networking: {kindnet: {image: kindnet}}
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ClusterServingRuntime
+    spec: {containers: [{image: serving}]}
+  - apiVersion: serving.knative.dev/v1
+    kind: Service
+    spec: {template: {spec: {containers: [{image: server}]}}}
+  - apiVersion: caching.internal.knative.dev/v1alpha1
+    kind: Image
+    spec: {image: cache}
+  - apiVersion: sparkoperator.k8s.io/v1beta2
+    kind: SparkApplication
+    spec: {image: spark}
+  - apiVersion: ceph.rook.io/v1
+    kind: CephCluster
+    spec: {cephVersion: {image: ceph}}
+    status: {image: wrong}
+  - apiVersion: nemoclaw.nvidia.com/managed-inference/v1
+    kind: ServingRecipe
+    spec: {runtime: {image: inference}}
+  - apiVersion: kops.k8s.io/v1alpha2
+    kind: InstanceGroup
+    spec: {image: wrong}
+  - apiVersion: v1
+    kind: Service
+    spec: {template: {spec: {containers: [{image: wrong}]}}}
+`))
+	want := map[string]string{
+		"etcd":      "items[0].spec.etcdClusters[0].image",
+		"manager":   "items[0].spec.etcdClusters[0].manager.image",
+		"hook":      "items[0].spec.hooks[0].execContainer.image",
+		"kindnet":   "items[0].spec.networking.kindnet.image",
+		"serving":   "items[1].spec.containers[0].image",
+		"server":    "items[2].spec.template.spec.containers[0].image",
+		"cache":     "items[3].spec.image",
+		"spark":     "items[4].spec.image",
+		"ceph":      "items[5].spec.cephVersion.image",
+		"inference": "items[6].spec.runtime.image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
