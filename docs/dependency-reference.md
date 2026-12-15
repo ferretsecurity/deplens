@@ -774,6 +774,21 @@ registry, tag and digest. The YAML field path becomes `source_group`, the
 tag becomes `version` and the digest goes in `attributes.digest`. Deplens
 does not render templates or merge chart defaults.
 
+## GitOps sources
+
+`gitops-sources` reads Flux GitRepository and HelmRepository URLs, Flux
+HelmChart and HelmRelease chart declarations, and Rancher HelmChart
+repositories or chart URLs. It reports direct runtime dependencies with
+generic package type. Chart versions are constraints. Git selectors are
+attributes such as `git_branch`, `git_tag` and `git_commit`. They do not
+establish a resolved package version.
+
+Flux Kustomization, ImageUpdateAutomation, ImagePolicy and HelmRelease
+chart references use workspace origin. The resource name, kind and optional
+namespace identify the target without requiring a cluster. The detector
+does not fetch or resolve resources. Earlier matching detectors, including
+`kubernetes-images`, take precedence on mixed files.
+
 ## Skaffold images
 
 The `skaffold-images` detector reads Skaffold v2, v3 and v4 Config YAML,

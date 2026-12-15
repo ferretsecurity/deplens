@@ -1112,6 +1112,13 @@ rules:
     filename-regex: '(?i)\.(ya?ml|json)$'
     analyzer:
       type: kubernetes-images
+  - id: gitops-sources
+    package-type: generic
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '(?i)\.(ya?ml|json)$'
+    analyzer:
+      type: gitops-sources
   - id: helm-values
     package-type: docker
     form: deployment-definition
