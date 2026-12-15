@@ -74,6 +74,8 @@ Kubernetes Pod specs support Go build imports in `ko://` images. GitOps detectio
 
 Kubernetes images with a literal repository and a variable tag or an incomplete SHA-256 digest retain the repository name without a resolved version.
 
+Kubernetes template recovery supports standalone Helm block comments and conditional CronJob API headers. The Istio proxy placeholder `auto` remains unresolved.
+
 The Kubernetes detector reads OceanBase OBCluster and RunwayKubernetesService images. It preserves literal image names when a dotted template field supplies the tag and leaves the version unresolved.
 
 The Kubernetes detector recognizes Argo executor plugins, artifact drivers and direct workflow label references. It also reads images in Pods and Deployments created or applied by Chainsaw tests.

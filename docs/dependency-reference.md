@@ -869,6 +869,9 @@ defaults and executor plugin sidecars. These references use runtime scope.
 
 If YAML parsing fails before any images are found, the detector retries in
 `templates/` directories and in files starting with `apiVersion` or `kind`.
+It skips standalone Helm block comments and accepts YAML comments after
+standalone actions. A CronJob can select between `batch/v1` and `batch/v1beta1`
+in a single if/else header when both branches share the same pod spec.
 It masks single-line template actions or uppercase bracket placeholders
 such as `[PROJECT]`. Repeated unrelated keys in template branches are
 tolerated. Ambiguous image fields or workload paths stop recovery. It reads
@@ -883,6 +886,9 @@ expressions with filters remain unresolved. Extraction is partial when
 some names are known and unsupported when none can be read. Recovered
 workloads annotated with `helm.sh/hook` set to `test`, `test-success` or
 `test-failure` have test scope. The detector never executes templates.
+
+The literal `auto` in an `istio-proxy` container is an unresolved injection placeholder.
+The scanner keeps the source and omits that package reference.
 
 For KubeVirt `kubevirt.io/v1`, the detector reads `containerDisk.image` in
 `spec.volumes[]` on VirtualMachineInstance and `spec.template.spec.volumes[]`

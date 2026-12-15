@@ -23,6 +23,15 @@ var qualifiedImageLine = regexp.MustCompile(
 var workloadHeader = regexp.MustCompile(`^(?:\s*#[^\n]*\n|\s*\n|---[ \t]*\n)*(?:apiVersion|kind):`)
 var bracketVariable = regexp.MustCompile(`\[[A-Z][A-Z0-9_]+\]`)
 
+// Both API versions use the same CronJob pod path. Only collapse a complete
+// if/else header immediately followed by that kind, never arbitrary duplicates.
+var cronJobVersionChoice = regexp.MustCompile(
+	`(?m)^\{\{-?[ \t]+if [^{}\r\n]+\}\}\r?\napiVersion: batch/v1\r?\n` +
+		`\{\{-?\s*else\s*-?\}\}\r?\napiVersion: batch/v1beta1\r?\n` +
+		`\{\{-?\s*end\s*-?\}\}\r?\nkind: CronJob\r?$`)
+
+var helmCommentStart = regexp.MustCompile(`^\{\{-?[ \t]*/\*`)
+
 // Recover literal image declarations when template actions prevent YAML decoding.
 // The marker is invalid in both Docker names and tags, including quoted ones.
 func templateWorkloadImages(path string, content []byte) workloadImages {
@@ -34,12 +43,31 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 	if bytes.Contains(content, []byte(templateImageMarker)) {
 		return workloadImages{}
 	}
+	if actions && bytes.Contains(content, []byte("batch/v1beta1")) {
+		content = cronJobVersionChoice.ReplaceAllLiteral(content, []byte("apiVersion: batch/v1\nkind: CronJob"))
+	}
 	var masked bytes.Buffer
+	inComment := false
 	for line := range bytes.Lines(content) {
 		trimmed := bytes.TrimSpace(line)
-		if loc := templateAction.FindIndex(trimmed); loc != nil && loc[0] == 0 && loc[1] == len(trimmed) {
+		if inComment || helmCommentStart.Match(trimmed) {
+			_, rest, closed := bytes.Cut(trimmed, []byte("*/"))
+			inComment = !closed
+			if closed {
+				end := string(bytes.TrimSpace(rest))
+				if end != "}}" && end != "-}}" {
+					return workloadImages{}
+				}
+			}
 			masked.WriteByte('\n')
 			continue
+		}
+		if loc := templateAction.FindIndex(trimmed); loc != nil && loc[0] == 0 {
+			tail := trimmed[loc[1]:]
+			if len(tail) == 0 || ((tail[0] == ' ' || tail[0] == '\t') && bytes.HasPrefix(bytes.TrimSpace(tail), []byte("#"))) {
+				masked.WriteByte('\n')
+				continue
+			}
 		}
 		if actions && qualifiedImageLine.Match(trimmed) {
 			masked.Write(line)
@@ -56,6 +84,9 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 		masked.Write(line)
 	}
 
+	if inComment {
+		return workloadImages{}
+	}
 	var images workloadImages
 	decoder := yaml.NewDecoder(&masked)
 	for {

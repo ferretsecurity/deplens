@@ -761,6 +761,11 @@ func (images *workloadImages) addScopedPodSpec(raw any, prefix, path string, sco
 			group := fmt.Sprintf("%s%s.%s[%d]", prefix, path, field, i)
 			container, _ := asStringMap(raw)
 			image, _ := container["image"].(string)
+			if image == "auto" && container["name"] == "istio-proxy" {
+				images.incomplete = append(images.incomplete, group+".image is supplied by Istio injection")
+				images.templatedImage = true
+				continue
+			}
 			if name, ok := strings.CutPrefix(image, "ko://"); ok && !strings.Contains(name, "...") && module.CheckImportPath(name) == nil {
 				images.dependencies = append(images.dependencies, DependencyReference{
 					PackageType: "golang", Raw: image, Name: name, Scope: ScopeBuild,

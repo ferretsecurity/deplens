@@ -1032,3 +1032,37 @@ func TestKubernetesArgoAndChainsawFields(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesConditionalHeaders(t *testing.T) {
+	const body = "kind: CronJob\nspec: {jobTemplate: {spec: {template: {spec: {containers: [{image: wrong}]}}}}}\n"
+	for _, prefix := range []string{
+		"{{ if .flag }}\napiVersion: batch/v1\n{{ else }}\napiVersion: other/v1\n{{ end }}\n",
+		"{{ if .flag }}\napiVersion: batch/v1\napiVersion: batch/v1beta1\n{{ end }}\n",
+		"{{/*\napiVersion: batch/v1\n",
+		"{{/*\n*/}}extra\napiVersion: batch/v1\n",
+	} {
+		result, err := (kubernetesParser{}).Analyze("templates/job.yaml", []byte(prefix+body))
+		if err != nil || result.Recognized {
+			t.Fatal(prefix, result, err)
+		}
+	}
+}
+
+func TestKubernetesIstioAutoImage(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("proxy.yaml", []byte(`apiVersion: v1
+kind: Pod
+spec:
+  containers:
+    - {name: istio-proxy, image: auto}
+    - {name: app, image: auto}
+    - {name: istio-proxy, image: 'auto:1'}
+`))
+	if err != nil || len(result.Dependencies) != 2 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup == "spec.containers[0].image" || d.Name != "auto" {
+			t.Fatal(d)
+		}
+	}
+}

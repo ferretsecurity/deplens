@@ -584,3 +584,18 @@ func TestKubernetesDottedImageTagsScan(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesConditionalCronScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "templates/conditional-cron.yaml")
+	if len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "example.org/job" || d.Version != "2" || d.SourceGroup != "spec.jobTemplate.spec.template.spec.containers[0].image" || d.Scope != ScopeRuntime {
+		t.Fatal(d)
+	}
+}
