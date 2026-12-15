@@ -45,9 +45,9 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 			err = node.Decode(&workflow)
 		}
 	}
-	if err != nil && !p.forge && bytes.Contains(content, []byte("cookiecutter.")) {
-		if deps := p.cookiecutterActions(content); len(deps) > 0 {
-			return semanticAnalyzerResult(deps, []string{"Cookiecutter template: only literal step actions from possible branches were extracted"}), nil
+	if err != nil && !p.forge {
+		if deps := p.templateStepActions(path, content); len(deps) > 0 {
+			return semanticAnalyzerResult(deps, []string{"workflow contains template syntax: only literal step actions were extracted"}), nil
 		}
 	}
 	if err != nil {
@@ -233,12 +233,32 @@ func dropDuplicateStepEnv(root *yaml.Node) []string {
 // or combine setup inputs from mutually exclusive branches.
 var cookiecutterControl = regexp.MustCompile(`(?m)^[ \t]*{%-?\s*(?:(?:if|elif|for)[ \t]+[^%\r\n]+|else|endif|endfor)[ \t]*-?%}[ \t]*\r?$`)
 
-func (p githubActionsWorkflowParser) cookiecutterActions(content []byte) []DependencyReference {
-	clean := cookiecutterControl.ReplaceAll(content, nil)
-	// Mask raw delimiters so they cannot join fragments into a literal action.
-	clean = bytes.ReplaceAll(clean, []byte("{% raw %}"), []byte("$"))
-	clean = bytes.ReplaceAll(clean, []byte("{% endraw %}"), []byte("$"))
-	if bytes.Equal(clean, content) {
+var quteControl = regexp.MustCompile(`(?m)^[ \t]*\{(?:#if [^{}\r\n]+|#else|/if)\}[ \t]*\r?$`)
+var quteField = regexp.MustCompile(`\{[a-zA-Z_][\w.]*\}`)
+var bareSecret = regexp.MustCompile(`(?m):[ \t]+\{\{[ \t]*secrets\.[\w-]+[ \t]*\}\}[ \t]*\r?$`)
+
+func (p githubActionsWorkflowParser) templateStepActions(path string, content []byte) []DependencyReference {
+	// Mask substitutions so they cannot join fragments into a literal action.
+	var clean []byte
+	switch {
+	case bytes.Contains(content, []byte("cookiecutter.")):
+		clean = cookiecutterControl.ReplaceAll(content, nil)
+		clean = bytes.ReplaceAll(clean, []byte("{% raw %}"), []byte("$"))
+		clean = bytes.ReplaceAll(clean, []byte("{% endraw %}"), []byte("$"))
+	case strings.HasSuffix(path, ".tpl.qute.yml") || strings.HasSuffix(path, ".tpl.qute.yaml"):
+		clean = quteControl.ReplaceAll(content, nil)
+		clean = quteField.ReplaceAllLiteral(clean, []byte("$"))
+	case bytes.HasPrefix(bytes.TrimSpace(content), []byte("{{{{raw}}}}")):
+		body := bytes.TrimPrefix(bytes.TrimSpace(content), []byte("{{{{raw}}}}"))
+		body, ok := bytes.CutSuffix(body, []byte("{{{{/raw}}}}"))
+		if !ok || bytes.Contains(body, []byte("{{{{")) {
+			return nil
+		}
+		clean = body
+	case bytes.Contains(content, []byte("secrets.")):
+		clean = bareSecret.ReplaceAllLiteral(content, []byte(": $"))
+	}
+	if len(clean) == 0 || bytes.Equal(clean, content) {
 		return nil
 	}
 	var doc struct {

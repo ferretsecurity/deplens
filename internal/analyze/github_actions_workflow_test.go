@@ -328,3 +328,39 @@ jobs:
 		}
 	}
 }
+
+func TestWorkflowTemplateStepActions(t *testing.T) {
+	const workflow = `jobs:
+  build:
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          uses: example/script@v1
+`
+	const qute = workflow + `      {#if build.gradle}
+      - run: {tool.cli} {tool.cmd}
+      - uses: example/{tool.name}@v1
+      {#else}
+      - uses: example/action@{ref}
+      {/if}
+`
+	const secret = workflow + `      - uses: {{ secrets.ACTION }}
+        with:
+          token: {{ secrets.token }}
+`
+	const raw = "{{{{raw}}}}\n" + workflow + "{{{{/raw}}}}\n"
+	parser := githubActionsWorkflowParser{}
+	for _, tc := range []struct{ path, body string }{
+		{"ci.yml", raw}, {"ci.tpl.qute.yml", qute}, {"ci.tpl.qute.yaml", qute}, {"ci.yml", secret},
+	} {
+		got, err := parser.Analyze(tc.path, []byte(tc.body))
+		if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 || len(got.Dependencies) != 1 || got.Dependencies[0].Raw != "actions/checkout@v4" {
+			t.Errorf("%s: %+v %v", tc.path, got, err)
+		}
+	}
+	for _, bad := range []string{qute, "{{{{raw}}}}\n" + workflow, raw + raw, secret + "bad: [", workflow + "      - uses: {{ other.placeholder }}\n"} {
+		if _, err := parser.Analyze("ci.yml", []byte(bad)); err == nil {
+			t.Errorf("expected parse error for %q", bad)
+		}
+	}
+}
