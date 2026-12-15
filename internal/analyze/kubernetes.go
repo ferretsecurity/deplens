@@ -22,7 +22,7 @@ func newKubernetesParser(kubernetesConfig) (sourceAnalyzer, error) {
 }
 
 func (kubernetesParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	if !bytes.Contains(content, []byte("image")) ||
+	if (!bytes.Contains(content, []byte("image")) && !bytes.Contains(content, []byte("pkg.crossplane.io/"))) ||
 		(!bytes.Contains(content, []byte("apiVersion")) && !bytes.Contains(content, []byte("v1alpha1"))) {
 		return sourceAnalyzerResult{}, nil
 	}
@@ -126,6 +126,31 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
+	case kind == "Provider" && (api == "pkg.crossplane.io/v1" || api == "pkg.crossplane.io/v1alpha1"):
+		spec, _ := asStringMap(root["spec"])
+		if pkg, ok := spec["package"]; ok {
+			images.addReference(pkg, prefix+"spec.package", ScopeRuntime)
+		}
+		return
+	case kind == "ClusterImageCatalog" && api == "postgresql.cnpg.io/v1":
+		spec, _ := asStringMap(root["spec"])
+		images.addList(spec["images"], prefix+"spec.images")
+		return
+	case kind == "Experiment" && api == "argoproj.io/v1alpha1":
+		spec, _ := asStringMap(root["spec"])
+		templates, _ := spec["templates"].([]any)
+		for i, template := range templates {
+			images.addPodSpec(template, fmt.Sprintf("%sspec.templates[%d].", prefix, i), "template.spec")
+		}
+		return
+	case kind == "ScaledJob" && api == "keda.sh/v1alpha1":
+		path = "spec.jobTargetRef.template.spec"
+	case kind == "BroadcastJob" && api == "apps.kruise.io/v1alpha1":
+		path = "spec.template.spec"
+	case kind == "AdvancedCronJob" && api == "apps.kruise.io/v1alpha1":
+		path = "spec.template.broadcastJobTemplate.spec.template.spec"
+	case kind == "Grafana" && api == "grafana.integreatly.org/v1beta1":
+		path = "spec.deployment.spec.template.spec"
 	case kind == "GameServer" && api == "agones.dev/v1":
 		path = "spec.template.spec"
 	case kind == "Fleet" && api == "agones.dev/v1":
@@ -175,7 +200,12 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		return
 	case kind == "Service" && api == "serving.knative.dev/v1":
 		path = "spec.template.spec"
-	case kind == "Image" && api == "caching.internal.knative.dev/v1alpha1",
+	case kind == "RabbitmqCluster" && api == "rabbitmq.com/v1beta1",
+		(kind == "Prometheus" || kind == "Alertmanager") && api == "monitoring.coreos.com/v1",
+		kind == "HumioCluster" && api == "core.humio.com/v1alpha1",
+		kind == "Task" && api == "ax.io/v1alpha1",
+		kind == "ImageRepository" && (api == "image.toolkit.fluxcd.io/v1" || api == "image.toolkit.fluxcd.io/v1beta2"),
+		kind == "Image" && api == "caching.internal.knative.dev/v1alpha1",
 		kind == "SparkApplication" && api == "sparkoperator.k8s.io/v1beta2",
 		kind == "Tenant" && api == "minio.min.io/v2":
 		images.add(root["spec"], prefix+"spec")
@@ -470,6 +500,10 @@ func (images *workloadImages) addScoped(raw any, path string, scope DependencySc
 	if path != "" {
 		group = path + ".image"
 	}
+	images.addReference(image, group, scope)
+}
+
+func (images *workloadImages) addReference(image any, group string, scope DependencyScope) {
 	text, _ := image.(string)
 	dep, ok := dockerImageDependency(text)
 	if _, err := reference.Parse(text); err != nil || !ok {

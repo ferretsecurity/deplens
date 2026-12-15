@@ -628,3 +628,33 @@ spec:
 		}
 	}
 }
+
+func TestKubernetesOperatorReferences(t *testing.T) {
+	for _, tc := range []struct{ api, kind, spec, group string }{
+		{"monitoring.coreos.com/v1", "Prometheus", "{image: example/app:1}", "spec.image"},
+		{"image.toolkit.fluxcd.io/v1", "ImageRepository", "{image: example/app}", "spec.image"},
+		{"postgresql.cnpg.io/v1", "ClusterImageCatalog", "{images: [{image: example/app:1}]}", "spec.images[0].image"},
+		{"keda.sh/v1alpha1", "ScaledJob", "{jobTargetRef: {template: {spec: {containers: [{image: example/app:1}]}}}}", "spec.jobTargetRef.template.spec.containers[0].image"},
+		{"argoproj.io/v1alpha1", "Experiment", "{templates: [{template: {spec: {initContainers: [{image: example/app:1}]}}}]}", "spec.templates[0].template.spec.initContainers[0].image"},
+		{"pkg.crossplane.io/v1alpha1", "Provider", "{package: example/app:1}", "spec.package"},
+		{"pkg.crossplane.io/v1", "Provider", "{package: '${PACKAGE}'}", ""},
+		{"pkg.crossplane.io/v1", "Provider", "{image: example/app:1}", ""},
+		{"monitoring.coreos.com/v1", "Unknown", "{image: example/app:1}", ""},
+		{"example.org/v1", "Provider", "{package: example/app:1}", ""},
+	} {
+		content := "apiVersion: " + tc.api + "\nkind: " + tc.kind + "\nspec: " + tc.spec + "\nstatus: {image: wrong:1}"
+		got, err := (kubernetesParser{}).Analyze("operator.yaml", []byte(content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.group == "" {
+			if len(got.Dependencies) != 0 {
+				t.Fatalf("%s: %+v", content, got)
+			}
+			continue
+		}
+		if len(got.Dependencies) != 1 || got.Dependencies[0].SourceGroup != tc.group || got.Dependencies[0].Name != "example/app" {
+			t.Fatalf("%s: %+v", content, got)
+		}
+	}
+}

@@ -247,3 +247,18 @@ func TestKubernetesTemplateScan(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestKubernetesProviderScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "provider.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "xpkg.example.org/team/provider" || d.Version != "1.2" || d.SourceGroup != "spec.package" || d.Scope != ScopeRuntime {
+		t.Fatalf("%+v", d)
+	}
+}

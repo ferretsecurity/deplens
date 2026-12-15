@@ -1,0 +1,4 @@
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+spec:
+  package: xpkg.example.org/team/provider:1.2

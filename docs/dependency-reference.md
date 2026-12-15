@@ -797,6 +797,11 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+Crossplane Provider OCI imports use `spec.package` as their `source_group`.
+Flux ImageRepository and supported operator images use `spec.image`.
+CloudNativePG catalogs use `spec.images[i].image`. A repository without a
+tag or digest has no inferred version. Status fields are ignored.
+
 If YAML parsing fails before any images are found in a `templates/` directory,
 the detector retries with single-line Go template actions masked. It reads
 literal images from Pods, Deployments, StatefulSets, DaemonSets, ReplicaSets,
