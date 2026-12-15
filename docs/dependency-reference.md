@@ -162,6 +162,12 @@ the following source fields when it has no dependencies.
 Project identities do not affect dependency counts or presence. Human
 output shows them as `project: name@version` even for project-only sources.
 
+## Dev Container configurations
+
+In `devcontainer.json` and `.devcontainer.json`, Deplens reads the top-level `image` and registry references under `features`. JSON comments and trailing commas are supported. These direct development dependencies use package type `docker`. Tags appear in `version` and digests in `attributes.digest`. Disabled features are skipped. Local feature paths and dynamic image names are unsupported.
+
+For the official Node.js, Python, Go and Ruby features under `ghcr.io/devcontainers/features/`, a numeric `version` string or `latest` adds a separate generic tool reference. Node.js also accepts `lts`. The selector appears in `version_constraint`. The OCI feature tag only versions the feature itself.
+
 ## Ansible Git requirements
 
 For roles with `scm: git` or a `git+` source, Deplens uses the repository in `src` as the dependency name. A collection with `type: git` uses its `name` URL. The original source stays in `raw`. The name and `attributes.source_url` omit the `git+` prefix. A literal `version` becomes `attributes.source_ref` with `source_ref_kind` set to `revision`. Deplens does not resolve the revision or open the referenced repository. URLs with user information, queries or fragments are skipped.

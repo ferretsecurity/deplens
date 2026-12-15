@@ -129,6 +129,12 @@ rules:
     filename-regex: '^pylock\.([^.]+\.)?toml$'
     analyzer:
       type: pylock
+  - id: devcontainer
+    form: tool-config
+    roles: [configuration, usage]
+    filename-regex: '^\.?devcontainer\.json$'
+    analyzer:
+      type: devcontainer
   - id: tool-version-file
     form: tool-config
     roles: [configuration, constraint]
