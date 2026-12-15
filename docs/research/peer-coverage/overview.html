@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deplens · Full inventory progress</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3e;--muted:#526778;--blue:#456a9c;--green:#008369;--pale:#dce4ec;--gap:clamp(14px,2.7vh,30px)}
+body{margin:0;background:#f5f8fa;color:var(--ink);font:16px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;width:min(90%,1230px);height:min(100vh,920px);padding:3.5vh 0;display:grid;grid-template-rows:auto auto 1fr auto;gap:var(--gap)}
+header,.row,.legend,footer{display:flex;align-items:center;justify-content:space-between}
+header{color:var(--muted);font-size:14px}
+.logo{color:var(--ink);font-weight:780;letter-spacing:-.7px;font-size:21px;display:flex;align-items:center;gap:10px}
+svg{color:var(--green)}
+h1,h2,p{margin:0} h1{font-size:clamp(27px,2.6vw,38px);letter-spacing:-.045em}
+p,small{color:var(--muted)}p{margin-top:4px}h2{font-size:17px;font-weight:650;letter-spacing:-.02em}
+strong{letter-spacing:-.05em;font-size:clamp(48px,8vh,78px);line-height:1.08}
+.track{height:20px;display:flex;background:var(--pale);border-radius:5px;overflow:hidden;margin:16px 0 12px}
+i{background:var(--blue)}b{background:var(--green)}
+.legend{font-size:14px;color:var(--muted)}.legend span{display:flex;align-items:center;gap:8px}
+.legend span:before{content:"";width:11px;height:11px;border-radius:3px;background:var(--blue)}
+.legend span:nth-child(2):before{background:var(--green)}.legend span:last-child:before{background:var(--pale)}
+em{font-weight:700;font-style:normal;color:var(--ink)}
+article{display:flex;flex-direction:column;background:white;border:1px solid var(--pale);border-radius:14px;padding:var(--gap) 28px;min-height:180px}
+article em{color:var(--green);font-size:22px;letter-spacing:-.035em}
+.plot{position:relative;flex:1;margin:20px 12px 26px 42px}
+.line{position:absolute;width:100%;border-top:1px solid #e1e8ed}
+.line span,.axis span{position:absolute;font-size:12px;color:var(--muted)}
+.line span{right:calc(100% + 10px);transform:translateY(-55%)}
+.series{height:100%;display:flex;align-items:end;gap:2px;position:relative}
+.series>*{flex:1;border-radius:2px 2px 0 0}
+.axis span{transform:translateX(-50%);margin-top:8px}
+footer{gap:4%}section{flex:1}section strong{display:block;font-size:clamp(26px,4.4vh,42px);margin-top:7px}
+section .track{height:10px;margin:12px 0 6px}small{font-size:14px}
+@media(max-height:680px){main{padding:14px 0;gap:12px}article{padding:12px 24px}.track{margin:9px 0}}
+@media(max-width:850px){main{height:auto}.legend,footer{align-items:stretch;flex-direction:column;gap:12px}article{height:260px;padding:15px}.series{gap:1px}.row{flex-wrap:wrap;gap:8px}}
+@page{size:landscape;margin:0}
+@media print{main{height:98vh}body{print-color-adjust:exact}}
+</style>
+<main>
+<header><div class="logo"><svg width="26" height="24" viewBox="0 0 26 24" fill="currentColor" aria-hidden="true"><rect y="14" width="6" height="10" rx="1"/><rect x="9" y="7" width="6" height="17" rx="1"/><rect x="18" width="6" height="24" rx="1"/></svg>deplens</div>Experiment #102</header>
+<div>
+<div class="row"><div><h1>Full inventory progress</h1><p>511,040 of 836,411 differences accounted for</p></div><strong>61.10%</strong></div>
+<div class="track"><i style="width:50.5971347%"></i><b style="width:10.5020140%"></b></div>
+<div class="legend"><span>Already covered or excluded <em>423,200</em></span><span>Gaps closed <em>87,840</em></span><span>Remaining <em>325,371</em></span></div>
+</div>
+<article><div class="row"><h2>Cumulative gaps closed by experiment</h2><em>10.50% of all differences</em></div>
+<div class="plot" role="img" aria-label="Cumulative gaps closed as a share of the full inventory, from zero to 10.50%. Unscored experiments are blank."><div class="line" style="bottom:0.0%"><span>0%</span></div><div class="line" style="bottom:33.333333333333336%"><span>4%</span></div><div class="line" style="bottom:66.66666666666667%"><span>8%</span></div><div class="line" style="bottom:100.0%"><span>12%</span></div><div class="series"><b style="height:0.000000%"></b><span></span><b style="height:21.958901%"></b><b style="height:21.958901%"></b><b style="height:21.958901%"></b><b style="height:21.958901%"></b><b style="height:40.461567%"></b><b style="height:63.751553%"></b><span></span><b style="height:69.899846%"></b><span></span><b style="height:72.810098%"></b><b style="height:72.810098%"></b><b style="height:72.811094%"></b><b style="height:72.811094%"></b><b style="height:72.811094%"></b><b style="height:72.811094%"></b><b style="height:72.811094%"></b><b style="height:72.811094%"></b><span></span><b style="height:72.811094%"></b><b style="height:72.811094%"></b><b style="height:72.811094%"></b><b style="height:72.811094%"></b><b style="height:72.811094%"></b><b style="height:72.811094%"></b><b style="height:72.811094%"></b><b style="height:73.050211%"></b><b style="height:73.764573%"></b><b style="height:73.764573%"></b><b style="height:73.960848%"></b><b style="height:74.229854%"></b><b style="height:74.342439%"></b><b style="height:74.552662%"></b><b style="height:74.576574%"></b><b style="height:74.581555%"></b><b style="height:74.590522%"></b><b style="height:74.595504%"></b><b style="height:74.603474%"></b><b style="height:74.609452%"></b><b style="height:74.624397%"></b><b style="height:74.625393%"></b><b style="height:74.630375%"></b><b style="height:74.632368%"></b><b style="height:74.633364%"></b><b style="height:74.635357%"></b><b style="height:74.639342%"></b><b style="height:74.640338%"></b><b style="height:74.641335%"></b><b style="height:74.642331%"></b><b style="height:75.419461%"></b><b style="height:76.301204%"></b><b style="height:76.535340%"></b><b style="height:76.537332%"></b><b style="height:76.783423%"></b><b style="height:77.372249%"></b><b style="height:78.455249%"></b><b style="height:78.528977%"></b><b style="height:79.454558%"></b><b style="height:79.819212%"></b><b style="height:79.987590%"></b><b style="height:80.002535%"></b><b style="height:80.007516%"></b><b style="height:80.120100%"></b><b style="height:80.343276%"></b><b style="height:80.609294%"></b><b style="height:80.701952%"></b><b style="height:80.804573%"></b><b style="height:80.810550%"></b><b style="height:80.955017%"></b><b style="height:80.969962%"></b><b style="height:81.048671%"></b><b style="height:81.086531%"></b><b style="height:81.103469%"></b><b style="height:81.198119%"></b><b style="height:81.209079%"></b><b style="height:81.214060%"></b><b style="height:81.217049%"></b><b style="height:81.245942%"></b><b style="height:81.259891%"></b><b style="height:81.268858%"></b><b style="height:81.287788%"></b><b style="height:81.291773%"></b><b style="height:81.310703%"></b><b style="height:81.312696%"></b><b style="height:81.315685%"></b><b style="height:81.317678%"></b><b style="height:81.319670%"></b><b style="height:81.320667%"></b><b style="height:81.322659%"></b><b style="height:81.324652%"></b><b style="height:81.328637%"></b><b style="height:81.330630%"></b><b style="height:83.039319%"></b><b style="height:83.621170%"></b><b style="height:84.926350%"></b><b style="height:85.386650%"></b><b style="height:85.447426%"></b><b style="height:85.727392%"></b><b style="height:86.105993%"></b><b style="height:86.441753%"></b><b style="height:86.687844%"></b><b style="height:87.516783%"></b></div><div class="axis"><span style="left:0.4854368932038835%">#0</span><span style="left:19.902912621359224%">#20</span><span style="left:39.320388349514566%">#40</span><span style="left:58.737864077669904%">#60</span><span style="left:78.15533980582525%">#80</span><span style="left:99.51456310679612%">#102</span></div></div></article>
+<footer><section><h2>Dependency sources</h2><strong>30.98%</strong><div class="track"><i style="width:9.0394608%"></i><b style="width:21.9444016%"></b></div><small>18,067 of 58,311 accounted for</small></section><section><h2>Named references</h2><strong>73.12%</strong><div class="track"><i style="width:63.1189723%"></i><b style="width:10.0004361%"></b></div><small>469,450 of 642,032 accounted for</small></section><section><h2>Package versions</h2><strong>17.29%</strong><div class="track"><i style="width:9.3225446%"></i><b style="width:7.9651351%"></b></div><small>23,523 of 136,068 accounted for</small></section></footer>
+</main></html>
