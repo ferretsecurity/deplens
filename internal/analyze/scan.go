@@ -138,6 +138,7 @@ type DependencySourceResult struct {
 	content      []byte
 
 	constraintsOnly  bool
+	localSetup       *localSetup
 	packageLockLinks []packageLockLink
 	packageJSON      bool
 }
@@ -286,6 +287,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		}
 		if ok {
 			if !regularPath {
+				source.localSetup = nil
 				source.packageLockLinks = nil
 				source.packageJSON = false
 			}
@@ -317,6 +319,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		return 1
 	})
 
+	resolveLocalSetup(result.Sources)
 	result.Sources = resolveTerraformProviders(result.Sources)
 	javascript := readJavaScriptProjects(result.Sources)
 	for index := range result.Sources {

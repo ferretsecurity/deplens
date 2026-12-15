@@ -54,7 +54,12 @@ func (githubActionsActionParser) Analyze(path string, content []byte) (sourceAna
 		}
 	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if !parser.forge && using == "composite" {
+		result.localSetup = &localSetup{}
+		result.localSetup.collect(githubYAMLField(node, "runs", "steps"), "runs.steps", githubYAMLField(node, "inputs"))
+	}
+	return result, nil
 }
 
 func (p githubActionsWorkflowParser) stepDependencies(steps []any, nodes *yaml.Node, group, defaultShell string) ([]DependencyReference, []string) {

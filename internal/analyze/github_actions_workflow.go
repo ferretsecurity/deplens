@@ -72,6 +72,7 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 		}
 	}
 	var dependencies []DependencyReference
+	var local localSetup
 	jobsNode := githubYAMLField(node, "jobs")
 	for _, id := range sortedStringKeys(workflow.Jobs) {
 		job := workflow.Jobs[id]
@@ -86,7 +87,11 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 		if shell == "" {
 			shell = workflow.Defaults.Run.Shell
 		}
-		steps, messages := p.stepDependencies(job.Steps, githubYAMLField(jobNode, "steps"), group+".steps", shell)
+		stepNodes := githubYAMLField(jobNode, "steps")
+		if !p.forge && !p.template {
+			local.collect(stepNodes, group+".steps", nil)
+		}
+		steps, messages := p.stepDependencies(job.Steps, stepNodes, group+".steps", shell)
 		dependencies = append(dependencies, steps...)
 		incomplete = append(incomplete, messages...)
 		images, messages := githubActionsWorkflowContainerDependencies(job.Container, job.Services, group)
@@ -94,7 +99,11 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 		incomplete = append(incomplete, messages...)
 	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if len(local.calls) > 0 {
+		result.localSetup = &local
+	}
+	return result, nil
 }
 
 // Template modules contain named step lists. Keep their references on the

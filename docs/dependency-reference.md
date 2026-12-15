@@ -934,6 +934,15 @@ the GitHub action reference and a generic build dependency named `node`
 with `version_constraint` set to `22.x`. Its `source_group` points to the
 specific input, such as `jobs.build.steps[0].with.node-version`.
 
+A workflow or composite action calling `./.github/actions/…` can also
+declare a literal Node.js, Python or Go version. Deplens checks that the
+local composite declares the corresponding input and forwards it directly
+to the matching official setup action. For example, `node-version: 22`
+at the call site and `node-version: ${{ inputs.node-version }}` on
+`actions/setup-node` produce a Node.js requirement on the caller.
+Both files must be part of the scan. Deplens follows one local call,
+keeps the path reference and does not evaluate expressions or defaults.
+
 Steps inside a `parallel` list use the same extraction rules. For example,
 `jobs.build.steps[0].parallel[1].with.version` identifies the second
 parallel step inside the first step of the build job.
