@@ -146,6 +146,22 @@ the following source fields when it has no dependencies.
 Project identities do not affect dependency counts or presence. Human
 output shows them as `project: name@version` even for project-only sources.
 
+## Buf manifest version warnings
+
+`buf.yaml` supports format versions `v1beta1`, `v1`, and `v2`. Registry
+references from `deps` use `source_group: "deps"`, `origin_kind: "registry"`,
+`relationship: "direct"`, and `scope: "runtime"`. Workspace references from
+`modules[].path` use `source_group: "modules"`, `origin_kind: "workspace"`,
+and `relationship: "inconclusive"`. Legacy `build.roots` are not dependencies.
+
+An explicit unsupported version produces an `unsupported-manifest-version`
+warning. Readable references remain in `dependencies`, with `present` presence
+and `partial` extraction. With no readable references, the source reports
+`unknown` presence and `unsupported` extraction, even for empty declarations.
+Supported empty manifests report `absent` presence and `complete` extraction.
+Missing versions remain unrecognized. Malformed YAML and incompatible field
+types still produce `unknown` presence and `failed` extraction with an error.
+
 ## Lockfile version warnings
 
 Deno, NuGet, Swift, Conan, Pixi, Crystal, and Buf lockfiles with an explicit
