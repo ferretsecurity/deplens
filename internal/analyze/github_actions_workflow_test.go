@@ -279,3 +279,38 @@ jobs:
 		}
 	}
 }
+
+func TestCookiecutterWorkflow(t *testing.T) {
+	const workflow = `
+jobs:
+  test:
+    steps:
+{%- if cookiecutter.run_tests %}
+      - uses: actions/checkout@v4
+        with:
+          token: {% raw %}${{ secrets.TOKEN }}{% endraw %}
+{%- else %}
+      - uses: 'vendor/fallback@v1'
+{%- endif %}
+      - run: |
+          uses: fake/script@v1
+      # - uses: fake/comment@v1
+      - uses: 'vendor/tool@{{ cookiecutter.version }}'
+      - uses: 'vendor/{% raw %}tool{% endraw %}@v1'
+`
+	p := githubActionsWorkflowParser{}
+	got, err := p.Analyze("ci.yaml", []byte(workflow))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 || len(got.Dependencies) != 2 {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	for _, d := range got.Dependencies {
+		if d.Raw != "actions/checkout@v4" && d.Raw != "vendor/fallback@v1" {
+			t.Errorf("unexpected action %+v", d)
+		}
+	}
+	for _, invalid := range []string{strings.ReplaceAll(workflow, "cookiecutter.", "other."), workflow + "bad: ["} {
+		if _, err := p.Analyze("ci.yaml", []byte(invalid)); err == nil {
+			t.Error("expected parse error")
+		}
+	}
+}

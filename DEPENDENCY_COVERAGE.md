@@ -22,6 +22,8 @@ Gradle inventories named `gradle/*.versions.toml` catalogs and literal dependenc
 
 The Dockerfile detector reports literal BuildKit syntax images as build dependencies and accepts instruction-level check directives. Files ending in `.go` with a Go package declaration are skipped even when their names match a Dockerfile pattern.
 
+For Cookiecutter workflows that fail YAML parsing, deplens can recover literal step actions from conditional branches and reports partial extraction. It does not evaluate template code or infer which branch will run.
+
 GitHub Actions workflows and composite actions extract literal tool versions from supported setup steps separately from the GitHub action reference. See [setup tools](docs/dependency-reference.md#github-actions-setup-tools).
 
 The `js` detector distinguishes registry requirements like `npm:^2` from aliases like `npm:other@^2`. It reads known runtime, plugin host and build tool requirements in `engines`, `devEngines` and `volta`, exact and partial numeric `packageManager` versions, Yarn `resolutions` (including nested same-name patches of versions, ranges, tags and local files), and `pnpm.overrides` from `package.json`. Supported `engines` keys include `bb`, `bbPluginSdk`, `azdata`, `kitten`, `hydrooj`, `sigmaFileManager`, `install-node` and `git`. Exact vlt manager pins and legacy Corepack SHA-1 suffixes are supported. Manager redirects are skipped. These constraints alone do not require a lockfile.

@@ -1,9 +1,11 @@
 package analyze
 
 import (
+	"bytes"
 	_ "crypto/sha256"
 	_ "crypto/sha512"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/distribution/reference"
@@ -41,6 +43,11 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 		if len(incomplete) > 0 {
 			workflow = workflowDocument{}
 			err = node.Decode(&workflow)
+		}
+	}
+	if err != nil && !p.forge && bytes.Contains(content, []byte("cookiecutter.")) {
+		if deps := p.cookiecutterActions(content); len(deps) > 0 {
+			return semanticAnalyzerResult(deps, []string{"Cookiecutter template: only literal step actions from possible branches were extracted"}), nil
 		}
 	}
 	if err != nil {
@@ -220,4 +227,45 @@ func dropDuplicateStepEnv(root *yaml.Node) []string {
 		}
 	}
 	return warnings
+}
+
+// Keep the YAML structure and line boundaries. Never render template code
+// or combine setup inputs from mutually exclusive branches.
+var cookiecutterControl = regexp.MustCompile(`(?m)^[ \t]*{%-?\s*(?:(?:if|elif|for)[ \t]+[^%\r\n]+|else|endif|endfor)[ \t]*-?%}[ \t]*\r?$`)
+
+func (p githubActionsWorkflowParser) cookiecutterActions(content []byte) []DependencyReference {
+	clean := cookiecutterControl.ReplaceAll(content, nil)
+	// Mask raw delimiters so they cannot join fragments into a literal action.
+	clean = bytes.ReplaceAll(clean, []byte("{% raw %}"), []byte("$"))
+	clean = bytes.ReplaceAll(clean, []byte("{% endraw %}"), []byte("$"))
+	if bytes.Equal(clean, content) {
+		return nil
+	}
+	var doc struct {
+		Jobs map[string]struct {
+			Steps []struct{ Uses string }
+		}
+	}
+	root, err := decodeGitHubActionsYAML(clean, &doc)
+	if err != nil {
+		return nil
+	}
+	var deps []DependencyReference
+	for id, job := range doc.Jobs {
+		steps := githubYAMLField(root, "jobs", id, "steps")
+		if steps == nil || steps.Kind != yaml.SequenceNode || len(steps.Content) != len(job.Steps) {
+			continue
+		}
+		for i, step := range job.Steps {
+			if strings.ContainsAny(step.Uses, "$\n{}") {
+				continue
+			}
+			if dep, ok := p.actionDependency(step.Uses, "jobs."+id+".steps"); ok {
+				addGitHubVersionComment(&dep, githubYAMLField(steps.Content[i], "uses"))
+				deps = append(deps, dep)
+			}
+		}
+	}
+	sortDependencyReferences(deps)
+	return deps
 }
