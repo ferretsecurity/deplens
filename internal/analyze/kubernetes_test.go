@@ -620,7 +620,8 @@ spec:
 		{"templates/app.yaml", append([]byte("{{/*\n"), content...)},
 		{"templates/app.yaml", append(content, []byte("bad: [")...)},
 		{"templates/other.yaml", []byte("{{ if .enabled }}\napiVersion: v1\nkind: ConfigMap\ndata:\n  image: wrong\n{{ end }}")},
-		{"templates/dynamic.yaml", []byte("{{ if .enabled }}\napiVersion: v1\nkind: Pod\nspec:\n  containers:\n    - image: {{ .image }}\n{{ end }}")},
+		{"templates/invalid.yaml", []byte("{{ if .enabled }}\napiVersion: v1\nkind: Pod\nspec:\n  containers:\n    - image: invalid!\n{{ end }}")},
+		{"templates/invalid.yaml", []byte("{{ if .enabled }}\napiVersion: v1\nkind: Pod\nspec:\n  containers:\n    - image: TEMPLATE$\n{{ end }}")},
 	} {
 		got, err := (kubernetesParser{}).Analyze(tc.path, tc.content)
 		if err != nil || got.Recognized || len(got.Dependencies) != 0 {
@@ -713,6 +714,16 @@ spec:
 		}
 		if len(got.Dependencies) != 1 || got.Dependencies[0].SourceGroup != tc.group || got.Dependencies[0].Name != "example/app" {
 			t.Fatalf("%s: %+v", tc.content, got)
+		}
+	}
+}
+
+func TestKubernetesTemplateSourceWithoutLiteralImages(t *testing.T) {
+	for _, value := range []string{"{{ .image }}", "'{{ .repository }}:1'", "app:{{ .tag }}"} {
+		content := "{{ if .enabled }}\napiVersion: v1\nkind: Pod\nspec:\n  containers:\n    - image: " + value + "\n{{ end }}"
+		got, err := (kubernetesParser{}).Analyze("templates/dynamic.yaml", []byte(content))
+		if err != nil || !got.Recognized || got.Analysis.Presence != PresencePresent || got.Analysis.Extraction != ExtractionUnsupported || len(got.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", value, got, err)
 		}
 	}
 }

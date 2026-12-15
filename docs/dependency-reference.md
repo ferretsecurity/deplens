@@ -815,7 +815,9 @@ If YAML parsing fails before any images are found in a `templates/` directory,
 the detector retries with single-line Go template actions masked. It reads
 literal images from Pods, Deployments, StatefulSets, DaemonSets, ReplicaSets,
 Jobs and CronJobs. It reports partial extraction because conditions and values
-are unresolved. Images with templated names or tags are skipped. Recovered
+are unresolved. Images with templated names or tags are skipped. If all images
+are templated, the file has `present` presence and `unsupported` extraction.
+No package names or versions are inferred. Recovered
 workloads annotated with `helm.sh/hook` set to `test`, `test-success` or
 `test-failure` have test scope. The detector never executes templates.
 

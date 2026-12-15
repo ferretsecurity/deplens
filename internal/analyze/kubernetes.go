@@ -519,8 +519,9 @@ func (images *workloadImages) addArgoWorkflow(root map[string]any, kind, prefix 
 }
 
 type workloadImages struct {
-	dependencies []DependencyReference
-	incomplete   []string
+	templatedImage bool
+	dependencies   []DependencyReference
+	incomplete     []string
 }
 
 func (images *workloadImages) addList(raw any, path string) {
@@ -551,6 +552,9 @@ func (images *workloadImages) addReference(image any, group string, scope Depend
 	text, _ := image.(string)
 	dep, ok := dockerImageDependency(text)
 	if _, err := reference.Parse(text); err != nil || !ok {
+		if strings.Contains(text, templateImageMarker) {
+			images.templatedImage = true
+		}
 		images.incomplete = append(images.incomplete, group+" is not a literal container image")
 		return
 	}

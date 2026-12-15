@@ -304,3 +304,14 @@ func TestKubernetesEmbeddedScan(t *testing.T) {
 		delete(want, d.SourceGroup)
 	}
 }
+
+func TestKubernetesDynamicTemplateScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "templates/dynamic.yaml")
+	if s.Detector != "kubernetes-images" || s.Analysis.Extraction != ExtractionUnsupported || len(s.Dependencies) != 0 || len(s.Diagnostics) == 0 {
+		t.Fatalf("%+v", s)
+	}
+}

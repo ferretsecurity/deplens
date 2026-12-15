@@ -10,6 +10,8 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
+const templateImageMarker = "TEMPLATE$"
+
 var templateAction = regexp.MustCompile(`\{\{[^{}\r\n]*\}\}`)
 
 // Recover literal image declarations when template actions prevent YAML decoding.
@@ -25,7 +27,7 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 			masked.WriteByte('\n')
 			continue
 		}
-		line = templateAction.ReplaceAllLiteral(line, []byte("TEMPLATE$"))
+		line = templateAction.ReplaceAllLiteral(line, []byte(templateImageMarker))
 		if bytes.Contains(line, []byte("{{")) || bytes.Contains(line, []byte("}}")) {
 			return workloadImages{}
 		}
@@ -56,7 +58,7 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 			}
 		}
 	}
-	if len(images.dependencies) == 0 {
+	if len(images.dependencies) == 0 && (!images.templatedImage || bytes.Contains(content, []byte(templateImageMarker))) {
 		return workloadImages{}
 	}
 	images.incomplete = append(images.incomplete, "Only literal container images were read. Template actions were not evaluated.")
