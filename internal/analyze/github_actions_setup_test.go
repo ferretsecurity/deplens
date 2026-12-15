@@ -238,3 +238,53 @@ jobs:
 		t.Errorf("missing inputs %v", want)
 	}
 }
+
+func TestGitHubSetupSeveralToolsPerAction(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  test:
+    steps:
+      - uses: helm/kind-action@v1
+        with:
+          version: v0.28.0
+          kubectl_version: v1.32.1
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.0'
+          elixir-version: '1.18'
+          gleam-version: 1.10
+          rebar3-version: ${{ matrix.rebar }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.3
+      - uses: other/setup-terraform@v3
+        with:
+          terraform_version: 1.11.0
+      - uses: denoland/setup-deno@v2
+        with:
+          version: v2.4.0
+`))
+	if err != nil || len(got.Dependencies) != 11 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	want := map[string]string{
+		"kind@v0.28.0":     "jobs.test.steps[0].with.version",
+		"kubectl@v1.32.1":  "jobs.test.steps[0].with.kubectl_version",
+		"erlang@27.0":      "jobs.test.steps[1].with.otp-version",
+		"elixir@1.18":      "jobs.test.steps[1].with.elixir-version",
+		"gleam@1.10":       "jobs.test.steps[1].with.gleam-version",
+		"terraform@1.10.3": "jobs.test.steps[2].with.terraform_version",
+	}
+	for _, dep := range got.Dependencies {
+		if dep.Scope != ScopeBuild {
+			continue
+		}
+		if dep.SourceGroup != want[dep.Raw] || dep.Raw != dep.Name+"@"+dep.VersionConstraint || dep.Version != "" {
+			t.Errorf("%+v", dep)
+		}
+		delete(want, dep.Raw)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing inputs %v", want)
+	}
+}

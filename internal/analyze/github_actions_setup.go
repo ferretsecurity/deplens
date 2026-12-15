@@ -9,26 +9,65 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-var githubSetupInputs = map[string]struct{ field, name string }{
-	"dtolnay/rust-toolchain":                 {"toolchain", "rust"},
-	"actions-rust-lang/setup-rust-toolchain": {"toolchain", "rust"},
-	"moonrepo/setup-rust":                    {"channel", "rust"},
+type githubSetupInput struct{ field, name string }
 
-	"golangci/golangci-lint-action": {"version", "golangci-lint"},
-	"docker/setup-buildx-action":    {"version", "buildx"},
-	"goreleaser/goreleaser-action":  {"version", "goreleaser"},
-	"azure/setup-helm":              {"version", "helm"},
-	"gradle/actions/setup-gradle":   {"gradle-version", "gradle"},
-	"subosito/flutter-action":       {"flutter-version", "flutter"},
-	"actions/setup-node":            {"node-version", "node"},
-	"actions/setup-go":              {"go-version", "go"},
-	"actions/setup-python":          {"python-version", "python"},
-	"actions/setup-java":            {"java-version", "java"},
-	"actions/setup-dotnet":          {"dotnet-version", "dotnet"},
-	"ruby/setup-ruby":               {"ruby-version", "ruby"},
-	"pnpm/action-setup":             {"version", "pnpm"},
-	"astral-sh/setup-uv":            {"version", "uv"},
-	"oven-sh/setup-bun":             {"bun-version", "bun"},
+var githubSetupInputs = map[string][]githubSetupInput{
+	"abatilo/actions-poetry":                 {{"poetry-version", "poetry"}},
+	"actions-rust-lang/setup-rust-toolchain": {{"toolchain", "rust"}},
+	"actions/setup-dotnet":                   {{"dotnet-version", "dotnet"}},
+	"actions/setup-go":                       {{"go-version", "go"}},
+	"actions/setup-java":                     {{"java-version", "java"}},
+	"actions/setup-node":                     {{"node-version", "node"}},
+	"actions/setup-python":                   {{"python-version", "python"}},
+	"aquasecurity/setup-trivy":               {{"version", "trivy"}},
+	"aquasecurity/trivy-action":              {{"version", "trivy"}},
+	"astral-sh/ruff-action":                  {{"version", "ruff"}},
+	"astral-sh/setup-uv":                     {{"version", "uv"}},
+	"azure/setup-helm":                       {{"version", "helm"}},
+	"azure/setup-kubectl":                    {{"version", "kubectl"}},
+	"biomejs/setup-biome":                    {{"version", "biome"}},
+	"bufbuild/buf-setup-action":              {{"version", "buf"}},
+	"cloudflare/wrangler-action":             {{"wranglerVersion", "wrangler"}},
+	"cycjimmy/semantic-release-action":       {{"semantic_version", "semantic-release"}},
+	"dart-lang/setup-dart":                   {{"sdk", "dart"}},
+	"denoland/setup-deno":                    {{"deno-version", "deno"}},
+	"docker/setup-buildx-action":             {{"version", "buildx"}},
+	"docker/setup-compose-action":            {{"version", "docker-compose"}},
+	"dtolnay/rust-toolchain":                 {{"toolchain", "rust"}},
+	"erlef/setup-beam": {
+		{"elixir-version", "elixir"},
+		{"gleam-version", "gleam"},
+		{"otp-version", "erlang"},
+		{"rebar3-version", "rebar3"},
+	},
+	"expo/expo-github-action":       {{"eas-version", "eas-cli"}},
+	"extractions/setup-just":        {{"just-version", "just"}},
+	"golangci/golangci-lint-action": {{"version", "golangci-lint"}},
+	"goreleaser/goreleaser-action":  {{"version", "goreleaser"}},
+	"gradle/actions/setup-gradle":   {{"gradle-version", "gradle"}},
+	"hashicorp/setup-terraform":     {{"terraform_version", "terraform"}},
+	"helm/kind-action": {
+		{"kubectl_version", "kubectl"},
+		{"version", "kind"},
+	},
+	"jakebailey/pyright-action":      {{"version", "pyright"}},
+	"jdx/mise-action":                {{"version", "mise"}},
+	"jwlawson/actions-setup-cmake":   {{"cmake-version", "cmake"}},
+	"moonrepo/setup-rust":            {{"channel", "rust"}},
+	"mozilla-actions/sccache-action": {{"version", "sccache"}},
+	"opentofu/setup-opentofu":        {{"tofu_version", "tofu"}},
+	"oven-sh/setup-bun":              {{"bun-version", "bun"}},
+	"pdm-project/setup-pdm":          {{"version", "pdm"}},
+	"peaceiris/actions-hugo":         {{"hugo-version", "hugo"}},
+	"pnpm/action-setup":              {{"version", "pnpm"}},
+	"pnpm/setup":                     {{"version", "pnpm"}},
+	"prefix-dev/setup-pixi":          {{"pixi-version", "pixi"}},
+	"pyo3/maturin-action":            {{"maturin-version", "maturin"}},
+	"ruby/setup-ruby":                {{"ruby-version", "ruby"}},
+	"sigstore/cosign-installer":      {{"cosign-release", "cosign"}},
+	"snok/install-poetry":            {{"version", "poetry"}},
+	"subosito/flutter-action":        {{"flutter-version", "flutter"}},
+	"terraform-linters/setup-tflint": {{"tflint_version", "tflint"}},
 }
 
 var githubToolWildcard = regexp.MustCompile(`^[vV]?[0-9]+(?:\.[0-9]+)?\.[xX*]$`)
@@ -72,10 +111,16 @@ func githubRustChannel(value string) bool {
 }
 
 func appendGitHubSetupDependencies(deps []DependencyReference, action DependencyReference, step *yaml.Node, group string, index int) []DependencyReference {
-	input, ok := githubSetupInputs[strings.ToLower(action.Name)]
-	if !ok || action.OriginKind != OriginGit {
+	if action.OriginKind != OriginGit {
 		return deps
 	}
+	for _, input := range githubSetupInputs[strings.ToLower(action.Name)] {
+		deps = input.appendDependencies(deps, step, group, index)
+	}
+	return deps
+}
+
+func (input githubSetupInput) appendDependencies(deps []DependencyReference, step *yaml.Node, group string, index int) []DependencyReference {
 	node := githubYAMLField(step, "with", input.field)
 	if node == nil || node.Kind != yaml.ScalarNode {
 		return deps

@@ -912,6 +912,40 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 
 | Action | Input | Tool |
 | --- | --- | --- |
+| `abatilo/actions-poetry` | `poetry-version` | `poetry` |
+| `aquasecurity/setup-trivy` | `version` | `trivy` |
+| `aquasecurity/trivy-action` | `version` | `trivy` |
+| `astral-sh/ruff-action` | `version` | `ruff` |
+| `azure/setup-kubectl` | `version` | `kubectl` |
+| `biomejs/setup-biome` | `version` | `biome` |
+| `bufbuild/buf-setup-action` | `version` | `buf` |
+| `cloudflare/wrangler-action` | `wranglerVersion` | `wrangler` |
+| `cycjimmy/semantic-release-action` | `semantic_version` | `semantic-release` |
+| `dart-lang/setup-dart` | `sdk` | `dart` |
+| `denoland/setup-deno` | `deno-version` | `deno` |
+| `docker/setup-compose-action` | `version` | `docker-compose` |
+| `erlef/setup-beam` | `elixir-version` | `elixir` |
+| `erlef/setup-beam` | `gleam-version` | `gleam` |
+| `erlef/setup-beam` | `otp-version` | `erlang` |
+| `erlef/setup-beam` | `rebar3-version` | `rebar3` |
+| `expo/expo-github-action` | `eas-version` | `eas-cli` |
+| `extractions/setup-just` | `just-version` | `just` |
+| `hashicorp/setup-terraform` | `terraform_version` | `terraform` |
+| `helm/kind-action` | `kubectl_version` | `kubectl` |
+| `helm/kind-action` | `version` | `kind` |
+| `jakebailey/pyright-action` | `version` | `pyright` |
+| `jdx/mise-action` | `version` | `mise` |
+| `jwlawson/actions-setup-cmake` | `cmake-version` | `cmake` |
+| `mozilla-actions/sccache-action` | `version` | `sccache` |
+| `opentofu/setup-opentofu` | `tofu_version` | `tofu` |
+| `pdm-project/setup-pdm` | `version` | `pdm` |
+| `peaceiris/actions-hugo` | `hugo-version` | `hugo` |
+| `pnpm/setup` | `version` | `pnpm` |
+| `prefix-dev/setup-pixi` | `pixi-version` | `pixi` |
+| `pyo3/maturin-action` | `maturin-version` | `maturin` |
+| `sigstore/cosign-installer` | `cosign-release` | `cosign` |
+| `snok/install-poetry` | `version` | `poetry` |
+| `terraform-linters/setup-tflint` | `tflint_version` | `tflint` |
 | `dtolnay/rust-toolchain` | `toolchain` | `rust` |
 | `actions-rust-lang/setup-rust-toolchain` | `toolchain` | `rust` |
 | `moonrepo/setup-rust` | `channel` | `rust` |
@@ -921,6 +955,10 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `azure/setup-helm` | `version` | `helm` |
 | `gradle/actions/setup-gradle` | `gradle-version` | `gradle` |
 | `subosito/flutter-action` | `flutter-version` | `flutter` |
+
+An action can declare several tools. For example, `helm/kind-action` can
+supply both `version` for Kind and `kubectl_version` for kubectl. Each
+reference points to its own input. Omitted inputs produce no reference.
 
 For `actions/setup-java`, `actions/setup-dotnet` and `actions/setup-python`,
 a multiline version input emits one reference per recognized line. All
