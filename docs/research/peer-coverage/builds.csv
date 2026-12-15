@@ -151,6 +151,7 @@
 156,2ebe9625,Read numeric releases and dated Rust toolchain channels v140,502,502,224,0,185024,0,29.22,2907
 157,10d2a5d7,Detect imported skbuild setup calls and PyPI requirements v141,1,30,0,0,185055,0,26.98,3170
 158,7325e70b,Detect Docker images and external orbs in CircleCI configurations v142,197,355,315,0,185922,0,25.94,2980
-159,dbee1ab8,Read Azure resource types and API versions in Bicep files v143,1759,5302,1407,0,194390,0,26.14,2936
-160,1cfcca2d,Read numeric Python interpreter selectors in .python-version files v144,600,600,250,0,195840,0,42.35,3273
-161,58e1876a,Read Maven distribution ZIPs and wrapper JARs in Maven Wrapper properties v145,325,371,157,0,196693,0,28.13,3025
+159,dbee1ab8,Read Azure resource types and API versions in Bicep files v143,1828,5302,1407,0,194459,0,26.14,2936
+160,1cfcca2d,Read numeric Python interpreter selectors in .python-version files v144,600,600,250,0,195909,0,42.35,3273
+161,58e1876a,Read Maven distribution ZIPs and wrapper JARs in Maven Wrapper properties v145,325,371,157,0,196762,0,28.13,3025
+162,43880426,Read Microsoft Graph v1.0 and Radius API declarations in Bicep v146,0,192,16,0,196970,0,25.68,2933
