@@ -112,6 +112,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPoetryLockParser)
 	case "pdm-lock":
 		return decodeAndCreate(raw.Analyzer, newPDMLockParser)
+	case "pixi-manifest":
+		return decodeAndCreate(raw.Analyzer, newPixiManifestParser)
 	case "pixi-lock":
 		return decodeAndCreate(raw.Analyzer, newPixiLockParser)
 	case "pylock":

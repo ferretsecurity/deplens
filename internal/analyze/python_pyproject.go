@@ -112,6 +112,14 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 	if declared["requires-python"] {
 		incomplete = append(incomplete, "dynamic project.requires-python cannot be resolved statically")
 	}
+	if pixi, ok := pyprojectValue(document, "tool", "pixi").(map[string]any); ok {
+		deps, messages := pixiDependencies(pixi, "tool.pixi")
+		result.Dependencies = append(result.Dependencies, deps...)
+		incomplete = append(incomplete, messages...)
+		if len(deps) > 0 {
+			return pythonExtractionResult(result.Dependencies, incomplete, "python-pyproject-incomplete"), nil
+		}
+	}
 	if requirement != nil || declared["dependencies"] || declared["optional-dependencies"] || len(incomplete) > 0 {
 		return pythonExtractionResult(result.Dependencies, incomplete, "python-pyproject-incomplete"), nil
 	}

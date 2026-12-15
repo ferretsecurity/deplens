@@ -129,6 +129,12 @@ rules:
     filename-regex: '^pylock\.([^.]+\.)?toml$'
     analyzer:
       type: pylock
+  - id: python-pixi
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^pixi\.toml$'
+    analyzer:
+      type: pixi-manifest
   - id: python-pixi-lock
     form: lockfile
     roles: [resolution, integrity]

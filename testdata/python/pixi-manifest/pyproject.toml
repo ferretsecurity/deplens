@@ -1,0 +1,5 @@
+[project]
+dependencies = ["requests"]
+
+[tool.pixi.dependencies]
+numpy = "*"
