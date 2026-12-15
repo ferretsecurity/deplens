@@ -103,8 +103,15 @@ func TestTektonPipelineRunScan(t *testing.T) {
 	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionComplete {
 		t.Fatalf("%+v", s)
 	}
-	d := s.Dependencies[1]
-	if d.Name != "alpine" || d.Version != "3.20" || d.SourceGroup != "spec.pipelineSpec.finally[0].taskSpec.steps[0].image" || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect {
-		t.Fatalf("%+v", d)
+	want := map[string]string{
+		"golang:1.24": "spec.pipelineSpec.tasks[0].taskSpec.steps[0].image",
+		"alpine:3.20": "spec.pipelineSpec.finally[0].taskSpec.steps[0].image",
+	}
+	for _, d := range s.Dependencies {
+		key := d.Name + ":" + d.Version
+		if d.SourceGroup != want[key] || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, key)
 	}
 }
