@@ -36,7 +36,7 @@ func (bunLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 	if err := json.Unmarshal(jsonContent, &lock); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Bun lockfile %q: %w", path, err)
 	}
-	if lock.LockfileVersion == nil || *lock.LockfileVersion < 0 || *lock.LockfileVersion > 3 {
+	if lock.LockfileVersion == nil {
 		return sourceAnalyzerResult{}, nil
 	}
 
@@ -56,7 +56,11 @@ func (bunLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 		dependencies = append(dependencies, dependency)
 	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, nil), nil
+	result := semanticAnalyzerResult(dependencies, nil)
+	if *lock.LockfileVersion < 0 || *lock.LockfileVersion > 3 {
+		return withUnsupportedLockfileVersions(result, "Bun", fmt.Sprint(*lock.LockfileVersion)), nil
+	}
+	return result, nil
 }
 
 func bunLockRootSourceGroups(workspace bunLockWorkspace) map[string]string {

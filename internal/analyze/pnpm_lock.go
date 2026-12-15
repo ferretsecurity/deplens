@@ -97,9 +97,10 @@ func newPNPMLockParser(raw pnpmLockMatcherConfig) (sourceAnalyzer, error) {
 
 func (p pnpmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	decoder := yaml.NewDecoder(bytes.NewReader(content))
-	dependencies := make([]DependencyReference, 0)
+	var dependencies []DependencyReference
 	// A positive value points to a store dependency (index + 1) whose host must agree across keys.
 	seen := make(map[pnpmLockPackageID]int)
+	var unsupportedVersions []string
 	recognized := false
 	for {
 		var file pnpmLockFile
@@ -112,6 +113,10 @@ func (p pnpmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			continue
 		}
 		recognized = true
+		major, _, _ := strings.Cut(file.LockfileVersion, ".")
+		if major != "5" && major != "6" && major != "9" && !slices.Contains(unsupportedVersions, file.LockfileVersion) {
+			unsupportedVersions = append(unsupportedVersions, file.LockfileVersion)
+		}
 
 		if importer, ok := file.Importers["."]; ok {
 			dependencies = file.appendDependencies(dependencies, seen, "dependencies", importer.Dependencies)
@@ -130,18 +135,7 @@ func (p pnpmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		return sourceAnalyzerResult{}, nil
 	}
 
-	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
-	}
-
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "pnpm", unsupportedVersions...), nil
 }
 
 func (file pnpmLockFile) appendTransitiveFromPackages(dependencies []DependencyReference, seen map[pnpmLockPackageID]int) []DependencyReference {

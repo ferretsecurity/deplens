@@ -112,14 +112,13 @@ func TestBunLockParserReturnsConclusiveEmptyForEmptyPackages(t *testing.T) {
 	}
 }
 
-func TestBunLockParserRequiresSupportedVersion(t *testing.T) {
+func TestBunLockParserRequiresVersion(t *testing.T) {
 	tests := []struct {
 		name         string
 		versionField string
 	}{
 		{name: "missing"},
 		{name: "null", versionField: `"lockfileVersion": null, `},
-		{name: "unsupported", versionField: `"lockfileVersion": 4, `},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
