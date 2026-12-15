@@ -165,3 +165,41 @@ jobs:
 		}
 	}
 }
+
+func TestLocalSetupRepositoryRoot(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, ".github", "workflows", "test.yml"), `jobs:
+  test:
+    steps:
+      - uses: $/.github/actions/runtime
+        with: {go-version: oldstable}
+      - uses: $/.github/actions/runtime@main
+        with: {go-version: 1.24}
+      - uses: $/.github/actions/other/../runtime
+        with: {go-version: 1.23}
+      - uses: $/.github/actions/missing
+        with: {go-version: 1.22}
+`)
+	mustWriteFile(t, filepath.Join(root, ".github", "actions", "runtime", "action.yml"), `inputs:
+  go-version: {required: true}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v6
+      with: {go-version: "${{ inputs.go-version }}"}
+`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := sourceForPath(t, result, ".github/workflows/test.yml")
+	var found []DependencyReference
+	for _, dep := range src.Dependencies {
+		if dep.Name == "go" {
+			found = append(found, dep)
+		}
+	}
+	if len(found) != 1 || found[0].VersionConstraint != "oldstable" || found[0].SourceGroup != "jobs.test.steps[0].with.go-version" {
+		t.Fatalf("%+v", src)
+	}
+}

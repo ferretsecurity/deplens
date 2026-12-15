@@ -924,6 +924,7 @@ same repository URL rules.
 Repository actions have generic package type and Git origin. A shorthand
 reference such as `actions/checkout@v4` keeps `actions/checkout` as its name
 and omits `attributes.source_url` because the instance chooses the host.
+When the entire revision is an environment expression like `actions/checkout@${{ env.PIN }}`, the action keeps its literal name and raw text. The revision and version fields remain empty.
 An explicit HTTPS action keeps its repository URL in `attributes.source_url`
 and any subdirectory in `attributes.source_path`. The scanner makes no
 network requests. Setup tools and container images remain separate references.
@@ -936,7 +937,7 @@ the GitHub action reference and a generic build dependency named `node`
 with `version_constraint` set to `22.x`. Its `source_group` points to the
 specific input, such as `jobs.build.steps[0].with.node-version`.
 
-A workflow or composite action calling `./.github/actions/…` can also
+A workflow or composite action calling `./.github/actions/…` or `$/.github/actions/…` can also
 declare a literal Node.js, Python, Go or JDK version. Deplens checks that the
 local composite declares the corresponding input and forwards it directly
 to the matching official setup action. For example, `node-version: 22`

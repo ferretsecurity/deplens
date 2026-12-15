@@ -31,8 +31,10 @@ func (l *localSetup) collect(steps *yaml.Node, group string, inputs *yaml.Node) 
 		if use == nil || use.Kind != yaml.ScalarNode {
 			continue
 		}
-		name, ref, _ := strings.Cut(strings.TrimSpace(use.Value), "@")
-		local := strings.HasPrefix(name, "./.github/actions/") && !strings.ContainsAny(use.Value, "@\\${}") && fs.ValidPath(name[2:])
+		raw := strings.TrimSpace(use.Value)
+		name, ref, _ := strings.Cut(raw, "@")
+		local := (strings.HasPrefix(raw, "./.github/actions/") || strings.HasPrefix(raw, "$/.github/actions/")) &&
+			!strings.ContainsAny(raw[2:], "@\\${}") && fs.ValidPath(raw[2:])
 		if !local && inputs == nil {
 			continue
 		}

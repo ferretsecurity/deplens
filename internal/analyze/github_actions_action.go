@@ -137,6 +137,8 @@ func (p githubActionsWorkflowParser) actionDependency(raw, group string) (Depend
 	return p.repositoryDependency(raw, group)
 }
 
+var forgeEnvRef = regexp.MustCompile(`^\$\{\{[ \t]*env\.[a-zA-Z_][a-zA-Z_0-9]*[ \t]*\}\}$`)
+
 func (p githubActionsWorkflowParser) repositoryDependency(raw, group string) (DependencyReference, bool) {
 	if strings.HasPrefix(raw, "./") {
 		if strings.Contains(raw, "${{") {
@@ -161,7 +163,10 @@ func (p githubActionsWorkflowParser) repositoryDependency(raw, group string) (De
 	if p.forge {
 		// Shorthand actions resolve through the instance's configured host.
 		host = ""
-		if strings.ContainsAny(raw, "$ \t\n\r") || strings.Contains(ref, "@") {
+		if forgeEnvRef.MatchString(ref) {
+			ref = ""
+		}
+		if strings.ContainsAny(name, "$ \t\n\r") || strings.ContainsAny(ref, "@$ \t\n\r") {
 			return DependencyReference{}, false
 		}
 		if strings.Contains(name, ":") {
@@ -183,7 +188,10 @@ func (p githubActionsWorkflowParser) repositoryDependency(raw, group string) (De
 		}
 	}
 
-	attributes := map[string]string{"source_ref": ref}
+	attributes := map[string]string{}
+	if ref != "" {
+		attributes["source_ref"] = ref
+	}
 	if host != "" {
 		attributes["source_url"] = host + "/" + strings.Join(parts[:2], "/")
 	}

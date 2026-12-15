@@ -470,3 +470,17 @@ func TestWorkflowMisindentedShellStep(t *testing.T) {
 		t.Fatal("unexpected recovery of a malformed action step")
 	}
 }
+
+func TestForgeActionEnvironmentRevision(t *testing.T) {
+	p := githubActionsWorkflowParser{forge: true}
+	const raw = "actions/checkout@${{ env.PIN }}"
+	dep, ok := p.repositoryDependency(raw, "jobs.ci.steps")
+	if !ok || dep.Raw != raw || dep.Name != "actions/checkout" || dep.VersionConstraint != "" || dep.Version != "" || len(dep.Attributes) != 0 {
+		t.Fatalf("%+v", dep)
+	}
+	for _, bad := range []string{"${{ env.OWNER }}/checkout@v1", "actions/checkout@v${{ env.PIN }}", "actions/checkout@${{ env.PIN || 'v4' }}", "actions/checkout@${{ env. }}", "actions/checkout@v 4"} {
+		if _, ok := p.repositoryDependency(bad, "jobs.ci.steps"); ok {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}
