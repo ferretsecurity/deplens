@@ -145,3 +145,4 @@
 150,8ca65e45,Keep literal apt and apk names after unresolved package patterns v135,0,489,0,0,182163,0,26.15,2939
 151,dd0397d2,Read Alpine package commands under grouped ash shell options v136,0,164,0,0,182327,0,30.15,3035
 152,a24a63f3,Read gemspec dependency names around Ruby globs and percent literals v137,0,281,0,0,182608,0,41.87,3098
+153,ec408909,Recover literal Go headers in partially invalid manifests v137,0,7,1,0,182616,0,43.25,2816
