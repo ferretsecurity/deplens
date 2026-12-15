@@ -282,7 +282,9 @@ func packageManagerPin(raw string) (DependencyReference, bool) {
 	// Corepack appends an integrity hash to the version. Keep it in the raw declaration.
 	if base, metadata, found := strings.Cut(version, "+"); found {
 		algorithm, digest, _ := strings.Cut(metadata, ".")
-		if (algorithm == "sha224" || algorithm == "sha256" || algorithm == "sha384" || algorithm == "sha512") && digest != "" && strings.Trim(digest, "0123456789abcdefABCDEF") == "" {
+		sha1 := algorithm == "sha1" && len(digest) == 40
+		sha2 := algorithm == "sha224" || algorithm == "sha256" || algorithm == "sha384" || algorithm == "sha512"
+		if (sha1 || sha2) && digest != "" && strings.Trim(digest, "0123456789abcdefABCDEF") == "" {
 			version = base
 		}
 	}

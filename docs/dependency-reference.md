@@ -880,7 +880,9 @@ continue to supply constraints to the manifests that use them.
 An exact npm, pnpm, Yarn, vlt or Bun version in `packageManager` produces a generic
 build tool reference. The `raw` field retains the full declaration, including
 any Corepack integrity hash. The `version_constraint` field contains the
-requested version. A manager pin alone does not require a lockfile.
+requested version. For legacy Corepack pins, a `+sha1.` suffix followed
+by 40 hexadecimal digits is kept only in `raw`. Deplens does not verify
+the digest. A manager pin alone does not require a lockfile.
 
 ## cdnjs assets in HTML
 

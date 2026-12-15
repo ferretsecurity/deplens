@@ -152,3 +152,16 @@ func TestCatalogReplacementPreservesDeclaration(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestManagerPinPreservesNonIntegrityMetadata(t *testing.T) {
+	for _, version := range []string{
+		"1.2.3+sha1.abc",
+		"1.2.3+sha1.0123456789abcdef0123456789abcdef0123456g",
+		"1.2.3+build.0123456789abcdef0123456789abcdef01234567",
+	} {
+		pin, ok := packageManagerPin("yarn@" + version)
+		if !ok || pin.VersionConstraint != version {
+			t.Errorf("%s: %+v", version, pin)
+		}
+	}
+}

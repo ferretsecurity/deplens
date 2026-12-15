@@ -192,3 +192,18 @@ func TestScanRegistryProtocolInManifestAndResolution(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestScanLegacyCorepackPin(t *testing.T) {
+	const raw = "yarn@1.22.22+sha1.0123456789abcdef0123456789abcdef01234567"
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "package.json"), `{"packageManager":"`+raw+`"}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "package.json")
+	d := dependencyByName(t, s.Dependencies, "yarn")
+	if d.VersionConstraint != "1.22.22" || d.Raw != raw || d.SourceGroup != "packageManager" {
+		t.Fatalf("%+v", d)
+	}
+}
