@@ -13,3 +13,7 @@ Maximize verified coverage gained per hour while closing every confirmed source,
 - Aim for seven high-impact experiments, two medium ones and one long-tail experiment per ten. Target hundreds of gains for high impact, shared patterns for medium and rare cases for the long tail. After three consecutive gains below 50, explore another category.
 - Measure net newly matched verified original facts on the same panel for both builds. Divide by elapsed research hours including discovery, implementation, verification and reporting. Track classification separately. Exclusions, aliases already covered and newly recognized historical matches earn no detector credit.
 - Batch historical replays and report preparation where possible. Retain independent evidence, tests, vet, false-positive controls, offline behavior, runtime and memory checks, and a verified checkpoint after every experiment. Keep unavailable and unverified claims open and report them separately.
+
+### How to measure pace
+
+Report verified gains per hour for the last five experiments and for all experiments since #134. Divide the total net gains by the total research hours for each period. Include time spent on discarded experiments, count shared work once and subtract regressions. Use the original inventory to measure progress toward completion. A high score on the validation panel alone cannot establish completion.
