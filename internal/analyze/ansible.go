@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -86,7 +87,15 @@ func (ansibleParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 					continue
 				}
 				var req galaxyRequirement
-				if err := item.Decode(&req); err != nil || req.SCM != "" || (req.Type != "" && req.Type != "galaxy") {
+				if err := item.Decode(&req); err != nil {
+					incomplete = append(incomplete, "invalid "+group+" requirement")
+					continue
+				}
+				if dep, ok := req.gitReference(group); ok {
+					deps = append(deps, dep)
+					continue
+				}
+				if req.SCM != "" || (req.Type != "" && req.Type != "galaxy") {
 					incomplete = append(incomplete, "unsupported "+group+" source")
 					continue
 				}
@@ -98,4 +107,44 @@ func (ansibleParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 		}
 	}
 	return semanticAnalyzerResult(deps, incomplete), nil
+}
+
+// A role's name can be a local alias. Only src identifies its repository.
+func (req galaxyRequirement) gitReference(group string) (DependencyReference, bool) {
+	var raw string
+	switch {
+	case group == "roles" && req.Type == "" && (req.SCM == "git" || req.SCM == "" && strings.HasPrefix(req.Src, "git+")):
+		raw = req.Src
+	case group == "collections" && req.Type == "git" && req.SCM == "" && req.Src == "":
+		raw = req.Name
+	default:
+		return DependencyReference{}, false
+	}
+	source := strings.TrimPrefix(raw, "git+")
+	if strings.ContainsAny(source+req.Version, "{}$ \t\r\n?#") {
+		return DependencyReference{}, false
+	}
+	u, err := url.Parse(source)
+	if err != nil || u.User != nil || strings.Trim(u.Path, "/") == "" {
+		return DependencyReference{}, false
+	}
+	switch u.Scheme {
+	case "https", "http", "ssh", "git":
+		if u.Hostname() == "" {
+			return DependencyReference{}, false
+		}
+	case "file":
+		if u.Host != "" || !strings.HasPrefix(source, "file:///") {
+			return DependencyReference{}, false
+		}
+	default:
+		return DependencyReference{}, false
+	}
+	attrs := map[string]string{"source_url": source}
+	if req.Version != "" {
+		attrs["source_ref"] = req.Version
+		attrs["source_ref_kind"] = "revision"
+	}
+	return DependencyReference{Name: source, Raw: raw, Attributes: attrs, SourceGroup: group,
+		OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeRuntime}, true
 }

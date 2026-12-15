@@ -162,6 +162,10 @@ the following source fields when it has no dependencies.
 Project identities do not affect dependency counts or presence. Human
 output shows them as `project: name@version` even for project-only sources.
 
+## Ansible Git requirements
+
+For roles with `scm: git` or a `git+` source, Deplens uses the repository in `src` as the dependency name. A collection with `type: git` uses its `name` URL. The original source stays in `raw`. The name and `attributes.source_url` omit the `git+` prefix. A literal `version` becomes `attributes.source_ref` with `source_ref_kind` set to `revision`. Deplens does not resolve the revision or open the referenced repository. URLs with user information, queries or fragments are skipped.
+
 ## Travis CI Node.js selectors
 
 In `.travis.yml` and `.travis.yaml`, each supported `node_js` scalar or list entry produces a direct build reference named `node` with package type `generic`. The `source_group` includes the location, such as `jobs.include[0].node_js[1]`. The selector text stays in `raw`. Numeric constraints omit a leading `v` and preserve trailing zeros. Aliases such as `stable`, `node` and `lts/*` stay unresolved.

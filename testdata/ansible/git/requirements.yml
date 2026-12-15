@@ -1,0 +1,9 @@
+roles:
+  - name: local_alias
+    src: https://example.org/org/role.git
+    scm: git
+    version: main
+collections:
+  - name: file:///example/collection
+    type: git
+    version: devel

@@ -19,3 +19,20 @@ func TestGalaxyCollectionScan(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestScanGalaxyGit(t *testing.T) {
+	got, err := Scan(filepath.Join("..", "..", "testdata", "ansible", "git"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, got, "requirements.yml")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 2 {
+		t.Fatal(s)
+	}
+	for name, ref := range map[string]string{"https://example.org/org/role.git": "main", "file:///example/collection": "devel"} {
+		d := dependencyByName(t, s.Dependencies, name)
+		if d.OriginKind != OriginGit || d.PackageType != "generic" || d.Attributes["source_ref"] != ref || d.Attributes["source_ref_kind"] != "revision" {
+			t.Fatal(d)
+		}
+	}
+}
