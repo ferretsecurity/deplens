@@ -93,3 +93,4 @@
 95,1a46c6b5,Dynamo and Grove workload images v77,523,701,86,0,151448,0,21.36,2932
 96,cdcfcc74,OpenShift and PodTemplate images v78,207,218,37,0,151910,0,22.05,3098
 97,39ba7fe1,Skaffold image inputs v79,22,38,1,0,151971,0,21.98,2859
+98,ec322e3c,KubeVela component images v80,122,140,19,0,152252,0,21.6,2777
