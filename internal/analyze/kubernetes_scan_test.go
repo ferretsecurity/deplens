@@ -211,3 +211,24 @@ func TestKubeVirtContainerDiskScan(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestRayServiceScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "ray-service.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	want := map[string]string{
+		"rayproject/ray": "spec.rayClusterConfig.headGroupSpec.template.spec.containers[0].image",
+		"example/worker": "spec.rayClusterConfig.workerGroupSpecs[0].template.spec.containers[0].image",
+	}
+	for _, d := range s.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Version == "" {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}

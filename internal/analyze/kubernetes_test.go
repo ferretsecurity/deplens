@@ -532,3 +532,54 @@ metadata: {image: wrong}
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestWorkloadComponentPaths(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("workloads.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: numaflow.numaproj.io/v1alpha1
+    kind: MonoVertex
+    spec:
+      source: {udsource: {container: {image: input}}, transformer: {container: {image: transform}}}
+      sink: {udsink: {container: {image: output}}}
+      metadata: {container: {image: wrong}}
+  - apiVersion: numaplane.numaproj.io/v1alpha1
+    kind: PipelineRollout
+    spec:
+      pipeline: {spec: {vertices: [{}, {udf: {container: {image: process}}}]}}
+  - apiVersion: agones.dev/v1
+    kind: Fleet
+    spec: {template: {spec: {template: {spec: {containers: [{image: game}]}}}}}
+  - apiVersion: minio.min.io/v2
+    kind: Tenant
+    spec: {image: storage}
+    status: {image: wrong}
+  - apiVersion: ray.io/v1
+    kind: RayJob
+    spec: {rayClusterSpec: {workerGroupSpecs: [{template: {spec: {initContainers: [{image: setup}]}}}]}}
+  - apiVersion: custom.example/v1
+    kind: Tenant
+    spec: {image: wrong}
+  - apiVersion: ray.io/v1
+    kind: Other
+    spec: {headGroupSpec: {template: {spec: {containers: [{image: wrong}]}}}}
+`))
+	want := map[string]string{
+		"input":     "items[0].spec.source.udsource.container.image",
+		"transform": "items[0].spec.source.transformer.container.image",
+		"output":    "items[0].spec.sink.udsink.container.image",
+		"process":   "items[1].spec.pipeline.spec.vertices[1].udf.container.image",
+		"game":      "items[2].spec.template.spec.template.spec.containers[0].image",
+		"storage":   "items[3].spec.image",
+		"setup":     "items[4].spec.rayClusterSpec.workerGroupSpecs[0].template.spec.initContainers[0].image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}

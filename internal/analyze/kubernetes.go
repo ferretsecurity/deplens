@@ -124,6 +124,23 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
+	case kind == "GameServer" && api == "agones.dev/v1":
+		path = "spec.template.spec"
+	case kind == "Fleet" && api == "agones.dev/v1":
+		path = "spec.template.spec.template.spec"
+	case api == "ray.io/v1" || api == "ray.io/v1alpha1":
+		images.addRayCluster(root, kind, prefix)
+		return
+	case api == "numaflow.numaproj.io/v1alpha1" && (kind == "MonoVertex" || kind == "Pipeline"):
+		images.addNumaflow(root["spec"], prefix+"spec", kind == "Pipeline")
+		return
+	case api == "numaplane.numaproj.io/v1alpha1" && (kind == "MonoVertexRollout" || kind == "PipelineRollout"):
+		path = "spec.monoVertex.spec"
+		if kind == "PipelineRollout" {
+			path = "spec.pipeline.spec"
+		}
+		images.addNumaflow(workloadMap(root, path), prefix+path, kind == "PipelineRollout")
+		return
 	case api == "kubevirt.io/v1" && (kind == "VirtualMachine" || kind == "VirtualMachineInstance"):
 		spec, _ := asStringMap(root["spec"])
 		path = prefix + "spec"
@@ -157,7 +174,8 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	case kind == "Service" && api == "serving.knative.dev/v1":
 		path = "spec.template.spec"
 	case kind == "Image" && api == "caching.internal.knative.dev/v1alpha1",
-		kind == "SparkApplication" && api == "sparkoperator.k8s.io/v1beta2":
+		kind == "SparkApplication" && api == "sparkoperator.k8s.io/v1beta2",
+		kind == "Tenant" && api == "minio.min.io/v2":
 		images.add(root["spec"], prefix+"spec")
 		return
 	case api == "serving.kserve.io/v1alpha1" && (kind == "ClusterServingRuntime" || kind == "ServingRuntime"):
@@ -346,11 +364,53 @@ func (images *workloadImages) addDynamoGraph(root map[string]any, api, prefix st
 	}
 }
 
-func (images *workloadImages) addPodSpec(raw any, prefix, path string) {
+func (images *workloadImages) addRayCluster(root map[string]any, kind, prefix string) {
+	var path string
+	switch kind {
+	case "RayCluster":
+		path = "spec"
+	case "RayJob":
+		path = "spec.rayClusterSpec"
+	case "RayService":
+		path = "spec.rayClusterConfig"
+	default:
+		return
+	}
+	cluster := workloadMap(root, path)
+	images.addPodSpec(cluster, prefix+path+".", "headGroupSpec.template.spec")
+	workers, _ := cluster["workerGroupSpecs"].([]any)
+	for i, worker := range workers {
+		images.addPodSpec(worker, fmt.Sprintf("%s%s.workerGroupSpecs[%d].", prefix, path, i), "template.spec")
+	}
+}
+
+func (images *workloadImages) addNumaflow(raw any, path string, pipeline bool) {
+	addVertex := func(vertex any, base string) {
+		for _, field := range []string{"source.udsource.container", "source.transformer.container", "sink.udsink.container", "udf.container"} {
+			images.add(workloadMap(vertex, field), base+"."+field)
+		}
+	}
+	if !pipeline {
+		addVertex(raw, path)
+		return
+	}
+	spec, _ := asStringMap(raw)
+	vertices, _ := spec["vertices"].([]any)
+	for i, vertex := range vertices {
+		addVertex(vertex, fmt.Sprintf("%s.vertices[%d]", path, i))
+	}
+}
+
+func workloadMap(raw any, path string) map[string]any {
 	spec, _ := asStringMap(raw)
 	for _, field := range strings.Split(path, ".") {
 		spec, _ = asStringMap(spec[field])
 	}
+	return spec
+}
+
+func (images *workloadImages) addPodSpec(raw any, prefix, path string) {
+	spec := workloadMap(raw, path)
 	for _, field := range []string{"containers", "initContainers", "ephemeralContainers"} {
 		images.addList(spec[field], prefix+path+"."+field)
 	}

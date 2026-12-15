@@ -811,6 +811,10 @@ Operator Framework Scorecard `Configuration` files declare test images in
 
 | Resource | Image fields |
 | --- | --- |
+| Agones GameServer and Fleet | Pod containers in the game server template, including the nested template in a Fleet |
+| MinIO Tenant | `spec.image` |
+| RayCluster, RayJob and RayService | Head and worker pod templates under `spec`, `spec.rayClusterSpec` and `spec.rayClusterConfig`, respectively |
+| Numaflow MonoVertex and Pipeline, including Numaplane rollouts | Container images under `source.udsource`, `source.transformer`, `sink.udsink` and `udf` in the vertex specification |
 | kOps Cluster | `spec.etcdClusters[].image`, `spec.etcdClusters[].manager.image`, `spec.hooks[].execContainer.image`, `spec.networking.kindnet.image` |
 | KServe ServingRuntime and ClusterServingRuntime | `spec.containers[].image` |
 | Knative Service | Pod containers under `spec.template.spec` |
