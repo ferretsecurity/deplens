@@ -944,6 +944,10 @@ For example, `repo: WebAssembly/binaryen` and `tag: version_133` produce
 `WebAssembly/binaryen@version_133`. The tag stays in `version_constraint`
 and `attributes.source_ref`. The source group ends in `.with.tag`.
 
+For `docker/setup-docker-action`, a literal image selector such as
+`version: type=image,tag=29` gives the Docker build dependency a
+`version_constraint` of `29`. Additional options and dynamic tags are skipped.
+
 For `subosito/flutter-action`, an explicit `channel` of `stable`, `beta`
 or `master` supplies the Flutter constraint when both `flutter-version`
 and `flutter-version-file` are absent.

@@ -235,6 +235,14 @@ func (input githubSetupInput) appendDependencies(deps []DependencyReference, ste
 	}
 	// Read the original scalar so a Python version like 3.10 retains its last digit.
 	value := strings.TrimSpace(node.Value)
+	if action == "docker/setup-docker-action" {
+		if tag, ok := strings.CutPrefix(value, "type=image,tag="); ok {
+			if !githubVersionLabel.MatchString(tag) {
+				return deps
+			}
+			value = tag
+		}
+	}
 	if input.field == "runtime" {
 		selector, constraint, ok := strings.Cut(value, "@")
 		if !ok || selector != input.name || strings.TrimSpace(constraint) != constraint {

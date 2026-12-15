@@ -680,3 +680,27 @@ jobs:
 		t.Errorf("missing %+v", want)
 	}
 }
+
+func TestDockerSetupImageTag(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`jobs:
+  build:
+    steps:
+      - uses: docker/setup-docker-action@v5
+        with: {version: "type=image,tag=29"}
+      - uses: docker/setup-docker-action@v5
+        with: {version: "type=image,tag=29,tag=30"}
+      - uses: docker/setup-docker-action@v5
+        with: {version: "type=image,tag=${{ matrix.tag }}"}
+      - uses: docker/setup-docker-action@v5
+        with: {version: "type=image,tag=>=20"}
+      - uses: docker/setup-buildx-action@v3
+        with: {version: "type=image,tag=29"}
+`))
+	if err != nil || len(got.Dependencies) != 6 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	d := dependencyByName(t, got.Dependencies, "docker")
+	if d.VersionConstraint != "29" || d.SourceGroup != "jobs.build.steps[0].with.version" || d.Scope != ScopeBuild || d.Version != "" {
+		t.Fatalf("%+v", d)
+	}
+}
