@@ -28,6 +28,11 @@ var githubSetupInputs = map[string]struct{ field, name string }{
 
 var githubToolWildcard = regexp.MustCompile(`^[vV]?[0-9]+(?:\.[0-9]+)?\.[xX*]$`)
 
+// Keep numeric comparisons as declared, without resolving the selected release.
+const githubToolComparison = `(?:~>|[<>]=?|[=~^])[ \t]*[vV]?[0-9]+(?:\.[0-9]+){0,2}`
+
+var githubToolRange = regexp.MustCompile(`^` + githubToolComparison + `(?:(?:[ \t]+|[ \t]*\|\|[ \t]*)` + githubToolComparison + `)*$`)
+
 func githubSetupDependency(action DependencyReference, step *yaml.Node, group string, index int) (DependencyReference, bool) {
 	input, ok := githubSetupInputs[strings.ToLower(action.Name)]
 	if !ok || action.OriginKind != OriginGit {
@@ -39,7 +44,7 @@ func githubSetupDependency(action DependencyReference, step *yaml.Node, group st
 	}
 	// Read the original scalar so a Python version like 3.10 retains its last digit.
 	version := strings.TrimSpace(node.Value)
-	if !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) {
+	if !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) {
 		return DependencyReference{}, false
 	}
 	return DependencyReference{

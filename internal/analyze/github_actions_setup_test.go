@@ -82,3 +82,34 @@ jobs:
 		t.Errorf("%+v", dep)
 	}
 }
+
+func TestGitHubSetupRanges(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  test:
+    steps:
+      - uses: actions/setup-go@v5
+        with: {go-version: '^1.27'}
+      - uses: goreleaser/goreleaser-action@v6
+        with: {version: '~> v2'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '>=22.18.0 <23 || ^24'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '>=22 ||'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '>=22 <${{ inputs.upper }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '>=22.4/foo'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '>>22'}
+`))
+	if err != nil || len(got.Dependencies) != 10 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for name, want := range map[string]string{"node": ">=22.18.0 <23 || ^24", "go": "^1.27", "goreleaser": "~> v2"} {
+		dep := dependencyByName(t, got.Dependencies, name)
+		if dep.Version != "" || dep.VersionConstraint != want || dep.Raw != name+"@"+want {
+			t.Errorf("%+v", dep)
+		}
+	}
+}

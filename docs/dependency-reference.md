@@ -919,8 +919,10 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `gradle/actions/setup-gradle` | `gradle-version` | `gradle` |
 | `subosito/flutter-action` | `flutter-version` | `flutter` |
 
-The detector reads literal numeric versions and trailing
-wildcards. It skips expressions, version files, and runner labels.
+The detector reads literal numeric versions, trailing wildcards and numeric
+ranges such as `^1.27`, `~> v2` and `>=22.18.0 <23`. Each comparison needs an
+operator. Alternatives can use `||`. The complete range stays in
+`version_constraint` and `version` stays empty. It skips expressions, version files, and runner labels.
 
 ## pnpm workspace overrides
 
