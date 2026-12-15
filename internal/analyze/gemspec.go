@@ -15,7 +15,7 @@ func newGemspecParser(struct{}) (sourceAnalyzer, error) {
 }
 
 func (gemspecParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	cleaned, err := stripExecutableDSLComments(path, string(content))
+	cleaned, err := gemspecSource(path, string(content))
 	if err != nil {
 		return sourceAnalyzerResult{}, err
 	}

@@ -1502,3 +1502,11 @@ For Dockerfile stages using `SHELL ["/bin/ash", "-eo", "pipefail", "-c"]`,
 Deplens reads package commands in shell-form `RUN` instructions. It also
 accepts `-o pipefail` after `-c`. With `-n` or `-o noexec`, Deplens skips
 shell-form instructions. Exec-form instructions bypass the shell.
+
+### Ruby gemspec literals
+
+In gemspec dependency calls, Deplens reads literal names such as
+`%q<rake>.freeze` and keeps development dependencies separate from runtime
+dependencies. Backtick commands, percent word arrays and heredoc descriptions
+can contain globs or text resembling declarations. The scanner skips their
+contents without running Ruby or shell commands.

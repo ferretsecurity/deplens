@@ -22,6 +22,8 @@ Gradle inventories named `gradle/*.versions.toml` catalogs and literal dependenc
 
 Terraform and OpenTofu scans also extract static image references from `docker_container` resources.
 
+The gemspec detector reads literal dependency names including Ruby `%q` forms and skips commands and file globs. See [Ruby gemspec literals](docs/dependency-reference.md#ruby-gemspec-literals).
+
 The Dockerfile detector reports literal BuildKit syntax images as build dependencies and accepts instruction-level check directives. Files ending in `.go` with a Go package declaration are skipped even when their names match a Dockerfile pattern.
 
 For GitHub Actions files with multiple YAML documents, deplens analyzes the first workflow normally and reports literal step actions from later documents with a partial extraction warning.
