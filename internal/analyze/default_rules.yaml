@@ -358,12 +358,14 @@ rules:
     analyzer:
       type: gradle-build
   - id: java-gradle-settings
+    package-type: maven
     form: workspace-definition
     roles: [workspace, configuration]
     filename-regex: '^settings\.gradle$'
     analyzer:
       type: gradle-build
   - id: java-gradle-settings-kts
+    package-type: maven
     form: workspace-definition
     roles: [workspace, configuration]
     filename-regex: '^settings\.gradle\.kts$'

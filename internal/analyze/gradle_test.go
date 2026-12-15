@@ -909,6 +909,7 @@ plugins {
   id("java")
   id("wrong.expression") version "1" + suffix
   id "wrong.dynamic" version "$latest"
+  id "wrong.template" version "{version}"
   id('org.example.foo') version ('1.2.3') apply false
   id 'org.example.foo' version '1.2.3'
   id "org.example.bar" version "4"; id("org.example.baz").version("5")

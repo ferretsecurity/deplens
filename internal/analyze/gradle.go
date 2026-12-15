@@ -226,7 +226,7 @@ func gradlePlugin(line string) (DependencyReference, bool) {
 	unquote := func(s string) string { return s[1 : len(s)-1] }
 	id := unquote(cmp.Or(match[1], match[2]))
 	version := unquote(cmp.Or(match[3], match[4]))
-	if !validGradlePluginID.MatchString(id) || strings.ContainsAny(version, "$\\ \t\r\n") {
+	if !validGradlePluginID.MatchString(id) || strings.ContainsAny(version, "{}$\\ \t\r\n") {
 		return DependencyReference{}, false
 	}
 	return DependencyReference{
