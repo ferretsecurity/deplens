@@ -492,6 +492,41 @@ uses the target package as `name` and keeps the alias in
 When the entry has no version, `raw` contains just the alias. A shorthand
 selector such as `react-17@npm:react` keeps `react-17` as its name.
 
+### Yarn lockfile versions
+
+Classic recognizes a complete numeric `# yarn lockfile v<N>` header.
+Its [upstream parser](https://github.com/yarnpkg/yarn/blob/v1.22.22/src/lockfile/parse.js#L169-L183)
+accepts numeric versions up to 1, although its
+[writer version](https://github.com/yarnpkg/yarn/blob/v1.22.22/src/constants.js#L29-L30)
+is 1. Deplens therefore also accepts 0 and zero-padded 0 or 1 for compatibility.
+A header such as `v10` is a distinct unsupported version, not a `v1` prefix.
+Missing or nonnumeric Classic headers do not identify a source.
+
+Berry supports the following upstream schemas, including historical prerelease
+schemas. Each keeps package selectors, `resolution`, and `version` fields readable
+by the analyzer. The supported set follows the format history, not Yarn release
+numbers or an assumed future-version limit.
+
+| Schema | Upstream source |
+| --- | --- |
+| 1 | [Historical writer](https://github.com/yarnpkg/berry/blob/dc874ffe063a9470e4ecd96b6750295e98f55a04/packages/berry-core/sources/Project.ts) |
+| 2 | [Historical writer](https://github.com/yarnpkg/berry/blob/70f175291a4d95dbb44d25d2fb4a4e8dc6554f90/packages/berry-core/sources/Project.ts) |
+| 3 | [Historical writer](https://github.com/yarnpkg/berry/blob/694e03756b7017a5718d5cbe5ae49bd6e6d8c27e/packages/yarnpkg-core/sources/Project.ts) |
+| 4 | [Yarn 2.4](https://github.com/yarnpkg/berry/blob/%40yarnpkg/cli/2.4.0/packages/yarnpkg-core/sources/Project.ts) |
+| 5 | [Yarn 3.1](https://github.com/yarnpkg/berry/blob/%40yarnpkg/cli/3.1.0/packages/yarnpkg-core/sources/Project.ts) |
+| 6 | [Yarn 3.2](https://github.com/yarnpkg/berry/blob/%40yarnpkg/cli/3.2.0/packages/yarnpkg-core/sources/Project.ts) |
+| 7 | [Historical writer](https://github.com/yarnpkg/berry/blob/ec7f37a8ca118a6f73f848e993272db957f286d6/packages/yarnpkg-core/sources/Project.ts) |
+| 8 | [Yarn 4.0](https://github.com/yarnpkg/berry/blob/%40yarnpkg/cli/4.0.0/packages/yarnpkg-core/sources/Project.ts) |
+| 9 | [Upstream writer](https://github.com/yarnpkg/berry/blob/487d1e62824d37624857002a753f4a27d9e90b7d/packages/yarnpkg-core/sources/Project.ts) |
+| 10 | [Upstream writer](https://github.com/yarnpkg/berry/blob/8528669b223106f212fa953795e338f5bf7ff147/packages/yarnpkg-core/sources/Project.ts) |
+
+An explicit unsupported Classic or Berry version produces a warning with code
+`unsupported-lockfile-version`. Readable references remain available with
+`present` presence and `partial` extraction. With no references, the source has
+`unknown` presence and `unsupported` extraction, even for an empty lockfile.
+Berry metadata with a missing, null, or empty version retains its existing
+extraction behavior. Invalid YAML and invalid entry structures still fail parsing.
+
 ### pnpm lockfile attributes
 
 Root importer declarations and older top-level declarations retain their
