@@ -284,3 +284,56 @@ items:
 		delete(want, d.Name)
 	}
 }
+
+func TestOperatorImages(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("operators.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: operators.coreos.com/v1alpha1
+    kind: ClusterServiceVersion
+    spec:
+      relatedImages:
+        - name: database
+          image: redis:7
+        - image: "${IMAGE}"
+      install:
+        strategy: deployment
+        spec:
+          deployments:
+            - spec:
+                template:
+                  spec:
+                    initContainers: [{image: "busybox:1"}]
+                    containers: [{image: "example/operator:2"}]
+                    volumes: [{rbd: {image: wrong}}]
+    status: {relatedImages: [{image: wrong}]}
+  - apiVersion: operators.coreos.com/v1alpha1
+    kind: ClusterServiceVersion
+    spec:
+      install:
+        strategy: other
+        spec:
+          deployments: [{spec: {template: {spec: {containers: [{image: wrong}]}}}}]
+  - apiVersion: custom.example/v1alpha1
+    kind: ClusterServiceVersion
+    spec: {relatedImages: [{image: wrong}]}
+  - apiVersion: custom.example/v1alpha4
+    kind: Cluster
+    nodes: [{image: wrong}]
+`))
+	const base = "items[0].spec.install.spec.deployments[0].spec.template.spec."
+	want := map[string]string{
+		"redis":            "items[0].spec.relatedImages[0].image",
+		"busybox":          base + "initContainers[0].image",
+		"example/operator": base + "containers[0].image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}

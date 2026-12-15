@@ -78,6 +78,22 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
+	case kind == "Cluster" && api == "kind.x-k8s.io/v1alpha4":
+		images.addList(root["nodes"], prefix+"nodes")
+		return
+	case kind == "ClusterServiceVersion" && api == "operators.coreos.com/v1alpha1":
+		spec, _ := asStringMap(root["spec"])
+		images.addList(spec["relatedImages"], prefix+"spec.relatedImages")
+		install, _ := asStringMap(spec["install"])
+		if install["strategy"] == "deployment" {
+			strategy, _ := asStringMap(install["spec"])
+			deployments, _ := strategy["deployments"].([]any)
+			for i, deployment := range deployments {
+				base := fmt.Sprintf("%sspec.install.spec.deployments[%d].", prefix, i)
+				images.addPodSpec(deployment, base, "spec.template.spec")
+			}
+		}
+		return
 	case api == "tekton.dev/v1" || api == "tekton.dev/v1beta1" || api == "tekton.dev/v1alpha1":
 		spec, _ := asStringMap(root["spec"])
 		switch kind {

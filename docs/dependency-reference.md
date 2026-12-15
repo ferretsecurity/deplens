@@ -797,6 +797,12 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+For kind clusters (`kind.x-k8s.io/v1alpha4`), only explicit `nodes[].image`
+values count. For ClusterServiceVersion (`operators.coreos.com/v1alpha1`),
+the detector reads `spec.relatedImages[].image`. When `spec.install.strategy`
+is `deployment`, it also reads container images in each pod template under
+`spec.install.spec.deployments[]`. These images have runtime scope.
+
 The detector also reads PodTemplate (`v1`) at `template.spec` and OpenShift
 DeploymentConfig (`apps.openshift.io/v1`) at `spec.template.spec`. In an
 OpenShift Template (`template.openshift.io/v1`), it reads supported workload
