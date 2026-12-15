@@ -13,6 +13,10 @@ var pythonInstallExecutable = regexp.MustCompile(`^(?:python|pip)(?:[0-9]+(?:\.[
 var debInstallPackage = regexp.MustCompile(`^([a-z0-9][a-z0-9+.-]*(?::[a-z0-9][a-z0-9-]*)?)(=[A-Za-z0-9.+:~_*-]+)?$`)
 var apkInstallPackage = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9+_.-]*)((?:=|~=|>=|<=|>|<|~)[A-Za-z0-9.+:_-]+)?$`)
 
+// A package-shaped word with a fixed prefix cannot itself be an option.
+// Skip the unresolved operand without assigning it a package name.
+var systemPackagePattern = regexp.MustCompile(`^"?[a-zA-Z0-9][a-zA-Z0-9+.:_=-]*(?:(?:\*|\$[a-zA-Z_]\w*|\$\{[a-zA-Z_]\w*\})[a-zA-Z0-9+.:_=-]*)+"?$`)
+
 var debVersionVariable = regexp.MustCompile(`^\$(?:[a-zA-Z_][a-zA-Z0-9_]*|\{[a-zA-Z_][a-zA-Z0-9_]*\})$`)
 
 // Keep a fixed package name when only the requested version is a shell variable.
@@ -127,6 +131,8 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 		word := words[i]
 		if !word.literal && installed && packageType == "deb" && word.debPin != "" {
 			word.value, _, _ = strings.Cut(word.debPin, "=")
+		} else if !word.literal && installed && word.packagePattern && (packageType == "deb" || packageType == "apk") {
+			continue
 		} else if !word.literal {
 			// An expansion can supply a flag that consumes the next operand.
 			if options {

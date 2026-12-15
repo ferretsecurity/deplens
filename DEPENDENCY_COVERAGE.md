@@ -332,4 +332,4 @@ Gradle build, settings and custom scripts support literal versioned plugin IDs i
 
 For `MODULE.bazel`, Deplens reads direct `bazel_dep` requests, including development dependencies. It does not evaluate Starlark, follow includes or resolve overrides.
 
-Dockerfile apt extraction supports literal package names with simple version variables, quoted version patterns and Bash shell settings such as `-euo pipefail -c`. Dynamic package names remain unresolved.
+Dockerfile apt extraction supports literal package names with simple version variables, quoted version patterns and Bash shell settings such as `-euo pipefail -c`. For apt and apk, a variable or wildcard in a package operand with a fixed prefix leaves that operand unresolved while later literal names remain visible.

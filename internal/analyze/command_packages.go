@@ -7,9 +7,10 @@ import (
 )
 
 type shellWord struct {
-	value   string
-	literal bool
-	debPin  string
+	value          string
+	literal        bool
+	debPin         string
+	packagePattern bool
 }
 
 type commandSet uint8
@@ -69,7 +70,9 @@ func (commands commandSet) shellPackages(script, group string) (commandPackages,
 			for i, word := range node.Args {
 				words[i].value, words[i].literal = shellLiteralParts(word.Parts, false)
 				if !words[i].literal && commands&commandSystemPackages != 0 {
-					words[i].debPin = debVariablePin(script[word.Pos().Offset():word.End().Offset()])
+					raw := script[word.Pos().Offset():word.End().Offset()]
+					words[i].debPin = debVariablePin(raw)
+					words[i].packagePattern = systemPackagePattern.MatchString(raw)
 				}
 			}
 			if len(words) > 0 && !functions[words[0].value] {

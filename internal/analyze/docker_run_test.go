@@ -17,6 +17,9 @@ func TestDockerfileRunPackages(t *testing.T) {
 		{"version expansions", `RUN apt install libc6:amd64=$LIBC "jq=${JQ}" curl="$CURL" git=${GIT}`, []string{"deb:curl=$CURL", "deb:git=${GIT}", "deb:jq=${JQ}", "deb:libc6:amd64=$LIBC"}},
 		{"unknown operands", `RUN apt install $NAME=$VER; apt install foo=$(echo bad); apt install foo=${BAR:-2}; apt install -o foo=$VERSION; apt install --unknown foo=$VERSION; pip install foo=$VER; apk add foo=$VER`, nil},
 		{"quoted pattern", `RUN apt-get install 'kit=2.27.*+cuda12.9'`, []string{"deb:kit=2.27.*+cuda12.9"}},
+		{"mixed package patterns", `RUN apt-get install clang-$LLVM_VER cmake "python${PY_VER}-dev" git libflac* jq; apk add postgresql${PG_VERSION}-client bash`, []string{"apk:bash", "deb:cmake", "deb:git", "deb:jq"}},
+		{"dynamic flags stop extraction", `RUN apt-get install $FLAGS wrong; apt install "${OPTIONS}" wrong; apk add --$FLAG wrong; apt install $(echo x) wrong; apt-get install --unknown lib* wrong; pip install lib* wrong`, nil},
+		{"glob version is unresolved", `RUN apt install lib=1.2* real`, []string{"deb:real"}},
 		{"unquoted glob", `RUN apt-get install kit=2.27.*`, nil},
 		{"bash grouped options", "SHELL [\"/bin/bash\", \"-Eeuo\", \"pipefail\", \"-xc\"]\nRUN apt install jq", []string{"deb:jq"}},
 		{"bash no execution", "SHELL [\"/bin/bash\", \"-eno\", \"pipefail\", \"-c\"]\nRUN apt install fake", nil},
@@ -129,7 +132,7 @@ func TestScanDockerAptVersionOperands(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := sourceForPath(t, result, "Dockerfile")
-	for name, constraint := range map[string]string{"jq": "", "curl": "=7.88.*"} {
+	for name, constraint := range map[string]string{"jq": "", "curl": "=7.88.*", "cmake": ""} {
 		dep := dependencyByName(t, source.Dependencies, name)
 		if dep.PackageType != "deb" || dep.VersionConstraint != constraint || dep.Version != "" || dep.SourceGroup != "RUN" || dep.Scope != ScopeBuild {
 			t.Fatalf("%s: %+v", name, dep)
