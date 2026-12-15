@@ -785,6 +785,13 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+For Argo Workflows (`argoproj.io/v1alpha1`), the detector reads
+`spec.templates` in Workflow, WorkflowTemplate and ClusterWorkflowTemplate,
+and `spec.workflowSpec.templates` in CronWorkflow. It extracts images from
+`container`, `script`, `initContainers`, `sidecars` and
+`containerSet.containers`. Template expressions remain unresolved.
+The scanner never runs scripts or fetches referenced templates.
+
 ## Pulumi projects
 
 The `pulumi-project` detector recognizes `Pulumi.yaml` and `Pulumi.yml` with a

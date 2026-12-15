@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: CronWorkflow
+metadata:
+  name: nightly
+spec:
+  schedule: "0 0 * * *"
+  workflowSpec:
+    entrypoint: build
+    templates:
+      - name: build
+        containerSet:
+          containers:
+            - name: main
+              image: alpine:3.20

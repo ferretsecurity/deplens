@@ -64,6 +64,8 @@ func kubernetesImages(root map[string]any, prefix string) ([]DependencyReference
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
+	case api == "argoproj.io/v1alpha1":
+		return argoWorkflowImages(root, kind, prefix)
 	case kind == "Pod" && api == "v1":
 		path = "spec"
 	case kind == "CronJob" && (api == "batch/v1" || api == "batch/v1beta1"):
@@ -84,28 +86,68 @@ func kubernetesImages(root map[string]any, prefix string) ([]DependencyReference
 	for _, field := range strings.Split(path, ".") {
 		spec, _ = asStringMap(spec[field])
 	}
-	var dependencies []DependencyReference
-	var incomplete []string
+	var images workloadImages
 	for _, field := range []string{"containers", "initContainers", "ephemeralContainers"} {
-		containers, _ := spec[field].([]any)
-		for i, raw := range containers {
-			container, _ := asStringMap(raw)
-			image, exists := container["image"]
-			if !exists {
-				continue
-			}
-			group := fmt.Sprintf("%s%s.%s[%d].image", prefix, path, field, i)
-			text, _ := image.(string)
-			dep, ok := dockerImageDependency(text)
-			if _, err := reference.Parse(text); err != nil || !ok {
-				incomplete = append(incomplete, group+" is not a literal container image")
-				continue
-			}
-			dep.SourceGroup = group
-			dep.Relationship = RelationshipDirect
-			dep.Scope = ScopeRuntime
-			dependencies = append(dependencies, dep)
-		}
+		images.addList(spec[field], prefix+path+"."+field)
 	}
-	return dependencies, incomplete
+	return images.dependencies, images.incomplete
+}
+
+func argoWorkflowImages(root map[string]any, kind, prefix string) ([]DependencyReference, []string) {
+	spec, _ := asStringMap(root["spec"])
+	path := prefix + "spec"
+	switch kind {
+	case "Workflow", "WorkflowTemplate", "ClusterWorkflowTemplate":
+	case "CronWorkflow":
+		spec, _ = asStringMap(spec["workflowSpec"])
+		path += ".workflowSpec"
+	default:
+		return nil, nil
+	}
+	var images workloadImages
+	templates, _ := spec["templates"].([]any)
+	for i, raw := range templates {
+		template, _ := asStringMap(raw)
+		base := fmt.Sprintf("%s.templates[%d].", path, i)
+		for _, field := range []string{"container", "script"} {
+			images.add(template[field], base+field)
+		}
+		for _, field := range []string{"initContainers", "sidecars"} {
+			images.addList(template[field], base+field)
+		}
+		set, _ := asStringMap(template["containerSet"])
+		images.addList(set["containers"], base+"containerSet.containers")
+	}
+	return images.dependencies, images.incomplete
+}
+
+type workloadImages struct {
+	dependencies []DependencyReference
+	incomplete   []string
+}
+
+func (images *workloadImages) addList(raw any, path string) {
+	containers, _ := raw.([]any)
+	for i, container := range containers {
+		images.add(container, fmt.Sprintf("%s[%d]", path, i))
+	}
+}
+
+func (images *workloadImages) add(raw any, path string) {
+	container, _ := asStringMap(raw)
+	image, exists := container["image"]
+	if !exists {
+		return
+	}
+	group := path + ".image"
+	text, _ := image.(string)
+	dep, ok := dockerImageDependency(text)
+	if _, err := reference.Parse(text); err != nil || !ok {
+		images.incomplete = append(images.incomplete, group+" is not a literal container image")
+		return
+	}
+	dep.SourceGroup = group
+	dep.Relationship = RelationshipDirect
+	dep.Scope = ScopeRuntime
+	images.dependencies = append(images.dependencies, dep)
 }
