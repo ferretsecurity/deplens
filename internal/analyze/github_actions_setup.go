@@ -218,6 +218,22 @@ func appendGitHubSetupDependencies(deps []DependencyReference, action Dependency
 		if strings.EqualFold(action.Attributes["source_url"], "https://github.com/"+name) {
 			return appendGitHubRelease(deps, step, fmt.Sprintf("%s[%d].with.tag", group, index))
 		}
+	case "jdx/mise-action":
+		inputs := githubYAMLField(step, "with")
+		if githubYAMLField(inputs, "version") == nil {
+			minimum := githubYAMLField(inputs, "min_version")
+			if minimum != nil && minimum.Kind == yaml.ScalarNode {
+				if value := strings.TrimSpace(minimum.Value); githubVersionLabel.MatchString(value) {
+					return append(deps, githubSetupReference("mise", ">="+value, fmt.Sprintf("%s[%d].with.min_version", group, index)))
+				}
+			}
+			return deps
+		}
+	case "actions/setup-java":
+		pkg := githubYAMLField(step, "with", "java-package")
+		if pkg != nil && pkg.Kind == yaml.ScalarNode && strings.TrimSpace(pkg.Value) == "jre" {
+			return (githubSetupInput{"java-version", "java-jre"}).appendDependencies(deps, step, name, group, index)
+		}
 	case "subosito/flutter-action":
 		inputs := githubYAMLField(step, "with")
 		if githubYAMLField(inputs, "flutter-version") == nil && githubYAMLField(inputs, "flutter-version-file") == nil {
@@ -268,7 +284,7 @@ func (input githubSetupInput) appendDependencies(deps []DependencyReference, ste
 	}
 	if strings.Contains(value, "\n") {
 		switch input.name {
-		case "java", "dotnet", "python":
+		case "java", "java-jre", "dotnet", "python":
 		default:
 			return deps
 		}

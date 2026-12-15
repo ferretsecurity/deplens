@@ -988,7 +988,7 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `helm/kind-action` | `kubectl_version` | `kubectl` |
 | `helm/kind-action` | `version` | `kind` |
 | `jakebailey/pyright-action` | `version` | `pyright` |
-| `jdx/mise-action` | `version` | `mise` |
+| `jdx/mise-action` | `version`, or `min_version` when `version` is absent | `mise` |
 | `jwlawson/actions-setup-cmake` | `cmake-version` | `cmake` |
 | `mozilla-actions/sccache-action` | `version` | `sccache` |
 | `opentofu/setup-opentofu` | `tofu_version` | `tofu` |
@@ -1054,6 +1054,13 @@ reference points to its own input. Most actions require an explicit tool input.
 For example, `pnpm/setup` with `runtime: node@^26.12.1` emits a Node.js
 reference with the constraint `^26.12.1`. Both `pnpm/setup` and
 `voidzero-dev/setup-vp` also accept the Node.js selector `lts`.
+
+For `jdx/mise-action`, a minimum such as `min_version: 2026.12.0` yields
+`mise` with the constraint `>=2026.12.0`. An explicit `version` takes precedence.
+
+For `actions/setup-java`, an explicit `java-package: jre` names the runtime
+dependency `java-jre`. The default JDK keeps the name `java`. Both read
+`java-version` and have build scope.
 
 For `actions/setup-java`, `actions/setup-dotnet` and `actions/setup-python`,
 a multiline version input emits one reference per recognized line. All

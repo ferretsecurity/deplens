@@ -751,3 +751,50 @@ func TestPythonSetupNumericRanges(t *testing.T) {
 		t.Errorf("missing %v", want)
 	}
 }
+
+func TestSetupMiseMinimumAndJavaRuntime(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`jobs:
+  build:
+    steps:
+      - uses: jdx/mise-action@v5
+        with: {min_version: 2026.12.0}
+      - uses: jdx/mise-action@v5
+        with: {min_version: 2025.9.0, version: 2026.1.1}
+      - uses: jdx/mise-action@v5
+        with: {min_version: 2026.2.0, version: "${{ inputs.version }}"}
+      - uses: jdx/mise-action@v5
+        with: {min_version: "${{ inputs.minimum }}"}
+      - uses: jdx/mise-action@v5
+        with: {min_version: ">=1.2"}
+      - uses: actions/setup-java@v5
+        with: {java-version: 17}
+      - uses: actions/setup-java@v5
+        with:
+          java-package: jre
+          java-version: |
+            17
+            21
+`))
+	if err != nil || len(got.Dependencies) != 12 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	want := map[string]string{
+		"mise@>=2026.12.0": "jobs.build.steps[0].with.min_version",
+		"mise@2026.1.1":    "jobs.build.steps[1].with.version",
+		"java@17":          "jobs.build.steps[5].with.java-version",
+		"java-jre@17":      "jobs.build.steps[6].with.java-version",
+		"java-jre@21":      "jobs.build.steps[6].with.java-version",
+	}
+	for _, d := range got.Dependencies {
+		if d.Scope != ScopeBuild {
+			continue
+		}
+		if want[d.Raw] != d.SourceGroup || d.Version != "" || d.Raw != d.Name+"@"+d.VersionConstraint {
+			t.Errorf("%+v", d)
+		}
+		delete(want, d.Raw)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing %v", want)
+	}
+}
