@@ -907,12 +907,16 @@ values count. For ClusterServiceVersion (`operators.coreos.com/v1alpha1`),
 the detector reads `spec.relatedImages[].image`. When `spec.install.strategy`
 is `deployment`, it also reads container images in each pod template under
 `spec.install.spec.deployments[]`. These images have runtime scope.
+The same rules apply to entries in a ConfigMap’s `data.clusterServiceVersions`
+YAML sequence, including ConfigMaps inside OpenShift templates.
 
 The detector also reads PodTemplate (`v1`) at `template.spec` and OpenShift
 DeploymentConfig (`apps.openshift.io/v1`) at `spec.template.spec`. In an
 OpenShift Template (`template.openshift.io/v1`), it reads supported workload
 objects directly under `objects` and prefixes each field path with its object
-index. It does not substitute template parameters.
+index. When a declared parameter leaves the workload kind unset, the detector
+reads pod templates in `apps/v1` and `batch/v1` objects. It does not substitute
+template parameters.
 
 For Argo Workflows (`argoproj.io/v1alpha1`), the detector reads
 `spec.templates` in Workflow, WorkflowTemplate and ClusterWorkflowTemplate,

@@ -833,3 +833,49 @@ spec:
 		}
 	}
 }
+
+func TestOLMConfigMapCatalog(t *testing.T) {
+	const header = "apiVersion: v1\nkind: ConfigMap\ndata:\n  clusterServiceVersions: |\n"
+	const entry = `    - apiVersion: operators.coreos.com/v1alpha1
+      kind: ClusterServiceVersion
+      spec: {relatedImages: [{image: example.org/helper:3}]}
+`
+	for _, tc := range []struct {
+		body  string
+		count int
+	}{
+		{entry, 1},
+		{entry + "    ---\n    []\n", 0},
+		{entry + "    - [\n", 0},
+		{"    - {kind: ClusterServiceVersion, apiVersion: other/v1, spec: {relatedImages: [{image: wrong}]}}", 0},
+		{"    - {kind: Pod, apiVersion: v1, metadata: {name: ClusterServiceVersion}, spec: {containers: [{image: wrong}]}}", 0},
+	} {
+		got, err := (kubernetesParser{}).Analyze("catalog.yaml", []byte(header+tc.body))
+		if err != nil || len(got.Dependencies) != tc.count {
+			t.Fatal(tc, got, err)
+		}
+	}
+}
+
+func TestOpenShiftKindParameter(t *testing.T) {
+	for _, tc := range []struct {
+		params, api string
+		count       int
+	}{
+		{"name: TYPE", "apps/v1", 1},
+		{"name: TYPE", "batch/v1", 1},
+		{"name: OTHER", "apps/v1", 0},
+		{"name: TYPE, value: Other", "apps/v1", 0},
+		{"name: TYPE, generate: expression", "apps/v1", 0},
+		{"name: TYPE", "other/v1", 0},
+	} {
+		doc := "apiVersion: template.openshift.io/v1\nkind: Template\nparameters: [{" + tc.params + "}]\nobjects:\n- apiVersion: " + tc.api + `
+  kind: "${TYPE}"
+  spec: {template: {spec: {containers: [{image: example.org/api:4}]}}}
+`
+		got, err := (kubernetesParser{}).Analyze("app.yaml", []byte(doc))
+		if err != nil || len(got.Dependencies) != tc.count {
+			t.Fatal(tc, got, err)
+		}
+	}
+}

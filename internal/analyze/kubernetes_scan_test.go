@@ -385,3 +385,27 @@ func TestKubeVelaObjectsScan(t *testing.T) {
 		t.Fatal(want)
 	}
 }
+
+func TestOpenShiftCatalogScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "openshift-catalog.yaml")
+	want := map[string]string{
+		"example.org/operator:1.2": "objects[0].data.clusterServiceVersions[0].spec.install.spec.deployments[0].spec.template.spec.containers[0].image",
+		"busybox:1":                "objects[1].spec.jobTemplate.spec.template.spec.containers[0].image",
+	}
+	if len(s.Dependencies) != len(want) || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatal(s)
+	}
+	for _, d := range s.Dependencies {
+		if d.SourceGroup != want[d.Raw] || d.Scope != ScopeRuntime || d.PackageType != "docker" || d.Name+":"+d.Version != d.Raw {
+			t.Fatal(d)
+		}
+		delete(want, d.Raw)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}

@@ -51,6 +51,7 @@ func (images *workloadImages) addEmbeddedImages(root map[string]any) {
 
 	switch {
 	case api == "v1" && kind == "ConfigMap":
+		images.addOLMCatalog(root, "")
 		data, _ := asStringMap(root["data"])
 		config := embeddedManifest(data["katib-config.yaml"])
 		if config["kind"] == "KatibConfig" && config["apiVersion"] == "config.kubeflow.org/v1beta1" {
@@ -91,6 +92,26 @@ func (images *workloadImages) addPolicyTemplates(root map[string]any) {
 				prefix := fmt.Sprintf("spec.policy-templates[%d].objectDefinition.spec.object-templates[%d].objectDefinition.", i, j)
 				images.addWorkload(workloadMap(object, "objectDefinition"), prefix)
 			}
+		}
+	}
+}
+
+// OLM stores its operator catalog as a single YAML sequence inside ConfigMap data.
+func (images *workloadImages) addOLMCatalog(config map[string]any, prefix string) {
+	data, _ := asStringMap(config["data"])
+	text, _ := data["clusterServiceVersions"].(string)
+	if !strings.Contains(text, "ClusterServiceVersion") {
+		return
+	}
+	decoder := yaml.NewDecoder(strings.NewReader(text))
+	var entries []map[string]any
+	var extra any
+	if decoder.Decode(&entries) != nil || decoder.Decode(&extra) != io.EOF {
+		return
+	}
+	for i, entry := range entries {
+		if entry["kind"] == "ClusterServiceVersion" && entry["apiVersion"] == "operators.coreos.com/v1alpha1" {
+			images.addWorkload(entry, fmt.Sprintf("%sdata.clusterServiceVersions[%d].", prefix, i))
 		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"io"
 	"maps"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -104,7 +105,45 @@ func (images *workloadImages) addDocument(root map[string]any) {
 	items, _ := root[field].([]any)
 	for i, item := range items {
 		workload, _ := asStringMap(item)
-		images.addWorkload(workload, fmt.Sprintf("%s[%d].", field, i))
+		prefix := fmt.Sprintf("%s[%d].", field, i)
+		if field == "objects" {
+			images.addParameterizedPod(root, workload, prefix)
+		}
+		if workload["apiVersion"] == "v1" && workload["kind"] == "ConfigMap" {
+			images.addOLMCatalog(workload, prefix)
+		}
+		images.addWorkload(workload, prefix)
+	}
+}
+
+var openShiftKindParameter = regexp.MustCompile(`^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$`)
+
+// A template can leave the workload kind open while specifying a concrete pod template.
+func (images *workloadImages) addParameterizedPod(template, object map[string]any, prefix string) {
+	kind, _ := object["kind"].(string)
+	match := openShiftKindParameter.FindStringSubmatch(kind)
+	if match == nil {
+		return
+	}
+	for _, raw := range workloadItems(template["parameters"]) {
+		param, _ := asStringMap(raw)
+		if param["name"] != match[1] {
+			continue
+		}
+		if param["value"] != nil && param["value"] != "" || param["generate"] != nil {
+			return
+		}
+		switch object["apiVersion"] {
+		case "apps/v1":
+			images.addPodSpec(object, prefix, "spec.template.spec")
+		case "batch/v1":
+			if workloadMap(object, "spec")["jobTemplate"] != nil {
+				images.addPodSpec(object, prefix, "spec.jobTemplate.spec.template.spec")
+			} else {
+				images.addPodSpec(object, prefix, "spec.template.spec")
+			}
+		}
+		return
 	}
 }
 
