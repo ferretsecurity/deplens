@@ -130,3 +130,4 @@
 133,d80acad8,Read Airflow Spark images and nested YAML mappings in Helm workloads v120,2,1,0,0,158568,0,30.28,2769
 136,00e277c0,Read versioned Gradle plugins in Groovy and Kotlin build and settings scripts v121,5,2030,1197,0,161800,0,23.97,2974
 137,a20bf97b,Extract direct Bazel module requests and development dependencies v122,0,1885,1502,0,165187,0,29.99,3052
+138,c302832d,"Read sbt plugins, Scala project dependencies and the sbt build version v123",0,623,403,0,166213,0,27.17,2897
