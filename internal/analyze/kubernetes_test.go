@@ -746,3 +746,15 @@ func TestKubernetesInlineTemplateBranches(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesTemplateDocumentHeaders(t *testing.T) {
+	for path, prefix := range map[string]string{
+		"templates/job.yaml": "{{if .Values.enabled}}{{/* comment */}}\n",
+		"pod.yaml":           "\uFEFF",
+	} {
+		got, err := (kubernetesParser{}).Analyze(path, []byte(prefix+"---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: {{ .Name }}\nspec:\n  containers:\n    - image: example/app:1\n"))
+		if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "example/app" {
+			t.Fatalf("%s: %+v %v", path, got, err)
+		}
+	}
+}

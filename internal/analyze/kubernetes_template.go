@@ -22,7 +22,7 @@ var bracketVariable = regexp.MustCompile(`\[[A-Z][A-Z0-9_]+\]`)
 func templateWorkloadImages(path string, content []byte) workloadImages {
 	chart := strings.Contains("/"+filepath.ToSlash(path), "/templates/")
 	actions := bytes.Contains(content, []byte("{{"))
-	if (!actions && !bracketVariable.Match(content)) || (!chart && !workloadHeader.Match(content)) {
+	if (!actions && !bracketVariable.Match(content)) || (!chart && !workloadHeader.Match(bytes.TrimPrefix(content, []byte("\uFEFF")))) {
 		return workloadImages{}
 	}
 	if bytes.Contains(content, []byte(templateImageMarker)) {
@@ -57,13 +57,14 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 		if err != nil {
 			return workloadImages{}
 		}
-		var root map[string]any
-		if err := document.Decode(&root); err != nil {
-			root = nil
-			if !actions || !removeTemplateDuplicates(&document) || document.Decode(&root) != nil {
+		var decoded any
+		if err := document.Decode(&decoded); err != nil {
+			decoded = nil
+			if !actions || !removeTemplateDuplicates(&document) || document.Decode(&decoded) != nil {
 				return workloadImages{}
 			}
 		}
+		root, _ := asStringMap(decoded)
 		switch root["kind"] {
 		case "Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob":
 			start := len(images.dependencies)
