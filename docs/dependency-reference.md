@@ -162,6 +162,10 @@ the following source fields when it has no dependencies.
 Project identities do not affect dependency counts or presence. Human
 output shows them as `project: name@version` even for project-only sources.
 
+## Travis CI Node.js selectors
+
+In `.travis.yml` and `.travis.yaml`, each supported `node_js` scalar or list entry produces a direct build reference named `node` with package type `generic`. The `source_group` includes the location, such as `jobs.include[0].node_js[1]`. The selector text stays in `raw`. Numeric constraints omit a leading `v` and preserve trailing zeros. Aliases such as `stable`, `node` and `lts/*` stay unresolved.
+
 ## Tool version files
 
 Deplens reads one numeric selector in `.nvmrc`, `.node-version`, `.ruby-version`, `.bun-version`, `.terraform-version` or `.bazelversion`. It ignores blank lines and whole-line comments. Multiple selectors, aliases and expressions are skipped. The direct build reference uses package type `generic` and the file name as `source_group`. The `raw` field preserves the selector. The `version_constraint` field removes a leading `ruby-` for Ruby or `v` for the other tools. A major or minor selector stays a constraint.
