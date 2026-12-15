@@ -254,6 +254,12 @@ Gradle builds can have both a project lockfile (`gradle.lockfile`) and a buildsc
 
 Deplens recognizes legacy `Cargo.lock` files without a top-level `version` when at least one `[[package]]` entry has a name and a version.
 
+Cargo lockfiles support explicit versions 3 and 4, matching the [stable Cargo reader](https://github.com/rust-lang/cargo/blob/366e562c2b856ae6f1b31aeb3068438f2bc0cf37/src/resolver/encode.rs#L145-L165). Cargo's legacy V1/V2 encodings omit the version field; explicit `version = 1` or `version = 2` is unsupported. Version 5 remains experimental.
+
+Nix `flake.lock` supports versions 5, 6, and 7, matching the [Nix reader](https://github.com/NixOS/nix/blob/bda79ed5f29e7cf96393f2b05bf6d6b17ab97fe1/src/libflake/lockfile.cc#L122-L168). Extraction remains limited to GitHub inputs with `owner`, `repo`, and `rev` in `locked`. Version 5 inputs that keep their revision only in the separate `info` object still produce an incomplete-extraction diagnostic; this change does not add `info` recovery.
+
+Other explicit integer versions in either format produce an `unsupported-lockfile-version` warning. Trustworthy references remain visible with `present` presence and `partial` extraction. With no references, the source reports `unknown` presence and `unsupported` extraction, even if an unsupported Nix lockfile lacks the known `root` and `nodes` layout. Missing or null Nix versions remain unrecognized. TOML has no null value; Cargo `version = null` and malformed version fields still fail parsing.
+
 The `julia-manifest` analyzer extracts package names, optional selected versions,
 and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records.
 Scalar manifest metadata, ordinary tables, and array records without a package
