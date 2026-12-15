@@ -82,3 +82,19 @@ func nixFlakeLockTestDependency(name, revision string, relationship Relationship
 		},
 	}
 }
+
+func TestNixFlakeLockMissingOrMalformedVersion(t *testing.T) {
+	for _, content := range []string{
+		`{"root":"root","nodes":{"root":{}}}`,
+		`{"version":null,"root":"root","nodes":{"root":{}}}`,
+		`{"version":7,"nodes":{"root":{}}}`,
+	} {
+		result, err := (nixFlakeLockParser{}).Analyze("flake.lock", []byte(content))
+		if err != nil || result.Recognized || len(result.Diagnostics) != 0 {
+			t.Errorf("Analyze(%s) = %+v, %v", content, result, err)
+		}
+	}
+	if _, err := (nixFlakeLockParser{}).Analyze("flake.lock", []byte(`{"version":"8"}`)); err == nil {
+		t.Fatal("expected a parse error for a string version")
+	}
+}

@@ -252,6 +252,8 @@ Deplens reads Maven names and exact versions from the component records in `grad
 
 Gradle builds can have both a project lockfile (`gradle.lockfile`) and a buildscript lockfile (`buildscript-gradle.lockfile`). Deplens extracts dependencies from both and lists each local lockfile on the build definition. It skips the `empty=` entry, which lists configurations with no locked dependencies.
 
+Deplens supports explicit `Cargo.lock` versions 3 and 4 and `flake.lock` versions 5, 6, and 7. Other top-level integer versions trigger an `unsupported-lockfile-version` warning. Recovered dependencies yield `present` with `partial` extraction. With no recovered dependencies, the result is `unknown` with `unsupported` extraction.
+
 Deplens recognizes legacy `Cargo.lock` files without a top-level `version` when at least one `[[package]]` entry has a name and a version.
 
 The `julia-manifest` analyzer extracts package names, optional selected versions,

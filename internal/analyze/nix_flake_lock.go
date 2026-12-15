@@ -13,7 +13,7 @@ type nixFlakeLockParser struct{}
 type nixFlakeLockFile struct {
 	Nodes   map[string]json.RawMessage `json:"nodes"`
 	Root    string                     `json:"root"`
-	Version int                        `json:"version"`
+	Version *int                       `json:"version"`
 }
 
 type nixFlakeLockNode struct {
@@ -37,13 +37,24 @@ func (nixFlakeLockParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 	if err := json.Unmarshal(content, &lock); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Nix flake lockfile %q: %w", path, err)
 	}
-	if lock.Version == 0 || strings.TrimSpace(lock.Root) == "" || len(lock.Nodes) == 0 {
+	if lock.Version == nil {
 		return sourceAnalyzerResult{}, nil
 	}
 
+	result := lock.analyzeNodes()
+	switch *lock.Version {
+	case 5, 6, 7:
+		return result, nil
+	default:
+		result.Recognized = true
+		return withUnsupportedLockfileVersions(result, "Nix", fmt.Sprint(*lock.Version)), nil
+	}
+}
+
+func (lock nixFlakeLockFile) analyzeNodes() sourceAnalyzerResult {
 	rootNode, ok := nixFlakeLockNodeAt(lock.Nodes, lock.Root)
-	if !ok {
-		return sourceAnalyzerResult{}, nil
+	if strings.TrimSpace(lock.Root) == "" || !ok {
+		return sourceAnalyzerResult{}
 	}
 	directNodes := nixFlakeLockInputNodeNames(rootNode.Inputs)
 
@@ -67,7 +78,7 @@ func (nixFlakeLockParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 	}
 
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	return semanticAnalyzerResult(dependencies, incomplete)
 }
 
 func nixFlakeLockNodeAt(nodes map[string]json.RawMessage, name string) (nixFlakeLockNode, bool) {
