@@ -114,3 +114,4 @@
 116,a802243c,"Recognize ko build inputs, Flux buckets and templated Git and Helm sources v102",12,22,0,0,158134,0,21.81,2981
 117,e408db01,Scan KubeVela workloads and Nocalhost development images v103,7,13,6,0,158160,0,23.02,2755
 118,dd3caaa5,Read OLM ConfigMap catalogs and parameterized OpenShift pod templates v104,14,20,8,0,158202,0,23.24,2863
+119,35e54ea0,Retain Kubernetes image names with variable tags v107,0,46,0,0,158248,0,24.81,2897
