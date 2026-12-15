@@ -453,6 +453,13 @@ rules:
     path-glob: '**/gradle/wrapper/gradle-wrapper.properties'
     analyzer:
       type: gradle-wrapper
+  - id: java-maven-wrapper
+    package-type: maven
+    form: tool-config
+    roles: [configuration]
+    path-glob: '**/.mvn/wrapper/maven-wrapper.properties'
+    analyzer:
+      type: maven-wrapper
   - id: scala-sbt-build
     package-type: maven
     form: build-definition

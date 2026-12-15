@@ -14,11 +14,11 @@ func newGradleWrapperParser(gradleWrapperConfig) (sourceAnalyzer, error) {
 	return gradleWrapperParser{}, nil
 }
 
-var gradleDistributionProperty = regexp.MustCompile(`^distributionUrl(?:[ \t]*[=:][ \t]*|[ \t]+)(.*)$`)
+var wrapperDistributionProperty = regexp.MustCompile(`^distributionUrl(?:[ \t]*[=:][ \t]*|[ \t]+)(.*)$`)
 var gradleDistributionName = regexp.MustCompile(`^gradle-([0-9]+(?:\.[0-9]+)+(?:-[a-zA-Z0-9.]+(?:-[a-zA-Z0-9.]+)*)?)-(?:all|bin)\.zip$`)
 
 func (gradleWrapperParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
-	raw := strings.ReplaceAll(javaProperty(content, gradleDistributionProperty), `\:`, ":")
+	raw := strings.ReplaceAll(javaProperty(content, wrapperDistributionProperty), `\:`, ":")
 	if raw == "" {
 		return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
 	}

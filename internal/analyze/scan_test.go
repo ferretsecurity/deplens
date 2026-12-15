@@ -4111,6 +4111,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("java-gradle-verification-metadata"),
 		DetectorID("java-gradle-version-catalog"),
 		DetectorID("java-gradle-wrapper"),
+		DetectorID("java-maven-wrapper"),
 		DetectorID("scala-sbt-build"),
 		DetectorID("scala-sbt-plugins"),
 		DetectorID("scala-sbt-dependencies"),
@@ -5414,6 +5415,7 @@ func TestScanDefaultRulesDetectsPathGlobSources(t *testing.T) {
 		// Group 2a: JVM ecosystem
 		{name: "gradle version catalog", path: "gradle/libs.versions.toml", typ: "java-gradle-version-catalog"},
 		{name: "gradle wrapper properties", path: "gradle/wrapper/gradle-wrapper.properties", typ: "java-gradle-wrapper"},
+		{name: "maven wrapper properties", path: ".mvn/wrapper/maven-wrapper.properties", typ: "java-maven-wrapper"},
 		{name: "sbt plugins", path: "project/plugins.sbt", typ: "scala-sbt-plugins"},
 		{name: "sbt dependencies object", path: "project/Dependencies.scala", typ: "scala-sbt-dependencies"},
 		{name: "sbt build properties", path: "project/build.properties", typ: "scala-sbt-build-props"},

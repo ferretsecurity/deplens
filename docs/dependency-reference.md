@@ -1532,3 +1532,12 @@ In gemspec dependency calls, Deplens reads literal names such as
 dependencies. Backtick commands, percent word arrays and heredoc descriptions
 can contain globs or text resembling declarations. The scanner skips their
 contents without running Ruby or shell commands.
+
+## Maven wrapper downloads
+
+In `.mvn/wrapper/maven-wrapper.properties`, `distributionUrl` identifies the
+`org.apache.maven:apache-maven` binary ZIP. The optional `wrapperUrl` identifies
+an Apache or Takari wrapper JAR. Deplens reads literal HTTP(S) Maven repository
+paths and requires the version directory and filename to agree. Each direct build
+reference records its property in `source_group` and the URL in `attributes.source_url`.
+The scanner never downloads the artifacts.
