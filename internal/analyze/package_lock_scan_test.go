@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -195,6 +196,57 @@ func TestDefaultRulesScanPackageLockNamedLocalRecords(t *testing.T) {
 				}
 				if !reflect.DeepEqual(source.Dependencies, want) {
 					t.Fatalf("dependencies mismatch:\n got: %+v\nwant: %+v", source.Dependencies, want)
+				}
+			})
+		}
+	}
+}
+
+func TestScanMalformedNPMDependencyTrees(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	for _, format := range []struct {
+		name, path, header string
+	}{
+		{"npm v1", "package-lock.json", `"lockfileVersion":1,`},
+		{"shrinkwrap v1", "npm-shrinkwrap.json", `"lockfileVersion":1,`},
+		{"legacy shrinkwrap", "npm-shrinkwrap.json", ""},
+		{"Meteor v4", ".npm/package/npm-shrinkwrap.json", `"lockfileVersion":4,`},
+		{"Meteor v5", ".npm/package/npm-shrinkwrap.json", `"lockfileVersion":5,`},
+	} {
+		for _, tc := range []struct {
+			name, dependencies string
+			extraction         ExtractionState
+			want               []string
+		}{
+			{"mixed", `{"broken":123,"good":{"version":"1.0.0"}}`, ExtractionPartial, []string{"good@1.0.0"}},
+			{"nested", `{"parent":{"version":"2.0.0","dependencies":{"broken":123,"sibling":{"version":"3.0.0"}}}}`, ExtractionPartial, []string{"parent@2.0.0", "sibling@3.0.0"}},
+			{"large number", `{"parent":{"version":"2.0.0","dependencies":{"broken":1e999}}}`, ExtractionPartial, []string{"parent@2.0.0"}},
+			{"all-invalid", `{"broken":123}`, ExtractionUnsupported, nil},
+			{"empty name", `{"":{"version":"1.0.0"}}`, ExtractionUnsupported, nil},
+			{"null", `{"broken":null}`, ExtractionUnsupported, nil},
+			{"bad version", `{"broken":{"version":123,"dependencies":{"child":{"version":"1.0.0"}}}}`, ExtractionPartial, []string{"child@1.0.0"}},
+			{"bad children", `{"parent":{"version":"2.0.0","dependencies":[]}}`, ExtractionPartial, []string{"parent@2.0.0"}},
+		} {
+			t.Run(format.name+"/"+tc.name, func(t *testing.T) {
+				root := t.TempDir()
+				mustWriteFile(t, filepath.Join(root, format.path), "{"+format.header+`"dependencies":`+tc.dependencies+"}")
+				result, err := Scan(root, nil, rules)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(result.Sources) != 1 {
+					t.Fatalf("expected one source, got %+v", result.Sources)
+				}
+				source := result.Sources[0]
+				want := SourceAnalysis{Presence: PresencePresent, Extraction: tc.extraction}
+				if source.Analysis != want {
+					t.Errorf("analysis = %+v, want %+v", source.Analysis, want)
+				}
+				if got := dependencyNames(source.Dependencies); !slices.Equal(got, tc.want) {
+					t.Errorf("dependencies = %q, want %q", got, tc.want)
+				}
+				if len(source.Diagnostics) != 1 || source.Diagnostics[0].Severity != DiagnosticWarning || source.Diagnostics[0].Code != "dependency-extraction-incomplete" {
+					t.Errorf("expected one incomplete extraction warning, got %+v", source.Diagnostics)
 				}
 			})
 		}
