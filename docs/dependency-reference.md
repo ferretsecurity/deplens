@@ -840,7 +840,9 @@ same `attributes.protocol` and `attributes.path` fields as links and
 portals. Yarn resolutions also recognize project-relative paths with multiple
 segments such as `workspace:packages/@team/widget`. The reference keeps
 the selector name even when the member package has a different name.
-Paths have no version. In `pnpm.overrides`, tarball templates such as
+Paths have no version. A bare `workspace:` resolution needs a Yarn manager
+declaration and exactly one matching member name in the scanned workspace.
+It contributes a local reference without a version. In `pnpm.overrides`, tarball templates such as
 `@ROOT@/dist/lib-@VERSION@.tgz` keep the literal path in `attributes.path`.
 No variables are expanded and no local targets are opened.
 

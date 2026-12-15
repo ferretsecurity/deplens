@@ -322,6 +322,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	for index := range result.Sources {
 		resolvePackageLockLinks(&result.Sources[index], javascript.manifests)
 	}
+	resolveYarnWorkspaceSelectors(result.Sources, javascript)
 	resolveJavaScriptCatalogs(result.Sources, javascript)
 	ctx := buildEvaluationContext(result.Sources, policyInputs, discoveredPaths, javascript)
 	mapCandidateLockfiles(result.Sources, ctx, discoveredPaths)

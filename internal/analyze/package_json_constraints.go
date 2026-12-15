@@ -174,7 +174,11 @@ func javascriptReplacements(group string, entries map[string]any) ([]DependencyR
 			continue
 		}
 		dep, supported := javascriptReplacement(group, name, spec)
-		if !supported {
+		if group == "resolutions" && spec == "workspace:" {
+			// Defer bare workspace selectors until all member manifests are known.
+			dep = packageJSONDependency(name, spec, group, "")
+			dep.Relationship = RelationshipInconclusive
+		} else if !supported {
 			messages = append(messages, fmt.Sprintf("%s %q: unsupported replacement", group, selector))
 			continue
 		}

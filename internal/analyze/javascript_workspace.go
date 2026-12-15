@@ -3,6 +3,7 @@ package analyze
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v4"
@@ -206,4 +207,45 @@ func workspaceMatches(relative string, patterns []string) bool {
 		}
 	}
 	return included
+}
+
+// A bare workspace: resolution has no path or range. Only a unique member
+// of the declaring Yarn workspace can establish its target.
+func resolveYarnWorkspaceSelectors(sources []DependencySourceResult, projects javascriptProjects) {
+	type member struct{ owner, name string }
+	var counts map[member]int
+	for i := range sources {
+		s := &sources[i]
+		if s.Detector != "js" {
+			continue
+		}
+		before := len(s.Dependencies)
+		s.Dependencies = slices.DeleteFunc(s.Dependencies, func(d DependencyReference) bool {
+			if d.OriginKind != OriginWorkspace || d.SourceGroup != "resolutions" || d.Raw != d.Name+"@workspace:" {
+				return false
+			}
+			if counts == nil {
+				counts = make(map[member]int)
+				for root, manifest := range projects.manifests {
+					owner := projects.owner(root, "yarn")
+					if root != owner && manifest.localName != "" {
+						counts[member{owner, manifest.localName}]++
+					}
+				}
+			}
+			root := repositoryParent(s.Path)
+			if s.packageJSON && projects.manifests[root].manager == "yarn" && counts[member{root, d.Name}] == 1 {
+				return false
+			}
+			s.Diagnostics = append(s.Diagnostics, Diagnostic{
+				Severity: DiagnosticWarning, Code: incompleteExtractionCode,
+				Message: fmt.Sprintf("resolutions %q: expected a unique Yarn workspace member", d.Name),
+			})
+			s.Analysis.Extraction = ExtractionPartial
+			return true
+		})
+		if before > 0 && len(s.Dependencies) == 0 {
+			s.Analysis.Extraction = ExtractionUnsupported
+		}
+	}
 }

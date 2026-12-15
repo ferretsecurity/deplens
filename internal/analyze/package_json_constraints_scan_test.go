@@ -248,3 +248,39 @@ func TestScanYarnWorkspaceResolutionPath(t *testing.T) {
 		t.Error("accepted a Yarn workspace path in pnpm overrides")
 	}
 }
+
+func TestScanBareYarnWorkspaceResolution(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		members []string
+		want    bool
+	}{
+		{"owned", []string{"packages/lib"}, true},
+		{"missing", nil, false},
+		{"outside", []string{"other/lib"}, false},
+		{"ambiguous", []string{"packages/a", "packages/b"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "package.json"), `{"packageManager":"yarn@4.1.0","workspaces":["packages/*"],"resolutions":{"@team/lib":"workspace:"}}`)
+			for _, member := range tc.members {
+				mustWriteFile(t, filepath.Join(root, member, "package.json"), `{"name":"@team/lib","version":"1.0.0"}`)
+			}
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			s := sourceForPath(t, result, "package.json")
+			if !tc.want {
+				if len(s.Dependencies) != 1 || s.Dependencies[0].Name != "yarn" || s.Analysis.Extraction != ExtractionPartial || len(s.Diagnostics) != 1 {
+					t.Fatalf("%+v", s)
+				}
+				return
+			}
+			d := dependencyByName(t, s.Dependencies, "@team/lib")
+			if d.OriginKind != OriginWorkspace || d.Version != "" || d.VersionConstraint != "" || d.Raw != "@team/lib@workspace:" || s.Analysis.Extraction != ExtractionComplete {
+				t.Fatalf("%+v", s)
+			}
+		})
+	}
+}
