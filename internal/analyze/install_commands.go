@@ -10,8 +10,26 @@ import (
 )
 
 var pythonInstallExecutable = regexp.MustCompile(`^(?:python|pip)(?:[0-9]+(?:\.[0-9]+)*)?$`)
-var debInstallPackage = regexp.MustCompile(`^([a-z0-9][a-z0-9+.-]*(?::[a-z0-9][a-z0-9-]*)?)(=[A-Za-z0-9.+:~_-]+)?$`)
+var debInstallPackage = regexp.MustCompile(`^([a-z0-9][a-z0-9+.-]*(?::[a-z0-9][a-z0-9-]*)?)(=[A-Za-z0-9.+:~_*-]+)?$`)
 var apkInstallPackage = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9+_.-]*)((?:=|~=|>=|<=|>|<|~)[A-Za-z0-9.+:_-]+)?$`)
+
+var debVersionVariable = regexp.MustCompile(`^\$(?:[a-zA-Z_][a-zA-Z0-9_]*|\{[a-zA-Z_][a-zA-Z0-9_]*\})$`)
+
+// Keep a fixed package name when only the requested version is a shell variable.
+// Never interpret the expansion as a package name or a resolved version.
+func debVariablePin(raw string) string {
+	unquote := func(s string) string {
+		if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
+			return s[1 : len(s)-1]
+		}
+		return s
+	}
+	name, version, ok := strings.Cut(unquote(raw), "=")
+	if !ok || !debInstallPackage.MatchString(name) || !debVersionVariable.MatchString(unquote(version)) {
+		return ""
+	}
+	return name + "=" + unquote(version)
+}
 
 type commandOptions struct {
 	flags, valued []string
@@ -51,7 +69,7 @@ func (spec commandOptions) consumed(value string) int {
 
 var installOptions = map[string]commandOptions{
 	"deb": {
-		flags: strings.Fields(`-y --yes --assume-yes -q --quiet --no-install-recommends --no-install-suggests
+		flags: strings.Fields(`-y -V -U --force-yes --yes --assume-yes -q --quiet --no-install-recommends --no-install-suggests
 			--allow-downgrades --allow-change-held-packages --allow-unauthenticated --reinstall
 			--download-only -d --fix-broken -f --no-remove --only-upgrade --no-upgrade
 			--ignore-missing --fix-missing --update`),
@@ -107,7 +125,9 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 	var dependencies []DependencyReference
 	for i := 1; i < len(words); i++ {
 		word := words[i]
-		if !word.literal {
+		if !word.literal && installed && packageType == "deb" && word.debPin != "" {
+			word.value, _, _ = strings.Cut(word.debPin, "=")
+		} else if !word.literal {
 			// An expansion can supply a flag that consumes the next operand.
 			if options {
 				return dependencies
@@ -136,6 +156,9 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 		}
 		dep, ok := installPackage(packageType, value)
 		if ok {
+			if !word.literal {
+				dep.Raw = word.debPin
+			}
 			dep.SourceGroup = group
 			dep.Relationship = RelationshipDirect
 			dep.Scope = ScopeBuild

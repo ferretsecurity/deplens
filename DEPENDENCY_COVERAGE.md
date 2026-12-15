@@ -325,3 +325,5 @@ or direct versus transitive relationships.
 Gradle build, settings and custom scripts support literal versioned plugin IDs in top-level and `pluginManagement` plugin blocks. Deplens reads Groovy and Kotlin declarations without running Gradle.
 
 For `MODULE.bazel`, Deplens reads direct `bazel_dep` requests, including development dependencies. It does not evaluate Starlark, follow includes or resolve overrides.
+
+Dockerfile apt extraction supports literal package names with simple version variables, quoted version patterns and Bash shell settings such as `-euo pipefail -c`. Dynamic package names remain unresolved.

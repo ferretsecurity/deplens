@@ -13,6 +13,13 @@ func TestDockerfileRunPackages(t *testing.T) {
 		name, recipe string
 		want         []string
 	}{
+		{"apt flags", `RUN apt-get -qqUy install jq; apt install -y -V curl; apt-get install --force-yes git`, []string{"deb:curl", "deb:git", "deb:jq"}},
+		{"version expansions", `RUN apt install libc6:amd64=$LIBC "jq=${JQ}" curl="$CURL" git=${GIT}`, []string{"deb:curl=$CURL", "deb:git=${GIT}", "deb:jq=${JQ}", "deb:libc6:amd64=$LIBC"}},
+		{"unknown operands", `RUN apt install $NAME=$VER; apt install foo=$(echo bad); apt install foo=${BAR:-2}; apt install -o foo=$VERSION; apt install --unknown foo=$VERSION; pip install foo=$VER; apk add foo=$VER`, nil},
+		{"quoted pattern", `RUN apt-get install 'kit=2.27.*+cuda12.9'`, []string{"deb:kit=2.27.*+cuda12.9"}},
+		{"unquoted glob", `RUN apt-get install kit=2.27.*`, nil},
+		{"bash grouped options", "SHELL [\"/bin/bash\", \"-Eeuo\", \"pipefail\", \"-xc\"]\nRUN apt install jq", []string{"deb:jq"}},
+		{"bash no execution", "SHELL [\"/bin/bash\", \"-eno\", \"pipefail\", \"-c\"]\nRUN apt install fake", nil},
 		{"chains", `RUN apt-get update && apt-get install -y jq curl=8.0 && apk add --no-cache bash=5.2 && pip install 'requests==2.32'`, []string{"apk:bash=5.2", "deb:curl=8.0", "deb:jq", "pypi:requests==2.32"}},
 		{"executables", `RUN /usr/bin/apt install -y jq; /sbin/apk add bash; /venv/bin/python3.12 -m pip install --no-index -f /dist pyghidra; /usr/bin/pip3.12 install torch`, []string{"apk:bash", "deb:jq", "pypi:pyghidra", "pypi:torch"}},
 		{"exec", `RUN ["/usr/bin/pip3", "install", "requests>=2", "--index-url", "https://example.test/simple", "torch"]`, []string{"pypi:requests>=2", "pypi:torch"}},
@@ -112,6 +119,20 @@ func TestDockerfileRunPinMetadata(t *testing.T) {
 			}
 		default:
 			t.Errorf("unexpected reference: %+v", dep)
+		}
+	}
+}
+
+func TestScanDockerAptVersionOperands(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "docker", "apt-versions"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "Dockerfile")
+	for name, constraint := range map[string]string{"jq": "", "curl": "=7.88.*"} {
+		dep := dependencyByName(t, source.Dependencies, name)
+		if dep.PackageType != "deb" || dep.VersionConstraint != constraint || dep.Version != "" || dep.SourceGroup != "RUN" || dep.Scope != ScopeBuild {
+			t.Fatalf("%s: %+v", name, dep)
 		}
 	}
 }

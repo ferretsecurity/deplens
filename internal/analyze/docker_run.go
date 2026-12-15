@@ -14,20 +14,24 @@ func dockerShellAcceptsScript(node *parser.Node) bool {
 	if !node.Attributes["json"] || node.Next == nil {
 		return false
 	}
-	switch path.Base(node.Next.Value) {
+	shell := path.Base(node.Next.Value)
+	switch shell {
 	case "sh", "bash", "ash", "dash", "ksh":
 	default:
 		return false
 	}
 	for arg := node.Next.Next; arg != nil; arg = arg.Next {
-		if arg.Value == "-o" || arg.Value == "+o" {
+		// Bash also accepts a final -o in a short option group, e.g. -euo pipefail.
+		flags, ok := strings.CutPrefix(arg.Value, "-")
+		opts, withOption := strings.CutSuffix(flags, "o")
+		combined := shell == "bash" && ok && withOption && strings.Trim(opts, "abefhiklmptuvxBCEHPT") == ""
+		if arg.Value == "-o" || arg.Value == "+o" || combined {
 			arg = arg.Next
 			if arg == nil {
 				return false
 			}
 			continue
 		}
-		flags, ok := strings.CutPrefix(arg.Value, "-")
 		if !ok || flags == "" || strings.Trim(flags, "abefhiklmnptuvxcBCEHPT") != "" || strings.Contains(flags, "n") {
 			return false
 		}

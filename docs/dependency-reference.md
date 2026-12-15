@@ -1449,3 +1449,7 @@ A top-level `bazel_dep(name = "rules_cc", version = "0.2.16")` declares a direct
 Deplens reads literal Maven coordinates from `project/plugins.sbt` and `project/Dependencies.scala` using the same Maven constraint format as `build.sbt`. Plugin file dependencies use build scope. Direct `addSbtPlugin` calls use the source group `addSbtPlugin`. The scanner does not execute Scala or evaluate computed versions.
 
 In `project/build.properties`, `sbt.version=1.10.7` yields a generic build dependency named `sbt`, with version `1.10.7` and source group `sbt.version`.
+
+### Dockerfile apt version operands
+
+For `RUN apt-get install jq=${JQ_VERSION}`, Deplens reports `jq` as a Debian build dependency, preserves the variable in `raw` and leaves both version fields empty. A quoted pattern such as `'curl=7.88.*'` gives `version_constraint` the value `=7.88.*`. Neither declaration establishes a resolved version.
