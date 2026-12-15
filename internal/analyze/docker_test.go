@@ -287,3 +287,40 @@ func TestDockerfileFrontendDirectivePosition(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+func TestScanComposeDirectory(t *testing.T) {
+	root := t.TempDir()
+	const services = "services: {db: {image: redis:7}}\n"
+	for path, body := range map[string]string{
+		"templates/compose/db.yaml": "x-extra: true\n" + services,
+		"compose/sidecar.yml":       services,
+		"compose/compose.yml":       services,
+		"compose/nested/db.yml":     services,
+		"other/db.yaml":             services,
+		"compose/bad.yml":           "services: [",
+		"compose/empty.yml":         "services: {db: {port: 80}}",
+		"compose/config.yaml":       "unrelated: true\n" + services,
+		"compose/list.yml":          "services: [redis]",
+		"compose/readme.txt":        services,
+	} {
+		mustWriteFile(t, filepath.Join(root, path), body)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]DetectorID{"templates/compose/db.yaml": "docker-compose-directory", "compose/sidecar.yml": "docker-compose-directory", "compose/compose.yml": "docker-compose"}
+	for _, source := range result.Sources {
+		if source.Detector != want[source.Path] || len(source.Dependencies) != 1 {
+			t.Fatalf("%+v", source)
+		}
+		d := source.Dependencies[0]
+		if d.Name != "redis" || d.Version != "7" || d.SourceGroup != "services.db.image" {
+			t.Fatal(d)
+		}
+		delete(want, source.Path)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}

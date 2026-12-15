@@ -1084,6 +1084,15 @@ rules:
     filename-regex: '^(docker-)?compose([._-].+|[0-9]+|\([0-9]+\))?\.ya?ml$'
     analyzer:
       type: docker-compose
+  - id: docker-compose-directory
+    package-type: docker
+    form: deployment-definition
+    roles: [declaration, configuration]
+    path-glob: "**/compose/*"
+    filename-regex: '(?i)\.ya?ml$'
+    analyzer:
+      type: docker-compose
+      require-service-image: true
   - id: kustomize-images
     package-type: docker
     form: deployment-definition

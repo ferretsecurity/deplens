@@ -1004,6 +1004,10 @@ invocations are outside this detector's current extraction scope.
 
 ## Compose variants
 
+The scanner also checks YAML files directly inside a `compose/` directory,
+including files such as `templates/compose/cache.yaml`. For custom filenames,
+it requires Compose top-level keys and at least one nonempty service image.
+
 The Docker Compose detector also reads variants such as `compose.dev.yaml`,
 `docker-compose-test.yml` and `docker-compose3.yaml`. These files must have
 a top-level `services` mapping. Each file is analyzed independently without

@@ -19,7 +19,7 @@ import (
 )
 
 type dockerfileParser struct{}
-type dockerComposeParser struct{}
+type dockerComposeParser struct{ requireServiceImage bool }
 
 var dockerVariable = regexp.MustCompile(`\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))`)
 
@@ -27,8 +27,8 @@ func newDockerfileParser(dockerfileMatcherConfig) (sourceAnalyzer, error) {
 	return dockerfileParser{}, nil
 }
 
-func newDockerComposeParser(dockerComposeMatcherConfig) (sourceAnalyzer, error) {
-	return dockerComposeParser{}, nil
+func newDockerComposeParser(config dockerComposeMatcherConfig) (sourceAnalyzer, error) {
+	return dockerComposeParser{requireServiceImage: config.RequireServiceImage}, nil
 }
 
 func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
@@ -331,16 +331,27 @@ func dockerImageDependency(raw string) (DependencyReference, bool) {
 	return dependency, true
 }
 
-func (dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+func (p dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	base := filepath.Base(path)
 	stem := strings.TrimSuffix(base, filepath.Ext(base))
-	variant := stem != "compose" && stem != "docker-compose" && (strings.HasPrefix(stem, "compose") || strings.HasPrefix(stem, "docker-compose"))
+	variant := p.requireServiceImage || stem != "compose" && stem != "docker-compose" && (strings.HasPrefix(stem, "compose") || strings.HasPrefix(stem, "docker-compose"))
 	var root map[string]any
 	if err := yaml.Unmarshal(content, &root); err != nil {
 		if variant {
 			return sourceAnalyzerResult{}, nil
 		}
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Docker Compose file %q: %w", path, err)
+	}
+	if p.requireServiceImage {
+		for key := range root {
+			switch key {
+			case "name", "version", "services", "networks", "volumes", "secrets", "configs", "include", "models":
+			default:
+				if !strings.HasPrefix(key, "x-") {
+					return sourceAnalyzerResult{}, nil
+				}
+			}
+		}
 	}
 	rawServices, exists := root["services"]
 	if variant {
@@ -358,6 +369,7 @@ func (dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerR
 
 	dependencies := make([]DependencyReference, 0)
 	incomplete := make([]string, 0)
+	hasImage := false
 	serviceNames := make([]string, 0, len(services))
 	for name := range services {
 		serviceNames = append(serviceNames, name)
@@ -377,6 +389,7 @@ func (dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerR
 			incomplete = append(incomplete, fmt.Sprintf("services.%s.image is not a non-empty string", serviceName))
 			continue
 		}
+		hasImage = true
 		if strings.Contains(image, "$") {
 			incomplete = append(incomplete, fmt.Sprintf("services.%s.image contains unresolved interpolation: %s", serviceName, image))
 			continue
@@ -390,6 +403,9 @@ func (dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		dependency.Relationship = RelationshipDirect
 		dependency.Scope = ScopeRuntime
 		dependencies = append(dependencies, dependency)
+	}
+	if p.requireServiceImage && !hasImage {
+		return sourceAnalyzerResult{}, nil
 	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil

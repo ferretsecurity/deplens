@@ -214,7 +214,9 @@ type chefMetadataMatcherConfig struct{}
 type chefPolicyfileMatcherConfig struct{}
 type chefPolicyfileLockMatcherConfig struct{}
 type dockerfileMatcherConfig struct{}
-type dockerComposeMatcherConfig struct{}
+type dockerComposeMatcherConfig struct {
+	RequireServiceImage bool `yaml:"require-service-image"`
+}
 type mavenPOMMatcherConfig struct{}
 type ivyMatcherConfig struct{}
 type cargoManifestMatcherConfig struct{}
