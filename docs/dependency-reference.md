@@ -188,6 +188,8 @@ In `.travis.yml` and `.travis.yaml`, each supported `node_js` scalar or list ent
 
 Deplens reads one numeric selector in `.nvmrc`, `.node-version`, `.ruby-version`, `.bun-version`, `.terraform-version` or `.bazelversion`. It ignores blank lines and whole-line comments. Multiple selectors, aliases and expressions are skipped. The direct build reference uses package type `generic` and the file name as `source_group`. The `raw` field preserves the selector. The `version_constraint` field removes a leading `ruby-` for Ruby or `v` for the other tools. A major or minor selector stays a constraint.
 
+For Rust, Deplens reads `toolchain.channel` in `rust-toolchain.toml` or `rust-toolchain`. The extensionless file also accepts a single plain-text selector. Numeric Rust 1.x releases and stable, beta or nightly channels with optional calendar dates are recorded as direct build references named `rust`. Both `raw` and `version_constraint` preserve the selector. Local paths, components and targets do not produce separate references.
+
 ## Pixi manifest dependencies
 
 In `pixi.toml` and under `tool.pixi` in `pyproject.toml`, Deplens reads Conda and PyPI dependencies from default, feature and target tables. Package run, host and build tables use Conda. Host and build dependencies have build scope. The table path appears in `source_group`. Version constraints retain their operators. Channel, build, index, git, URL and path values appear in `attributes` under their original keys. Deplens does not resolve environments or fetch packages.

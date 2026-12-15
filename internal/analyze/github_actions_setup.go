@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/distribution/reference"
 	"go.yaml.in/yaml/v4"
@@ -162,21 +161,7 @@ func githubSetupChannel(tool, value string) bool {
 		"helm", "hugo", "kubectl", "pnpm", "poetry", "renovate", "ruff":
 		return value == "latest"
 	case "rust":
-		return githubRustChannel(value) || githubRustTarget.MatchString(value)
-	default:
-		return false
-	}
-}
-
-func githubRustChannel(value string) bool {
-	channel, date, dated := strings.Cut(value, "-")
-	switch channel {
-	case "stable", "beta", "nightly":
-		if !dated {
-			return true
-		}
-		_, err := time.Parse(time.DateOnly, date)
-		return err == nil
+		return rustChannel(value) || githubRustTarget.MatchString(value)
 	default:
 		return false
 	}
@@ -186,12 +171,10 @@ func githubRustChannel(value string) bool {
 var githubRustRelative = regexp.MustCompile(`^stable (1 week|([2-9]|[1-9][0-9]+) weeks) ago$`)
 var githubRustTarget = regexp.MustCompile(`^(stable|beta|nightly)-(x86_64|i686|aarch64)-(pc-windows-(gnu|msvc)|unknown-linux-(gnu|musl)|apple-darwin)$`)
 
-var githubRustRelease = regexp.MustCompile(`^1\.[0-9]+(?:\.[0-9]+)?$`)
-
 // dtolnay/rust-toolchain uses the action ref as the default toolchain.
 func githubRustRevision(action DependencyReference, step *yaml.Node) bool {
 	if !strings.EqualFold(action.Attributes["source_url"], "https://github.com/dtolnay/rust-toolchain") ||
-		!(githubRustChannel(action.VersionConstraint) || githubRustRelease.MatchString(action.VersionConstraint)) {
+		!(rustChannel(action.VersionConstraint) || rustRelease.MatchString(action.VersionConstraint)) {
 		return false
 	}
 	if githubYAMLField(step, "<<") != nil {
