@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/distribution/reference"
@@ -122,6 +124,23 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
+	case api == "kubevirt.io/v1" && (kind == "VirtualMachine" || kind == "VirtualMachineInstance"):
+		spec, _ := asStringMap(root["spec"])
+		path = prefix + "spec"
+		if kind == "VirtualMachine" {
+			template, _ := asStringMap(spec["template"])
+			spec, _ = asStringMap(template["spec"])
+			path += ".template.spec"
+		}
+		volumes, _ := spec["volumes"].([]any)
+		for i, raw := range volumes {
+			volume, _ := asStringMap(raw)
+			images.add(volume["containerDisk"], fmt.Sprintf("%s.volumes[%d].containerDisk", path, i))
+		}
+		return
+	case api == "opensandbox.io/v1" && kind == "UmbrellaRelease":
+		images.addReleaseImages(root, prefix)
+		return
 	case kind == "Cluster" && api == "kops.k8s.io/v1alpha2":
 		images.addKopsCluster(root, prefix)
 		return
@@ -238,6 +257,27 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		return
 	}
 	images.addPodSpec(root, prefix, path)
+}
+
+func (images *workloadImages) addReleaseImages(root map[string]any, prefix string) {
+	entries, _ := asStringMap(root["images"])
+	for _, component := range slices.Sorted(maps.Keys(entries)) {
+		entry, _ := asStringMap(entries[component])
+		name, _ := entry["image"].(string)
+		tag, _ := entry["tag"].(string)
+		digest, _ := entry["digest"].(string)
+		group := prefix + "images." + component + ".image"
+		text := name + ":" + tag + "@" + digest
+		dep, ok := dockerImageDependency(text)
+		if _, err := reference.Parse(text); err != nil || !ok || dep.Name != name || dep.Version != tag || dep.Attributes["digest"] != digest {
+			images.incomplete = append(images.incomplete, group+" requires a literal image name, tag and digest")
+			continue
+		}
+		dep.SourceGroup = group
+		dep.Relationship = RelationshipDirect
+		dep.Scope = ScopeRuntime
+		images.dependencies = append(images.dependencies, dep)
+	}
 }
 
 func (images *workloadImages) addKopsCluster(root map[string]any, prefix string) {

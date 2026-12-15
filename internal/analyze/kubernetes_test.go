@@ -490,3 +490,45 @@ items:
 		delete(want, d.Name)
 	}
 }
+
+func TestKubeVirtInstanceDisks(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("disks.yaml", []byte(`apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+spec:
+  volumes:
+    - rbd: {image: wrong}
+    - containerDisk: {image: "example/disk:1"}
+---
+apiVersion: example.org/v1
+kind: VirtualMachineInstance
+spec:
+  volumes: [{containerDisk: {image: wrong}}]
+`))
+	if err != nil || len(result.Dependencies) != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "example/disk" || d.SourceGroup != "spec.volumes[1].containerDisk.image" {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestOpenSandboxReleaseImages(t *testing.T) {
+	const digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	result, err := (kubernetesParser{}).Analyze("release.yaml", []byte(`apiVersion: opensandbox.io/v1
+kind: UmbrellaRelease
+images:
+  server: {image: "example/server", tag: release-1, digest: "`+digest+`"}
+  pending: {image: example/pending, tag: release-1, digest: PENDING}
+  invalid: {image: example/invalid, tag: "bad:tag", digest: "`+digest+`"}
+  missing: {image: example/missing}
+metadata: {image: wrong}
+`))
+	if err != nil || len(result.Dependencies) != 1 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "example/server" || d.Version != "release-1" || d.Attributes["digest"] != digest || d.SourceGroup != "images.server.image" || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+		t.Fatalf("%+v", d)
+	}
+}

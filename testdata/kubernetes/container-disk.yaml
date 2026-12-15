@@ -1,0 +1,11 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: demo
+spec:
+  template:
+    spec:
+      volumes:
+        - name: root
+          containerDisk:
+            image: registry.example.com:5000/disks/demo:1.0

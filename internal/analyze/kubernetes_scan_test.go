@@ -196,3 +196,18 @@ func TestScorecardScan(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestKubeVirtContainerDiskScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "container-disk.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "registry.example.com:5000/disks/demo" || d.Version != "1.0" || d.SourceGroup != "spec.template.spec.volumes[0].containerDisk.image" || d.Scope != ScopeRuntime {
+		t.Fatalf("%+v", d)
+	}
+}

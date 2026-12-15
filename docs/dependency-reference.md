@@ -797,6 +797,15 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+For KubeVirt `kubevirt.io/v1`, the detector reads `containerDisk.image` in
+`spec.volumes[]` on VirtualMachineInstance and `spec.template.spec.volumes[]`
+on VirtualMachine. Other volume types are ignored.
+
+For OpenSandbox `opensandbox.io/v1` UmbrellaRelease manifests, each
+`images.<component>` entry supplies an image name, tag and digest. The
+detector combines these into `name:tag@digest` for `raw` and reports the
+path `images.<component>.image`. Incomplete pins produce a diagnostic.
+
 Operator Framework Scorecard `Configuration` files declare test images in
 `stages[].tests[].image`. These additional fields declare runtime images.
 
