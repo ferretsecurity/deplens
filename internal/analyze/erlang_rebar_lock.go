@@ -35,7 +35,14 @@ func (erlangRebarLockParser) Analyze(path string, content []byte) (sourceAnalyze
 		dependencies = append(dependencies, dependency)
 	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if terms[0].kind == erlangTuple && terms[0].values[0].kind == erlangString {
+		version := terms[0].values[0].value
+		if version != "1.1.0" && version != "1.2.0" {
+			result = withUnsupportedLockfileVersions(result, "Rebar", version)
+		}
+	}
+	return result, nil
 }
 
 func rebarLockEntries(terms []erlangTerm) (erlangTerm, bool) {
