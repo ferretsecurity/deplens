@@ -792,6 +792,12 @@ and `spec.workflowSpec.templates` in CronWorkflow. It extracts images from
 `containerSet.containers`. Template expressions remain unresolved.
 The scanner never runs scripts or fetches referenced templates.
 
+For NVIDIA Dynamo, the detector reads service main containers in
+`nvidia.com/v1alpha1` DynamoGraphDeployment resources. In `nvidia.com/v1beta1`
+it reads pod templates in graph components, component roles and
+DynamoComponentDeployment resources. For Grove `grove.io/v1alpha1`
+PodCliqueSet resources it reads each clique's `spec.podSpec`.
+
 ## Pulumi projects
 
 The `pulumi-project` detector recognizes `Pulumi.yaml` and `Pulumi.yml` with a

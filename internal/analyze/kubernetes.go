@@ -72,6 +72,19 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
+	case kind == "DynamoGraphDeployment" && (api == "nvidia.com/v1alpha1" || api == "nvidia.com/v1beta1"):
+		images.addDynamoGraph(root, api, prefix)
+		return
+	case kind == "DynamoComponentDeployment" && api == "nvidia.com/v1beta1":
+		path = "spec.podTemplate.spec"
+	case kind == "PodCliqueSet" && api == "grove.io/v1alpha1":
+		spec, _ := asStringMap(root["spec"])
+		template, _ := asStringMap(spec["template"])
+		cliques, _ := template["cliques"].([]any)
+		for i, raw := range cliques {
+			images.addPodSpec(raw, fmt.Sprintf("%sspec.template.cliques[%d].", prefix, i), "spec.podSpec")
+		}
+		return
 	case api == "argoproj.io/v1alpha1":
 		images.addArgoWorkflow(root, kind, prefix)
 		return
@@ -91,7 +104,34 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	default:
 		return
 	}
-	spec := root
+	images.addPodSpec(root, prefix, path)
+}
+
+func (images *workloadImages) addDynamoGraph(root map[string]any, api, prefix string) {
+	spec, _ := asStringMap(root["spec"])
+	if api == "nvidia.com/v1alpha1" {
+		services, _ := asStringMap(spec["services"])
+		for _, name := range sortedStringKeys(services) {
+			service, _ := asStringMap(services[name])
+			extra, _ := asStringMap(service["extraPodSpec"])
+			images.add(extra["mainContainer"], prefix+"spec.services."+name+".extraPodSpec.mainContainer")
+		}
+		return
+	}
+	components, _ := spec["components"].([]any)
+	for i, raw := range components {
+		component, _ := asStringMap(raw)
+		base := fmt.Sprintf("%sspec.components[%d].", prefix, i)
+		images.addPodSpec(component, base, "podTemplate.spec")
+		roles, _ := component["roles"].([]any)
+		for j, role := range roles {
+			images.addPodSpec(role, fmt.Sprintf("%sroles[%d].", base, j), "podTemplate.spec")
+		}
+	}
+}
+
+func (images *workloadImages) addPodSpec(raw any, prefix, path string) {
+	spec, _ := asStringMap(raw)
 	for _, field := range strings.Split(path, ".") {
 		spec, _ = asStringMap(spec[field])
 	}

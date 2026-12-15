@@ -75,3 +75,63 @@ func TestKubernetesJSONRequiresWorkloadObject(t *testing.T) {
 		}
 	}
 }
+
+func TestDynamoAndGrovePodSpecs(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("graph.yaml", []byte(`apiVersion: nvidia.com/v1alpha1
+kind: DynamoGraphDeployment
+spec:
+  services:
+    Gateway:
+      extraPodSpec:
+        mainContainer: {image: "gateway:3"}
+---
+apiVersion: nvidia.com/v1beta1
+kind: DynamoGraphDeployment
+spec:
+  components:
+    - roles:
+        - podTemplate:
+            spec:
+              initContainers: [{image: "loader:1"}]
+---
+apiVersion: nvidia.com/v1beta1
+kind: DynamoComponentDeployment
+spec:
+  podTemplate:
+    spec:
+      containers: [{image: "worker:2"}]
+---
+apiVersion: grove.io/v1alpha1
+kind: PodCliqueSet
+spec:
+  template:
+    cliques:
+      - spec:
+          podSpec:
+            containers: [{image: "proxy:4"}, {image: "${IMAGE}"}]
+`))
+	want := map[string]string{
+		"gateway": "spec.services.Gateway.extraPodSpec.mainContainer.image",
+		"loader":  "spec.components[0].roles[0].podTemplate.spec.initContainers[0].image",
+		"worker":  "spec.podTemplate.spec.containers[0].image",
+		"proxy":   "spec.template.cliques[0].spec.podSpec.containers[0].image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if group, ok := want[d.Name]; !ok || d.SourceGroup != group {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
+
+func TestDynamoIgnoresUnrelatedTemplates(t *testing.T) {
+	for _, header := range []string{"other.example/v1beta1\nkind: DynamoGraphDeployment", "nvidia.com/v1alpha1\nkind: DynamoGraphDeployment", "nvidia.com/v1beta1\nkind: Other"} {
+		result, err := (kubernetesParser{}).Analyze("other.yaml", []byte("apiVersion: "+header+"\nspec: {components: [{podTemplate: {spec: {containers: [{image: wrong}]}}}]}"))
+		if err != nil || len(result.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", header, result, err)
+		}
+	}
+}

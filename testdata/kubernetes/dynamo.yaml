@@ -1,0 +1,12 @@
+apiVersion: nvidia.com/v1beta1
+kind: DynamoGraphDeployment
+metadata:
+  name: example
+spec:
+  components:
+    - name: worker
+      podTemplate:
+        spec:
+          containers:
+            - name: main
+              image: registry.example.org/worker:v2
