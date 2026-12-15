@@ -174,6 +174,20 @@ func TestGitHubActionPinAnnotations(t *testing.T) {
 		{"@main", ""},
 		{"pin @@v2", ""},
 		{"tag=@v2", ""},
+		{"pin v3.1.0", "v3.1.0"},
+		{"v4.3.2 (sha-pinned)", "v4.3.2"},
+		{"v2, pinned 2026-08-09", "v2"},
+		{"v6.2.1; see release notes", "v6.2.1"},
+		{"v5 # note", "v5"},
+		{"v7.1.0 pinned to commit hash", "v7.1.0"},
+		{"v2 https://github.com/owner/actions/commit/abc", "v2"},
+		{"v2.x (sha-pinned)", ""},
+		{"v2_node20 # note", ""},
+		{"v2.1.0 + unreleased changes", ""},
+		{"2026-03-15 pin", ""},
+		{"v2.0.1 v1", ""},
+		{"pin v2 extra", ""},
+		{"upgrade to v2", ""},
 	} {
 		raw := "owner/actions/test@" + sha
 		input := "jobs:\n  test:\n    steps:\n      - uses: '" + raw + "' # " + tc.comment + "\n"

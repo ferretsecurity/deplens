@@ -236,6 +236,9 @@ func githubYAMLField(node *yaml.Node, path ...string) *yaml.Node {
 	return node
 }
 
+// Require an explicit boundary so a suffix such as v2.x cannot become v2.
+var githubAnnotatedVersion = regexp.MustCompile(`^(v[0-9]+(?:\.[0-9]+)*)(?:[,;]\s+\S.*|\s+(?:\([^()]+\)|#\s+\S.*|https://github\.com/\S+|pinned to commit hash|for .+ pinned the tag .+))$`)
+
 func addGitHubVersionComment(dep *DependencyReference, uses *yaml.Node) {
 	if uses == nil || uses.Kind != yaml.ScalarNode || uses.LineComment == "" || strings.TrimSpace(uses.Value) != dep.Raw {
 		return
@@ -244,6 +247,11 @@ func addGitHubVersionComment(dep *DependencyReference, uses *yaml.Node) {
 		return
 	}
 	label := strings.TrimSpace(strings.TrimPrefix(uses.LineComment, "#"))
+	if match := githubAnnotatedVersion.FindStringSubmatch(label); match != nil {
+		label = match[1]
+	} else if strings.HasPrefix(label, "pin v") {
+		label = strings.TrimPrefix(label, "pin ")
+	}
 	// A ratchet annotation repeats the full action path, including any subpath.
 	path, _, _ := strings.Cut(dep.Raw, "@")
 	for _, prefix := range []string{"ratchet:" + path + "@", "tag=", "@", "pin @"} {
