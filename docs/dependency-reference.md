@@ -1042,7 +1042,10 @@ and produces no Buildx reference.
 
 Explicit Rust inputs also accept `stable`, `beta` and `nightly`, optionally
 followed by a calendar date as in `nightly-2026-01-15`. These selectors
-stay in `version_constraint`.
+stay in `version_constraint`. A channel can also specify a target triple
+such as `stable-x86_64-pc-windows-msvc`. The `toolchain` input on
+`dtolnay/rust-toolchain` also accepts relative selectors such as
+`stable 2 weeks ago`. Deplens keeps this text without calculating a date.
 
 For [dtolnay/rust-toolchain](https://github.com/dtolnay/rust-toolchain#example-workflow)
 on GitHub, a channel or numeric Rust 1.x revision also selects the toolchain

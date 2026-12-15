@@ -115,7 +115,7 @@ func githubSetupChannel(tool, value string) bool {
 		"helm", "hugo", "kubectl", "pnpm", "poetry", "renovate", "ruff":
 		return value == "latest"
 	case "rust":
-		return githubRustChannel(value)
+		return githubRustChannel(value) || githubRustTarget.MatchString(value)
 	default:
 		return false
 	}
@@ -134,6 +134,10 @@ func githubRustChannel(value string) bool {
 		return false
 	}
 }
+
+// Only explicit toolchain inputs accept relative dates and target triples.
+var githubRustRelative = regexp.MustCompile(`^stable (1 week|([2-9]|[1-9][0-9]+) weeks) ago$`)
+var githubRustTarget = regexp.MustCompile(`^(stable|beta|nightly)-(x86_64|i686|aarch64)-(pc-windows-(gnu|msvc)|unknown-linux-(gnu|musl)|apple-darwin)$`)
 
 var githubRustRelease = regexp.MustCompile(`^1\.[0-9]+(?:\.[0-9]+)?$`)
 
@@ -216,7 +220,8 @@ func (input githubSetupInput) appendDependencies(deps []DependencyReference, ste
 		}
 		version := strings.TrimSpace(line)
 		bareLTS := input.name == "node" && version == "lts" && (action == "pnpm/setup" || action == "voidzero-dev/setup-vp")
-		if !bareLTS && !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) &&
+		relativeRust := action == "dtolnay/rust-toolchain" && githubRustRelative.MatchString(version)
+		if !bareLTS && !relativeRust && !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) &&
 			!githubSetupChannel(input.name, version) {
 			continue
 		}

@@ -520,3 +520,44 @@ jobs:
 		t.Errorf("%+v", dep)
 	}
 }
+
+func TestGitHubRustExplicitSelectors(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - uses: dtolnay/rust-toolchain@master
+        with: {toolchain: stable 2 weeks ago}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: stable-x86_64-pc-windows-msvc}
+      - uses: dtolnay/rust-toolchain@master
+        with: {toolchain: 1.100}
+      - uses: dtolnay/rust-toolchain@master
+        with: {toolchain: stable 0 weeks ago}
+      - uses: dtolnay/rust-toolchain@master
+        with: {toolchain: stable-unknown-platform}
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with: {toolchain: stable 2 weeks ago}
+      - uses: dtolnay/rust-toolchain@stable-x86_64-pc-windows-msvc
+`))
+	if err != nil || len(got.Dependencies) != 10 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	want := map[string]string{
+		"jobs.build.steps[0].with.toolchain": "stable 2 weeks ago",
+		"jobs.build.steps[1].with.toolchain": "stable-x86_64-pc-windows-msvc",
+		"jobs.build.steps[2].with.toolchain": "1.100",
+	}
+	for _, dep := range got.Dependencies {
+		if dep.Name != "rust" {
+			continue
+		}
+		if dep.Version != "" || want[dep.SourceGroup] != dep.VersionConstraint {
+			t.Errorf("%+v", dep)
+		}
+		delete(want, dep.SourceGroup)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing %v", want)
+	}
+}
