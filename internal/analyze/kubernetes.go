@@ -715,29 +715,43 @@ func (images *workloadImages) addScoped(raw any, path string, scope DependencySc
 // Match one variable in the tag only. Never evaluate template actions.
 var workloadTagVariable = regexp.MustCompile(
 	`^(?:\w[\w.-]*)?` +
-		`(?:\$[a-zA-Z_]\w*|\$?\{[a-zA-Z_]\w*\}|\{\{[ \t]*[a-zA-Z_]\w*[ \t]*\}\}|\[[A-Z][A-Z0-9_-]*\])` +
+		`(?:\$[a-zA-Z_]\w*|\$?\{[a-zA-Z_]\w*\}|\{\{[ \t]*[a-zA-Z_]\w*[ \t]*\}\}|\[[A-Z][A-Z0-9_-]*\]|<[a-zA-Z_][a-zA-Z0-9_ -]*>)` +
 		`[\w.-]*$`,
 )
 
-func workloadImageWithVariableTag(text string) (DependencyReference, bool) {
-	colon := strings.LastIndexByte(text, ':')
-	if colon <= 0 || strings.Contains(text, templateImageMarker) || !workloadTagVariable.MatchString(text[colon+1:]) {
+// Only used after normal parsing fails. A malformed digest cannot establish a
+// version, even if a tag precedes it.
+var incompleteSHA256 = regexp.MustCompile(`^(?:[a-fA-F0-9]{1,64}|REPLACE(?:D)?(?:_[A-Z0-9]+)*)$`)
+
+func incompleteWorkloadImage(text string) (DependencyReference, bool) {
+	if strings.Contains(text, templateImageMarker) {
 		return DependencyReference{}, false
 	}
-	name := text[:colon]
-	parsed, err := reference.Parse(name)
+	prefix, digest, hasDigest := strings.Cut(text, "@sha256:")
+	if hasDigest {
+		if strings.Contains(prefix, "@") || !incompleteSHA256.MatchString(digest) {
+			return DependencyReference{}, false
+		}
+	} else {
+		colon := strings.LastIndexByte(text, ':')
+		if colon <= 0 || !workloadTagVariable.MatchString(text[colon+1:]) {
+			return DependencyReference{}, false
+		}
+		prefix = text[:colon]
+	}
+	parsed, err := reference.Parse(prefix)
 	named, ok := parsed.(reference.Named)
-	if err != nil || !ok || named.Name() != name {
+	if err != nil || !ok || (!hasDigest && named.Name() != prefix) {
 		return DependencyReference{}, false
 	}
-	return DependencyReference{PackageType: "docker", Name: name, Raw: text, OriginKind: OriginRegistry}, true
+	return DependencyReference{PackageType: "docker", Name: named.Name(), Raw: text, OriginKind: OriginRegistry}, true
 }
 
 func (images *workloadImages) addReference(image any, group string, scope DependencyScope) {
 	text, _ := image.(string)
 	dep, ok := dockerImageDependency(text)
 	if _, err := reference.Parse(text); err != nil || !ok {
-		dep, ok = workloadImageWithVariableTag(text)
+		dep, ok = incompleteWorkloadImage(text)
 		if !ok {
 			if strings.Contains(text, templateImageMarker) {
 				images.templatedImage = true
@@ -745,7 +759,7 @@ func (images *workloadImages) addReference(image any, group string, scope Depend
 			images.incomplete = append(images.incomplete, group+" is not a literal container image")
 			return
 		}
-		images.incomplete = append(images.incomplete, group+" has an unresolved image tag")
+		images.incomplete = append(images.incomplete, group+" has an unresolved image tag or digest")
 	}
 	dep.SourceGroup = group
 	dep.Relationship = RelationshipDirect

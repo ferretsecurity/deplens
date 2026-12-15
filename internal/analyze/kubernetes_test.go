@@ -895,8 +895,30 @@ func TestKubernetesVariableTags(t *testing.T) {
 		}
 	}
 	for _, raw := range []string{"${HOST}/app:$TAG", "host:$PORT/app", "repo:1:$TAG", "repo@sha256:$TAG", "repo:$TAG@sha256:abc", "repo:{{ .Values.tag }}", "repo:{{ version | quote }}", "repo:{{tag}", "repo:$", "repo:$TAG/$OTHER", "repo:{{}}", "repo:${TAG:-latest}", "repo:TEMPLATE$", "repo:TEMPLATE$tail", "repo:---$TAG", "repo:{{tag}}:suffix"} {
-		if d, ok := workloadImageWithVariableTag(raw); ok {
+		if d, ok := incompleteWorkloadImage(raw); ok {
 			t.Fatal(raw, d)
+		}
+	}
+}
+
+func TestKubernetesIncompleteImageSelectors(t *testing.T) {
+	const repo = "localhost:5000/team/app"
+	for _, suffix := range []string{":<IMAGE_TAG>", ":<LATEST TAGGED RELEASE>", "@sha256:REPLACED_BY_RELEASE", "@sha256:abc", ":1.2@sha256:123456"} {
+		var images workloadImages
+		images.addReference(repo+suffix, "spec.image", ScopeRuntime)
+		if len(images.dependencies) != 1 || len(images.incomplete) != 1 {
+			t.Fatal(suffix, images)
+		}
+		d := images.dependencies[0]
+		if d.Name != repo || d.Raw != repo+suffix || d.Version != "" || d.Attributes["digest"] != "" || d.OriginKind != OriginRegistry {
+			t.Fatal(d)
+		}
+	}
+	for _, raw := range []string{"repo@sha256:", "repo@sha256:not-hex", "repo@sha256:abc@sha256:123", "repo@sha256:REPLACEMENT", "$HOST/repo@sha256:123", "repo:bad!@sha256:abc", "registry:5000/repo:<tag", "repo:<a/b>", "repo:< >", "repo:<>", "repo:1:<tag>"} {
+		var images workloadImages
+		images.addReference(raw, "spec.image", ScopeRuntime)
+		if len(images.dependencies) != 0 || len(images.incomplete) != 1 {
+			t.Fatal(raw, images)
 		}
 	}
 }

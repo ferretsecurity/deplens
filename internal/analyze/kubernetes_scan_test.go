@@ -424,3 +424,24 @@ func TestKubernetesVariableTagScan(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestKubernetesIncompleteImageScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "partial-image.yaml")
+	if len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(s)
+	}
+	want := map[string]string{"example.org/demo": "spec.template.spec.containers[0].image", "example.org/helper": "spec.template.spec.containers[1].image"}
+	for _, d := range s.Dependencies {
+		if d.Version != "" || d.Attributes["digest"] != "" || d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime {
+			t.Fatal(d)
+		}
+		delete(want, d.Name)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}

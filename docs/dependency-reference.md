@@ -823,6 +823,10 @@ The `source_group` gives the field path within the document, for example
 an incomplete extraction diagnostic. A literal repository with a simple tag
 variable such as `app:${TAG}` or `app:v{{ version }}` retains its name and raw
 expression. Extraction is partial and the version stays empty.
+The same applies to angle-bracket placeholders such as `app:<tag>`, truncated
+SHA-256 digests and explicit replacement markers such as `app@sha256:REPLACE`.
+An invalid digest leaves both the digest and version empty, even when the
+original image includes a tag.
 
 Embedded manifests retain their parent field in `source_group`. kOps file tasks
 use `contents` or `Contents`. Argo resource templates use

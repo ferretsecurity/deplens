@@ -72,7 +72,7 @@ Skaffold v2–v4 configurations support local build, test and Helm image referen
 
 Kubernetes Pod specs support Go build imports in `ko://` images. GitOps detection includes Flux buckets and recognizes templated Flux Git and Rancher Helm URLs as unresolved sources.
 
-Kubernetes images with a literal repository and a simple variable tag retain the repository name without a resolved version.
+Kubernetes images with a literal repository and a variable tag or an incomplete SHA-256 digest retain the repository name without a resolved version.
 
 The Kubernetes detector reads OCI URLs from Higress WasmPlugin and Flux OCIRepository, plus images in PodList, legacy OpenShift DeploymentConfig, CloudNativePG, OpenTelemetry, OLM catalogs (including ConfigMap entries), OpenShift templates with parameterized workload kinds, ClickHouse, Milvus, KServe, Kanister, Zeabur, KubeVela applications and revisions (including task, daemon, statefulset, embedded workloads and explicit Nocalhost development images), ax.io task profiles, Chaos Mesh and Argo inline workflows.
 
