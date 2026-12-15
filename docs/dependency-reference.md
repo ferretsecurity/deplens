@@ -923,6 +923,13 @@ Steps inside a `parallel` list use the same extraction rules. For example,
 `jobs.build.steps[0].parallel[1].with.version` identifies the second
 parallel step inside the first step of the build job.
 
+For `baptiste0928/cargo-install`, the `crate` input names a direct Cargo
+build dependency. Its source group ends in `.with.crate`. For example,
+`crate: cargo-nextest` produces a registry reference even when no version
+is supplied. A literal `version` such as `=0.9.152` stays in
+`version_constraint`. A literal HTTPS `git` input sets the Git origin
+and `attributes.source_url`. Dynamic inputs do not supply a version.
+
 Supported actions include `actions/setup-node`, `actions/setup-python`,
 `actions/setup-go`, `actions/setup-java`, `actions/setup-dotnet`,
 `ruby/setup-ruby`, `pnpm/action-setup`, `astral-sh/setup-uv`, and

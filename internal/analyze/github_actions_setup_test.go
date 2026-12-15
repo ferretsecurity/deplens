@@ -481,3 +481,42 @@ jobs:
 		}
 	}
 }
+
+func TestGitHubCargoInstall(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - uses: baptiste0928/cargo-install@v3
+        with: {crate: cargo-nextest, version: '=0.9.152'}
+      - uses: baptiste0928/cargo-install@v3
+        with: {crate: cargo-insta}
+      - uses: baptiste0928/cargo-install@v3
+        with: {crate: cross, git: https://github.com/cross-rs/cross}
+      - uses: baptiste0928/cargo-install@v3
+        with: {crate: tool, version: 0.10}
+      - uses: baptiste0928/cargo-install@v3
+        with: {crate: example, version: '${{ matrix.version }}'}
+      - uses: other/cargo-install@v3
+        with: {crate: ignored}
+      - uses: baptiste0928/cargo-install@v3
+        with: {crate: '${{ matrix.crate }}'}
+      - uses: baptiste0928/cargo-install@v3
+        with: {crate: bad/name}
+      - uses: baptiste0928/cargo-install@v3
+        with: {crate: ignored, git: '${{ inputs.source }}'}
+`))
+	if err != nil || len(got.Dependencies) != 14 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for name, v := range map[string]string{"cargo-nextest": "=0.9.152", "cargo-insta": "", "tool": "0.10", "example": ""} {
+		dep := dependencyByName(t, got.Dependencies, name)
+		if dep.PackageType != "cargo" || dep.OriginKind != OriginRegistry || dep.Scope != ScopeBuild || dep.Relationship != RelationshipDirect || dep.VersionConstraint != v || dep.Version != "" {
+			t.Errorf("%+v", dep)
+		}
+	}
+	dep := dependencyByName(t, got.Dependencies, "cross")
+	if dep.SourceGroup != "jobs.build.steps[2].with.crate" || dep.OriginKind != OriginGit || dep.Attributes["source_url"] != "https://github.com/cross-rs/cross" || dep.VersionConstraint != "" {
+		t.Errorf("%+v", dep)
+	}
+}

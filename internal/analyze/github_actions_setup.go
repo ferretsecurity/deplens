@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -170,6 +171,8 @@ func appendGitHubSetupDependencies(deps []DependencyReference, action Dependency
 		return append(deps, githubSetupReference("rust", action.VersionConstraint, fmt.Sprintf("%s[%d].uses", group, index)))
 	}
 	switch name {
+	case "baptiste0928/cargo-install":
+		return appendGitHubCargoInstall(deps, githubYAMLField(step, "with"), fmt.Sprintf("%s[%d].with.crate", group, index))
 	case "helm/kind-action":
 		deps = appendGitHubSetupImage(deps, step, group, index, "node_image", nil)
 	case "renovatebot/github-action":
@@ -262,4 +265,39 @@ func appendGitHubSetupImage(deps []DependencyReference, step *yaml.Node, group s
 	dep.Scope = ScopeBuild
 	dep.Relationship = RelationshipDirect
 	return append(deps, dep)
+}
+
+var githubCrateName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_-]*$`)
+
+func appendGitHubCargoInstall(deps []DependencyReference, inputs *yaml.Node, group string) []DependencyReference {
+	crate := githubYAMLField(inputs, "crate")
+	if crate == nil || crate.Kind != yaml.ScalarNode || crate.Tag != "!!str" {
+		return deps
+	}
+	name := strings.TrimSpace(crate.Value)
+	if !githubCrateName.MatchString(name) {
+		return deps
+	}
+	fields := map[string]any{}
+	if git := githubYAMLField(inputs, "git"); git != nil {
+		raw := strings.TrimSpace(git.Value)
+		u, err := url.Parse(raw)
+		if git.Kind != yaml.ScalarNode || strings.Contains(raw, "$") || err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Path == "" || u.RawQuery != "" || u.Fragment != "" {
+			return deps
+		}
+		fields["git"] = raw
+	}
+	if version := githubYAMLField(inputs, "version"); version != nil && version.Kind == yaml.ScalarNode {
+		value := strings.TrimSpace(version.Value)
+		if githubVersionLabel.MatchString(value) || githubToolWildcard.MatchString(value) || githubToolRange.MatchString(value) {
+			fields["version"] = value
+		}
+	}
+	// Unlike a registry entry in Cargo.toml, cargo install allows an omitted version.
+	dep, ok, _ := cargoManifestDependency(name, fields, cargoManifestGroup{name: group, scope: ScopeBuild, relationship: RelationshipDirect})
+	if ok {
+		dep.PackageType = "cargo"
+		deps = append(deps, dep)
+	}
+	return deps
 }
