@@ -73,6 +73,13 @@ rules:
     filename-regex: '^(GNUmakefile|[Mm]akefile|.+\.mk)$'
     analyzer:
       type: makefile-go-install
+  - id: circleci
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.circleci/*'
+    filename-regex: '^config\.ya?ml$'
+    analyzer:
+      type: circleci
   - id: travis-ci
     package-type: npm
     form: automation-definition

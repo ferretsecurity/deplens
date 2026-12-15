@@ -52,6 +52,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newNixFlakeParser)
 	case "nix-flake-lock":
 		return decodeAndCreate(raw.Analyzer, newNixFlakeLockParser)
+	case "circleci":
+		return decodeAndCreate(raw.Analyzer, newCircleCIParser)
 	case "travis-ci":
 		return decodeAndCreate(raw.Analyzer, newTravisCIParser)
 	case "makefile-go-install":

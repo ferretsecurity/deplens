@@ -4061,6 +4061,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("gitlab-ci"),
 		DetectorID("gitlab-ci-fragment"),
 		DetectorID("makefile-go-install"),
+		DetectorID("circleci"),
 		DetectorID("travis-ci"),
 		DetectorID("python-requirements"),
 		DetectorID("python-requirements-dir"),
