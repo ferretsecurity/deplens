@@ -74,3 +74,14 @@ func TestDenoLockParserReturnsConclusiveEmptyForVersionOnlyFile(t *testing.T) {
 		t.Fatalf("result = %+v", result)
 	}
 }
+
+func TestDenoLockDuplicateKeysAcrossLayoutsAreComplete(t *testing.T) {
+	content := []byte(`{"version":"5","npm":{"a@1.0.0":{}},"packages":{"npm":{"a@1.0.0":{}}}}`)
+	result, err := (denoLockParser{}).Analyze("deno.lock", content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Dependencies) != 1 || result.Analysis.Extraction != ExtractionComplete || len(result.Diagnostics) != 0 {
+		t.Fatalf("expected one resolved dependency without warnings, got %+v", result)
+	}
+}

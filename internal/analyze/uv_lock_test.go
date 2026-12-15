@@ -314,6 +314,20 @@ source = { virtual = "packages/demo" }
 	const nameOnlyEdge = `dependencies = [{ name = "demo-root" }]` + "\n"
 	const matchingEdge = `dependencies = [{ name = "demo-root", version = "1.2.0.dev0", source = { editable = "." } }]` + "\n"
 
+	t.Run("unnamed parent", func(t *testing.T) {
+		content := "version = 1\n" + root + "\n[[package]]\n" + nameOnlyEdge
+		result, err := (uvLockParser{}).Analyze("uv.lock", []byte(content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !result.Recognized || result.Analysis.Extraction != ExtractionUnsupported || len(result.Dependencies) != 0 {
+			t.Fatalf("expected an incomplete package without a resolved root dependency, got %+v", result)
+		}
+		if len(result.Projects) != 1 || result.Projects[0].Name != "demo-root" {
+			t.Fatalf("expected the editable project, got %+v", result.Projects)
+		}
+	})
+
 	cases := []struct {
 		name     string
 		packages string
@@ -347,7 +361,6 @@ name = "demo-root"
 		{"empty explicit version", root + parent + `dependencies = [{ name = "demo-root", version = "" }]`, false},
 		{"empty explicit source", root + parent + `dependencies = [{ name = "demo-root", source = {} }]`, false},
 		{"self edge", root + matchingEdge + parent, false},
-		{"unnamed parent", root + "\n[[package]]\n" + nameOnlyEdge, false},
 		{"metadata declaration", root + parent + `
 [package.metadata]
 requires-dist = [{ name = "demo-root", specifier = "==1.2.0.dev0" }]
