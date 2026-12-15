@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -16,15 +17,39 @@ func newScalaSBTBuildParser(scalaSBTBuildMatcherConfig) (sourceAnalyzer, error) 
 }
 
 func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	cleaned, err := stripExecutableDSLComments(path, string(content))
+	cleaned, code, err := jvmBuildLexicalContent(path, string(content), "sbt build")
 	if err != nil {
 		return sourceAnalyzerResult{}, err
 	}
 
 	dependencies := make([]DependencyReference, 0)
 	seen := make(map[string]struct{})
-	for _, match := range scalaSBTDependencyDeclaration.FindAllStringSubmatch(cleaned, -1) {
-		dependency := scalaSBTDependency(match[1], match[2], match[3], match[4], match[5])
+	plugins := filepath.Base(path) == "plugins.sbt"
+	for _, loc := range scalaSBTDependencyDeclaration.FindAllStringSubmatchIndex(cleaned, -1) {
+		// The percent operator must be executable code, not text in a quoted example.
+		if code[loc[4]] != '%' || strings.HasPrefix(strings.TrimLeft(cleaned[loc[1]:], " \t"), "+") {
+			continue
+		}
+		group, artifact, version := cleaned[loc[2]:loc[3]], cleaned[loc[6]:loc[7]], cleaned[loc[8]:loc[9]]
+		if strings.ContainsAny(group+artifact+version, "$\\{}") {
+			continue
+		}
+		config := ""
+		if loc[10] >= 0 {
+			config = cleaned[loc[10]:loc[11]]
+		}
+		dependency := scalaSBTDependency(group, cleaned[loc[4]:loc[5]], artifact, version, config)
+		if plugins {
+			dependency.Scope = ScopeBuild
+			start := strings.LastIndexByte(cleaned[:loc[0]], '\n') + 1
+			prefix := strings.TrimSpace(cleaned[start:loc[0]])
+			if strings.HasPrefix(prefix, "libraryDependencySchemes") {
+				continue
+			}
+			if strings.HasPrefix(prefix, "addSbtPlugin") {
+				dependency.SourceGroup = "addSbtPlugin"
+			}
+		}
 		key := dependency.Raw + "\x00" + string(dependency.Scope)
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 	}
@@ -48,4 +73,26 @@ func scalaSBTDependency(group, crossVersion, artifact, version, configuration st
 		Relationship:      RelationshipDirect,
 		Scope:             scope,
 	}
+}
+
+type scalaSBTPropertiesConfig struct{}
+type scalaSBTPropertiesParser struct{}
+
+func newScalaSBTPropertiesParser(scalaSBTPropertiesConfig) (sourceAnalyzer, error) {
+	return scalaSBTPropertiesParser{}, nil
+}
+
+var sbtVersionProperty = regexp.MustCompile(`^sbt\.version(?:[ \t]*[=:][ \t]*|[ \t]+)(.*)$`)
+var sbtLiteralVersion = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)+(?:[-+][A-Za-z0-9._-]+)?$`)
+
+func (scalaSBTPropertiesParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
+	v := javaProperty(content, sbtVersionProperty)
+	if v == "" {
+		return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
+	}
+	if !sbtLiteralVersion.MatchString(v) {
+		return semanticAnalyzerResult(nil, []string{"sbt.version is not a literal version"}), nil
+	}
+	dep := DependencyReference{PackageType: "generic", Name: "sbt", Version: v, Raw: "sbt.version=" + v, SourceGroup: "sbt.version", Scope: ScopeBuild, Relationship: RelationshipDirect}
+	return semanticAnalyzerResult([]DependencyReference{dep}, nil), nil
 }

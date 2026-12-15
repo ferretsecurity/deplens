@@ -180,6 +180,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newGradleVersionCatalogParser)
 	case "scala-mill":
 		return decodeAndCreate(raw.Analyzer, newScalaMillParser)
+	case "scala-sbt-properties":
+		return decodeAndCreate(raw.Analyzer, newScalaSBTPropertiesParser)
 	case "scala-sbt-build":
 		return decodeAndCreate(raw.Analyzer, newScalaSBTBuildParser)
 	case "gemfile":

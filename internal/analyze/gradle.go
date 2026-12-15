@@ -62,7 +62,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	loadCatalog := sync.OnceValues(func() (gradleLibraryCatalog, error) {
 		return loadGradleLibraryCatalog(root, path)
 	})
-	cleaned, code, err := gradleLexicalContent(path, string(content))
+	cleaned, code, err := jvmBuildLexicalContent(path, string(content), "Gradle build")
 	if err != nil {
 		return sourceAnalyzerResult{}, err
 	}
@@ -417,9 +417,9 @@ func executableDSLMatchingBrace(content string, start int) (int, bool) {
 	return 0, false
 }
 
-// gradleLexicalContent keeps byte offsets aligned between comment-free source and
+// jvmBuildLexicalContent keeps byte offsets aligned between comment-free source and
 // executable code. Discovery uses code; declaration classification uses source.
-func gradleLexicalContent(path, content string) (string, string, error) {
+func jvmBuildLexicalContent(path, content, format string) (string, string, error) {
 	source, code := []byte(content), []byte(content)
 	mask := func(target []byte, start, end int) {
 		for i := start; i < end; i++ {
@@ -434,7 +434,7 @@ func gradleLexicalContent(path, content string) (string, string, error) {
 		case strings.HasPrefix(content[index:], "/*"):
 			end := strings.Index(content[index+2:], "*/")
 			if end < 0 {
-				return "", "", fmt.Errorf("parse Gradle build %q: unterminated block comment", path)
+				return "", "", fmt.Errorf("parse %s %q: unterminated block comment", format, path)
 			}
 			index += end + 4
 			mask(source, start, index)
@@ -455,7 +455,7 @@ func gradleLexicalContent(path, content string) (string, string, error) {
 				index++
 			}
 			if index >= len(content) {
-				return "", "", fmt.Errorf("parse Gradle build %q: unterminated pattern", path)
+				return "", "", fmt.Errorf("parse %s %q: unterminated pattern", format, path)
 			}
 			index++
 			mask(source, start, index)
@@ -483,7 +483,7 @@ func gradleLexicalContent(path, content string) (string, string, error) {
 				index++
 			}
 			if !closed {
-				return "", "", fmt.Errorf("parse Gradle build %q: unterminated quoted string", path)
+				return "", "", fmt.Errorf("parse %s %q: unterminated quoted string", format, path)
 			}
 		default:
 			index++

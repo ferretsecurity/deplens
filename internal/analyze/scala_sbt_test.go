@@ -66,3 +66,35 @@ func TestScalaSBTBuildWithoutDependenciesIsAbsent(t *testing.T) {
 		t.Fatalf("source = %+v", source)
 	}
 }
+
+func TestSBTPluginLiterals(t *testing.T) {
+	got, err := (scalaSBTBuildParser{}).Analyze("plugins.sbt", []byte(`
+// addSbtPlugin("wrong" % "comment" % "1")
+/* "wrong" % "comment" % "2" */
+val example = """ "wrong" % "quoted" % "1" """
+addSbtPlugin("wrong" % "computed" % "1" + suffix)
+libraryDependencySchemes += "wrong" %% "scheme" % "always"
+addSbtPlugin("org.example" % "plugin" % "2.3")
+`))
+	if err != nil || len(got.Dependencies) != 1 {
+		t.Fatalf("plugins %+v %v", got, err)
+	}
+	d := got.Dependencies[0]
+	if d.Name != "org.example:plugin" || d.Scope != ScopeBuild || d.SourceGroup != "addSbtPlugin" || d.VersionConstraint != "[2.3]" {
+		t.Fatalf("plugin %+v", d)
+	}
+}
+
+func TestSBTVersionProperty(t *testing.T) {
+	parser := scalaSBTPropertiesParser{}
+	got, err := parser.Analyze("build.properties", []byte("# sbt.version=9\nsbt.version=1.0\nsbt.version : 2.0.0-RC1\n"))
+	if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Version != "2.0.0-RC1" {
+		t.Fatalf("properties %+v %v", got, err)
+	}
+	for _, text := range []string{"! sbt.version=9", "other.sbt.version=1.0", "sbt.version=${version}", "sbt.version=latest"} {
+		got, err := parser.Analyze("build.properties", []byte(text))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", text, got, err)
+		}
+	}
+}

@@ -18,22 +18,7 @@ var gradleDistributionProperty = regexp.MustCompile(`^distributionUrl(?:[ \t]*[=
 var gradleDistributionName = regexp.MustCompile(`^gradle-([0-9]+(?:\.[0-9]+)+(?:-[a-zA-Z0-9.]+(?:-[a-zA-Z0-9.]+)*)?)-(?:all|bin)\.zip$`)
 
 func (gradleWrapperParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
-	var raw, pending string
-	for _, line := range strings.Split(string(content), "\n") {
-		line = strings.TrimSpace(line)
-		if pending == "" && (strings.HasPrefix(line, "#") || strings.HasPrefix(line, "!")) {
-			continue
-		}
-		line = pending + line
-		pending = ""
-		if strings.HasSuffix(line, `\`) && !strings.HasSuffix(line, `\\`) {
-			pending = strings.TrimSuffix(line, `\`)
-			continue
-		}
-		if match := gradleDistributionProperty.FindStringSubmatch(line); match != nil {
-			raw = strings.ReplaceAll(match[1], `\:`, ":")
-		}
-	}
+	raw := strings.ReplaceAll(javaProperty(content, gradleDistributionProperty), `\:`, ":")
 	if raw == "" {
 		return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
 	}
@@ -47,4 +32,24 @@ func (gradleWrapperParser) Analyze(_ string, content []byte) (sourceAnalyzerResu
 	}
 	dep := DependencyReference{Raw: raw, Name: "gradle", Version: match[1], SourceGroup: "distributionUrl", Scope: ScopeBuild, Relationship: RelationshipDirect, OriginKind: OriginURL, Attributes: map[string]string{"source_url": raw}}
 	return semanticAnalyzerResult([]DependencyReference{dep}, nil), nil
+}
+
+func javaProperty(content []byte, property *regexp.Regexp) string {
+	var raw, pending string
+	for _, line := range strings.Split(string(content), "\n") {
+		line = strings.TrimSpace(line)
+		if pending == "" && (strings.HasPrefix(line, "#") || strings.HasPrefix(line, "!")) {
+			continue
+		}
+		line = pending + line
+		pending = ""
+		if strings.HasSuffix(line, `\`) && !strings.HasSuffix(line, `\\`) {
+			pending = strings.TrimSuffix(line, `\`)
+			continue
+		}
+		if match := property.FindStringSubmatch(line); match != nil {
+			raw = match[1]
+		}
+	}
+	return raw
 }

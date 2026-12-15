@@ -1443,3 +1443,9 @@ A literal `id("org.example.tool") version "1.2"` in a `plugins` block produces a
 ### Bazel module dependencies
 
 A top-level `bazel_dep(name = "rules_cc", version = "0.2.16")` declares a direct generic dependency named `rules_cc`. Deplens records the requested version in `version_constraint`, leaves the resolved `version` empty and sets `source_group` to `bazel_dep`. The default scope is `build`. A literal `dev_dependency = True` sets it to `development`. A repository alias does not change the module name. For a computed version, Deplens keeps the literal name and reports incomplete extraction.
+
+### sbt project files
+
+Deplens reads literal Maven coordinates from `project/plugins.sbt` and `project/Dependencies.scala` using the same Maven constraint format as `build.sbt`. Plugin file dependencies use build scope. Direct `addSbtPlugin` calls use the source group `addSbtPlugin`. The scanner does not execute Scala or evaluate computed versions.
+
+In `project/build.properties`, `sbt.version=1.10.7` yields a generic build dependency named `sbt`, with version `1.10.7` and source group `sbt.version`.
