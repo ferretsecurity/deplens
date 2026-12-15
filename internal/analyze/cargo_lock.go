@@ -32,8 +32,10 @@ func (p cargoLockParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 	}
 
 	var dependencies []DependencyReference
-	for _, pkg := range file.Packages {
+	var incomplete []string
+	for i, pkg := range file.Packages {
 		if pkg.Name == "" || pkg.Version == "" {
+			incomplete = append(incomplete, fmt.Sprintf("package[%d]: expected a package name and version", i))
 			continue
 		}
 		dep := DependencyReference{
@@ -59,11 +61,10 @@ func (p cargoLockParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 		return sourceAnalyzerResult{}, nil
 	}
 
-	result := semanticAnalyzerResult(dependencies, nil)
 	if file.Version != nil && *file.Version != 3 && *file.Version != 4 {
-		return withUnsupportedLockfileVersions(result, "Cargo", fmt.Sprint(*file.Version)), nil
+		return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "Cargo", fmt.Sprint(*file.Version)), nil
 	}
-	return result, nil
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
 func parseCargoLockOrigin(source string, attributes map[string]string) (OriginKind, map[string]string) {

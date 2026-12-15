@@ -69,9 +69,11 @@ func (p uvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 
 	referenced := uvLockReferencedRoots(&meta, packages, file.Packages)
 	var projects []ProjectIdentity
+	var incomplete []string
 	dependencies := make([]DependencyReference, 0, len(packages))
 	for i, pkg := range packages {
 		if pkg.Name == "" {
+			incomplete = append(incomplete, fmt.Sprintf("package[%d]: expected a package name", i))
 			continue
 		}
 		if pkg.Source != nil {
@@ -95,6 +97,7 @@ func (p uvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 			}
 		}
 		if pkg.Version == "" {
+			incomplete = append(incomplete, fmt.Sprintf("package[%d]: expected a package version", i))
 			continue
 		}
 		origin := OriginRegistry
@@ -120,15 +123,13 @@ func (p uvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	if len(dependencies) == 0 {
 		dependencies = nil
 	}
-	result := sourceAnalyzerResult{
-		Recognized:   true,
-		Analysis:     completeAnalysis(dependencies),
-		Projects:     projects,
-		Dependencies: dependencies,
-	}
 	if *file.Version != 1 {
+		result := semanticAnalyzerResult(dependencies, nil)
+		result.Projects = projects
 		return withUnsupportedLockfileVersions(result, "uv", fmt.Sprint(*file.Version)), nil
 	}
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	result.Projects = projects
 	return result, nil
 }
 
