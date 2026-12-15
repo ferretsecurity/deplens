@@ -120,3 +120,4 @@
 122,595e791b,Resolve KubeVela images from local Deployment definitions v110,13,13,0,0,158369,0,22.25,2928
 123,674f85c6,"Extract cluster, virtual machine and build images from typed manifests v111",24,31,16,0,158440,0,22.9,2765
 124,1a85f1e0,"Read Argo plugin images, workflow labels and Chainsaw test resources v112",7,8,1,0,158456,0,22.19,2675
+125,b54b2e4e,Keep literal image names when dotted template fields supply tags v113,3,11,0,0,158470,0,23.3,2765
