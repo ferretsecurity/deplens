@@ -1494,6 +1494,13 @@ rules:
     generate: python-requirements
     analyzer:
       type: terraform-glue-python
+  - id: azure-bicep
+    form: manifest
+    roles: [declaration, constraint]
+    package-type: generic
+    filename-regex: '^.+\.bicep$'
+    analyzer:
+      type: azure-bicep
   - id: terraform-providers
     form: manifest
     roles: [declaration, constraint]

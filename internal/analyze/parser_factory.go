@@ -20,6 +20,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 	}
 
 	switch raw.Analyzer.Type {
+	case "azure-bicep":
+		return decodeAndCreate(raw.Analyzer, newBicepParser)
 	case "terraform-providers":
 		return decodeAndCreate(raw.Analyzer, newTerraformProvidersParser)
 	case "terraform-lock":
