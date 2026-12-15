@@ -89,9 +89,12 @@ var githubSetupInputs = map[string][]githubSetupInput{
 	"supabase/setup-cli":                   {{"version", "supabase"}},
 	"superfly/flyctl-actions/setup-flyctl": {{"version", "flyctl"}},
 	"swift-actions/setup-swift":            {{"swift-version", "swift"}},
-	"terraform-linters/setup-tflint":       {{"tflint_version", "tflint"}},
-	"voidzero-dev/setup-vp":                {{"node-version", "node"}, {"version", "vite-plus"}},
-	"zizmorcore/zizmor-action":             {{"version", "zizmor"}},
+
+	"tempoxyz/gh-actions/vendor/pnpm/action-setup": {{"version", "pnpm"}},
+
+	"terraform-linters/setup-tflint": {{"tflint_version", "tflint"}},
+	"voidzero-dev/setup-vp":          {{"node-version", "node"}, {"version", "vite-plus"}},
+	"zizmorcore/zizmor-action":       {{"version", "zizmor"}},
 }
 
 var githubToolWildcard = regexp.MustCompile(`^[vV]?[0-9]+(?:\.[0-9]+)?\.[xX*]$`)

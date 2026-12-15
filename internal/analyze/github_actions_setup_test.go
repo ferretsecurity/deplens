@@ -831,3 +831,32 @@ func TestSetupJavaEarlyAccess(t *testing.T) {
 		t.Errorf("missing %v", want)
 	}
 }
+
+func TestVendoredPnpmSetup(t *testing.T) {
+	const workflow = `jobs:
+  test:
+    steps:
+      - uses: tempoxyz/gh-actions/vendor/pnpm/action-setup@v1
+        with: {version: 10.1.2}
+      - uses: other/gh-actions/vendor/pnpm/action-setup@v1
+        with: {version: 10.1.3}
+      - uses: tempoxyz/gh-actions/vendor/pnpm/action-setup/example@v1
+        with: {version: 10.1.4}
+      - uses: tempoxyz/gh-actions/vendor/pnpm/action-setup@v1
+        with: {version: "${{ inputs.version }}"}
+      - uses: tempoxyz/gh-actions/vendor/pnpm/action-setup@v1
+`
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(workflow))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tools []DependencyReference
+	for _, dep := range got.Dependencies {
+		if dep.Name == "pnpm" {
+			tools = append(tools, dep)
+		}
+	}
+	if len(tools) != 1 || tools[0].VersionConstraint != "10.1.2" || tools[0].SourceGroup != "jobs.test.steps[0].with.version" {
+		t.Fatalf("%+v", got.Dependencies)
+	}
+}

@@ -1004,6 +1004,7 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `pdm-project/setup-pdm` | `version` | `pdm` |
 | `peaceiris/actions-hugo` | `hugo-version` | `hugo` |
 | `pnpm/setup` | `version` | `pnpm` |
+| `tempoxyz/gh-actions/vendor/pnpm/action-setup` | `version` | `pnpm` |
 | `pnpm/setup` | `runtime` with a `node@` prefix | `node` |
 | `voidzero-dev/setup-vp` | `node-version` | `node` |
 | `prefix-dev/setup-pixi` | `pixi-version` | `pixi` |
