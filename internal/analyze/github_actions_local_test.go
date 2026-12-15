@@ -58,3 +58,36 @@ runs:
 		}
 	}
 }
+
+func TestScanForwardedJDK(t *testing.T) {
+	root := t.TempDir()
+	const action = `inputs: {java-version: {required: true}}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        java-version: ${{ inputs.java-version }}
+`
+	for name, pkg := range map[string]string{"jdk": "jdk", "jre": "jre", "dynamic": "${{ inputs.package }}"} {
+		mustWriteFile(t, filepath.Join(root, ".github/actions", name, "action.yml"), action+"        java-package: "+pkg+"\n")
+	}
+	mustWriteFile(t, filepath.Join(root, ".github/workflows/test.yml"), `jobs:
+  build:
+    steps:
+      - uses: ./.github/actions/jdk
+        with: {java-version: 17}
+      - uses: ./.github/actions/jre
+        with: {java-version: 21}
+      - uses: ./.github/actions/dynamic
+        with: {java-version: 25}
+`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, ".github/workflows/test.yml")
+	if len(s.Dependencies) != 4 || dependencyByName(t, s.Dependencies, "java").VersionConstraint != "17" {
+		t.Errorf("%+v", s)
+	}
+}

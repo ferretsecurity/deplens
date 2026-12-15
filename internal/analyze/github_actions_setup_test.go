@@ -798,3 +798,36 @@ func TestSetupMiseMinimumAndJavaRuntime(t *testing.T) {
 		t.Errorf("missing %v", want)
 	}
 }
+
+func TestSetupJavaEarlyAccess(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`jobs:
+  build:
+    steps:
+      - uses: oracle-actions/setup-java@v1
+        with: {release: EA}
+      - uses: graalvm/setup-graalvm@v1
+        with: {java-version: latest-ea}
+      - uses: oracle-actions/setup-java@v1
+        with: {release: "${{ matrix.release }}", version: 21}
+      - uses: other/setup-java@v1
+        with: {release: EA}
+      - uses: actions/setup-node@v5
+        with: {node-version: EA}
+`))
+	if err != nil || len(got.Dependencies) != 7 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	want := map[string]string{"jobs.build.steps[0].with.release": "EA", "jobs.build.steps[1].with.java-version": "latest-ea"}
+	for _, dep := range got.Dependencies {
+		if dep.Scope != ScopeBuild {
+			continue
+		}
+		if dep.Name != "java" || dep.Version != "" || want[dep.SourceGroup] != dep.VersionConstraint {
+			t.Errorf("%+v", dep)
+		}
+		delete(want, dep.SourceGroup)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing %v", want)
+	}
+}

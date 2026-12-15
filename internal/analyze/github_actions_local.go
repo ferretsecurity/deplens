@@ -34,10 +34,16 @@ func (l *localSetup) collect(steps *yaml.Node, group string, inputs *yaml.Node) 
 		if !local && inputs == nil {
 			continue
 		}
-		for _, tool := range []string{"node", "python", "go"} {
+		for _, tool := range []string{"node", "python", "go", "java"} {
 			action := "actions/setup-" + tool
 			if !local && (!strings.EqualFold(name, action) || ref == "" || strings.ContainsAny(ref, "$ {}@")) {
 				continue
+			}
+			if tool == "java" && !local {
+				pkg := githubYAMLField(step, "with", "java-package")
+				if pkg != nil && (pkg.Kind != yaml.ScalarNode || pkg.Value != "jdk") {
+					continue
+				}
 			}
 			field := tool + "-version"
 			arg := githubYAMLField(step, "with", field)

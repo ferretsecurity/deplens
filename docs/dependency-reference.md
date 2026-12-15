@@ -935,7 +935,7 @@ with `version_constraint` set to `22.x`. Its `source_group` points to the
 specific input, such as `jobs.build.steps[0].with.node-version`.
 
 A workflow or composite action calling `./.github/actions/…` can also
-declare a literal Node.js, Python or Go version. Deplens checks that the
+declare a literal Node.js, Python, Go or JDK version. Deplens checks that the
 local composite declares the corresponding input and forwards it directly
 to the matching official setup action. For example, `node-version: 22`
 at the call site and `node-version: ${{ inputs.node-version }}` on
@@ -1038,6 +1038,7 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `pulumi/actions` | `pulumi-version` | `pulumi` |
 | `chia-network/actions/setup-python` | `python-version` | `python` |
 | `conda-incubator/setup-miniconda` | `python-version` | `python` |
+| `oracle-actions/setup-java` | `release` | `java` |
 | `graalvm/setup-graalvm` | `java-version` | `java` |
 | `graalvm/setup-graalvm` | `version` | `graalvm` |
 | `helm/chart-releaser-action` | `version` | `chart-releaser` |
@@ -1094,6 +1095,7 @@ in `version_constraint` and leaves `version` empty.
 | Deno | `latest`, `canary`, `vx.x.x` |
 | Foundry | `nightly` |
 | GraalVM | `mandrel-latest`, innovation releases such as `25i-latest` |
+| Java | `EA`, `latest-ea` |
 | Julia | `lts` |
 | prek | `latest-known` |
 | golangci-lint | `latest`, full commit hashes |

@@ -70,6 +70,7 @@ var githubSetupInputs = map[string][]githubSetupInput{
 	"moonrepo/setup-rust":                  {{"channel", "rust"}},
 	"mozilla-actions/sccache-action":       {{"version", "sccache"}},
 	"opentofu/setup-opentofu":              {{"tofu_version", "tofu"}},
+	"oracle-actions/setup-java":            {{"release", "java"}},
 	"oven-sh/setup-bun":                    {{"bun-version", "bun"}},
 	"pdm-project/setup-pdm":                {{"version", "pdm"}},
 	"peaceiris/actions-hugo":               {{"hugo-version", "hugo"}},
@@ -145,6 +146,8 @@ func githubSetupChannel(tool, value string) bool {
 		return value == "mandrel-latest" || githubGraalVMInnovation.MatchString(value)
 	case "foundry":
 		return value == "nightly"
+	case "java":
+		return value == "EA" || value == "latest-ea"
 	case "julia":
 		return value == "lts"
 	case "prek":
