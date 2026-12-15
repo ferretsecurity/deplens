@@ -92,20 +92,20 @@
 94,7e5ad27b,Kubernetes JSON manifests v76,183,342,59,0,151326,0,21.08,2815
 95,1a46c6b5,Dynamo and Grove workload images v77,541,701,86,0,152654,0,21.36,2932
 96,cdcfcc74,OpenShift and PodTemplate images v78,207,218,37,0,153116,0,22.05,3098
-97,39ba7fe1,Skaffold image inputs v79,22,38,1,0,153177,0,21.98,2859
-98,ec322e3c,KubeVela component images v80,122,140,19,0,153458,0,21.6,2777
-99,9302d6cd,Tekton task and pipeline images v81,158,195,27,0,153838,0,22.56,2768
-100,d3022c59,Agent Sandbox and Argo Rollout pod images v82,148,176,13,0,154175,0,23.46,2778
-101,27205bfa,kind nodes and operator images v83,43,96,108,0,154422,0,24.54,2995
-102,3c64dee3,Rendered Kubernetes workloads and resource lists v84,333,456,43,0,155254,0,22.01,2604
-103,04a45fb8,Talos machine and component images v85,65,248,34,0,155601,0,27.47,2848
-104,4721a453,Kubernetes component and Scorecard test images v86,61,73,37,0,155772,0,24.76,2890
-105,98e95217,KubeVirt container disks and OpenSandbox release images v88,59,280,0,0,156111,0,22.36,2847
-106,69accd98,"Ray, Numaflow, Agones and MinIO workload images v89",65,114,12,0,156302,0,28.23,2851
-107,f84f9272,Literal Kubernetes images in Go templates and Helm test hooks v90,218,226,51,0,156797,0,24.12,2913
-108,1a076451,Crossplane provider packages and Kubernetes operator images v92,111,74,16,0,156998,0,22.49,2838
-109,ba0924db,Operator Pod templates and KubeVela trait images v93,76,98,17,0,157189,0,24.98,2682
-110,0cadb662,"Images in embedded manifests, KRM functions and policy templates v94",56,70,43,0,157358,0,22.38,2792
-111,32d60a66,Recognize workload sources with templated images v96,190,0,0,0,157548,0,22.26,2862
-112,5872c7a0,Recover Kubernetes template branches and bracket placeholders v98,140,55,18,0,157761,0,22.21,2875
-113,3d16955e,"Extract operator images, OCI imports and inline workflow containers v99",86,64,16,0,157927,0,21.72,3026
+97,39ba7fe1,Skaffold image inputs v79,28,38,1,0,153183,0,21.98,2859
+98,ec322e3c,KubeVela component images v80,122,140,19,0,153464,0,21.6,2777
+99,9302d6cd,Tekton task and pipeline images v81,158,195,27,0,153844,0,22.56,2768
+100,d3022c59,Agent Sandbox and Argo Rollout pod images v82,148,176,13,0,154181,0,23.46,2778
+101,27205bfa,kind nodes and operator images v83,43,96,108,0,154428,0,24.54,2995
+102,3c64dee3,Rendered Kubernetes workloads and resource lists v84,333,456,43,0,155260,0,22.01,2604
+103,04a45fb8,Talos machine and component images v85,65,248,34,0,155607,0,27.47,2848
+104,4721a453,Kubernetes component and Scorecard test images v86,61,73,37,0,155778,0,24.76,2890
+105,98e95217,KubeVirt container disks and OpenSandbox release images v88,59,280,0,0,156117,0,22.36,2847
+106,69accd98,"Ray, Numaflow, Agones and MinIO workload images v89",65,114,12,0,156308,0,28.23,2851
+107,f84f9272,Literal Kubernetes images in Go templates and Helm test hooks v90,218,226,51,0,156803,0,24.12,2913
+108,1a076451,Crossplane provider packages and Kubernetes operator images v92,111,74,16,0,157004,0,22.49,2838
+109,ba0924db,Operator Pod templates and KubeVela trait images v93,76,98,17,0,157195,0,24.98,2682
+110,0cadb662,"Images in embedded manifests, KRM functions and policy templates v94",56,70,43,0,157364,0,22.38,2792
+111,32d60a66,Recognize workload sources with templated images v96,190,0,0,0,157554,0,22.26,2862
+112,5872c7a0,Recover Kubernetes template branches and bracket placeholders v98,140,55,18,0,157767,0,22.21,2875
+113,3d16955e,"Extract operator images, OCI imports and inline workflow containers v99",86,64,16,0,157933,0,21.72,3026
