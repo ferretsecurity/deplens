@@ -78,3 +78,18 @@ func TestOpenShiftTemplateScan(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestKubeVelaScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "vela.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "nginx" || d.Version != "1.27" || d.SourceGroup != "spec.components[0].properties.image" {
+		t.Fatalf("%+v", d)
+	}
+}

@@ -171,3 +171,31 @@ func TestIgnoreUnrelatedTemplateObjects(t *testing.T) {
 		}
 	}
 }
+
+func TestKubeVelaComponentImages(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("apps.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: example.org/v1beta1
+    kind: Application
+    spec:
+      components: [{type: worker, properties: {image: wrong}}]
+  - apiVersion: core.oam.dev/v1beta1
+    kind: Application
+    spec:
+      components:
+        - type: myworker
+          properties: {image: wrong}
+        - type: worker
+          properties: {image: "example.org/worker:v2"}
+        - type: webservice
+          properties: {image: "${IMAGE}"}
+`))
+	if err != nil || len(result.Dependencies) != 1 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "example.org/worker" || d.Version != "v2" || d.SourceGroup != "items[1].spec.components[1].properties.image" {
+		t.Fatalf("%+v", d)
+	}
+}

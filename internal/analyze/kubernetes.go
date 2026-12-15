@@ -78,6 +78,17 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
+	case kind == "Application" && api == "core.oam.dev/v1beta1":
+		spec, _ := asStringMap(root["spec"])
+		components, _ := spec["components"].([]any)
+		for i, raw := range components {
+			component, _ := asStringMap(raw)
+			switch component["type"] {
+			case "webservice", "worker":
+				images.add(component["properties"], fmt.Sprintf("%sspec.components[%d].properties", prefix, i))
+			}
+		}
+		return
 	case kind == "DynamoGraphDeployment" && (api == "nvidia.com/v1alpha1" || api == "nvidia.com/v1beta1"):
 		images.addDynamoGraph(root, api, prefix)
 		return

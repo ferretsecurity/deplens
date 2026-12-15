@@ -810,6 +810,10 @@ and `spec.workflowSpec.templates` in CronWorkflow. It extracts images from
 `containerSet.containers`. Template expressions remain unresolved.
 The scanner never runs scripts or fetches referenced templates.
 
+For KubeVela Application resources (`core.oam.dev/v1beta1`), the detector
+reads `spec.components[i].properties.image` for `webservice` and `worker`
+components. Custom component definitions are left unresolved.
+
 For NVIDIA Dynamo, the detector reads service main containers in
 `nvidia.com/v1alpha1` DynamoGraphDeployment resources. In `nvidia.com/v1beta1`
 it reads pod templates in graph components, component roles and
