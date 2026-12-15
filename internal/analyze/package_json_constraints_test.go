@@ -35,7 +35,10 @@ func TestManagerPinsPreserveRawIntegrity(t *testing.T) {
 	if !ok || got.Raw != raw || got.VersionConstraint != "10.15.0" || got.Name != "pnpm" {
 		t.Fatalf("%+v", got)
 	}
-	for _, value := range []string{"npm@latest", "yarn@https://example.org/yarn.js", "unknown@1.2.3", "npm@11"} {
+	if pin, ok := packageManagerPin("vlt@1.9.0"); !ok || pin.Name != "vlt" || pin.VersionConstraint != "1.9.0" {
+		t.Fatalf("unexpected vlt pin %+v", pin)
+	}
+	for _, value := range []string{"npm@latest", "yarn@https://example.org/yarn.js", "unknown@1.2.3", "npm@11", "vlt@^1.9.0"} {
 		if _, ok := packageManagerPin(value); ok {
 			t.Errorf("unexpected pin %q", value)
 		}
@@ -74,18 +77,19 @@ func TestPackageJSONHostEngines(t *testing.T) {
 	got, err := (packageJSONParser{}).Analyze("package.json", []byte(`{"engines":{
   "HBuilderX":"^3.99","uni-app-x":"^4.03","mailspring":"*",
   "git":">=2.11.0","bbPluginSdk":">=0.4.8","bbpluginsdk":"1.0",
-  "parcel":"2.x","custom":"1.0.0","atom":"file:../atom"
+  "hydrooj":">=5.0.0-alpha.1","sigmaFileManager":">=2.0.0","install-node":"6.9.2",
+  "kitten":1,"parcel":"2.x","custom":"1.0.0","atom":"file:../atom"
  }}`))
-	if err != nil || len(got.Diagnostics) != 1 || len(got.Dependencies) != 6 {
+	if err != nil || len(got.Diagnostics) != 2 || len(got.Dependencies) != 9 {
 		t.Fatalf("%+v %v", got, err)
 	}
 	for _, dep := range got.Dependencies {
 		switch dep.Name {
-		case "HBuilderX", "parcel", "git":
+		case "HBuilderX", "parcel", "git", "install-node":
 			if dep.Scope != ScopeBuild {
 				t.Errorf("%+v", dep)
 			}
-		case "uni-app-x", "mailspring", "bbPluginSdk":
+		case "uni-app-x", "mailspring", "bbPluginSdk", "hydrooj", "sigmaFileManager":
 			if dep.Scope != ScopeRuntime {
 				t.Errorf("%+v", dep)
 			}

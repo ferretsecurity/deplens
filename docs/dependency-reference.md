@@ -806,7 +806,8 @@ The `engines` group records runtime requirements for Node.js, Deno, Bun,
 VS Code, Electron, Atom, Brackets, Nylas, Mailspring, Twenty, dsh,
 Podman Desktop, uni-app, uni-app-x, io.js and plugin hosts identified by
 `azdata`, `bb`, `bbPluginSdk`, `jan`, `kaneo`, `magpie`, `oni`, `openclaw`,
-`sketch`, `teleport` and `zed`. Build requirements include npm, pnpm,
+`sketch`, `teleport`, `zed`, `hydrooj`, `kitten` and `sigmaFileManager`.
+Build requirements include `install-node`, npm, pnpm,
 Yarn, Parcel, Git and HBuilderX. Unknown host keys and manager redirects
 such as `"npm": "please-use-yarn"` are ignored. Each requirement uses
 the manifest key as its generic package name and preserves the declared range
@@ -871,7 +872,7 @@ continue to supply constraints to the manifests that use them.
 
 ## JavaScript package manager pins
 
-An exact npm, pnpm, Yarn or Bun version in `packageManager` produces a generic
+An exact npm, pnpm, Yarn, vlt or Bun version in `packageManager` produces a generic
 build tool reference. The `raw` field retains the full declaration, including
 any Corepack integrity hash. The `version_constraint` field contains the
 requested version. A manager pin alone does not require a lockfile.

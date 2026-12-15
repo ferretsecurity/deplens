@@ -18,8 +18,8 @@ func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyRefere
 			case "node", "deno", "bun", "vscode", "electron", "atom", "brackets",
 				"nylas", "mailspring", "twenty", "dsh", "podman-desktop", "uni-app", "uni-app-x",
 				"azdata", "bb", "bbPluginSdk", "iojs", "jan", "kaneo", "magpie",
-				"oni", "openclaw", "sketch", "teleport", "zed":
-			case "pnpm", "npm", "yarn", "parcel", "HBuilderX", "git":
+				"oni", "openclaw", "sketch", "teleport", "zed", "hydrooj", "kitten", "sigmaFileManager":
+			case "pnpm", "npm", "yarn", "parcel", "HBuilderX", "git", "install-node":
 				scope = ScopeBuild
 			default:
 				continue
@@ -272,7 +272,7 @@ func replacementPackageName(group, selector string) string {
 func packageManagerPin(raw string) (DependencyReference, bool) {
 	name, version, _ := strings.Cut(raw, "@")
 	switch name {
-	case "npm", "pnpm", "yarn", "bun":
+	case "npm", "pnpm", "yarn", "bun", "vlt":
 	default:
 		return DependencyReference{}, false
 	}
