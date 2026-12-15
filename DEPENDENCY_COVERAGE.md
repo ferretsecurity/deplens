@@ -32,6 +32,12 @@ JavaScript scans also resolve used `package.json` catalog references through the
 
 When an npm, pnpm, or Bun text lockfile declares an unsupported `lockfileVersion`, the scan reports an `unsupported-lockfile-version` warning. If the analyzer can read dependency references, it keeps them and reports `present` with `partial` extraction. Otherwise, it reports `unknown` presence with `unsupported` extraction.
 
+Deno `deno.lock`, NuGet `packages.lock.json`, Swift `Package.resolved`, Conan
+`conan.lock`, Pixi `pixi.lock`, Crystal `shard.lock`, and Buf `buf.lock` use the
+same warning and recovery states for an explicit unsupported `version`.
+See [lockfile version compatibility](docs/lockfile-version-compatibility.md)
+for the supported versions, upstream evidence, and recovery limits.
+
 The `js-npm-shrinkwrap` analyzer supports legacy `npm-shrinkwrap.json` files without `lockfileVersion`, as well as versions 1, 2, and 3. It also supports Meteor versions 4 and 5 for `npm-shrinkwrap.json` files inside a `.npm` directory with a nested `dependencies` tree and no `packages` map. Legacy files, v1 lockfiles, and these Meteor files include transitive dependencies from that tree, deduplicated by name and version. The `js-npm-lock` analyzer supports explicit versions 1, 2, and 3.
 
 The npm v2/v3 lockfile analyzers also extract non-root local package records outside `node_modules` when they have an explicit `name` and are not targets of installed links. This includes records marked `extraneous`. These references preserve recorded versions and have no root dependency group. They are lockfile evidence, not proof of installation or direct dependency status. Unnamed directory keys and root identity are excluded.

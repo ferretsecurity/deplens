@@ -47,8 +47,14 @@ func analyzePixiLock(content []byte) (sourceAnalyzerResult, error) {
 	version := resolvePixiLockAlias(root["version"])
 	environments := resolvePixiLockAlias(root["environments"])
 	packages := resolvePixiLockAlias(root["packages"])
-	if version == nil || version.Tag != "!!int" || version.Value != "7" ||
-		environments == nil || environments.Kind != yaml.MappingNode || packages == nil || packages.Kind != yaml.SequenceNode {
+	if version == nil || version.Tag != "!!int" {
+		return sourceAnalyzerResult{}, nil
+	}
+	unsupported := version.Value != "7"
+	if environments == nil || environments.Kind != yaml.MappingNode || packages == nil || packages.Kind != yaml.SequenceNode {
+		if unsupported {
+			return withUnsupportedLockfileVersions(semanticAnalyzerResult(nil, nil), "Pixi", version.Value), nil
+		}
 		return sourceAnalyzerResult{}, nil
 	}
 	if err := decoder.Decode(&document); err != io.EOF {
@@ -100,12 +106,16 @@ func analyzePixiLock(content []byte) (sourceAnalyzerResult, error) {
 			dependencies = appendUniqueDependency(dependencies, seen, dependency.Raw, dependency)
 		}
 	}
-	if len(dependencies) == 0 && len(incomplete) == 0 {
+	if len(dependencies) == 0 && len(incomplete) == 0 && !unsupported {
 		return sourceAnalyzerResult{}, nil
 	}
 	sortDependencyReferences(dependencies)
 	slices.Sort(incomplete)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if unsupported {
+		return withUnsupportedLockfileVersions(result, "Pixi", version.Value), nil
+	}
+	return result, nil
 }
 
 func pixiLockDependency(fields map[string]*yaml.Node) (DependencyReference, string) {

@@ -32,7 +32,7 @@ func (bufLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 	if err := yaml.Unmarshal(content, &file); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Buf lockfile %q: %w", path, err)
 	}
-	if file.Version != "v1" && file.Version != "v2" {
+	if file.Version == "" {
 		return sourceAnalyzerResult{}, nil
 	}
 
@@ -67,12 +67,17 @@ func (bufLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 	}
 	sortDependencyReferences(dependencies)
 
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if file.Version != "v1" && file.Version != "v2" {
+		return withUnsupportedLockfileVersions(result, "Buf", file.Version), nil
+	}
+	return result, nil
 }
 
 func bufLockDependencyName(version string, entry bufLockDependency) string {
+	name := strings.TrimSpace(entry.Name)
 	if version == "v2" {
-		return strings.TrimSpace(entry.Name)
+		return name
 	}
 
 	parts := []string{
@@ -82,8 +87,15 @@ func bufLockDependencyName(version string, entry bufLockDependency) string {
 	}
 	for _, part := range parts {
 		if part == "" {
+			if version != "v1" {
+				return name
+			}
 			return ""
 		}
 	}
-	return strings.Join(parts, "/")
+	legacyName := strings.Join(parts, "/")
+	if version != "v1" && name != "" && name != legacyName {
+		return ""
+	}
+	return legacyName
 }
