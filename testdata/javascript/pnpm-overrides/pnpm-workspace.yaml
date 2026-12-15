@@ -2,6 +2,7 @@ packages:
   - apps/*
 overrides:
   "parent@2>@scope/lib": "^3.0.0"
+  "@demo/widget@": 2.3.4
   helper: npm:replacement@1.2.3
 catalog:
   unused: 4.5.6

@@ -11,12 +11,16 @@ func TestScanPNPMWorkspaceOverrides(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := sourceForPath(t, result, "pnpm-workspace.yaml")
-	if s.Detector != "js-pnpm-workspace" || s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 2 {
+	if s.Detector != "js-pnpm-workspace" || s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 3 {
 		t.Fatalf("%+v", s)
 	}
 	lib := dependencyByName(t, s.Dependencies, "@scope/lib")
 	if lib.PackageType != "npm" || lib.Attributes["selector"] != "parent@2>@scope/lib" || lib.SourceGroup != "overrides" {
 		t.Fatalf("%+v", lib)
+	}
+	widget := dependencyByName(t, s.Dependencies, "@demo/widget")
+	if widget.Attributes["selector"] != "@demo/widget@" || widget.VersionConstraint != "2.3.4" || widget.Relationship != RelationshipInconclusive {
+		t.Fatalf("%+v", widget)
 	}
 	alias := dependencyByName(t, s.Dependencies, "replacement")
 	if alias.Attributes["declared_name"] != "helper" || alias.VersionConstraint != "1.2.3" {

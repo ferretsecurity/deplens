@@ -11,6 +11,12 @@ func TestReplacementPackageName(t *testing.T) {
 		{"pnpm.overrides", "foo@>1", "foo"},
 		{"pnpm.overrides", "foo@2>@scope/bar@<4", "@scope/bar"},
 		{"pnpm.overrides", "foo@", ""},
+		{"resolutions", "foo@", ""},
+		{"overrides", "foo@", "foo"},
+		{"overrides", "@scope/foo@", "@scope/foo"},
+		{"overrides", "foo@@", ""},
+		{"overrides", "foo@npm:", ""},
+		{"overrides", "@scope/@", ""},
 	} {
 		if got := replacementPackageName(tc.group, tc.selector); got != tc.want {
 			t.Errorf("%q: got %q want %q", tc.selector, got, tc.want)

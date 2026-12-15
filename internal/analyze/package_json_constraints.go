@@ -270,8 +270,11 @@ func replacementPackageName(group, selector string) string {
 	}
 	if len(selector) > 1 {
 		if at := strings.IndexByte(selector[1:], '@'); at >= 0 {
-			constraint := strings.TrimPrefix(selector[at+2:], "npm:")
-			if constraint == "" || !npmOverrideRegistrySpec(constraint) {
+			suffix := selector[at+2:]
+			// A pnpm workspace convergence selector ends in a bare @.
+			convergence := group == "overrides" && suffix == ""
+			constraint := strings.TrimPrefix(suffix, "npm:")
+			if !convergence && (constraint == "" || !npmOverrideRegistrySpec(constraint)) {
 				return ""
 			}
 			selector = selector[:at+1]

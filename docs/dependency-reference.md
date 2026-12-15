@@ -873,7 +873,9 @@ wildcards. It skips expressions, version files, and runner labels.
 
 In `pnpm-workspace.yaml` and `pnpm-workspace.yml`, the `overrides` group
 uses the same replacement and selector fields as `pnpm.overrides` in
-`package.json`. The workspace file owns those references. Catalog definitions
+`package.json`. The workspace file owns those references. A convergence
+selector such as `"@demo/widget@": "2.3.4"` records `@demo/widget` with
+constraint `2.3.4` and keeps the final `@` in `attributes.selector`. Catalog definitions
 continue to supply constraints to the manifests that use them.
 
 ## Yarn catalog ownership
