@@ -1,0 +1,28 @@
+apiVersion: core.oam.dev/v1beta1
+kind: WorkflowStepDefinition
+metadata:
+  name: prepare
+spec:
+  schematic:
+    cue:
+      template: |
+        import (
+          "vela/op"
+          "vela/kube"
+        )
+        prepare: op.#Task & {
+          steps: [{
+            image: "example.org/tool:1"
+            script: """
+              image: "ignored:2"
+            """
+          }]
+        }
+        run: kube.#Apply & {
+          $params: value: {
+            apiVersion: "batch/v1"
+            kind: "Job"
+            spec: template: spec: containers: [{image: parameter.runner}]
+          }
+        }
+        parameter: {runner: *"example.org/runner:3" | string}

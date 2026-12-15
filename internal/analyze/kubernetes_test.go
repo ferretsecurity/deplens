@@ -1166,3 +1166,70 @@ func TestKubernetesVelaTraitImages(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesVelaDevPreset(t *testing.T) {
+	const body = `apiVersion: core.oam.dev/v1beta1
+kind: TraitDefinition
+spec:
+  schematic:
+    cue:
+      template: |
+        import "encoding/json"
+        patch: metadata: annotations: {
+          "dev.nocalhost": json.Marshal({
+            containers: [{dev: {
+              if parameter.image == "go" {
+                image: "example.org/dev:2"
+              }
+            }}]
+          })
+        }
+`
+	for _, tc := range []struct {
+		from, to string
+		want     int
+	}{
+		{"", "", 1},
+		{"dev.nocalhost", "other", 0},
+		{"encoding/json", "other", 0},
+		{"json.Marshal", "other.Marshal", 0},
+		{"parameter.image", "parameter.name", 0},
+		{"==", "!=", 0},
+		{`"go"`, `"unknown"`, 0},
+	} {
+		got, err := (kubernetesParser{}).Analyze("trait.yaml", []byte(strings.Replace(body, tc.from, tc.to, 1)))
+		if err != nil || len(got.Dependencies) != tc.want {
+			t.Fatal(tc, got, err)
+		}
+		if tc.want == 1 && (got.Dependencies[0].Scope != ScopeDevelopment || got.Dependencies[0].Name != "example.org/dev") {
+			t.Fatal(got)
+		}
+	}
+}
+
+func TestKubernetesVelaWorkflowSteps(t *testing.T) {
+	const body = `apiVersion: core.oam.dev/v1beta1
+kind: WorkflowStepDefinition
+spec:
+  schematic:
+    cue:
+      template: |
+        import ("vela/op")
+        build: op.#Task & {steps: [{image: "example.org/tool:1"}]}
+`
+	for _, tc := range []struct{ from, to string }{
+		{"vela/op", "other/op"},
+		{"WorkflowStepDefinition", "TraitDefinition"},
+		{"#Task", "#Load"},
+		{"steps", "notes"},
+		{`"example.org/tool:1"`, `"example.org/tool:\(parameter.tag)"`},
+		{`"example.org/tool:1"`, "parameter.name"},
+		{"build:", `script: """
+        build:`},
+	} {
+		got, err := (kubernetesParser{}).Analyze("step.yaml", []byte(strings.Replace(body, tc.from, tc.to, 1)))
+		if err != nil || got.Recognized {
+			t.Fatal(tc, got, err)
+		}
+	}
+}

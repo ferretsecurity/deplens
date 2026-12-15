@@ -514,7 +514,7 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 			}
 		}
 		return
-	case api == "core.oam.dev/v1beta1" && (kind == "ComponentDefinition" || kind == "TraitDefinition"):
+	case api == "core.oam.dev/v1beta1" && (kind == "ComponentDefinition" || kind == "TraitDefinition" || kind == "WorkflowStepDefinition"):
 		images.addVelaDefinition(root, prefix)
 		return
 	case (kind == "Application" || kind == "ApplicationRevision") && api == "core.oam.dev/v1beta1":
@@ -551,8 +551,7 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 				switch trait["type"] {
 				case "nocalhost":
 					props, _ := asStringMap(trait["properties"])
-					switch props["image"] {
-					case "go", "java", "node", "python", "ruby":
+					if velaDevPreset(props["image"]) {
 						// These language presets select an image in the trait definition.
 						continue
 					}

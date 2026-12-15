@@ -652,3 +652,23 @@ func TestKubernetesVelaLiteralScan(t *testing.T) {
 		t.Fatal(app)
 	}
 }
+
+func TestKubernetesVelaWorkflowScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "vela-workflow.yaml")
+	if len(s.Dependencies) != 2 {
+		t.Fatal(s)
+	}
+	const base = "spec.schematic.cue.template."
+	tool := dependencyByName(t, s.Dependencies, "example.org/tool")
+	if tool.SourceGroup != base+"prepare.steps[0].image" || tool.Scope != ScopeBuild || tool.Version != "1" {
+		t.Fatal(tool)
+	}
+	runner := dependencyByName(t, s.Dependencies, "example.org/runner")
+	if runner.SourceGroup != base+"run.$params.value.spec.template.spec.containers[0].image" || runner.Scope != ScopeBuild || runner.Version != "3" || runner.Attributes["default_parameter"] != "runner" {
+		t.Fatal(runner)
+	}
+}

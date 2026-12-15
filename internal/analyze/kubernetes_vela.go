@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"text/scanner"
+	"unicode"
 
 	"go.yaml.in/yaml/v4"
 )
@@ -93,11 +94,18 @@ func (v *velaDefinitions) read(dir string, defs map[string]bool) {
 // quoted strings as single tokens and skip comments. Never evaluate CUE.
 func velaTokens(doc map[string]any) []string {
 	cue, _ := workloadMap(doc, "spec.schematic.cue")["template"].(string)
+	if doc["kind"] == "WorkflowStepDefinition" || doc["kind"] == "TraitDefinition" {
+		cue = velaMaskScripts(cue)
+		cue = strings.ReplaceAll(cue, `\(`, `\\(`)
+	}
 	if !strings.Contains(cue, "image") || strings.Contains(cue, `"""`) || strings.Contains(cue, "/*") || strings.Contains(cue, "'''") {
 		return nil
 	}
 	var lexer scanner.Scanner
 	lexer.Init(strings.NewReader(cue))
+	lexer.IsIdentRune = func(ch rune, i int) bool {
+		return ch == '_' || ch == '$' || unicode.IsLetter(ch) || i > 0 && unicode.IsDigit(ch)
+	}
 	lexer.Mode = scanner.ScanIdents | scanner.ScanStrings | scanner.ScanComments | scanner.SkipComments
 	lexer.Whitespace &^= 1 << '\n'
 	lexer.Error = func(*scanner.Scanner, string) {}
@@ -236,12 +244,24 @@ func (images *workloadImages) addVelaDefinition(doc map[string]any, prefix strin
 		images.addVelaOutput(velaField(tokens, "output"), prefix+"output", workloadMap(doc, "spec.workload.definition"))
 		return
 	}
+	if doc["kind"] == "WorkflowStepDefinition" {
+		images.addVelaWorkflow(tokens, prefix)
+		return
+	}
+	images.addVelaDevImages(tokens, prefix)
 	outputs := velaField(tokens, "outputs")
 	if len(outputs) < 2 || outputs[0] != "{" || outputs[len(outputs)-1] != "}" {
 		return
 	}
+	named := velaNamedFields(outputs[1 : len(outputs)-1])
+	for _, name := range slices.Sorted(maps.Keys(named)) {
+		images.addVelaOutput(named[name], prefix+"outputs."+name, nil)
+	}
+}
+
+func velaNamedFields(tokens []string) map[string][]string {
 	named := make(map[string][]string)
-	for _, entry := range velaEntries(outputs[1 : len(outputs)-1]) {
+	for _, entry := range velaEntries(tokens) {
 		if len(entry) < 3 || entry[1] != ":" || !token.IsIdentifier(entry[0]) {
 			continue
 		}
@@ -251,9 +271,7 @@ func (images *workloadImages) addVelaDefinition(doc map[string]any, prefix strin
 		}
 		named[entry[0]] = entry[2:]
 	}
-	for _, name := range slices.Sorted(maps.Keys(named)) {
-		images.addVelaOutput(named[name], prefix+"outputs."+name, nil)
-	}
+	return named
 }
 
 func (images *workloadImages) addVelaOutput(output []string, prefix string, workload map[string]any) {
