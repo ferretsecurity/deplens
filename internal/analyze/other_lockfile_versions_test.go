@@ -3,6 +3,7 @@ package analyze
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -100,11 +101,7 @@ func TestOtherLockfileVersionBoundaries(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					unsupported := false
-					for _, candidate := range tc.unsupported {
-						unsupported = unsupported || candidate == version
-					}
-					if unsupported {
+					if slices.Contains(tc.unsupported, version) {
 						if !result.Recognized || result.Analysis != identifiedAnalysis() || len(result.Diagnostics) != 1 || result.Diagnostics[0].Code != "unsupported-lockfile-version" {
 							t.Fatalf("expected version warning and unknown presence: %+v", result)
 						}
@@ -116,7 +113,7 @@ func TestOtherLockfileVersionBoundaries(t *testing.T) {
 			for _, version := range []string{"null", `""`, "missing"} {
 				content := strings.ReplaceAll(tc.template, "VERSION", version)
 				if version == "missing" {
-					content = strings.ReplaceAll(strings.ReplaceAll(tc.template, `"version":VERSION`, ""), ",", "")
+					content = strings.ReplaceAll(strings.ReplaceAll(tc.template, `"version":VERSION,`, ""), `"version":VERSION`, "")
 					if !strings.HasPrefix(tc.template, "{") {
 						content = strings.ReplaceAll(tc.template, "version: VERSION\n", "")
 					}
@@ -129,8 +126,67 @@ func TestOtherLockfileVersionBoundaries(t *testing.T) {
 					t.Fatalf("changed %s version behavior: %+v, %v", version, result, err)
 				}
 			}
-			if _, err := tc.parser.Analyze("lock", []byte(strings.ReplaceAll(tc.template, "VERSION", tc.malformed))); err == nil && tc.name != "Pixi" {
+			result, err := tc.parser.Analyze("lock", []byte(strings.ReplaceAll(tc.template, "VERSION", tc.malformed)))
+			if tc.name == "Pixi" {
+				if err != nil || result.Recognized {
+					t.Fatalf("changed malformed Pixi version behavior: %+v, %v", result, err)
+				}
+			} else if err == nil {
 				t.Fatal("expected malformed version to fail")
+			}
+		})
+	}
+}
+
+func TestUnsupportedOtherLockfilesKeepIncompleteDiagnostics(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		parser  sourceAnalyzer
+		content string
+	}{
+		{"NuGet", dotnetPackagesLockParser{}, `{"version":3,"dependencies":{"net8.0":{"foo":{"type":"Direct"}}}}`},
+		{"Swift", swiftPackageResolvedParser{}, `{"version":4,"pins":[{"identity":"foo","location":"https://example.test/foo"}]}`},
+		{"Conan", conanLockParser{}, `{"version":"0.6","requires":["invalid"]}`},
+		{"Pixi", pixiLockParser{}, "version: 8\nenvironments: {default: {packages: {linux-64: [{pypi: https://example.test/foo.whl}]}}}\npackages: []\n"},
+		{"Crystal", crystalShardLockParser{}, "version: 3.0\nshards: {foo: {}}\n"},
+		{"Buf", bufLockParser{}, "version: v3\ndeps: [{name: buf.build/acme/foo}]\n"},
+		{"Buf conflicting names", bufLockParser{}, "version: v3\ndeps: [{name: buf.build/acme/foo, remote: buf.build, owner: acme, repository: bar, commit: abc}]\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := tc.parser.Analyze("lock", []byte(tc.content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !result.Recognized || result.Analysis != identifiedAnalysis() || len(result.Dependencies) != 0 {
+				t.Fatalf("expected unknown presence without trustworthy references: %+v", result)
+			}
+			if len(result.Diagnostics) != 2 || result.Diagnostics[0].Code != incompleteExtractionCode || result.Diagnostics[1].Code != "unsupported-lockfile-version" {
+				t.Fatalf("expected both diagnostics: %+v", result.Diagnostics)
+			}
+		})
+	}
+}
+
+func TestUnsupportedOtherLockfilesWithoutKnownLayouts(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		parser  sourceAnalyzer
+		content string
+	}{
+		{"NuGet v3 alias layout", dotnetPackagesLockParser{}, `{"version":3,"net8.0":{"framework":"net8.0","dependencies":{"foo":{"type":"Direct","resolved":"1.0.0"}}}}`},
+		{"Pixi legacy package metadata", pixiLockParser{}, "version: 4\nenvironments: {default: {packages: {linux-64: [{pypi: https://example.test/foo.whl}]}}}\npackages: [{kind: pypi, url: https://example.test/foo.whl, name: foo, version: '1.0.0'}]\n"},
+		{"Deno invalid package identity", denoLockParser{}, `{"version":"6","npm":{"foo":{}}}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := tc.parser.Analyze("lock", []byte(tc.content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !result.Recognized || result.Analysis != identifiedAnalysis() || len(result.Dependencies) != 0 {
+				t.Fatalf("expected unknown presence without known references: %+v", result)
+			}
+			if result.Diagnostics[len(result.Diagnostics)-1].Code != "unsupported-lockfile-version" {
+				t.Fatalf("missing version warning: %+v", result.Diagnostics)
 			}
 		})
 	}

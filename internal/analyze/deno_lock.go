@@ -30,7 +30,7 @@ func (denoLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	if err := json.Unmarshal(content, &lock); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Deno lockfile %q: %w", path, err)
 	}
-	if !isDenoLockVersion(lock.Version) {
+	if lock.Version == "" {
 		return sourceAnalyzerResult{}, nil
 	}
 
@@ -43,7 +43,11 @@ func (denoLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	dependencies = appendDenoLockRegistryDependencies(dependencies, seen, "npm", lock.NPM)
 	sortDependencyReferences(dependencies)
 
-	return semanticAnalyzerResult(dependencies, nil), nil
+	result := semanticAnalyzerResult(dependencies, nil)
+	if !isDenoLockVersion(lock.Version) {
+		return withUnsupportedLockfileVersions(result, "Deno", lock.Version), nil
+	}
+	return result, nil
 }
 
 func isDenoLockVersion(version string) bool {

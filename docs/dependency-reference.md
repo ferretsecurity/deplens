@@ -140,6 +140,17 @@ the following source fields when it has no dependencies.
 Project identities do not affect dependency counts or presence. Human
 output shows them as `project: name@version` even for project-only sources.
 
+## Lockfile version warnings
+
+Deno, NuGet, Swift, Conan, Pixi, Crystal, and Buf lockfiles with an explicit
+unsupported `version` retain references that pass the existing extraction rules.
+Their analysis is `present` with `partial` extraction when references survive,
+or `unknown` with `unsupported` extraction when none survive. Both outcomes
+include a warning diagnostic with code `unsupported-lockfile-version`.
+Existing incomplete extraction diagnostics remain alongside the version warning.
+See [lockfile version compatibility](lockfile-version-compatibility.md) for
+the supported version sets and limits of recovery for each format.
+
 ## Pixi lockfile packages
 
 For schema 7 `pixi.lock` files, a PyPI selection under an environment's platform

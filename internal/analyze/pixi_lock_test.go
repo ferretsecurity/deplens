@@ -76,8 +76,6 @@ func TestPixiLockRecognition(t *testing.T) {
 	}{
 		{name: "empty file"},
 		{name: "empty lock", content: "version: 7\nenvironments: {}\npackages: []\n"},
-		{name: "unsupported schema", content: "version: 4\nenvironments: {}\npackages: []\n"},
-		{name: "future schema", content: "version: 8\nenvironments: {}\npackages: []\n"},
 		{name: "foreign Conda lock", content: "version: 7\nmetadata: {}\npackage: []\n"},
 		{name: "foreign package mapping", content: "version: 7\nenvironments: {}\npackages: {}\n"},
 		{name: "invalid YAML", content: "version: 7\npackages: [\n", failed: true},
