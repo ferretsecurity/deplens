@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+{{- if .Stateful }}
+kind: StatefulSet
+{{- else }}
+kind: Deployment
+{{- end }}
+spec:
+  template:
+    spec:
+      containers:
+{{- if and
+  (.Proxy)
+  (not .Disabled)
+}}
+      - name: istio-proxy
+        image: auto
+{{- end }}
+      - name: app
+{{- if .Image }}
+        image: {{ .Image }}
+{{- else }}
+        image: {{ .Hub }}/app:{{ .Tag }}
+{{- end }}
+---
+{{- if .Extra }}{{ if .Enabled }}
+apiVersion: v1
+kind: ConfigMap
+{{- end }}{{ end }}

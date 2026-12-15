@@ -1066,3 +1066,34 @@ spec:
 		}
 	}
 }
+
+func TestKubernetesTemplateWorkloadKinds(t *testing.T) {
+	const body = `spec:
+  template:
+    spec:
+      containers:
+      - image: example/app:2
+`
+	const header = "apiVersion: apps/v1\n"
+	const choice = "{{ if .stateful }}\nkind: StatefulSet\n{{ else }}\nkind: Deployment\n{{ end }}\n"
+	const fallback = "kind: {{ .Values.kind | default \"Deployment\" }}\n"
+	for _, prefix := range []string{header + fallback, header + choice} {
+		got, err := (kubernetesParser{}).Analyze("templates/app.yaml", []byte(prefix+body))
+		if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "example/app" || got.Dependencies[0].Version != "2" {
+			t.Fatal(prefix, got, err)
+		}
+	}
+	for _, input := range []string{
+		"apiVersion: other/v1\n" + fallback + body,
+		header + strings.Replace(fallback, "Deployment", "Other", 1) + body,
+		header + strings.Replace(choice, "StatefulSet", "Job", 1) + body,
+		header + strings.Replace(choice, "{{ else }}", "", 1) + body,
+		header + choice + "kind: Other\n" + body,
+		header + fallback + strings.Replace(body, "image: example/app:2", "image: {{ .Image }}\n        image: example/app:2", 1),
+	} {
+		got, err := (kubernetesParser{}).Analyze("templates/app.yaml", []byte(input))
+		if err != nil || got.Recognized {
+			t.Fatal(input, got, err)
+		}
+	}
+}

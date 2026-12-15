@@ -30,6 +30,19 @@ var cronJobVersionChoice = regexp.MustCompile(
 		`\{\{-?\s*else\s*-?\}\}\r?\napiVersion: batch/v1beta1\r?\n` +
 		`\{\{-?\s*end\s*-?\}\}\r?\nkind: CronJob\r?$`)
 
+// These apps/v1 kinds share the same pod path. A default is a possible
+// workload even when its kind can be overridden at render time.
+const podTemplateKind = "(Deployment|StatefulSet|DaemonSet|ReplicaSet)"
+
+var defaultWorkloadKind = regexp.MustCompile(
+	`(?m)^apiVersion: apps/v1\r?\nkind: \{\{[ \t]*\.Values\.kind[ \t]*\|[ \t]*default "` + podTemplateKind + `"[ \t]*\}\}\r?$`)
+var workloadKindChoice = regexp.MustCompile(
+	`(?m)^apiVersion: apps/v1\r?\n\{\{-?[ \t]+if [^{}\r\n]+\}\}\r?\nkind: ` + podTemplateKind + `\r?\n` +
+		`\{\{-?[ \t]*else[ \t]*-?\}\}\r?\nkind: ` + podTemplateKind + `\r?\n\{\{-?[ \t]*end[ \t]*-?\}\}\r?$`)
+
+var multilineCondition = regexp.MustCompile(`(?m)^\{\{-? if (?:and|or)\r?\n(?:[ \t]+\([^{}\r\n]+\)\r?\n)+\}\}\r?$`)
+var adjacentActions = regexp.MustCompile(`^(?:\{\{[^{}\r\n]*\}\}){2,}$`)
+
 var helmCommentStart = regexp.MustCompile(`^\{\{-?[ \t]*/\*`)
 
 // Recover literal image declarations when template actions prevent YAML decoding.
@@ -46,6 +59,11 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 	if actions && bytes.Contains(content, []byte("batch/v1beta1")) {
 		content = cronJobVersionChoice.ReplaceAllLiteral(content, []byte("apiVersion: batch/v1\nkind: CronJob"))
 	}
+	if actions && bytes.Contains(content, []byte("apiVersion: apps/v1")) {
+		content = defaultWorkloadKind.ReplaceAll(content, []byte("apiVersion: apps/v1\nkind: $1"))
+		content = workloadKindChoice.ReplaceAll(content, []byte("apiVersion: apps/v1\nkind: $1"))
+		content = multilineCondition.ReplaceAllLiteral(content, nil)
+	}
 	var masked bytes.Buffer
 	inComment := false
 	for line := range bytes.Lines(content) {
@@ -59,6 +77,10 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 					return workloadImages{}
 				}
 			}
+			masked.WriteByte('\n')
+			continue
+		}
+		if adjacentActions.Match(trimmed) {
 			masked.WriteByte('\n')
 			continue
 		}
@@ -136,14 +158,19 @@ func removeTemplateDuplicates(node *yaml.Node) bool {
 		}
 		return true
 	}
-	seen := make(map[string]bool)
+	seen := make(map[string]*yaml.Node)
 	fields := node.Content[:0]
 	for i := 0; i < len(node.Content); i += 2 {
 		key, value := node.Content[i], node.Content[i+1]
 		if key.Kind != yaml.ScalarNode || !removeTemplateDuplicates(value) {
 			return false
 		}
-		if seen[key.Value] {
+		if previous := seen[key.Value]; previous != nil {
+			// Two entirely dynamic image alternatives give the same evidence of
+			// presence. Never pick between literal repository names or tags.
+			if key.Value == "image" && strings.HasPrefix(previous.Value, templateImageMarker) && strings.HasPrefix(value.Value, templateImageMarker) {
+				continue
+			}
 			switch key.Value {
 			case "apiVersion", "kind", "metadata", "annotations", "helm.sh/hook",
 				"spec", "template", "jobTemplate", "containers", "initContainers", "ephemeralContainers", "image":
@@ -151,7 +178,7 @@ func removeTemplateDuplicates(node *yaml.Node) bool {
 			}
 			continue
 		}
-		seen[key.Value] = true
+		seen[key.Value] = value
 		fields = append(fields, key, value)
 	}
 	node.Content = fields

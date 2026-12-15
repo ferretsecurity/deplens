@@ -872,6 +872,10 @@ If YAML parsing fails before any images are found, the detector retries in
 It skips standalone Helm block comments and accepts YAML comments after
 standalone actions. A CronJob can select between `batch/v1` and `batch/v1beta1`
 in a single if/else header when both branches share the same pod spec.
+For `apps/v1`, it also recognizes a `.Values.kind` default or a complete
+if/else choice between Deployment, StatefulSet, DaemonSet and ReplicaSet.
+When both image alternatives start with template actions, the file can
+count as a source without a package name or version.
 It masks single-line template actions or uppercase bracket placeholders
 such as `[PROJECT]`. Repeated unrelated keys in template branches are
 tolerated. Ambiguous image fields or workload paths stop recovery. It reads

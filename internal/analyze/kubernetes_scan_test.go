@@ -599,3 +599,14 @@ func TestKubernetesConditionalCronScan(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestKubernetesConditionalWorkloadKindScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "templates/conditional-kind.yaml")
+	if s.Analysis.Presence != PresencePresent || s.Analysis.Extraction != ExtractionUnsupported || len(s.Dependencies) != 0 {
+		t.Fatal(s)
+	}
+}

@@ -61,6 +61,8 @@ The `haskell-stack-lock` analyzer extracts resolved Hackage versions from plain 
 The `go-sum` analyzer emits one Go reference per distinct module path and version. Archive and `/go.mod` checksum records collapse into the same reference, including versions with only a `/go.mod` record. Module path suffixes and distinct versions remain intact. These references provide integrity evidence, not the selected build list.
 
 The `kubernetes-images` analyzer extracts literal runtime images from Kubernetes workloads and PodTemplates, OpenShift Templates and DeploymentConfigs, agent Sandboxes and SandboxTemplates, Argo Rollouts and workflow templates, KubeVela applications, NVIDIA Dynamo deployments and Grove pod cliques in YAML or JSON. It also reads rendered KubeVela workloads and standalone resource lists. It reads kind node images, operator ClusterServiceVersion images and Talos machine and component images. It also extracts Tekton step, sidecar and StepAction images as build dependencies.
+
+For templated workloads, a supported default kind or two supported branches with the same pod path can identify a source even when all container images are supplied at runtime.
 It detects runtime images in kOps, Agones, MinIO, Ray, Numaflow, Numaplane, KServe, Knative, Spark, Rook Ceph and NemoClaw resources. It also reads KubeVirt container disks and pinned OpenSandbox release images. Operator Framework Scorecard images have test scope.
 The detector reads one level of YAML in kOps manifest tasks, Argo resource templates, Katib configuration and KRM function annotations. It also reads required workload objects in Open Cluster Management policies.
 
