@@ -669,3 +669,50 @@ func TestKubernetesOperatorReferences(t *testing.T) {
 		}
 	}
 }
+
+func TestEmbeddedManifestBoundaries(t *testing.T) {
+	const pod = "  apiVersion: v1\n  kind: Pod\n  spec: {containers: [{image: 'example/app:1'}]}\n"
+	const task = "type: file\npath: /etc/kubernetes/manifests/app.yaml\ncontents: |\n"
+	for _, tc := range []struct{ content, group string }{
+		{task + pod, "contents.spec.containers[0].image"},
+		{"Name: app\nLocation: manifests/app.yaml\nContents: |\n" + pod, "Contents.spec.containers[0].image"},
+		{"type: file\npath: /tmp/app.yaml\ncontents: |\n" + pod, ""},
+		{task + pod + "  ---\n" + pod, ""},
+		{task + "  kind: [\n" + pod, ""},
+		{"apiVersion: v1\nkind: ConfigMap\ndata:\n  example: |\n  " + pod, ""},
+		{`apiVersion: v1
+kind: ConfigMap
+data:
+  katib-config.yaml: |
+    apiVersion: config.kubeflow.org/v1beta1
+    kind: KatibConfig
+    runtime:
+      suggestions: [{image: example/app:1}]
+`, "data.katib-config.yaml.runtime.suggestions[0].image"},
+		{`apiVersion: policy.open-cluster-management.io/v1
+kind: Policy
+spec:
+  policy-templates:
+    - objectDefinition:
+        kind: ConfigurationPolicy
+        apiVersion: policy.open-cluster-management.io/v1
+        spec:
+          object-templates:
+            - complianceType: mustnothave
+              objectDefinition: {apiVersion: v1, kind: Pod, spec: {containers: [{image: wrong:1}]}}
+            - complianceType: musthave
+              objectDefinition: {apiVersion: v1, kind: Pod, spec: {containers: [{image: example/app:1}]}}
+`, "spec.policy-templates[0].objectDefinition.spec.object-templates[1].objectDefinition.spec.containers[0].image"},
+	} {
+		got, err := (kubernetesParser{}).Analyze("embedded.yaml", []byte(tc.content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.group == "" && len(got.Dependencies) == 0 {
+			continue
+		}
+		if len(got.Dependencies) != 1 || got.Dependencies[0].SourceGroup != tc.group || got.Dependencies[0].Name != "example/app" {
+			t.Fatalf("%s: %+v", tc.content, got)
+		}
+	}
+}

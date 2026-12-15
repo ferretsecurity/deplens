@@ -283,3 +283,24 @@ func TestKubernetesTraitScan(t *testing.T) {
 		delete(want, d.Name)
 	}
 }
+
+func TestKubernetesEmbeddedScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "embedded.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 2 {
+		t.Fatalf("%+v", s)
+	}
+	want := map[string]DependencyScope{
+		"metadata.annotations.config.kubernetes.io/function.container.image": ScopeBuild,
+		"spec.templates[0].resource.manifest.spec.containers[0].image":       ScopeRuntime,
+	}
+	for _, d := range s.Dependencies {
+		if d.Scope != want[d.SourceGroup] || d.Version == "" {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.SourceGroup)
+	}
+}

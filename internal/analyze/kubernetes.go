@@ -61,6 +61,7 @@ func (kubernetesParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 }
 
 func (images *workloadImages) addDocument(root map[string]any) {
+	images.addEmbeddedImages(root)
 	var field string
 	switch {
 	case root["apiVersion"] == "v1alpha1":

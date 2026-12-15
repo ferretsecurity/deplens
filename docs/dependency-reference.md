@@ -797,6 +797,15 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+Embedded manifests retain their parent field in `source_group`. kOps file tasks
+use `contents` or `Contents`. Argo resource templates use
+`spec.templates[i].resource.manifest` for create, apply and replace actions.
+Katib ConfigMaps use `data.katib-config.yaml.runtime`. KRM function annotations
+use `metadata.annotations.config.kubernetes.io/function.container.image`
+with build scope. Only single YAML documents are decoded, one level deep.
+Open Cluster Management policies include workload objects marked `musthave`
+or `mustonlyhave`.
+
 Crossplane Provider OCI imports use `spec.package` as their `source_group`.
 Flux ImageRepository and supported operator images use `spec.image`.
 CloudNativePG catalogs use `spec.images[i].image`. A repository without a
