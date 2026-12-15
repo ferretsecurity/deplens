@@ -17,3 +17,9 @@ Maximize verified coverage gained per hour while closing every confirmed source,
 ### How to measure pace
 
 Report verified gains per hour for the last five experiments and for all experiments since #134. Divide the total net gains by the total research hours for each period. Include time spent on discarded experiments, count shared work once and subtract regressions. Use the original inventory to measure progress toward completion. A high score on the validation panel alone cannot establish completion.
+
+### Reading version counts
+
+The version metric follows the original peer claims. It includes package versions, toolchain selectors and API versions. For example, experiment 159 matched 1,407 Azure API versions declared in Bicep files. Those identify the API used by a resource.
+
+A version counts once per repository and dependency identity. Of 339 Python versions verified in experiment 160, earlier builds already found 89 through GitHub Actions. Only the remaining 250 contribute to that experiment’s gain.

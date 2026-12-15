@@ -152,3 +152,4 @@
 157,10d2a5d7,Detect imported skbuild setup calls and PyPI requirements v141,1,30,0,0,185055,0,26.98,3170
 158,7325e70b,Detect Docker images and external orbs in CircleCI configurations v142,197,355,315,0,185922,0,25.94,2980
 159,dbee1ab8,Read Azure resource types and API versions in Bicep files v143,1759,5302,1407,0,194390,0,26.14,2936
+160,1cfcca2d,Read numeric Python interpreter selectors in .python-version files v144,600,600,250,0,195840,0,42.35,3273
