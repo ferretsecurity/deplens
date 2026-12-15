@@ -220,6 +220,7 @@ func TestScanMalformedNPMDependencyTrees(t *testing.T) {
 		}{
 			{"mixed", `{"broken":123,"good":{"version":"1.0.0"}}`, ExtractionPartial, []string{"good@1.0.0"}},
 			{"nested", `{"parent":{"version":"2.0.0","dependencies":{"broken":123,"sibling":{"version":"3.0.0"}}}}`, ExtractionPartial, []string{"parent@2.0.0", "sibling@3.0.0"}},
+			{"large number", `{"parent":{"version":"2.0.0","dependencies":{"broken":1e999}}}`, ExtractionPartial, []string{"parent@2.0.0"}},
 			{"all-invalid", `{"broken":123}`, ExtractionUnsupported, nil},
 			{"empty name", `{"":{"version":"1.0.0"}}`, ExtractionUnsupported, nil},
 			{"null", `{"broken":null}`, ExtractionUnsupported, nil},

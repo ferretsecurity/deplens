@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -29,11 +30,6 @@ type packageLockPackage struct {
 	Version              string                     `json:"version"`
 	Resolved             string                     `json:"resolved"`
 	Link                 bool                       `json:"link"`
-}
-
-type packageLockV1Dependency struct {
-	Version      string                             `json:"version"`
-	Dependencies map[string]packageLockV1Dependency `json:"dependencies"`
 }
 
 type packageLockLink struct {
@@ -95,39 +91,64 @@ func (p packageLockParser) Analyze(path string, content []byte) (sourceAnalyzerR
 }
 
 func matchPackageLockV1Dependencies(dependencies map[string]json.RawMessage) sourceAnalyzerResult {
-	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}
-	}
 	seen := make(map[string]struct{})
 	var resolved []packageLockDependency
-	var visit func(name string, dep packageLockV1Dependency)
-	visit = func(name string, dep packageLockV1Dependency) {
-		if name == "" {
+	var incomplete []string
+	var visit func(name string, value any, parents []string)
+	visit = func(name string, value any, parents []string) {
+		names := append(parents, name)
+		warn := func(message string) {
+			location := strings.Join(names, " > ")
+			incomplete = append(incomplete, fmt.Sprintf("dependency %q: %s", location, message))
+		}
+		dep, ok := value.(map[string]any)
+		if !ok {
+			warn("expected a dependency object")
 			return
 		}
-		key := name
-		if dep.Version != "" {
-			key = name + "@" + dep.Version
+
+		rawVersion, hasVersion := dep["version"]
+		version, isString := rawVersion.(string)
+		switch {
+		case strings.TrimSpace(name) == "":
+			warn("dependency name must not be empty")
+		case hasVersion && !isString:
+			warn("expected a string version")
+		default:
+			key := name
+			if version != "" {
+				key += "@" + version
+			}
+			if _, ok := seen[key]; !ok {
+				seen[key] = struct{}{}
+				resolved = append(resolved, packageLockV1Reference(name, version))
+			}
 		}
-		if _, ok := seen[key]; !ok {
-			seen[key] = struct{}{}
-			resolved = append(resolved, packageLockV1Reference(name, dep.Version))
+
+		rawChildren, exists := dep["dependencies"]
+		if !exists {
+			return
 		}
-		for _, n := range mapKeysV1ChildDeps(dep.Dependencies) {
-			visit(n, dep.Dependencies[n])
+		children, ok := rawChildren.(map[string]any)
+		if !ok {
+			warn("expected dependencies to be an object")
+			return
+		}
+		for _, child := range sortedAnyMapKeys(children) {
+			visit(child, children[child], names)
 		}
 	}
-	for _, name := range mapKeys(dependencies) {
-		var parsed packageLockV1Dependency
-		if err := json.Unmarshal(dependencies[name], &parsed); err != nil {
+	for _, name := range sortedRawMessageKeys(dependencies) {
+		var parsed any
+		decoder := json.NewDecoder(bytes.NewReader(dependencies[name]))
+		decoder.UseNumber()
+		if err := decoder.Decode(&parsed); err != nil {
+			incomplete = append(incomplete, fmt.Sprintf("dependency %q: expected a dependency object", name))
 			continue
 		}
-		visit(name, parsed)
+		visit(name, parsed, nil)
 	}
-	return packageLockResultFromDependencies(resolved)
+	return packageLockResultFromDependencies(resolved, incomplete)
 }
 
 func packageLockV1Reference(name, version string) packageLockDependency {
@@ -152,24 +173,6 @@ func packageLockV1Reference(name, version string) packageLockDependency {
 
 func packageLockExactVersion(version string) bool {
 	return strings.Count(version, ".") >= 2 && semver.IsValid("v"+strings.TrimPrefix(version, "v"))
-}
-
-func mapKeysV1ChildDeps(dependencies map[string]packageLockV1Dependency) []string {
-	if len(dependencies) == 0 {
-		return nil
-	}
-	keys := make([]string, 0, len(dependencies))
-	for name := range dependencies {
-		if name == "" {
-			continue
-		}
-		keys = append(keys, name)
-	}
-	if len(keys) == 0 {
-		return nil
-	}
-	slices.Sort(keys)
-	return slices.Compact(keys)
 }
 
 func buildPackageLockRootSourceGroupByName(packages map[string]packageLockPackage) map[string]string {
@@ -231,7 +234,7 @@ func matchPackageLockV2V3FromRootOnly(file packageLockFile, root packageLockPack
 	appendWithDedupe(mapKeys(root.Dependencies), "dependencies")
 	appendWithDedupe(mapKeys(root.DevDependencies), "devDependencies")
 	appendWithDedupe(mapKeys(root.OptionalDependencies), "optionalDependencies")
-	return packageLockResultFromDependencies(resolved)
+	return packageLockResultFromDependencies(resolved, nil)
 }
 
 func packagePathForPackageName(name string) string {
@@ -311,7 +314,7 @@ func matchPackageLockV2V3(file packageLockFile) sourceAnalyzerResult {
 		}
 		resolved = append(resolved, dep)
 	}
-	return packageLockResultFromDependencies(resolved)
+	return packageLockResultFromDependencies(resolved, nil)
 }
 
 func isPackageLockInstallPath(installPath, name string) bool {
@@ -343,12 +346,9 @@ func resolvePackageLockLinks(source *DependencySourceResult, manifests map[strin
 	source.packageLockLinks = nil
 }
 
-func packageLockResultFromDependencies(resolved []packageLockDependency) sourceAnalyzerResult {
+func packageLockResultFromDependencies(resolved []packageLockDependency, incomplete []string) sourceAnalyzerResult {
 	if len(resolved) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}
+		return semanticAnalyzerResult(nil, incomplete)
 	}
 
 	deps := make([]DependencyReference, 0, len(resolved))
@@ -379,12 +379,9 @@ func packageLockResultFromDependencies(resolved []packageLockDependency) sourceA
 		}
 		deps = append(deps, dep)
 	}
-	return sourceAnalyzerResult{
-		Dependencies:     deps,
-		Recognized:       true,
-		Analysis:         SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-		packageLockLinks: links,
-	}
+	result := semanticAnalyzerResult(deps, incomplete)
+	result.packageLockLinks = links
+	return result
 }
 
 func mapKeys(values map[string]json.RawMessage) []string {
