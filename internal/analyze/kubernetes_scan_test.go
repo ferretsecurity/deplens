@@ -63,3 +63,18 @@ func TestDynamoGraphScan(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestOpenShiftTemplateScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "openshift.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "registry.example.org/worker" || d.Version != "v3" || d.SourceGroup != "objects[0].spec.template.spec.containers[0].image" {
+		t.Fatalf("%+v", d)
+	}
+}

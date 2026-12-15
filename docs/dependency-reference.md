@@ -785,6 +785,12 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+The detector also reads PodTemplate (`v1`) at `template.spec` and OpenShift
+DeploymentConfig (`apps.openshift.io/v1`) at `spec.template.spec`. In an
+OpenShift Template (`template.openshift.io/v1`), it reads supported workload
+objects directly under `objects` and prefixes each field path with its object
+index. It does not substitute template parameters.
+
 For Argo Workflows (`argoproj.io/v1alpha1`), the detector reads
 `spec.templates` in Workflow, WorkflowTemplate and ClusterWorkflowTemplate,
 and `spec.workflowSpec.templates` in CronWorkflow. It extracts images from

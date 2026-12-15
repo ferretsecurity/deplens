@@ -135,3 +135,39 @@ func TestDynamoIgnoresUnrelatedTemplates(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenShiftTemplateWorkloadPaths(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("template.yaml", []byte(`apiVersion: template.openshift.io/v1
+kind: Template
+parameters: [{name: IMAGE, value: wrong}]
+objects:
+  - apiVersion: other.example/v1
+    kind: DeploymentConfig
+    spec: {template: {spec: {containers: [{image: wrong}]}}}
+  - apiVersion: v1
+    kind: PodTemplate
+    template:
+      spec:
+        initContainers: [{image: "busybox:1"}]
+        containers: [{image: "${IMAGE}"}]
+  - apiVersion: v1
+    kind: ConfigMap
+    data: {image: wrong}
+`))
+	if err != nil || len(result.Dependencies) != 1 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "busybox" || d.Version != "1" || d.SourceGroup != "objects[1].template.spec.initContainers[0].image" {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestIgnoreUnrelatedTemplateObjects(t *testing.T) {
+	for _, header := range []string{"other.example/v1\nkind: Template", "template.openshift.io/v2\nkind: Template", "template.openshift.io/v1\nkind: Other", "v1\nkind: List"} {
+		result, err := (kubernetesParser{}).Analyze("other.yaml", []byte("apiVersion: "+header+"\nobjects: [{apiVersion: v1, kind: Pod, spec: {containers: [{image: wrong}]}}]"))
+		if err != nil || len(result.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", header, result, err)
+		}
+	}
+}

@@ -56,15 +56,21 @@ func (kubernetesParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 }
 
 func (images *workloadImages) addDocument(root map[string]any) {
-	if root["kind"] == "List" && root["apiVersion"] == "v1" {
-		items, _ := root["items"].([]any)
-		for i, item := range items {
-			workload, _ := asStringMap(item)
-			images.addWorkload(workload, fmt.Sprintf("items[%d].", i))
-		}
+	var field string
+	switch {
+	case root["kind"] == "List" && root["apiVersion"] == "v1":
+		field = "items"
+	case root["kind"] == "Template" && root["apiVersion"] == "template.openshift.io/v1":
+		field = "objects"
+	default:
+		images.addWorkload(root, "")
 		return
 	}
-	images.addWorkload(root, "")
+	items, _ := root[field].([]any)
+	for i, item := range items {
+		workload, _ := asStringMap(item)
+		images.addWorkload(workload, fmt.Sprintf("%s[%d].", field, i))
+	}
 }
 
 func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
@@ -88,6 +94,10 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	case api == "argoproj.io/v1alpha1":
 		images.addArgoWorkflow(root, kind, prefix)
 		return
+	case kind == "PodTemplate" && api == "v1":
+		path = "template.spec"
+	case kind == "DeploymentConfig" && api == "apps.openshift.io/v1":
+		path = "spec.template.spec"
 	case kind == "Pod" && api == "v1":
 		path = "spec"
 	case kind == "CronJob" && (api == "batch/v1" || api == "batch/v1beta1"):
