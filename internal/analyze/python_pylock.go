@@ -2,6 +2,8 @@ package analyze
 
 import (
 	"fmt"
+	"regexp"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 )
@@ -9,6 +11,8 @@ import (
 type pylockParserConfig struct{}
 
 type pylockParser struct{}
+
+var pylockVersionPattern = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 
 func newPylockParser(pylockParserConfig) (sourceAnalyzer, error) {
 	return pylockParser{}, nil
@@ -38,6 +42,11 @@ func (pylockParser) Analyze(path string, content []byte) (sourceAnalyzerResult, 
 			Version:     version,
 			SourceGroup: "packages.name",
 		})
+	}
+	version, _ := root["lock-version"].(string)
+	major, _, _ := strings.Cut(version, ".")
+	if pylockVersionPattern.MatchString(version) && major != "1" {
+		return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "PyPA", version), nil
 	}
 	if len(dependencies) == 0 {
 		return sourceAnalyzerResult{}, nil

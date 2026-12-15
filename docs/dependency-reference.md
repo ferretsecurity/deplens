@@ -111,8 +111,14 @@ individual versions.
 
 Markers, hashes, source details, scope, and relationship are omitted. Nested
 dependency links and artifact metadata are not separate references. Empty
-package arrays produce no source result. Invalid TOML produces a failed source
-with a diagnostic.
+package arrays produce no source result unless an unsupported major version
+is declared. An unsupported major produces an `unsupported-lockfile-version`
+warning and reports `present` with `partial` extraction when references can
+be read, or `unknown` with `unsupported` extraction otherwise. Newer minor
+versions within major 1 retain extraction of known fields. Deplens inventories
+references rather than installing packages, so it warns instead of aborting
+on an unsupported major and does not validate unknown keys in newer minors.
+Invalid TOML produces a failed source with a diagnostic.
 
 ## Project identities
 

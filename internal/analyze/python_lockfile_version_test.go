@@ -128,3 +128,66 @@ func TestPythonLockfileVersionRecognitionAndErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestPythonLockfileUnsupportedVersionBoundaries(t *testing.T) {
+	for _, tc := range []struct {
+		path, content string
+		parser        sourceAnalyzer
+		versions      []string
+	}{
+		{"uv.lock", "version = %s", uvLockParser{}, []string{"-1", "0", "2"}},
+		{"poetry.lock", "[metadata]\nlock-version = '%s'", poetryLockParser{}, []string{"0.9", "3.0", "99.0"}},
+		{"pdm.lock", "[metadata]\nlock_version = '%s'", pdmLockParser{}, []string{"3.0.0", "4.7.0", "5.0.0", "99.0.0"}},
+		{"pylock.toml", "lock-version = '%s'", pylockParser{}, []string{"0.9", "2.1", "99.0"}},
+		{"Pipfile.lock", `{"_meta":{"pipfile-spec":%s}}`, pipfileLockParser{}, []string{"-1", "0", "5", "7", "99"}},
+	} {
+		for _, version := range tc.versions {
+			t.Run(tc.path+"/"+version, func(t *testing.T) {
+				got, err := tc.parser.Analyze(tc.path, []byte(fmt.Sprintf(tc.content, version)))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !got.Recognized || got.Analysis != identifiedAnalysis() || len(got.Diagnostics) != 1 || got.Diagnostics[0].Code != "unsupported-lockfile-version" {
+					t.Fatalf("expected identified source with version warning, got %+v", got)
+				}
+			})
+		}
+	}
+}
+
+func TestPythonLockfileVersionRecoveryPreservesReferencesAndProjects(t *testing.T) {
+	for _, tc := range []struct {
+		path, supported, unsupported, packages string
+		parser                                 sourceAnalyzer
+		dependencies, projects                 int
+	}{
+		{"uv.lock", "version = 1\n", "version = 99\n", "[[package]]\nname = 'app'\nversion = '0.1.0'\nsource = {editable = '.'}\n", uvLockParser{}, 0, 1},
+		{"uv.lock", "version = 1\n", "version = 99\n", "[[package]]\nname = 'foo'\nversion = '1.0.0'\nresolution-markers = [\"sys_platform == 'linux'\"]\nsource = {git = 'https://example.test/foo.git'}\n", uvLockParser{}, 1, 0},
+		{"poetry.lock", "[metadata]\nlock-version = '2.1'\n", "[metadata]\nlock-version = '99.0'\n", "[[package]]\nname = 'app'\nversion = '0.1.0'\nsource = {type = 'directory', url = '.'}\n", poetryLockParser{}, 0, 0},
+		{"poetry.lock", "[metadata]\nlock-version = '2.1'\n", "[metadata]\nlock-version = '99.0'\n", "[[package]]\nname = 'foo'\nversion = '1.0.0'\nsource = {type = 'git', url = 'https://example.test/foo.git', reference = 'main', resolved_reference = 'abc123'}\n", poetryLockParser{}, 1, 0},
+		{"pdm.lock", "version = '4.5.0'\n", "version = '99.0.0'\n", "[[package]]\nname = 'incomplete'\n[[package]]\nname = 'foo'\nversion = '1.0.0'\n[[package]]\nname = 'foo'\nversion = '1.0.0'\n", pdmLockParser{}, 1, 0},
+		{"pylock.toml", "lock-version = '1.0'\n", "lock-version = '99.0'\n", "[[packages]]\nname = 'local'\n", pylockParser{}, 1, 0},
+		{"Pipfile.lock", `{"_meta":{"pipfile-spec":6}`, `{"_meta":{"pipfile-spec":99}`, `,"develop":{"local":{}}}`, pipfileLockParser{}, 1, 0},
+	} {
+		t.Run(tc.path+"/"+tc.packages, func(t *testing.T) {
+			before, err := tc.parser.Analyze(tc.path, []byte(tc.supported+tc.packages))
+			if err != nil {
+				t.Fatal(err)
+			}
+			after, err := tc.parser.Analyze(tc.path, []byte(tc.unsupported+tc.packages))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(after.Dependencies) != tc.dependencies || len(after.Projects) != tc.projects || !reflect.DeepEqual(before.Dependencies, after.Dependencies) || !reflect.DeepEqual(before.Projects, after.Projects) {
+				t.Fatalf("recovery changed references or projects: before=%+v, after=%+v", before, after)
+			}
+			want := identifiedAnalysis()
+			if tc.dependencies > 0 {
+				want = SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}
+			}
+			if !after.Recognized || after.Analysis != want || len(after.Diagnostics) != 1 || after.Diagnostics[0].Code != "unsupported-lockfile-version" {
+				t.Fatalf("expected version warning and %+v, got %+v", want, after)
+			}
+		})
+	}
+}

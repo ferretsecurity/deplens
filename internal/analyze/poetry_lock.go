@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	"golang.org/x/mod/semver"
 )
 
 type poetryLockParser struct{}
@@ -117,17 +118,17 @@ func (p poetryLockParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 	}
 
 	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
+		dependencies = nil
 	}
-
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	result := semanticAnalyzerResult(dependencies, nil)
+	if file.Metadata != nil {
+		version := file.Metadata.LockVersion
+		major := semver.Major("v" + version)
+		if semver.IsValid("v"+version) && major != "v1" && major != "v2" {
+			return withUnsupportedLockfileVersions(result, "Poetry", version), nil
+		}
+	}
+	return result, nil
 }
 
 func hasPoetryLockMetadata(metadata *poetryLockMetadata) bool {
