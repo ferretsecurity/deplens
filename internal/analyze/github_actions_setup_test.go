@@ -58,3 +58,27 @@ func TestGitHubAdditionalSetupTools(t *testing.T) {
 		}
 	}
 }
+
+func TestGitHubSetupAliasesPreserveConsumerAndScalar(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+version: &version 3.10
+inputs: &inputs {python-version: *version}
+install: &install
+  uses: actions/setup-python@v5
+  with: *inputs
+commands: &commands
+  - uses: other/setup-python@v5
+    with: *inputs
+  - *install
+jobs:
+  test:
+    steps: *commands
+`))
+	if err != nil || len(got.Dependencies) != 3 {
+		t.Fatalf("%+v, %v", got, err)
+	}
+	dep := dependencyByName(t, got.Dependencies, "python")
+	if dep.VersionConstraint != "3.10" || dep.SourceGroup != "jobs.test.steps[1].with.python-version" {
+		t.Errorf("%+v", dep)
+	}
+}

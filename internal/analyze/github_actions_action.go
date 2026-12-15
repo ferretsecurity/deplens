@@ -185,7 +185,15 @@ func decodeGitHubActionsYAML(content []byte, target any) (*yaml.Node, error) {
 	return root, root.Decode(target)
 }
 
+func githubYAMLTarget(node *yaml.Node) *yaml.Node {
+	if node != nil && node.Kind == yaml.AliasNode {
+		return node.Alias
+	}
+	return node
+}
+
 func githubYAMLField(node *yaml.Node, path ...string) *yaml.Node {
+	node = githubYAMLTarget(node)
 	for _, key := range path {
 		if node == nil || node.Kind != yaml.MappingNode {
 			return nil
@@ -194,7 +202,7 @@ func githubYAMLField(node *yaml.Node, path ...string) *yaml.Node {
 		node = nil
 		for i := 0; i < len(fields); i += 2 {
 			if fields[i].Value == key {
-				node = fields[i+1]
+				node = githubYAMLTarget(fields[i+1])
 				break
 			}
 		}
