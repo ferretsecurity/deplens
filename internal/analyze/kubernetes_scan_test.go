@@ -115,3 +115,18 @@ func TestTektonPipelineRunScan(t *testing.T) {
 		delete(want, key)
 	}
 }
+
+func TestArgoRolloutScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "rollout.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "nginx" || d.Version != "1.27" || d.SourceGroup != "spec.template.spec.containers[0].image" || d.Scope != ScopeRuntime {
+		t.Fatalf("%+v", d)
+	}
+}

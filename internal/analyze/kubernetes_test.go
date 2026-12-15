@@ -246,3 +246,41 @@ items:
 		delete(want, d.Name)
 	}
 }
+
+func TestSandboxPodTemplates(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("sandbox.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: agents.x-k8s.io/v1beta1
+    kind: Sandbox
+    spec:
+      podTemplate: {spec: {containers: [{image: "python:3"}]}}
+      template: {spec: {containers: [{image: wrong}]}}
+  - apiVersion: extensions.agents.x-k8s.io/v1beta1
+    kind: SandboxTemplate
+    spec:
+      podTemplate: {spec: {initContainers: [{image: "busybox:1"}]}}
+  - apiVersion: agents.x-k8s.io/v1beta1
+    kind: SandboxTemplate
+    spec: {podTemplate: {spec: {containers: [{image: wrong}]}}}
+  - apiVersion: custom.example/v1alpha1
+    kind: Rollout
+    spec: {template: {spec: {containers: [{image: wrong}]}}}
+  - apiVersion: argoproj.io/v1alpha1
+    kind: Rollout
+    status: {template: {spec: {containers: [{image: wrong}]}}}
+`))
+	if err != nil || len(result.Dependencies) != 2 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	want := map[string]string{
+		"python":  "items[0].spec.podTemplate.spec.containers[0].image",
+		"busybox": "items[1].spec.podTemplate.spec.initContainers[0].image",
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}

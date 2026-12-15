@@ -109,7 +109,9 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	case kind == "DynamoGraphDeployment" && (api == "nvidia.com/v1alpha1" || api == "nvidia.com/v1beta1"):
 		images.addDynamoGraph(root, api, prefix)
 		return
-	case kind == "DynamoComponentDeployment" && api == "nvidia.com/v1beta1":
+	case kind == "DynamoComponentDeployment" && api == "nvidia.com/v1beta1",
+		kind == "Sandbox" && api == "agents.x-k8s.io/v1beta1",
+		kind == "SandboxTemplate" && api == "extensions.agents.x-k8s.io/v1beta1":
 		path = "spec.podTemplate.spec"
 	case kind == "PodCliqueSet" && api == "grove.io/v1alpha1":
 		spec, _ := asStringMap(root["spec"])
@@ -119,6 +121,8 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 			images.addPodSpec(raw, fmt.Sprintf("%sspec.template.cliques[%d].", prefix, i), "spec.podSpec")
 		}
 		return
+	case kind == "Rollout" && api == "argoproj.io/v1alpha1":
+		path = "spec.template.spec"
 	case api == "argoproj.io/v1alpha1":
 		images.addArgoWorkflow(root, kind, prefix)
 		return

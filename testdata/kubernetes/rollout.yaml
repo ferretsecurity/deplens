@@ -1,0 +1,16 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: demo
+spec:
+  selector:
+    matchLabels: {app: demo}
+  strategy:
+    canary: {}
+  template:
+    metadata:
+      labels: {app: demo}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27

@@ -810,6 +810,11 @@ and `spec.workflowSpec.templates` in CronWorkflow. It extracts images from
 `containerSet.containers`. Template expressions remain unresolved.
 The scanner never runs scripts or fetches referenced templates.
 
+The detector reads runtime images from `spec.template.spec` in Argo Rollouts
+(`argoproj.io/v1alpha1`) and from `spec.podTemplate.spec` in Sandbox
+(`agents.x-k8s.io/v1beta1`) and SandboxTemplate
+(`extensions.agents.x-k8s.io/v1beta1`) resources.
+
 For Tekton, the detector reports literal step and sidecar images in Tasks
 and inline task specs in TaskRuns, Pipelines and PipelineRuns, including
 `finally` tasks. It also reads `spec.image` in alpha and beta StepActions.
