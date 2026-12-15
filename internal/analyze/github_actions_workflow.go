@@ -53,9 +53,9 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 		}
 	}
 	if err != nil && node == nil && !p.forge && !p.template {
-		if clean := withoutWorkflowInputs(content); clean != nil {
+		if clean := recoverWorkflowStructure(content); clean != nil {
 			if deps := p.literalStepActions(clean); len(deps) > 0 {
-				return semanticAnalyzerResult(deps, []string{fmt.Sprintf("invalid workflow YAML (%v): only literal actions recovered after skipping triggers and inputs", err)}), nil
+				return semanticAnalyzerResult(deps, []string{fmt.Sprintf("invalid workflow YAML (%v): only literal actions recovered after skipping malformed blocks", err)}), nil
 			}
 		}
 	}
@@ -301,10 +301,11 @@ func (p githubActionsWorkflowParser) templateStepActions(path string, content []
 }
 
 // On a syntax error, retry the YAML parser without the bodies of block-style
-// triggers and inputs. Preserve indentation and line numbers everywhere else.
-func withoutWorkflowInputs(content []byte) []byte {
+// triggers, inputs and misindented shell steps. Keep line numbers intact.
+func recoverWorkflowStructure(content []byte) []byte {
 	var clean []byte
 	skipIndent := -1
+	namedStep := -1
 	offset := 0
 	for line := range bytes.SplitSeq(content, []byte("\n")) {
 		start := offset
@@ -314,6 +315,12 @@ func withoutWorkflowInputs(content []byte) []byte {
 		if len(body) == 0 || body[0] == '#' {
 			continue
 		}
+		// A sibling of "- name:" must align with "name:". A deeper shell
+		// field cannot be a sibling, so discard that step body as a unit.
+		if namedStep >= 0 && indent > namedStep+2 && (bytes.HasPrefix(body, []byte("working-directory:")) || bytes.HasPrefix(body, []byte("run:"))) {
+			skipIndent = namedStep
+		}
+		namedStep = -1
 		if indent > skipIndent && skipIndent >= 0 {
 			if clean == nil {
 				clean = bytes.Clone(content)
@@ -324,6 +331,9 @@ func withoutWorkflowInputs(content []byte) []byte {
 			continue
 		}
 		skipIndent = -1
+		if bytes.HasPrefix(body, []byte("- name: ")) {
+			namedStep = indent
+		}
 		key := string(bytes.TrimSpace(body))
 		if (indent == 0 && key == "on:") || (indent > 0 && key == "with:") {
 			skipIndent = indent

@@ -26,7 +26,7 @@ The Dockerfile detector reports literal BuildKit syntax images as build dependen
 
 For GitHub Actions files with multiple YAML documents, deplens analyzes the first workflow normally and reports literal step actions from later documents with a partial extraction warning.
 
-If a syntax error is confined to an indented `on` or `with` block, deplens can skip trigger and input blocks and report literal step actions with a partial extraction warning.
+If workflow YAML fails to parse, deplens can skip trigger and input blocks and the body of a named step whose first `run` or `working-directory` field is over-indented. Recovered literal step actions carry a partial extraction warning.
 
 When workflow YAML fails to parse, deplens can recover literal step actions from Cookiecutter templates, Qute workflow templates (`.tpl.qute.yml` or `.tpl.qute.yaml`), Handlebars raw blocks around a whole workflow, and workflows with unquoted `{{ secrets.NAME }}` placeholders. It reports partial extraction and does not evaluate templates or infer which branch will run.
 

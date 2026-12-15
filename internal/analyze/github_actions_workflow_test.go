@@ -444,3 +444,29 @@ jobs:
 		}
 	}
 }
+
+func TestWorkflowMisindentedShellStep(t *testing.T) {
+	const workflow = `jobs:
+  build:
+    steps:
+      - uses: actions/checkout@v4
+      - name: cleanup
+          working-directory: ./build
+          run: |
+            - uses: fake/script@v1
+      - uses: example/publish@v2
+`
+	p := githubActionsWorkflowParser{}
+	got, err := p.Analyze("ci.yml", []byte(workflow))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 || len(got.Dependencies) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, dep := range got.Dependencies {
+		if dep.Raw != "actions/checkout@v4" && dep.Raw != "example/publish@v2" {
+			t.Errorf("%+v", dep)
+		}
+	}
+	if _, err := p.Analyze("ci.yml", []byte(strings.Replace(workflow, "working-directory: ./build", "uses: ambiguous/action@v3", 1))); err == nil {
+		t.Fatal("unexpected recovery of a malformed action step")
+	}
+}
