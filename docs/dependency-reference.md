@@ -1486,6 +1486,8 @@ A literal `id("org.example.tool") version "1.2"` in a `plugins` block produces a
 
 In `WORKSPACE` and `WORKSPACE.bazel`, direct `http_archive` calls with literal GitHub archive or release URLs produce a build dependency named `owner/repository` with package type `github`. The URL is preserved in `raw` and `attributes.source_url`. The archive revision or release tag is stored in `attributes.source_ref` with kind `revision`. It does not imply a resolved version. Mirrors do not add dependencies. Conflicting GitHub coordinates and computed URL lists produce incomplete extraction. Deplens does not evaluate macros.
 
+In `.bzl` files, Deplens also reads standalone `http_archive` calls inside macro bodies and conditional branches when the file loads `http_archive` by name from `@bazel_tools//tools/build_defs/repo:http.bzl`. The same URL and revision fields apply. These are declared dependencies. Deplens does not determine whether a macro runs or a branch is taken.
+
 ### Bazel module dependencies
 
 A top-level `bazel_dep(name = "rules_cc", version = "0.2.16")` declares a direct generic dependency named `rules_cc`. Deplens records the requested version in `version_constraint`, leaves the resolved `version` empty and sets `source_group` to `bazel_dep`. The default scope is `build`. A literal `dev_dependency = True` sets it to `development`. A repository alias does not change the module name. For a computed version, Deplens keeps the literal name and reports incomplete extraction.

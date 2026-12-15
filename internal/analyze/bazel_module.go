@@ -18,10 +18,10 @@ func newBazelModuleParser(bazelModuleConfig) (sourceAnalyzer, error) {
 var bazelModuleName = regexp.MustCompile(`^[a-z](?:[a-z0-9._-]*[a-z0-9])?$`)
 
 func (bazelModuleParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	return bazelDirectCalls(path, content, "bazel_dep", bazelDependency)
+	return bazelCalls(path, content, namedChildren, "bazel_dep", bazelDependency)
 }
 
-func bazelDirectCalls(path string, content []byte, target string, extract func(*sitter.Node, []byte) (DependencyReference, bool)) (sourceAnalyzerResult, error) {
+func bazelCalls(path string, content []byte, statements func(*sitter.Node) []*sitter.Node, target string, extract func(*sitter.Node, []byte) (DependencyReference, bool)) (sourceAnalyzerResult, error) {
 	// Starlark shares Python's call syntax. Inspect direct statements only,
 	// without evaluating the file or following includes.
 	parser := sitter.NewParser()
@@ -37,7 +37,7 @@ func bazelDirectCalls(path string, content []byte, target string, extract func(*
 	}
 	var deps []DependencyReference
 	var incomplete []string
-	for _, stmt := range namedChildren(root) {
+	for _, stmt := range statements(root) {
 		if stmt.Kind() != "expression_statement" || stmt.NamedChildCount() != 1 {
 			continue
 		}

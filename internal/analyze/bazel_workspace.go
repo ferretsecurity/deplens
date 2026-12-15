@@ -12,7 +12,7 @@ type bazelWorkspaceParser struct{}
 func newBazelWorkspaceParser(struct{}) (sourceAnalyzer, error) { return bazelWorkspaceParser{}, nil }
 
 func (bazelWorkspaceParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	result, err := bazelDirectCalls(path, content, "http_archive", bazelArchive)
+	result, err := bazelCalls(path, content, namedChildren, "http_archive", bazelArchive)
 	// Other repository rules and macros can supply dependencies too.
 	if err == nil && len(result.Dependencies) == 0 && len(result.Diagnostics) == 0 {
 		result.Analysis = identifiedAnalysis()

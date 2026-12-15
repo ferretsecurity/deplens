@@ -4233,6 +4233,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("bazel-module"),
 		DetectorID("bazel-module-lock"),
 		DetectorID("bazel-build-file"),
+		DetectorID("bazel-archive-macro"),
 		DetectorID("bazel-third-party-bzl"),
 		DetectorID("js-nx"),
 		// DRAFT (Group 3): DetectorID("js-nx-project"),

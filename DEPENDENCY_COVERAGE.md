@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 219 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 182 have content analyzers and 37 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 220 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 183 have content analyzers and 37 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
@@ -276,6 +276,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `bazel-module` | `manifest` | `declaration, constraint` | `bazel-module` | select, recognize, extract, normalize, relate |
 | `bazel-module-lock` | `lockfile` | `resolution, integrity` | — | select |
 | `bazel-build-file` | `build-definition` | `declaration, constraint, configuration` | — | select |
+| `bazel-archive-macro` | `build-definition` | `declaration, constraint, configuration` | `bazel-archive-macro` | recognize and extract literal GitHub archives in Starlark macros |
 | `bazel-third-party-bzl` | `build-definition` | `declaration, constraint, configuration` | — | select |
 | `js-nx` | `tool-config` | `configuration` | — | select |
 | `js-lerna` | `tool-config` | `configuration` | — | select |
