@@ -933,10 +933,14 @@ These images have build scope. The detector does not resolve parameters
 or follow references to external tasks or steps.
 
 For KubeVela Application resources (`core.oam.dev/v1beta1`), the detector
-reads `spec.components[i].properties.image` for `webservice` and `worker`
+reads `spec.components[i].properties.image` for `webservice`, `worker`,
+`daemon`, `statefulset` and `task`
 components. The `sidecar` and `init-container` traits use
-`spec.components[i].traits[j].properties.image`. Custom component properties
-remain unresolved.
+`spec.components[i].traits[j].properties.image`. The `nocalhost` trait reads the
+same field as a development image, skipping the language presets `go`,
+`java`, `node`, `python` and `ruby`. The `k8s-objects` component reads
+workloads in `properties.objects`, excluding nested KubeVela applications.
+Custom component properties remain unresolved.
 
 Other direct `spec.image` declarations include ClickHouse, WebApplication,
 ThanosRuler, SpinApp, Keycloak, KafkaConnect, OpenFaaS Function,
