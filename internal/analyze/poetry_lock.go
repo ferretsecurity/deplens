@@ -56,11 +56,16 @@ func (p poetryLockParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 		return sourceAnalyzerResult{}, nil
 	}
 
+	var incomplete []string
 	dependencies := make([]DependencyReference, 0, len(file.Packages))
 	seen := make(map[string]struct{}, len(file.Packages))
 	seenGit := make(map[poetryLockGitKey]struct{})
-	for _, pkg := range file.Packages {
+	for i, pkg := range file.Packages {
+		if shouldIgnorePoetryLockPackage(pkg) {
+			continue
+		}
 		if pkg.Name == "" {
+			incomplete = append(incomplete, fmt.Sprintf("package[%d]: expected a package name", i))
 			continue
 		}
 		if pkg.Source != nil && strings.TrimSpace(pkg.Source.Type) == "git" {
@@ -99,10 +104,8 @@ func (p poetryLockParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 			dependencies = append(dependencies, dep)
 			continue
 		}
-		if shouldIgnorePoetryLockPackage(pkg) {
-			continue
-		}
 		if pkg.Version == "" {
+			incomplete = append(incomplete, fmt.Sprintf("package[%d]: expected a package version", i))
 			continue
 		}
 		raw := pkg.Name + "==" + pkg.Version
@@ -120,15 +123,14 @@ func (p poetryLockParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 	if len(dependencies) == 0 {
 		dependencies = nil
 	}
-	result := semanticAnalyzerResult(dependencies, nil)
 	if file.Metadata != nil {
 		version := file.Metadata.LockVersion
 		major := semver.Major("v" + version)
 		if semver.IsValid("v"+version) && major != "v1" && major != "v2" {
-			return withUnsupportedLockfileVersions(result, "Poetry", version), nil
+			return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "Poetry", version), nil
 		}
 	}
-	return result, nil
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
 func hasPoetryLockMetadata(metadata *poetryLockMetadata) bool {

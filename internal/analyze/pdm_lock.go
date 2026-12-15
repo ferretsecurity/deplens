@@ -40,10 +40,16 @@ func (pdmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 		return sourceAnalyzerResult{}, nil
 	}
 
+	var incomplete []string
 	dependencies := make([]DependencyReference, 0, len(file.Packages))
 	seen := make(map[string]struct{}, len(file.Packages))
-	for _, pkg := range file.Packages {
-		if pkg.Name == "" || pkg.Version == "" {
+	for i, pkg := range file.Packages {
+		if pkg.Name == "" {
+			incomplete = append(incomplete, fmt.Sprintf("package[%d]: expected a package name", i))
+			continue
+		}
+		if pkg.Version == "" {
+			incomplete = append(incomplete, fmt.Sprintf("package[%d]: expected a package version", i))
 			continue
 		}
 		raw := pkg.Name + "==" + pkg.Version
@@ -73,7 +79,10 @@ func (pdmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 			unsupported = append(unsupported, version)
 		}
 	}
-	return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "PDM", unsupported...), nil
+	if len(unsupported) > 0 {
+		return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "PDM", unsupported...), nil
+	}
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
 func hasPDMLockVersion(file pdmLockFile) bool {
