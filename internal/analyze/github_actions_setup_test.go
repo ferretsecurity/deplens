@@ -432,3 +432,52 @@ jobs:
 		}
 	}
 }
+
+func TestGitHubSetupImageInputs(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - uses: helm/kind-action@v1
+        with: {version: v0.27.0, node_image: kindest/node:v1.32.0}
+      - uses: renovatebot/github-action@v1
+        with:
+          renovate-image: localhost:5000/team/image
+          renovate-version: 45.4.0@sha256:fee4fdbe137e25cfaa5f4a53f6be4869afae9fd6e32dc94c8855554d8f020f89
+      - uses: renovatebot/github-action@v1
+        with: {renovate-image: example/image:1, renovate-version: 2}
+      - uses: renovatebot/github-action@v1
+        with: {renovate-version: 44.10}
+      - uses: zizmorcore/zizmor-action@v1
+        with: {version: v1.32.0rc1}
+      - uses: zizmorcore/zizmor-action@v1
+      - uses: helm/kind-action@v1
+        with: {node_image: 'bad image'}
+      - uses: renovatebot/github-action@v1
+        with: {renovate-image: '${{ inputs.image }}', renovate-version: 3}
+      - uses: renovatebot/github-action@v1
+        with: {renovate-image: other/image, renovate-version: '${{ inputs.tag }}'}
+`))
+	if err != nil || len(got.Dependencies) != 15 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, tc := range []struct{ name, tag, group string }{
+		{"kindest/node", "v1.32.0", "jobs.build.steps[0].with.node_image"},
+		{"localhost:5000/team/image", "45.4.0", "jobs.build.steps[1].with.renovate-image"},
+		{"example/image", "1", "jobs.build.steps[2].with.renovate-image"},
+	} {
+		dep := dependencyByName(t, got.Dependencies, tc.name)
+		if dep.PackageType != "docker" || dep.Version != tc.tag || dep.SourceGroup != tc.group || dep.Scope != ScopeBuild || dep.OriginKind != OriginRegistry {
+			t.Errorf("%+v", dep)
+		}
+	}
+	if dep := dependencyByName(t, got.Dependencies, "localhost:5000/team/image"); dep.Attributes["digest"] != "sha256:fee4fdbe137e25cfaa5f4a53f6be4869afae9fd6e32dc94c8855554d8f020f89" {
+		t.Errorf("%+v", dep)
+	}
+	for name, v := range map[string]string{"renovate": "44.10", "zizmor": "v1.32.0rc1", "kind": "v0.27.0"} {
+		dep := dependencyByName(t, got.Dependencies, name)
+		if dep.VersionConstraint != v || dep.Version != "" || dep.PackageType != "generic" {
+			t.Errorf("%+v", dep)
+		}
+	}
+}

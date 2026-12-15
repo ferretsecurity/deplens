@@ -990,6 +990,19 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 | `superfly/flyctl-actions/setup-flyctl` | `version` | `flyctl` |
 | `swift-actions/setup-swift` | `swift-version` | `swift` |
 | `voidzero-dev/setup-vp` | `version` | `vite-plus` |
+| `zizmorcore/zizmor-action` | `version` | `zizmor` |
+| `renovatebot/github-action` | `renovate-version` when `renovate-image` is absent | `renovate` |
+
+Both tools accept `latest`. Zizmor also accepts release candidates such
+as `v1.32.0rc1`. Deplens skips omitted versions for these tools.
+
+Two inputs declare Docker images with build scope. The Kind action
+`helm/kind-action` accepts `node_image`. The Renovate action accepts
+`renovate-image`. A tag or digest on the image takes precedence. For
+an untagged Renovate image without a digest, Deplens appends a literal
+`renovate-version` when supplied. For example, `team/image` and `45.4.0`
+produce `team/image:45.4.0` in `raw`. The source group points to the
+image field. Expressions and malformed image references are skipped.
 
 An action can declare several tools. For example, `helm/kind-action` can
 supply both `version` for Kind and `kubectl_version` for kubectl. Each

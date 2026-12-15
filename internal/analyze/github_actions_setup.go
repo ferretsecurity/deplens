@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/distribution/reference"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -83,6 +84,7 @@ var githubSetupInputs = map[string][]githubSetupInput{
 	"swift-actions/setup-swift":            {{"swift-version", "swift"}},
 	"terraform-linters/setup-tflint":       {{"tflint_version", "tflint"}},
 	"voidzero-dev/setup-vp":                {{"node-version", "node"}, {"version", "vite-plus"}},
+	"zizmorcore/zizmor-action":             {{"version", "zizmor"}},
 }
 
 var githubToolWildcard = regexp.MustCompile(`^[vV]?[0-9]+(?:\.[0-9]+)?\.[xX*]$`)
@@ -94,8 +96,12 @@ var githubToolRange = regexp.MustCompile(`^` + githubToolComparison + `(?:(?:[ \
 
 var githubNodeLTS = regexp.MustCompile(`^lts/(?:[A-Za-z]+|\*)$`)
 
+var githubZizmorRC = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+rc[0-9]+$`)
+
 func githubSetupChannel(tool, value string) bool {
 	switch tool {
+	case "zizmor":
+		return value == "latest" || githubZizmorRC.MatchString(value)
 	case "node":
 		return value == "latest" || value == "current" || value == "node" || githubNodeLTS.MatchString(value)
 	case "go":
@@ -105,7 +111,7 @@ func githubSetupChannel(tool, value string) bool {
 	case "uv":
 		return value == "latest" || value == "latest-known"
 	case "buildx", "deno", "docker-compose", "eas-cli", "golangci-lint", "goreleaser",
-		"helm", "hugo", "kubectl", "pnpm", "poetry", "ruff":
+		"helm", "hugo", "kubectl", "pnpm", "poetry", "renovate", "ruff":
 		return value == "latest"
 	case "rust":
 		return githubRustChannel(value)
@@ -163,6 +169,15 @@ func appendGitHubSetupDependencies(deps []DependencyReference, action Dependency
 	if name == "dtolnay/rust-toolchain" && githubRustRevision(action, step) {
 		return append(deps, githubSetupReference("rust", action.VersionConstraint, fmt.Sprintf("%s[%d].uses", group, index)))
 	}
+	switch name {
+	case "helm/kind-action":
+		deps = appendGitHubSetupImage(deps, step, group, index, "node_image", nil)
+	case "renovatebot/github-action":
+		if githubYAMLField(step, "with", "renovate-image") != nil {
+			return appendGitHubSetupImage(deps, step, group, index, "renovate-image", githubYAMLField(step, "with", "renovate-version"))
+		}
+		return (githubSetupInput{"renovate-version", "renovate"}).appendDependencies(deps, step, name, group, index)
+	}
 	for _, input := range githubSetupInputs[name] {
 		deps = input.appendDependencies(deps, step, name, group, index)
 	}
@@ -213,4 +228,38 @@ func githubSetupReference(name, version, group string) DependencyReference {
 		VersionConstraint: version, SourceGroup: group,
 		Relationship: RelationshipDirect, Scope: ScopeBuild,
 	}
+}
+
+func appendGitHubSetupImage(deps []DependencyReference, step *yaml.Node, group string, index int, field string, version *yaml.Node) []DependencyReference {
+	node := githubYAMLField(step, "with", field)
+	if node == nil || node.Kind != yaml.ScalarNode || node.Tag == "!!null" {
+		return deps
+	}
+	image := strings.TrimSpace(node.Value)
+	parsed, err := reference.Parse(image)
+	if err != nil {
+		return deps
+	}
+	// A complete image already supplies its own tag or digest.
+	named, ok := parsed.(reference.Named)
+	if !ok {
+		return deps
+	}
+	if version != nil && reference.IsNameOnly(named) {
+		if version.Kind != yaml.ScalarNode || version.Tag == "!!null" {
+			return deps
+		}
+		image += ":" + strings.TrimSpace(version.Value)
+		if _, err := reference.Parse(image); err != nil {
+			return deps
+		}
+	}
+	dep, ok := dockerImageDependency(image)
+	if !ok {
+		return deps
+	}
+	dep.SourceGroup = fmt.Sprintf("%s[%d].with.%s", group, index, field)
+	dep.Scope = ScopeBuild
+	dep.Relationship = RelationshipDirect
+	return append(deps, dep)
 }
