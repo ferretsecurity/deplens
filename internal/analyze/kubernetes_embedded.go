@@ -9,15 +9,19 @@ import (
 )
 
 // Only decode single documents at known manifest fields. Never render templates.
-func embeddedManifest(raw any) map[string]any {
+func decodeEmbeddedImages(raw any, dst any) bool {
 	text, _ := raw.(string)
 	if !strings.Contains(text, "image:") {
-		return nil
+		return false
 	}
 	decoder := yaml.NewDecoder(strings.NewReader(text))
-	var doc map[string]any
 	var extra any
-	if decoder.Decode(&doc) != nil || decoder.Decode(&extra) != io.EOF {
+	return decoder.Decode(dst) == nil && decoder.Decode(&extra) == io.EOF
+}
+
+func embeddedManifest(raw any) map[string]any {
+	var doc map[string]any
+	if !decodeEmbeddedImages(raw, &doc) {
 		return nil
 	}
 	return doc
@@ -53,6 +57,16 @@ func (images *workloadImages) addEmbeddedImages(root map[string]any) {
 	case api == "v1" && kind == "ConfigMap":
 		images.addOLMCatalog(root, "")
 		data, _ := asStringMap(root["data"])
+		labels, _ := asStringMap(metadata["labels"])
+		if labels["workflows.argoproj.io/configmap-type"] == "ExecutorPlugin" {
+			images.add(embeddedManifest(data["sidecar.container"]), "data.sidecar.container")
+		}
+		if metadata["name"] == "workflow-controller-configmap" {
+			var drivers []any
+			if decodeEmbeddedImages(data["artifactDrivers"], &drivers) {
+				images.addList(drivers, "data.artifactDrivers")
+			}
+		}
 		config := embeddedManifest(data["katib-config.yaml"])
 		if config["kind"] == "KatibConfig" && config["apiVersion"] == "config.kubeflow.org/v1beta1" {
 			runtime, _ := asStringMap(config["runtime"])

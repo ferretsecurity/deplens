@@ -938,8 +938,16 @@ For Argo Workflows (`argoproj.io/v1alpha1`), the detector reads
 `spec.templates` in Workflow, WorkflowTemplate and ClusterWorkflowTemplate,
 and `spec.workflowSpec.templates` in CronWorkflow. It extracts images from
 `container`, `script`, `initContainers`, `sidecars` and
-`containerSet.containers`. Template expressions remain unresolved.
+`containerSet.containers`. For Workflow containers and scripts, an exact
+`{{workflow.labels.name}}` reference uses the local label value as the raw image.
+Other expressions remain unresolved.
 The scanner never runs scripts or fetches referenced templates.
+
+Argo ConfigMaps use `data.sidecar.container` when labeled as an ExecutorPlugin
+and `data.artifactDrivers` when named `workflow-controller-configmap`.
+Each field must contain a single YAML document. Chainsaw tests use test scope
+for inline Pod and Deployment images under `spec.steps[].try[]` in `create.resource`
+and `apply.resource`. Assertions do not contribute dependencies.
 
 The detector reads runtime images from `spec.template.spec` in Argo Rollouts
 (`argoproj.io/v1alpha1`) and from `spec.podTemplate.spec` in Sandbox

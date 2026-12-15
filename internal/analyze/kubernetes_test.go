@@ -1007,3 +1007,25 @@ func TestKubernetesVelaDeploymentImage(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesArgoAndChainsawFields(t *testing.T) {
+	for _, tc := range []struct {
+		api, kind, body string
+		count           int
+	}{
+		{"v1", "ConfigMap", "data: {sidecar.container: 'image: ignored', artifactDrivers: '- image: ignored'}", 0},
+		{"v1", "ConfigMap", "metadata: {name: workflow-controller-configmap}\ndata:\n  artifactDrivers: |\n    - image: ignored\n    ---\n    - image: ignored", 0},
+		{"argoproj.io/v1alpha1", "Workflow", "metadata: {labels: {app: unused}}\nspec: {templates: [{container: {image: '{{workflow.labels.missing}}'}}]}", 0},
+		{"argoproj.io/v1alpha1", "WorkflowTemplate", "metadata: {labels: {app: unused}}\nspec: {templates: [{container: {image: '{{workflow.labels.app}}'}}]}", 0},
+		{"chainsaw.kyverno.io/v1alpha1", "Test", "spec: {steps: [{try: [{apply: {resource: {kind: Deployment, apiVersion: apps/v1, spec: {template: {spec: {containers: [{image: alpine}]}}}}}}]}]}", 1},
+		{"chainsaw.kyverno.io/v1alpha1", "Test", "spec: {steps: [{try: [{create: {resource: {kind: Pod, apiVersion: other/v1, spec: {containers: [{image: ignored}]}}}}]}]}", 0},
+	} {
+		got, err := (kubernetesParser{}).Analyze("case.yaml", []byte("apiVersion: "+tc.api+"\nkind: "+tc.kind+"\n"+tc.body))
+		if err != nil || len(got.Dependencies) != tc.count {
+			t.Fatalf("%s: %+v %v", tc.body, got, err)
+		}
+		if tc.count == 1 && got.Dependencies[0].Scope != ScopeTest {
+			t.Fatal(got)
+		}
+	}
+}

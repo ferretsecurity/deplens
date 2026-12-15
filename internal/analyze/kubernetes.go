@@ -571,6 +571,9 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 			images.addPodSpec(raw, fmt.Sprintf("%sspec.template.cliques[%d].", prefix, i), "spec.podSpec")
 		}
 		return
+	case kind == "Test" && api == "chainsaw.kyverno.io/v1alpha1":
+		images.addChainsawResources(root, prefix)
+		return
 	case kind == "Rollout" && api == "argoproj.io/v1alpha1":
 		path = "spec.template.spec"
 	case api == "argoproj.io/v1alpha1":
@@ -744,6 +747,10 @@ func (images *workloadImages) addPodTemplates(root map[string]any, prefix, field
 }
 
 func (images *workloadImages) addPodSpec(raw any, prefix, path string) {
+	images.addScopedPodSpec(raw, prefix, path, ScopeRuntime)
+}
+
+func (images *workloadImages) addScopedPodSpec(raw any, prefix, path string, scope DependencyScope) {
 	spec := workloadMap(raw, path)
 	for _, field := range []string{"containers", "initContainers", "ephemeralContainers"} {
 		for i, raw := range workloadItems(spec[field]) {
@@ -757,10 +764,36 @@ func (images *workloadImages) addPodSpec(raw any, prefix, path string) {
 				})
 				continue
 			}
-			images.add(container, group)
+			images.addScoped(container, group, scope)
 		}
 	}
 }
+
+// Chainsaw assertions describe expected state. Only collect resources that
+// the test creates or applies.
+func (images *workloadImages) addChainsawResources(root map[string]any, prefix string) {
+	for i, step := range workloadItems(workloadMap(root, "spec")["steps"]) {
+		fields, _ := asStringMap(step)
+		for j, action := range workloadItems(fields["try"]) {
+			for _, verb := range []string{"apply", "create"} {
+				obj := workloadMap(action, verb+".resource")
+				var path string
+				switch {
+				case obj["apiVersion"] == "v1" && obj["kind"] == "Pod":
+					path = "spec"
+				case obj["apiVersion"] == "apps/v1" && obj["kind"] == "Deployment":
+					path = "spec.template.spec"
+				default:
+					continue
+				}
+				base := fmt.Sprintf("%sspec.steps[%d].try[%d].%s.resource.", prefix, i, j, verb)
+				images.addScopedPodSpec(obj, base, path, ScopeTest)
+			}
+		}
+	}
+}
+
+var argoLabelImage = regexp.MustCompile(`^\{\{workflow\.labels\.([A-Za-z_][A-Za-z0-9_]*)\}\}$`)
 
 func (images *workloadImages) addArgoWorkflow(root map[string]any, kind, prefix string) {
 	spec, _ := asStringMap(root["spec"])
@@ -776,6 +809,16 @@ func (images *workloadImages) addArgoWorkflow(root map[string]any, kind, prefix 
 	addContainers := func(raw any, group string) {
 		t, _ := asStringMap(raw)
 		for _, field := range []string{"container", "script"} {
+			if kind == "Workflow" {
+				container, _ := asStringMap(t[field])
+				image, _ := container["image"].(string)
+				if match := argoLabelImage.FindStringSubmatch(image); match != nil {
+					if value, ok := workloadMap(root, "metadata.labels")[match[1]].(string); ok {
+						images.addReference(value, group+field+".image", ScopeRuntime)
+						continue
+					}
+				}
+			}
 			images.add(t[field], group+field)
 		}
 	}

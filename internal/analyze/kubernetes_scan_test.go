@@ -537,3 +537,30 @@ func TestKubernetesClusterImagesScan(t *testing.T) {
 		t.Fatal(want)
 	}
 }
+
+func TestKubernetesArgoChainsawScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "argo-chainsaw.yaml")
+	want := map[string]struct {
+		group string
+		scope DependencyScope
+	}{
+		"example.org/plugin:1":  {"data.sidecar.container.image", ScopeRuntime},
+		"example.org/driver:v2": {"data.artifactDrivers[0].image", ScopeRuntime},
+		"busybox":               {"spec.templates[0].container.image", ScopeRuntime},
+		"example.org/test:3":    {"spec.steps[0].try[0].create.resource.spec.containers[0].image", ScopeTest},
+	}
+	for _, d := range s.Dependencies {
+		expected, ok := want[d.Raw]
+		if !ok || d.Scope != expected.scope || d.SourceGroup != expected.group {
+			t.Fatal(d)
+		}
+		delete(want, d.Raw)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}
