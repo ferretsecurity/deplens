@@ -51,7 +51,7 @@ func TestYarnLockClassicKeepsSelectorNameWithoutAnNPMAliasTarget(t *testing.T) {
 	} {
 		t.Run(specifier, func(t *testing.T) {
 			content := "# yarn lockfile v1\n\n\"example@" + specifier + "\":\n  version \"1.2.3\"\n"
-			got := parseClassicYarnLockDependencies(content)
+			got := parseClassicYarnLockDependencies(content, false)
 			want := []DependencyReference{{Raw: "example@1.2.3", Name: "example", Version: "1.2.3"}}
 			if !equalDependencies(got, want) {
 				t.Fatalf("unexpected dependencies: got %+v want %+v", got, want)
@@ -525,4 +525,26 @@ func mustLoadYarnLockRules(t *testing.T) Ruleset {
 		t.Fatalf("loadRules failed: %v", err)
 	}
 	return ruleset
+}
+
+func TestYarnBerryLockfileVersions(t *testing.T) {
+	for _, metadata := range []string{
+		"version: 1", "version: 2", "version: 3", "version: 4", "version: 5",
+		"version: 6", "version: 7", "version: '8'", "version: 9", "version: 10",
+		"cacheKey: 99", "version: null", "version: invalid",
+	} {
+		t.Run(metadata, func(t *testing.T) {
+			content := "__metadata:\n  " + metadata + "\n\"foo@npm:^99\":\n  version: 99.0.0\n"
+			result, err := (yarnLockParser{}).Analyze("yarn.lock", []byte(content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !result.Recognized || len(result.Diagnostics) != 0 || result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) {
+				t.Fatalf("expected complete extraction, got %+v", result)
+			}
+			if len(result.Dependencies) != 1 || result.Dependencies[0].Raw != "foo@99.0.0" {
+				t.Fatalf("unexpected dependencies: %+v", result.Dependencies)
+			}
+		})
+	}
 }

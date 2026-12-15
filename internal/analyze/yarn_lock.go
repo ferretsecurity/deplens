@@ -11,7 +11,7 @@ import (
 
 type yarnLockParser struct{}
 
-const yarnClassicHeader = "# yarn lockfile v1"
+var yarnLockVersion = regexp.MustCompile(`^[0-9]+$`)
 
 const (
 	yarnRangePart       = `(?:[0-9]+|[xX*])`
@@ -50,58 +50,53 @@ func newYarnLockParser(_ yarnLockMatcherConfig) (sourceAnalyzer, error) {
 
 func (p yarnLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	normalizedContent := normalizeClassicYarnLockContent(string(content))
-	if strings.HasPrefix(normalizedContent, yarnClassicHeader) {
-		dependencies := parseClassicYarnLockDependencies(normalizedContent)
-		if len(dependencies) == 0 {
-			return sourceAnalyzerResult{
-				Recognized: true,
-				Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-			}, nil
+	header, _, _ := strings.Cut(normalizedContent, "\n")
+	if version, ok := strings.CutPrefix(strings.TrimSpace(header), "# yarn lockfile v"); ok && yarnLockVersion.MatchString(version) {
+		unsupported := version != "1"
+		result := semanticAnalyzerResult(parseClassicYarnLockDependencies(normalizedContent, unsupported), nil)
+		if unsupported {
+			return withUnsupportedLockfileVersions(result, "Yarn Classic", version), nil
 		}
-
-		return sourceAnalyzerResult{
-			Dependencies: dependencies,
-			Recognized:   true,
-			Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-		}, nil
+		return result, nil
 	}
 
-	if !strings.HasPrefix(normalizedContent, "__metadata:") {
-		normalizedContent = trimLeadingCommentLines(normalizedContent)
-	}
-	if !strings.HasPrefix(normalizedContent, "__metadata:") {
+	if !strings.HasPrefix(trimLeadingCommentLines(normalizedContent), "__metadata:") {
 		return sourceAnalyzerResult{}, nil
 	}
 
-	dependencies, err := parseModernYarnLockDependencies(path, content)
-	if err != nil {
-		return sourceAnalyzerResult{}, err
-	}
-	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
-	}
-
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
-}
-
-func parseModernYarnLockDependencies(path string, content []byte) ([]DependencyReference, error) {
 	var entries map[string]modernYarnLockEntry
 	if err := yaml.Unmarshal(content, &entries); err != nil {
-		return nil, fmt.Errorf("parse yarn.lock %q: %w", path, err)
+		return sourceAnalyzerResult{}, fmt.Errorf("parse yarn.lock %q: %w", path, err)
 	}
 
-	dependencies := make([]DependencyReference, 0, len(entries))
+	version := entries["__metadata"].Version
+	supported := []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}
+	unsupported := yarnLockVersion.MatchString(version) && !slices.Contains(supported, version)
+	result := semanticAnalyzerResult(parseModernYarnLockDependencies(entries, unsupported), nil)
+	if unsupported {
+		return withUnsupportedLockfileVersions(result, "Yarn Berry", version), nil
+	}
+	return result, nil
+}
+
+// In unknown formats a bare mapping key could be a new metadata section.
+func hasYarnDescriptor(value string) bool {
+	name, specifier, ok := strings.Cut(strings.TrimPrefix(strings.TrimSpace(value), "@"), "@")
+	return ok && name != "" && specifier != ""
+}
+
+func parseModernYarnLockDependencies(entries map[string]modernYarnLockEntry, unsupported bool) []DependencyReference {
+	var dependencies []DependencyReference
 	seen := make(map[string]struct{}, len(entries))
 	for selector, entry := range entries {
 		if selector == "__metadata" {
 			continue
+		}
+		if unsupported && !hasYarnDescriptor(entry.Resolution) {
+			if !hasYarnDescriptor(selector) {
+				continue
+			}
+			entry.Resolution = ""
 		}
 
 		name := modernYarnPackageName(selector, entry.Resolution)
@@ -133,7 +128,7 @@ func parseModernYarnLockDependencies(path string, content []byte) ([]DependencyR
 		}
 		return 0
 	})
-	return dependencies, nil
+	return dependencies
 }
 
 func normalizeClassicYarnLockContent(content string) string {
@@ -170,15 +165,18 @@ func trimLeadingCommentLines(content string) string {
 	return ""
 }
 
-func parseClassicYarnLockDependencies(content string) []DependencyReference {
+func parseClassicYarnLockDependencies(content string, unsupported bool) []DependencyReference {
 	lines := strings.Split(content, "\n")
-	dependencies := make([]DependencyReference, 0)
+	var dependencies []DependencyReference
 	type dependencyKey struct{ raw, name string }
 	seen := make(map[dependencyKey]struct{})
 
 	var selectors []string
 	addDependencies := func(selectors []string, version string) {
 		for _, selector := range selectors {
+			if unsupported && !hasYarnDescriptor(selector) {
+				continue
+			}
 			name := classicYarnSelectorName(selector)
 			if name == "" {
 				continue

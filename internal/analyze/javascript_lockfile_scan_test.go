@@ -12,6 +12,12 @@ func TestScanUnsupportedJavaScriptLockfileVersions(t *testing.T) {
 		path, version, content string
 		hasDependency          bool
 	}{
+		{"yarn.lock", "11", "# yarn lockfile v11\nsettings:\n  version \"1.0.0\"\n", false},
+		{"yarn.lock", "11", "__metadata:\n  version: 11\nsettings:\n  version: 1.0.0\n", false},
+		{"yarn.lock", "10", "# yarn lockfile v10\nfoo@^1:\n  version \"1.0.0\"\n", true},
+		{"yarn.lock", "99", "# yarn lockfile v99\n", false},
+		{"yarn.lock", "99", "__metadata:\n  version: '99'\n\"foo@npm:^1\":\n  version: 1.0.0\n", true},
+		{"yarn.lock", "99", "__metadata:\n  version: 99\n", false},
 		{"package-lock.json", "99", `{"lockfileVersion":99,"packages":{"node_modules/foo":{"version":"1.0.0"}}}`, true},
 		{"npm-shrinkwrap.json", "99", `{"lockfileVersion":99}`, false},
 		{"bun.lock", "4", `{"lockfileVersion":4,"packages":{"foo":["foo@1.0.0","",{}]}}`, true},
