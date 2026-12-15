@@ -876,6 +876,13 @@ uses the same replacement and selector fields as `pnpm.overrides` in
 `package.json`. The workspace file owns those references. Catalog definitions
 continue to supply constraints to the manifests that use them.
 
+## Yarn catalog ownership
+
+An explicit Yarn manager pin selects the Yarn catalog when the root
+manifest also contains a catalog. Workspace members with a local
+`.yarnrc.yml` that sets only unrelated options can use the root catalog.
+A local catalog or separate workspace still establishes its own boundary.
+
 ## JavaScript package manager pins
 
 An exact npm, pnpm, Yarn, vlt or Bun version in `packageManager` produces a generic
