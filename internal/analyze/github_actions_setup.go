@@ -109,6 +109,7 @@ const githubPythonVersion = `[0-9]+(?:\.[0-9]+){0,2}`
 var githubPythonRange = regexp.MustCompile(`^(?:==[ \t]*` + githubPythonVersion + `|` + githubPythonVersion + `[ \t]+-[ \t]+` + githubPythonVersion + `)$`)
 var githubPythonSelector = regexp.MustCompile(`^(3\.[0-9]+(\.[0-9]+)?t|pypy-3\.[0-9]+(-nightly)?)$`)
 var githubDotnetBand = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]xx$`)
+var githubGraalVMInnovation = regexp.MustCompile(`^[1-9][0-9]*i-latest$`)
 var githubJRuby = regexp.MustCompile(`^jruby-[0-9]+(\.[0-9]+){1,3}$`)
 var githubNodeAlternatives = regexp.MustCompile(`^[0-9]+([ \t]*\|\|[ \t]*[0-9]+)+$`)
 
@@ -123,7 +124,7 @@ func githubSetupChannel(tool, value string) bool {
 	case "python":
 		return value == "*" || githubPythonSelector.MatchString(value) || githubPythonRange.MatchString(value)
 	case "ruby":
-		return value == "ruby" || value == "head" || githubJRuby.MatchString(value)
+		return value == "ruby" || value == "head" || value == "mswin" || githubJRuby.MatchString(value)
 	case "dotnet":
 		return value == "latest" || githubDotnetBand.MatchString(value)
 	case "dart":
@@ -132,11 +133,23 @@ func githubSetupChannel(tool, value string) bool {
 		return value == "latest" || value == "dev"
 	case "goreleaser":
 		return value == "latest" || value == "nightly"
-	case "bun", "deno":
+	case "deno":
+		return value == "vx.x.x" || value == "latest" || value == "canary"
+	case "bun":
 		return value == "latest" || value == "canary"
 	case "uv":
 		return value == "latest" || value == "latest-known"
-	case "buildx", "docker", "docker-compose", "eas-cli", "golangci-lint",
+	case "golangci-lint":
+		return value == "latest" || githubFullSHA.MatchString(value)
+	case "graalvm":
+		return value == "mandrel-latest" || githubGraalVMInnovation.MatchString(value)
+	case "foundry":
+		return value == "nightly"
+	case "julia":
+		return value == "lts"
+	case "prek":
+		return value == "latest-known"
+	case "biome", "elixir", "tflint", "buildx", "docker", "docker-compose", "eas-cli",
 		"miniforge", "packer", "pixi", "reviewdog", "supabase",
 		"helm", "hugo", "kubectl", "pnpm", "poetry", "renovate", "ruff":
 		return value == "latest"

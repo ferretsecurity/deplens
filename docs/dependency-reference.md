@@ -1069,14 +1069,20 @@ in `version_constraint` and leaves `version` empty.
 | Node.js | `*`, major version alternatives such as `16 || 22`, `latest`, `current`, `node`, `lts/*` and `lts/` followed by an alphabetic name |
 | Go | `stable`, `oldstable`, caret wildcards such as `^1.16.x` |
 | Python | `*`, free-threaded versions such as `3.14t`, PyPy selectors such as `pypy-3.11` and `pypy-3.11-nightly` |
-| Ruby | `ruby`, `head`, JRuby versions such as `jruby-9.4` |
+| Ruby | `ruby`, `head`, `mswin`, JRuby versions such as `jruby-9.4` |
 | .NET SDK | `latest`, feature bands such as `10.0.1xx` |
 | Dart | `latest`, `stable` |
 | Pulumi | `latest`, `dev` |
 | GoReleaser | `latest`, `nightly` |
-| Bun, Deno | `latest`, `canary` |
+| Bun | `latest`, `canary` |
+| Deno | `latest`, `canary`, `vx.x.x` |
+| Foundry | `nightly` |
+| GraalVM | `mandrel-latest`, innovation releases such as `25i-latest` |
+| Julia | `lts` |
+| prek | `latest-known` |
+| golangci-lint | `latest`, full commit hashes |
 | uv | `latest`, `latest-known` |
-| Buildx, Docker, Docker Compose, EAS CLI, golangci-lint, Helm, Hugo, kubectl, Miniforge, Packer, Pixi, pnpm, Poetry, reviewdog, Ruff, Supabase | `latest` |
+| Biome, Buildx, Docker, Docker Compose, EAS CLI, Elixir, Helm, Hugo, kubectl, Miniforge, Packer, Pixi, pnpm, Poetry, reviewdog, Ruff, Supabase, TFLint | `latest` |
 
 For example, `docker/setup-buildx-action` with `version: latest` declares
 `buildx@latest`. Omitting the input leaves the tool version unspecified
