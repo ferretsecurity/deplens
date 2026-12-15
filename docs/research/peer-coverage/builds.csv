@@ -95,3 +95,4 @@
 97,39ba7fe1,Skaffold image inputs v79,22,38,1,0,151971,0,21.98,2859
 98,ec322e3c,KubeVela component images v80,122,140,19,0,152252,0,21.6,2777
 99,9302d6cd,Tekton task and pipeline images v81,158,195,27,0,152632,0,22.56,2768
+100,d3022c59,Agent Sandbox and Argo Rollout pod images v82,148,176,13,0,152969,0,23.46,2778
