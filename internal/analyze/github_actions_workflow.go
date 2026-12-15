@@ -99,6 +99,7 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 		stepNodes := githubYAMLField(jobNode, "steps")
 		if !p.forge && !p.template {
 			local.collect(stepNodes, group+".steps", nil)
+			local.collectWorkflowSteps(node, jobNode, uses, group)
 		}
 		steps, messages := p.stepDependencies(job.Steps, stepNodes, group+".steps", shell)
 		dependencies = append(dependencies, steps...)
@@ -127,7 +128,7 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 	}
 	sortDependencyReferences(dependencies)
 	result := semanticAnalyzerResult(dependencies, incomplete)
-	if len(local.calls) > 0 {
+	if len(local.calls) > 0 || len(local.forwards) > 0 {
 		result.localSetup = &local
 	}
 	return result, nil

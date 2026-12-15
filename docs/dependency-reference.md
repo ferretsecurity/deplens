@@ -945,6 +945,13 @@ at the call site and `node-version: ${{ inputs.node-version }}` on
 Both files must be part of the scan. Deplens follows one local call,
 keeps the path reference and does not evaluate expressions or defaults.
 
+For a local reusable workflow that forwards declared string inputs named
+`steps-pre` or `steps-post` to `envoyproxy/toolshed/actions/github/run`,
+Deplens reads literal remote action references from the caller’s YAML step lists.
+The `source_group` identifies the job input or the `strategy.matrix.include`
+entry when the caller passes the matching matrix field. Both workflows must
+be in the same scanned project.
+
 Steps inside a `parallel` list use the same extraction rules. For example,
 `jobs.build.steps[0].parallel[1].with.version` identifies the second
 parallel step inside the first step of the build job.

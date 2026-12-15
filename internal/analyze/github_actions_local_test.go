@@ -91,3 +91,77 @@ runs:
 		t.Errorf("%+v", s)
 	}
 }
+
+func TestWorkflowStepListForwarding(t *testing.T) {
+	const caller = `jobs:
+  check:
+    uses: ./.github/workflows/shared.yml
+    with:
+      steps-pre: |
+        - uses: example/pre@v1
+          with:
+            key: %{{ inputs.key }}
+        - run: |
+            - uses: example/script@v1
+        - uses: example/dynamic@${{ inputs.ref }}
+      steps-post: ${{ matrix.steps-post }}
+    strategy:
+      matrix:
+        include:
+          - steps-post: |
+              - uses: example/post@v2
+          - steps-post: |
+              - uses: example/malformed@v3
+                with: [
+`
+	const wrapper = `on:
+  workflow_call:
+    inputs:
+      steps-pre: {type: string}
+      steps-post: {type: string}
+jobs:
+  build:
+    steps:
+      - uses: envoyproxy/toolshed/actions/github/run@v1
+        with:
+          steps-pre: ${{ inputs.steps-pre }}
+          steps-post: ${{ inputs.steps-post }}
+`
+	root := t.TempDir()
+	for project, body := range map[string]string{
+		"valid":      wrapper,
+		"unrelated":  strings.Replace(wrapper, "envoyproxy/", "other/", 1),
+		"undeclared": strings.ReplaceAll(wrapper, "type: string", "type: boolean"),
+		"missing":    "",
+	} {
+		dir := filepath.Join(root, project, ".github", "workflows")
+		mustWriteFile(t, filepath.Join(dir, "check.yml"), caller)
+		if body != "" {
+			mustWriteFile(t, filepath.Join(dir, "shared.yml"), body)
+		}
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, project := range []string{"valid", "unrelated", "undeclared", "missing"} {
+		src := sourceForPath(t, result, project+"/.github/workflows/check.yml")
+		want := map[string]string{}
+		if project == "valid" {
+			want["example/pre@v1"] = "jobs.check.with.steps-pre"
+			want["example/post@v2"] = "jobs.check.strategy.matrix.include[0].steps-post"
+		}
+		for _, dep := range src.Dependencies {
+			if dep.OriginKind != OriginGit {
+				continue
+			}
+			if want[dep.Raw] != dep.SourceGroup {
+				t.Errorf("%s unexpected %+v", project, dep)
+			}
+			delete(want, dep.Raw)
+		}
+		if len(want) != 0 {
+			t.Errorf("%s missing %v", project, want)
+		}
+	}
+}
