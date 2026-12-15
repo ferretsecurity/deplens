@@ -912,12 +912,19 @@ Supported actions include `actions/setup-node`, `actions/setup-python`,
 
 | Action | Input | Tool |
 | --- | --- | --- |
+| `dtolnay/rust-toolchain` | `toolchain` | `rust` |
+| `actions-rust-lang/setup-rust-toolchain` | `toolchain` | `rust` |
+| `moonrepo/setup-rust` | `channel` | `rust` |
 | `golangci/golangci-lint-action` | `version` | `golangci-lint` |
 | `docker/setup-buildx-action` | `version` | `buildx` |
 | `goreleaser/goreleaser-action` | `version` | `goreleaser` |
 | `azure/setup-helm` | `version` | `helm` |
 | `gradle/actions/setup-gradle` | `gradle-version` | `gradle` |
 | `subosito/flutter-action` | `flutter-version` | `flutter` |
+
+Explicit Rust inputs also accept `stable`, `beta` and `nightly`, optionally
+followed by a calendar date as in `nightly-2026-01-15`. These selectors
+stay in `version_constraint`. The action revision alone supplies no tool input.
 
 The detector reads literal numeric versions, trailing wildcards and numeric
 ranges such as `^1.27`, `~> v2` and `>=22.18.0 <23`. Each comparison needs an

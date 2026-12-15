@@ -4,11 +4,16 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v4"
 )
 
 var githubSetupInputs = map[string]struct{ field, name string }{
+	"dtolnay/rust-toolchain":                 {"toolchain", "rust"},
+	"actions-rust-lang/setup-rust-toolchain": {"toolchain", "rust"},
+	"moonrepo/setup-rust":                    {"channel", "rust"},
+
 	"golangci/golangci-lint-action": {"version", "golangci-lint"},
 	"docker/setup-buildx-action":    {"version", "buildx"},
 	"goreleaser/goreleaser-action":  {"version", "goreleaser"},
@@ -33,6 +38,20 @@ const githubToolComparison = `(?:~>|[<>]=?|[=~^])[ \t]*[vV]?[0-9]+(?:\.[0-9]+){0
 
 var githubToolRange = regexp.MustCompile(`^` + githubToolComparison + `(?:(?:[ \t]+|[ \t]*\|\|[ \t]*)` + githubToolComparison + `)*$`)
 
+func githubRustChannel(value string) bool {
+	channel, date, dated := strings.Cut(value, "-")
+	switch channel {
+	case "stable", "beta", "nightly":
+		if !dated {
+			return true
+		}
+		_, err := time.Parse(time.DateOnly, date)
+		return err == nil
+	default:
+		return false
+	}
+}
+
 func githubSetupDependency(action DependencyReference, step *yaml.Node, group string, index int) (DependencyReference, bool) {
 	input, ok := githubSetupInputs[strings.ToLower(action.Name)]
 	if !ok || action.OriginKind != OriginGit {
@@ -44,7 +63,8 @@ func githubSetupDependency(action DependencyReference, step *yaml.Node, group st
 	}
 	// Read the original scalar so a Python version like 3.10 retains its last digit.
 	version := strings.TrimSpace(node.Value)
-	if !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) {
+	if !githubVersionLabel.MatchString(version) && !githubToolWildcard.MatchString(version) && !githubToolRange.MatchString(version) &&
+		!(input.name == "rust" && githubRustChannel(version)) {
 		return DependencyReference{}, false
 	}
 	return DependencyReference{

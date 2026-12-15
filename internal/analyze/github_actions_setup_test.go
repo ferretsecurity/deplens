@@ -113,3 +113,44 @@ jobs:
 		}
 	}
 }
+
+func TestGitHubRustSetupChannels(t *testing.T) {
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  build:
+    steps:
+      - uses: dtolnay/rust-toolchain@master
+        with: {toolchain: stable}
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with: {toolchain: nightly-2024-02-29}
+      - uses: moonrepo/setup-rust@v1
+        with: {channel: 1.90}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with: {toolchain: nightly-2025-02-29}
+      - uses: moonrepo/setup-rust@v1
+        with: {toolchain: stable}
+      - uses: actions/setup-node@v4
+        with: {node-version: nightly}
+`))
+	if err != nil || len(got.Dependencies) != 10 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	want := map[string]string{
+		"jobs.build.steps[0].with.toolchain": "stable",
+		"jobs.build.steps[1].with.toolchain": "nightly-2024-02-29",
+		"jobs.build.steps[2].with.channel":   "1.90",
+	}
+	for _, dep := range got.Dependencies {
+		if dep.Name != "rust" {
+			continue
+		}
+		if dep.Version != "" || dep.VersionConstraint != want[dep.SourceGroup] || dep.Raw != "rust@"+dep.VersionConstraint {
+			t.Errorf("%+v", dep)
+		}
+		delete(want, dep.SourceGroup)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing inputs %v", want)
+	}
+}
