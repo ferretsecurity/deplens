@@ -4081,6 +4081,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-conda-environment"),
 		DetectorID("python-pipfile"),
 		DetectorID("python-setup-py"),
+		DetectorID("python-skbuild"),
 		DetectorID("python-setup-cfg"),
 		DetectorID("python-constraints"),
 		DetectorID("js"),

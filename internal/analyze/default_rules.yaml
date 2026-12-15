@@ -233,6 +233,27 @@ rules:
             literal: string_list
           - keyword: extras_require
             literal: dict_string_lists
+  - id: python-skbuild
+    form: manifest
+    roles: [declaration, constraint]
+    package-type: pypi
+    filename-regex: '^setup\.py$'
+    analyzer:
+      type: python
+      call:
+        module: skbuild
+        function: setup
+        conditions:
+          any_of:
+            - keyword: install_requires
+              present: true
+            - keyword: extras_require
+              present: true
+        extract:
+          - keyword: install_requires
+            literal: string_list
+          - keyword: extras_require
+            literal: dict_string_lists
   - id: python-setup-cfg
     generate: python-requirements
     form: manifest

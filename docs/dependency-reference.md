@@ -380,7 +380,7 @@ For `demo>=1; sys.platform == 'win32'`, `version_constraint` is `>=1` and
 `attributes.marker` preserves `sys.platform == 'win32'`. The scanner records
 the condition for every platform without evaluating it.
 
-For `setup.py`, readable `install_requires` and `extras_require` strings retain
+For `setup.py`, Deplens recognizes `setuptools.setup` and directly imported `skbuild.setup` calls, including aliases. It reads dependency declarations without executing Python. Readable `install_requires` and `extras_require` strings retain
 their original `raw` value. Supported registry requirements also carry `name`,
 `version_constraint` when declared, and `attributes.extras` or
 `attributes.marker` when present. For example, `requests[socks]>=2` has name

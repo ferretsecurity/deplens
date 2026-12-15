@@ -393,13 +393,25 @@ func (m pythonCDKConstructMatcher) Analyze(path string, content []byte) (sourceA
 	return sourceAnalyzerResult{Recognized: true, Analysis: completeAnalysis(dependencies), Dependencies: dependencies, Groups: groups}, nil
 }
 
+func (m pythonCallMatcher) isSetup() bool {
+	return m.function == "setup" && (m.module == "setuptools" || m.module == "skbuild")
+}
+
 func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	source := string(content)
-	imports := collectPythonImports(source, m.module, m.function)
-	callStarts := pythonConstructorCallStarts(source, imports, m.function)
-	if m.module == "setuptools" && m.function == "setup" && parenthesizedSetuptoolsImport.Match(content) {
-		callStarts = append(callStarts, pythonImportedSetupCalls(content)...)
-		sort.Ints(callStarts)
+	var callStarts []int
+	if m.isSetup() && m.module == "skbuild" {
+		if !strings.Contains(source, "skbuild") {
+			return sourceAnalyzerResult{}, nil
+		}
+		callStarts = pythonImportedSetupCalls(content, m.module)
+	} else {
+		imports := collectPythonImports(source, m.module, m.function)
+		callStarts = pythonConstructorCallStarts(source, imports, m.function)
+		if m.isSetup() && parenthesizedSetuptoolsImport.Match(content) {
+			callStarts = append(callStarts, pythonImportedSetupCalls(content, m.module)...)
+			sort.Ints(callStarts)
+		}
 	}
 	for _, start := range callStarts {
 		args, _, ok := pythonCallArguments(source, start)
@@ -427,7 +439,7 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 			unresolved = append(unresolved, "install_requires or extras_require may be supplied by unsupported **kwargs")
 		}
 	}
-	setup := m.module == "setuptools" && m.function == "setup"
+	setup := m.isSetup()
 	var bindings *pythonCollectionBindings
 	getBindings := func() *pythonCollectionBindings {
 		if bindings == nil {
@@ -517,7 +529,7 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 
 func (m pythonCallMatcher) dependencyReference(keyword, raw string) DependencyReference {
 	dep := DependencyReference{Raw: raw}
-	if m.module == "setuptools" && m.function == "setup" && (keyword == "install_requires" || keyword == "extras_require") {
+	if m.isSetup() && (keyword == "install_requires" || keyword == "extras_require") {
 		if parsed, err := parsePythonRequirement(raw); err == nil {
 			dep.Name = parsed.Name
 			dep.VersionConstraint = parsed.VersionConstraint

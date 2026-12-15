@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 220 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 183 have content analyzers and 37 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 221 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 184 have content analyzers and 37 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
@@ -115,6 +115,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `python-conda-environment` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
 | `python-pipfile` | `manifest` | `declaration, constraint` | `toml` | select, recognize, extract, normalize |
 | `python-setup-py` | `manifest` | `declaration, constraint` | `python` | select, recognize, extract, normalize |
+| `python-skbuild` | `manifest` | `declaration, constraint` | `python` | select, recognize, extract, normalize |
 | `python-setup-cfg` | `manifest` | `declaration, constraint` | `ini` | select, recognize, extract, normalize |
 | `python-constraints` | `constraint-file` | `constraint` | `py-requirements` | select, recognize, extract, normalize |
 | `js` | `manifest` | `declaration, constraint` | `package-json` | select, recognize, extract, normalize, relate |
