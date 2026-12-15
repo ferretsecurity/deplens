@@ -252,7 +252,8 @@ func githubYAMLField(node *yaml.Node, path ...string) *yaml.Node {
 // Require an explicit boundary so a suffix such as v2.x cannot become v2.
 var githubAnnotatedVersion = regexp.MustCompile(
 	`^(v[0-9]+(?:\.[0-9]+)*|[0-9]+\.[0-9]+\.[0-9]+)` +
-		`(?:[,;]\s+\S.*|\s+(?:` +
+		`(?:\s*[,;]\s+\S.*|\s+(?:` +
+		`@ SDK [0-9]+(?:\.[0-9]+)+|Retry to [a-z]+ .+|` +
 		`\([^()]+\)|#\s+\S.*|https://github\.com/\S+|pinned to commit hash|for .+ pinned the tag .+|` +
 		`[0-9]{4}-[0-9]{2}-[0-9]{2}|zizmor: ignore\[[^\]]+\]|- @[\w-]+ fork|` +
 		`latest(?: version)?(?:, .+| \([^()]+\))?|(?i:deprecated)(?:/EOL)?(?: - .+)?|TODO(?:\([^)]+\))? .+` +
