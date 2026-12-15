@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+
+	"golang.org/x/mod/semver"
 )
 
 func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyReference, []string) {
@@ -62,7 +64,7 @@ func packageJSONConstraints(root map[string]json.RawMessage) ([]DependencyRefere
 	messages = append(messages, diagnostics...)
 	var manager string
 	if json.Unmarshal(root["packageManager"], &manager) == nil {
-		if dep, ok := packageManagerPin(manager); ok {
+		if dep, ok := packageManagerRequirement(manager); ok {
 			refs = append(refs, dep)
 		}
 	}
@@ -286,14 +288,15 @@ func replacementPackageName(group, selector string) string {
 	return selector
 }
 
-func packageManagerPin(raw string) (DependencyReference, bool) {
+func packageManagerRequirement(raw string) (DependencyReference, bool) {
 	name, version, _ := strings.Cut(raw, "@")
 	switch name {
 	case "npm", "pnpm", "yarn", "bun", "vlt":
 	default:
 		return DependencyReference{}, false
 	}
-	if !packageLockExactVersion(version) {
+	// Keep partial requirements as written. Canonicalizing would invent a release.
+	if !semver.IsValid("v" + strings.TrimPrefix(version, "v")) {
 		return DependencyReference{}, false
 	}
 	// Corepack appends an integrity hash to the version. Keep it in the raw declaration.

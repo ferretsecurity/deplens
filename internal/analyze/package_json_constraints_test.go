@@ -37,15 +37,15 @@ func TestPackageJSONConstraintDiagnostics(t *testing.T) {
 
 func TestManagerPinsPreserveRawIntegrity(t *testing.T) {
 	raw := "pnpm@10.15.0+sha256.0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-	got, ok := packageManagerPin(raw)
+	got, ok := packageManagerRequirement(raw)
 	if !ok || got.Raw != raw || got.VersionConstraint != "10.15.0" || got.Name != "pnpm" {
 		t.Fatalf("%+v", got)
 	}
-	if pin, ok := packageManagerPin("vlt@1.9.0"); !ok || pin.Name != "vlt" || pin.VersionConstraint != "1.9.0" {
+	if pin, ok := packageManagerRequirement("vlt@1.9.0"); !ok || pin.Name != "vlt" || pin.VersionConstraint != "1.9.0" {
 		t.Fatalf("unexpected vlt pin %+v", pin)
 	}
-	for _, value := range []string{"npm@latest", "yarn@https://example.org/yarn.js", "unknown@1.2.3", "npm@11", "vlt@^1.9.0"} {
-		if _, ok := packageManagerPin(value); ok {
+	for _, value := range []string{"npm@latest", "yarn@https://example.org/yarn.js", "unknown@1.2.3", "npm@01", "npm@11.", "pnpm@8.15.9+", "vlt@^1.9.0"} {
+		if _, ok := packageManagerRequirement(value); ok {
 			t.Errorf("unexpected pin %q", value)
 		}
 	}
@@ -175,9 +175,18 @@ func TestManagerPinPreservesNonIntegrityMetadata(t *testing.T) {
 		"1.2.3+sha1.0123456789abcdef0123456789abcdef0123456g",
 		"1.2.3+build.0123456789abcdef0123456789abcdef01234567",
 	} {
-		pin, ok := packageManagerPin("yarn@" + version)
+		pin, ok := packageManagerRequirement("yarn@" + version)
 		if !ok || pin.VersionConstraint != version {
 			t.Errorf("%s: %+v", version, pin)
+		}
+	}
+}
+
+func TestManagerPartialRequirements(t *testing.T) {
+	for _, raw := range []string{"npm@11", "yarn@3", "bun@0", "pnpm@9.12"} {
+		dep, ok := packageManagerRequirement(raw)
+		if !ok || dep.Raw != raw || dep.Name+"@"+dep.VersionConstraint != raw || dep.Version != "" || dep.Scope != ScopeBuild {
+			t.Errorf("%s: %+v", raw, dep)
 		}
 	}
 }

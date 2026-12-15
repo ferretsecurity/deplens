@@ -885,10 +885,12 @@ manifest also contains a catalog. Workspace members with a local
 `.yarnrc.yml` that sets only unrelated options can use the root catalog.
 A local catalog or separate workspace still establishes its own boundary.
 
-## JavaScript package manager pins
+## JavaScript package manager requirements
 
-An exact npm, pnpm, Yarn, vlt or Bun version in `packageManager` produces a generic
-build tool reference. The `raw` field retains the full declaration, including
+A numeric npm, pnpm, Yarn, vlt or Bun version in `packageManager` produces
+a generic build tool reference. Major and major.minor requirements stay
+partial. For example, `npm@11` records `11` in `version_constraint` and
+leaves `version` empty. The `raw` field retains the full declaration, including
 any Corepack integrity hash. The `version_constraint` field contains the
 requested version. For legacy Corepack pins, a `+sha1.` suffix followed
 by 40 hexadecimal digits is kept only in `raw`. Deplens does not verify

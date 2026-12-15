@@ -50,8 +50,14 @@ func TestPackageJSONNonBunCatalogOverridesStayUnsupported(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if result.Analysis.Extraction != ExtractionUnsupported || len(result.Dependencies) != 0 || len(result.Diagnostics) != 1 ||
-				!strings.Contains(result.Diagnostics[0].Message, "unsupported replacement specifier") {
+			if strings.HasPrefix(declaration, `"packageManager"`) {
+				if result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 1 || result.Dependencies[0].SourceGroup != "packageManager" {
+					t.Fatalf("expected only the manager requirement: %+v", result)
+				}
+			} else if result.Analysis.Extraction != ExtractionUnsupported || len(result.Dependencies) != 0 {
+				t.Fatalf("unexpected dependencies: %+v", result)
+			}
+			if len(result.Diagnostics) != 1 || !strings.Contains(result.Diagnostics[0].Message, "unsupported replacement specifier") {
 				t.Fatalf("source = %+v", result)
 			}
 		})
