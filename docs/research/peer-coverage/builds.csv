@@ -103,3 +103,4 @@
 105,98e95217,KubeVirt container disks and OpenSandbox release images v88,59,280,0,0,155864,0,22.36,2847
 106,69accd98,"Ray, Numaflow, Agones and MinIO workload images v89",65,114,12,0,156055,0,28.23,2851
 107,f84f9272,Literal Kubernetes images in Go templates and Helm test hooks v90,218,226,51,0,156550,0,24.12,2913
+108,1a076451,Crossplane provider packages and Kubernetes operator images v92,111,74,16,0,156751,0,22.49,2838
