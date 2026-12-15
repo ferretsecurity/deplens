@@ -1233,3 +1233,63 @@ spec:
 		}
 	}
 }
+
+func TestKubernetesSparkWrapper(t *testing.T) {
+	const body = `spark:
+  apiVersion: sparkoperator.k8s.io/v1beta1
+  kind: SparkApplication
+  spec: {image: spark:3}
+kubernetes: {image: ignored:1}
+`
+	for _, tc := range []struct {
+		from, to string
+		want     bool
+	}{
+		{"", "", true},
+		{"sparkoperator.k8s.io", "other", false},
+		{"SparkApplication", "Pod", false},
+		{"spark:", "other:", false},
+		{"kubernetes:", "notes:", false},
+		{"kubernetes:", "extra: {}\nkubernetes:", false},
+		{"{image: ignored:1}", "[]", false},
+	} {
+		got, err := (kubernetesParser{}).Analyze("app.yaml", []byte(strings.Replace(body, tc.from, tc.to, 1)))
+		if err != nil || got.Recognized != tc.want || (tc.want && (len(got.Dependencies) != 1 || got.Dependencies[0].Name != "spark")) {
+			t.Fatal(tc, got, err)
+		}
+	}
+}
+
+func TestKubernetesHelmFlowMappings(t *testing.T) {
+	const body = `apiVersion: apps/v1
+kind: Deployment
+spec:
+  selector: {matchLabels: {app: {{ .Release.Name }}-worker}}
+  template:
+    spec:
+      containers:
+      - image: {{ .Values.image | quote }}
+`
+	for _, tc := range []struct {
+		from, to string
+		want     bool
+	}{
+		{"", "", true},
+		{"-worker}}", "-worker}}}", false},
+		{"-worker}}", "-worker}", false},
+		{"{{ .Release.Name }}", "{{ .Release.Name", false},
+		{"{{ .Values.image | quote }}", "example.org/app:3", true},
+	} {
+		got, err := (kubernetesParser{}).Analyze("templates/worker.yaml", []byte(strings.Replace(body, tc.from, tc.to, 1)))
+		if err != nil || got.Recognized != tc.want {
+			t.Fatal(tc, got, err)
+		}
+		if tc.to == "example.org/app:3" {
+			if len(got.Dependencies) != 1 || got.Dependencies[0].Raw != tc.to {
+				t.Fatal(got)
+			}
+		} else if len(got.Dependencies) != 0 {
+			t.Fatal(got)
+		}
+	}
+}

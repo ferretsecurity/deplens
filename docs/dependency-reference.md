@@ -920,6 +920,7 @@ Operator Framework Scorecard `Configuration` files declare test images in
 | KServe ServingRuntime and ClusterServingRuntime | `spec.containers[].image` |
 | Knative Service | Pod containers under `spec.template.spec` |
 | Knative cache Image and SparkApplication | `spec.image` |
+| Airflow SparkKubernetesOperator template with top-level `spark` and `kubernetes` mappings | `spark.spec.image` for SparkApplication `sparkoperator.k8s.io/v1beta1` or `v1beta2` |
 | Rook CephCluster | `spec.cephVersion.image` |
 | NemoClaw ServingRecipe | `spec.runtime.image` |
 

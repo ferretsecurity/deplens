@@ -100,7 +100,12 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 		} else {
 			line = bracketVariable.ReplaceAllLiteral(line, []byte(templateImageMarker))
 		}
-		if bytes.Contains(line, []byte("{{")) || bytes.Contains(line, []byte("}}")) {
+		if bytes.Contains(line, []byte("{{")) {
+			return workloadImages{}
+		}
+		// Nested YAML flow mappings can end in }} after masking Helm actions.
+		// Leave balanced braces to the YAML decoder, but reject stray closers.
+		if bytes.Contains(line, []byte("}}")) && bytes.Count(line, []byte("{")) != bytes.Count(line, []byte("}")) {
 			return workloadImages{}
 		}
 		masked.Write(line)

@@ -81,6 +81,14 @@ func (images *workloadImages) addDocument(root map[string]any) {
 			images.add(cluster[field], "cluster."+field)
 		}
 		return
+	case len(root) == 2 && root["spark"] != nil && root["kubernetes"] != nil:
+		// Airflow SparkKubernetesOperator wraps a SparkApplication alongside
+		// Kubernetes scheduling options. Only inspect the nested Spark resource.
+		spark, _ := asStringMap(root["spark"])
+		if _, ok := asStringMap(root["kubernetes"]); ok && spark["kind"] == "SparkApplication" {
+			images.addWorkload(spark, "spark.")
+		}
+		return
 	case len(root) == 1 && root["resources"] != nil:
 		field = "resources"
 	case root["calls"] != nil && root["outputs"] != nil && root["output"] != nil &&

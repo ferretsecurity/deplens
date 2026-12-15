@@ -672,3 +672,18 @@ func TestKubernetesVelaWorkflowScan(t *testing.T) {
 		t.Fatal(runner)
 	}
 }
+
+func TestKubernetesAirflowSparkScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "airflow-spark.yaml")
+	if len(s.Dependencies) != 1 {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "example.org/spark" || d.Version != "3.5" || d.Scope != ScopeRuntime || d.SourceGroup != "spark.spec.image" {
+		t.Fatal(d)
+	}
+}
