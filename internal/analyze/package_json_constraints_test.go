@@ -230,3 +230,21 @@ func TestFirefoxEngineVersions(t *testing.T) {
 		}
 	}
 }
+
+func TestEsyManifestResolution(t *testing.T) {
+	const commit = "0123456789abcdef0123456789abcdef01234567"
+	const spec = "team/pkg:custom.json#" + commit
+	d, ok := javascriptReplacement("resolutions", "@team/pkg", spec)
+	if !ok || d.Name != "@team/pkg" || d.Raw != "@team/pkg@"+spec || d.OriginKind != OriginGit || d.VersionConstraint != "" ||
+		d.Attributes["source_url"] != "team/pkg" || d.Attributes["manifest"] != "custom.json" || d.Attributes["source_ref"] != commit {
+		t.Fatalf("%+v", d)
+	}
+	for _, invalid := range []string{"team/pkg:custom.json#main", "team/pkg:../custom.json#" + commit, "team/pkg:script.sh#" + commit} {
+		if _, ok := javascriptReplacement("resolutions", "pkg", invalid); ok {
+			t.Errorf("accepted %q", invalid)
+		}
+	}
+	if _, ok := javascriptReplacement("pnpm.overrides", "pkg", spec); ok {
+		t.Error("accepted an esy manifest in pnpm overrides")
+	}
+}

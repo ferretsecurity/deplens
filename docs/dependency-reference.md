@@ -842,6 +842,11 @@ segments such as `workspace:packages/@team/widget`. The reference keeps
 the selector name even when the member package has a different name.
 Paths have no version. No local targets are opened.
 
+For esy `resolutions` of the form `owner/repo:manifest.json#commit` with
+a full 40-digit hexadecimal commit, the Git reference stores the repository
+shorthand in `attributes.source_url`, the JSON filename in `attributes.manifest`
+and the commit in `attributes.source_ref`. The package version stays empty.
+
 For Yarn `resolutions` with a `patch:` replacement, deplens reads a same-name
 source with an exact version, an explicit `npm:` range or tag, or a `file:`
 path. It follows up to eight nested patches for the same package and keeps

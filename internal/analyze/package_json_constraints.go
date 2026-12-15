@@ -183,6 +183,9 @@ func javascriptReplacements(group string, entries map[string]any) ([]DependencyR
 // or a version suffix could instead be a package alias.
 var yarnWorkspacePath = regexp.MustCompile(`^[a-zA-Z0-9_.-]+(/@?[a-zA-Z0-9_.-]+)+$`)
 
+// esy resolutions can select a JSON manifest in a pinned repository.
+var esyManifestResolution = regexp.MustCompile(`^([A-Za-z0-9_-]+/[A-Za-z0-9_-][A-Za-z0-9_.-]*):([A-Za-z0-9_-][A-Za-z0-9_.-]*\.json)#([a-fA-F0-9]{40})$`)
+
 func javascriptReplacement(group, name, spec string) (DependencyReference, bool) {
 	protocol, target, found := strings.Cut(spec, ":")
 	if !found {
@@ -204,6 +207,15 @@ func javascriptReplacement(group, name, spec string) (DependencyReference, bool)
 		}
 	case "link", "workspace":
 	default:
+		if group == "resolutions" {
+			if match := esyManifestResolution.FindStringSubmatch(spec); match != nil {
+				dep := packageJSONDependency(name, spec, group, "")
+				dep.OriginKind = OriginGit
+				dep.Relationship = RelationshipInconclusive
+				dep.Attributes = map[string]string{"source_url": match[1], "manifest": match[2], "source_ref": match[3]}
+				return dep, true
+			}
+		}
 		return npmOverrideReplacement(name, spec)
 	}
 
