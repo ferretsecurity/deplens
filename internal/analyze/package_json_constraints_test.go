@@ -117,7 +117,17 @@ func TestYarnPatchReplacement(t *testing.T) {
 	if !ok || dep.Raw != "@team/core@"+spec || dep.VersionConstraint != "1.2.3-beta.1+build" || dep.OriginKind != OriginRegistry || dep.Attributes["patch"] != "~/.yarn/patches/core.patch" {
 		t.Fatalf("%+v", dep)
 	}
-	for _, spec := range []string{"patch:other@npm:1.0.0#p", "patch:lib@npm%ZZ1.0.0#p", "patch:lib@file:#p", "patch:lib@npm:1.0.0", "patch:lib@1.2.3#", "patch:lib@https%3A//example.org/lib#p", "patch:lib@npm:^2#p"} {
+	for spec, want := range map[string]string{
+		"patch:lib@npm:^2#p":                            "^2",
+		"patch:lib@npm%3Alatest#p":                      "latest",
+		"patch:lib@patch%3Alib@npm%253A1.2.3%23inner#p": "1.2.3",
+	} {
+		got, ok := yarnPatchReplacement("lib", spec)
+		if !ok || got.VersionConstraint != want || got.Attributes["patch"] != "p" || got.Raw != "lib@"+spec {
+			t.Errorf("%s: %+v", spec, got)
+		}
+	}
+	for _, spec := range []string{"patch:other@npm:1.0.0#p", "patch:lib@npm%ZZ1.0.0#p", "patch:lib@file:#p", "patch:lib@npm:1.0.0", "patch:lib@1.2.3#", "patch:lib@https%3A//example.org/lib#p", "patch:lib@npm:^#p", "patch:lib@npm:#p", "patch:lib@patch%3Aother@npm%253A1.2.3%23inner#outer"} {
 		if _, ok := yarnPatchReplacement("lib", spec); ok {
 			t.Errorf("accepted %q", spec)
 		}

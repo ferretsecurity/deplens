@@ -210,24 +210,38 @@ func javascriptReplacement(group, name, spec string) (DependencyReference, bool)
 
 // Yarn escapes the source descriptor separately from the patch fragment.
 func yarnPatchReplacement(name, spec string) (DependencyReference, bool) {
-	encoded, patch, found := strings.Cut(strings.TrimPrefix(spec, "patch:"), "#")
-	if !found || strings.TrimSpace(patch) == "" {
-		return DependencyReference{}, false
+	source := spec
+	var patch string
+	// Bound repeated unescaping of nested patch descriptors.
+	for depth := 0; strings.HasPrefix(source, "patch:"); depth++ {
+		encoded, fragment, found := strings.Cut(strings.TrimPrefix(source, "patch:"), "#")
+		if depth >= 8 || !found || strings.TrimSpace(fragment) == "" {
+			return DependencyReference{}, false
+		}
+		if depth == 0 {
+			patch = fragment
+		}
+		descriptor, err := url.PathUnescape(encoded)
+		inner, ok := strings.CutPrefix(descriptor, name+"@")
+		if err != nil || !ok {
+			return DependencyReference{}, false
+		}
+		source = inner
 	}
-	descriptor, err := url.PathUnescape(encoded)
-	source, ok := strings.CutPrefix(descriptor, name+"@")
-	if err != nil || !ok {
+	if patch == "" {
 		return DependencyReference{}, false
 	}
 	if path, local := strings.CutPrefix(source, "file:"); local {
 		if strings.TrimSpace(path) == "" {
 			return DependencyReference{}, false
 		}
-	} else {
-		source = strings.TrimPrefix(source, "npm:")
-		if !packageLockExactVersion(source) {
+	} else if requirement, registry := strings.CutPrefix(source, "npm:"); registry {
+		if !npmOverrideRegistrySpec(requirement) || !strings.ContainsAny(requirement, "0123456789*") && !packageJSONRegistryTag.MatchString(requirement) {
 			return DependencyReference{}, false
 		}
+		source = requirement
+	} else if !packageLockExactVersion(source) {
+		return DependencyReference{}, false
 	}
 	dep := packageJSONDependency(name, source, "resolutions", "")
 	dep.Raw = name + "@" + spec

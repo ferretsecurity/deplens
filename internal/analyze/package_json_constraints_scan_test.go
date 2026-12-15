@@ -84,8 +84,11 @@ func TestScanYarnPatchedResolutions(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := sourceForPath(t, result, "package.json")
-	if len(s.Dependencies) != 3 || !s.constraintsOnly || s.Analysis.Extraction != ExtractionComplete {
+	if len(s.Dependencies) != 4 || !s.constraintsOnly || s.Analysis.Extraction != ExtractionComplete {
 		t.Fatalf("%+v", s)
+	}
+	if widget := dependencyByName(t, s.Dependencies, "widget"); widget.VersionConstraint != "^2.0.0" || widget.OriginKind != OriginRegistry {
+		t.Errorf("%+v", widget)
 	}
 	core := dependencyByName(t, s.Dependencies, "@demo/core")
 	if core.Attributes["selector"] != "parent/@demo/core@npm:1.2.3" || core.VersionConstraint != "1.2.3" || core.SourceGroup != "resolutions" || core.Relationship != RelationshipInconclusive {

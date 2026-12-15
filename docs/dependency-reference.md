@@ -840,8 +840,9 @@ same `attributes.protocol` and `attributes.path` fields as links and
 portals. Paths have no version. No local targets are opened.
 
 For Yarn `resolutions` with a `patch:` replacement, deplens reads a same-name
-source with an exact npm version or a `file:` path. It keeps the original
-replacement in `raw` and the fragment after `#` in `attributes.patch`.
+source with an exact version, an explicit `npm:` range or tag, or a `file:`
+path. It follows up to eight nested patches for the same package and keeps
+the full replacement in `raw` and the outer fragment in `attributes.patch`.
 The underlying version appears in `version_constraint`. Local files retain
 `attributes.protocol` and `attributes.path` without a version. The scanner
 does not read or apply the patch.
