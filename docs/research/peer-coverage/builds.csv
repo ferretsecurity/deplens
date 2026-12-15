@@ -109,3 +109,4 @@
 111,32d60a66,Recognize workload sources with templated images v96,190,0,0,0,157554,0,22.26,2862
 112,5872c7a0,Recover Kubernetes template branches and bracket placeholders v98,140,55,18,0,157767,0,22.21,2875
 113,3d16955e,"Extract operator images, OCI imports and inline workflow containers v99",86,64,16,0,157933,0,21.72,3026
+114,3afc9a81,"Resolve Skaffold build, test and Helm workspace images v100",16,22,0,0,157971,0,23.34,2881
