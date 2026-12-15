@@ -887,7 +887,18 @@ specific input, such as `jobs.build.steps[0].with.node-version`.
 Supported actions include `actions/setup-node`, `actions/setup-python`,
 `actions/setup-go`, `actions/setup-java`, `actions/setup-dotnet`,
 `ruby/setup-ruby`, `pnpm/action-setup`, `astral-sh/setup-uv`, and
-`oven-sh/setup-bun`. The detector reads literal numeric versions and trailing
+`oven-sh/setup-bun`. The following actions also emit generic build requirements.
+
+| Action | Input | Tool |
+| --- | --- | --- |
+| `golangci/golangci-lint-action` | `version` | `golangci-lint` |
+| `docker/setup-buildx-action` | `version` | `buildx` |
+| `goreleaser/goreleaser-action` | `version` | `goreleaser` |
+| `azure/setup-helm` | `version` | `helm` |
+| `gradle/actions/setup-gradle` | `gradle-version` | `gradle` |
+| `subosito/flutter-action` | `flutter-version` | `flutter` |
+
+The detector reads literal numeric versions and trailing
 wildcards. It skips expressions, version files, and runner labels.
 
 ## pnpm workspace overrides

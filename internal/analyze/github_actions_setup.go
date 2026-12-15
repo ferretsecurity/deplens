@@ -9,15 +9,21 @@ import (
 )
 
 var githubSetupInputs = map[string]struct{ field, name string }{
-	"actions/setup-node":   {"node-version", "node"},
-	"actions/setup-go":     {"go-version", "go"},
-	"actions/setup-python": {"python-version", "python"},
-	"actions/setup-java":   {"java-version", "java"},
-	"actions/setup-dotnet": {"dotnet-version", "dotnet"},
-	"ruby/setup-ruby":      {"ruby-version", "ruby"},
-	"pnpm/action-setup":    {"version", "pnpm"},
-	"astral-sh/setup-uv":   {"version", "uv"},
-	"oven-sh/setup-bun":    {"bun-version", "bun"},
+	"golangci/golangci-lint-action": {"version", "golangci-lint"},
+	"docker/setup-buildx-action":    {"version", "buildx"},
+	"goreleaser/goreleaser-action":  {"version", "goreleaser"},
+	"azure/setup-helm":              {"version", "helm"},
+	"gradle/actions/setup-gradle":   {"gradle-version", "gradle"},
+	"subosito/flutter-action":       {"flutter-version", "flutter"},
+	"actions/setup-node":            {"node-version", "node"},
+	"actions/setup-go":              {"go-version", "go"},
+	"actions/setup-python":          {"python-version", "python"},
+	"actions/setup-java":            {"java-version", "java"},
+	"actions/setup-dotnet":          {"dotnet-version", "dotnet"},
+	"ruby/setup-ruby":               {"ruby-version", "ruby"},
+	"pnpm/action-setup":             {"version", "pnpm"},
+	"astral-sh/setup-uv":            {"version", "uv"},
+	"oven-sh/setup-bun":             {"bun-version", "bun"},
 }
 
 var githubToolWildcard = regexp.MustCompile(`^[vV]?[0-9]+(?:\.[0-9]+)?\.[xX*]$`)

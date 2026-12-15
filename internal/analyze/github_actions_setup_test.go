@@ -23,3 +23,38 @@ func TestGitHubCompositeSetupTools(t *testing.T) {
 		t.Fatalf("%+v", dep)
 	}
 }
+
+func TestGitHubAdditionalSetupTools(t *testing.T) {
+	got, err := (githubActionsActionParser{}).Analyze("action.yml", []byte(`runs:
+  using: composite
+  steps:
+    - uses: golangci/golangci-lint-action@v8
+      with: {version: v2.12.2}
+    - uses: docker/setup-buildx-action@v3
+      with: {version: v0.23.0}
+    - uses: goreleaser/goreleaser-action@v6
+      with: {version: v2}
+    - uses: azure/setup-helm@v4
+      with: {version: v3.19.2}
+    - uses: gradle/actions/setup-gradle@v4
+      with: {gradle-version: 9.4.1}
+    - uses: subosito/flutter-action@v2
+      with: {flutter-version: 3.32.4}
+    - uses: other/setup-helm@v4
+      with: {version: 1.0.0}
+    - uses: gradle/actions/setup-gradle@v4
+      with: {version: 1.0.0}
+`))
+	if err != nil || len(got.Dependencies) != 14 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for name, version := range map[string]string{
+		"golangci-lint": "v2.12.2", "buildx": "v0.23.0", "goreleaser": "v2",
+		"helm": "v3.19.2", "gradle": "9.4.1", "flutter": "3.32.4",
+	} {
+		d := dependencyByName(t, got.Dependencies, name)
+		if d.VersionConstraint != version || d.Raw != name+"@"+version || d.Version != "" || d.Scope != ScopeBuild || d.PackageType != "generic" {
+			t.Errorf("%+v", d)
+		}
+	}
+}
