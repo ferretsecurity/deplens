@@ -1,7 +1,9 @@
 package analyze
 
 import (
+	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -198,6 +200,46 @@ func TestScanYarnLockModernMetadataOnlyIsConclusiveEmpty(t *testing.T) {
 	}
 	if yarnLock.Analysis.Presence != PresenceAbsent {
 		t.Fatalf("expected presence=absent, got %+v", yarnLock.Analysis)
+	}
+}
+
+func TestScanYarnLockUnsupportedVersions(t *testing.T) {
+	ruleset := mustLoadDefaultRules(t)
+	for _, tc := range []struct {
+		name, header, entry, manager, version string
+	}{
+		{"classic v10", "# yarn lockfile v10\n", "foo@^1.0.0:\n  version \"1.2.3\"\n", "Yarn Classic", "10"},
+		{"classic v99", "# yarn lockfile v99\n", "foo@^1.0.0:\n  version \"1.2.3\"\n", "Yarn Classic", "99"},
+		{"berry v99", "__metadata:\n  version: 99\n", "\"foo@npm:^1.0.0\":\n  version: \"1.2.3\"\n  resolution: \"foo@npm:1.2.3\"\n", "Yarn Berry", "99"},
+	} {
+		for _, recover := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/recover=%t", tc.name, recover), func(t *testing.T) {
+				root := t.TempDir()
+				content := tc.header
+				if recover {
+					content += "\n" + tc.entry
+				}
+				mustWriteFile(t, filepath.Join(root, "yarn.lock"), content)
+				result, err := Scan(root, nil, ruleset)
+				if err != nil {
+					t.Fatal(err)
+				}
+				source := mustFindYarnLockSource(t, result)
+				wantAnalysis := SourceAnalysis{Presence: PresenceUnknown, Extraction: ExtractionUnsupported}
+				var wantDependencies []DependencyReference
+				if recover {
+					wantAnalysis = SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}
+					wantDependencies = []DependencyReference{{PackageType: "npm", Raw: "foo@1.2.3", Name: "foo", Version: "1.2.3"}}
+				}
+				if source.Analysis != wantAnalysis || !equalDependencies(source.Dependencies, wantDependencies) {
+					t.Fatalf("got analysis=%+v dependencies=%+v, want analysis=%+v dependencies=%+v", source.Analysis, source.Dependencies, wantAnalysis, wantDependencies)
+				}
+				wantDiagnostics := []Diagnostic{{Severity: DiagnosticWarning, Code: "unsupported-lockfile-version", Message: tc.manager + " lockfile version " + tc.version + " is unsupported. Dependency extraction may be incomplete."}}
+				if !slices.Equal(source.Diagnostics, wantDiagnostics) {
+					t.Fatalf("got diagnostics=%+v, want %+v", source.Diagnostics, wantDiagnostics)
+				}
+			})
+		}
 	}
 }
 
