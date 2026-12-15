@@ -4223,6 +4223,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("kubernetes-images"),
 		DetectorID("helm-values"),
 		DetectorID("github-actions-action"),
+		DetectorID("github-actions-example"),
 		DetectorID("bazel-workspace"),
 		DetectorID("bazel-module"),
 		DetectorID("bazel-module-lock"),

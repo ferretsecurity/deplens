@@ -888,10 +888,16 @@ not require a lockfile.
 
 `github-actions-template` scans YAML files directly in `workflow-templates/`.
 `github-actions-nested` scans YAML files in subdirectories of
-`.github/workflows/`, including archived examples. Both rules use
-`template: true` and require an `on` key and a job with steps or a reusable
-workflow call. They report the same dependency fields as regular workflows.
-A match does not establish that GitHub runs the file.
+`.github/workflows/`, including archived examples. `github-actions-example`
+scans YAML files in `examples/` directories under `.github/actions/`.
+All three rules use `template: true`. A workflow needs an `on` key and a job
+with steps or a reusable workflow call. A match does not establish that
+GitHub runs the file.
+
+These rules also recognize template modules with a boolean `_module: true`
+marker and named step lists in place of a trigger. The list name supplies
+the step group. References belong to the module file. Deplens does not
+expand includes in other workflows.
 
 ## Forgejo and Gitea workflows
 

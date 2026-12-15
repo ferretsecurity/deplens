@@ -1119,6 +1119,15 @@ rules:
     filename-regex: '^action\.ya?ml$'
     analyzer:
       type: github-actions-action
+  - id: github-actions-example
+    package-type: github
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.github/actions/**/examples/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: github-actions-workflow
+      template: true
   - id: bazel-workspace
     form: workspace-definition
     roles: [workspace, configuration]

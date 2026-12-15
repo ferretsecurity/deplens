@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/distribution/reference"
+	"go.yaml.in/yaml/v4"
 )
 
 type githubActionsWorkflowMatcherConfig struct {
@@ -41,7 +42,7 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 	}
 	if p.template {
 		if githubYAMLField(node, "on") == nil {
-			return sourceAnalyzerResult{}, nil
+			return p.templateModule(node)
 		}
 		hasJob := false
 		for _, job := range workflow.Jobs {
@@ -76,6 +77,36 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 		images, messages := githubActionsWorkflowContainerDependencies(job.Container, job.Services, group)
 		dependencies = append(dependencies, images...)
 		incomplete = append(incomplete, messages...)
+	}
+	sortDependencyReferences(dependencies)
+	return semanticAnalyzerResult(dependencies, incomplete), nil
+}
+
+// Template modules contain named step lists. Keep their references on the
+// defining file and never expand includes in consumer workflows.
+func (p githubActionsWorkflowParser) templateModule(root *yaml.Node) (sourceAnalyzerResult, error) {
+	marker := githubYAMLField(root, "_module")
+	if marker == nil || marker.ShortTag() != "!!bool" || !strings.EqualFold(marker.Value, "true") {
+		return sourceAnalyzerResult{}, nil
+	}
+	var dependencies []DependencyReference
+	var incomplete []string
+	for i := 0; i < len(root.Content); i += 2 {
+		name := root.Content[i].Value
+		list := githubYAMLTarget(root.Content[i+1])
+		if list == nil || list.Kind != yaml.SequenceNode || name == "" {
+			continue
+		}
+		var steps []any
+		if err := list.Decode(&steps); err != nil {
+			return sourceAnalyzerResult{}, err
+		}
+		deps, messages := p.stepDependencies(steps, list, name, "")
+		dependencies = append(dependencies, deps...)
+		incomplete = append(incomplete, messages...)
+	}
+	if len(dependencies) == 0 && len(incomplete) == 0 {
+		return sourceAnalyzerResult{}, nil
 	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil

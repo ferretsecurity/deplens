@@ -187,3 +187,19 @@ func TestGitHubActionPinAnnotations(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkflowModuleRecognition(t *testing.T) {
+	parser := githubActionsWorkflowParser{template: true}
+	for _, input := range []string{
+		"steps: [{uses: actions/checkout@v4}]",
+		"_module: false\nsteps: [{uses: actions/checkout@v4}]",
+		"_module: 'true'\nsteps: [{uses: actions/checkout@v4}]",
+		"_module: true\nmetadata: [a, b]",
+		"_module: true\nsteps: []",
+	} {
+		got, err := parser.Analyze("shared.yml", []byte(input))
+		if err != nil || got.Recognized {
+			t.Errorf("%q: %+v %v", input, got, err)
+		}
+	}
+}

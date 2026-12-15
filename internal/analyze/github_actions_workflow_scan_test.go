@@ -85,3 +85,24 @@ func TestGithubActionsTemplates(t *testing.T) {
 		t.Errorf("%+v", dep)
 	}
 }
+
+func TestWorkflowExamplesAndModules(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "github-actions", "templates"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	example := sourceForPath(t, result, ".github/actions/demo/examples/build.yml")
+	module := sourceForPath(t, result, "workflow-templates/shared.tpl.yaml")
+	if example.Detector != "github-actions-example" || module.Detector != "github-actions-template" {
+		t.Fatalf("unexpected detectors %s %s", example.Detector, module.Detector)
+	}
+	if dep := dependencyByName(t, example.Dependencies, "actions/checkout"); dep.SourceGroup != "jobs.test.steps" || dep.VersionConstraint != "v4" {
+		t.Errorf("%+v", dep)
+	}
+	if dep := dependencyByName(t, module.Dependencies, "actions/checkout"); dep.SourceGroup != "prepare" || dep.VersionConstraint != "v3" {
+		t.Errorf("%+v", dep)
+	}
+	if dep := dependencyByName(t, module.Dependencies, "go"); dep.SourceGroup != "prepare[1].with.go-version" || dep.VersionConstraint != "1.23" {
+		t.Errorf("%+v", dep)
+	}
+}
