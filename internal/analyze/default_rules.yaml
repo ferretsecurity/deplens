@@ -1165,6 +1165,8 @@ rules:
     form: manifest
     roles: [declaration, constraint]
     filename-regex: '^MODULE\.bazel$'
+    analyzer:
+      type: bazel-module
   - id: bazel-module-lock
     form: lockfile
     roles: [resolution, integrity]

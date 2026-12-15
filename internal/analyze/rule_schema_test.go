@@ -143,6 +143,7 @@ rules:
 
 func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 	for _, analyzerType := range []string{
+		"bazel-module",
 		"gradle-wrapper",
 		"gradle-script",
 		"gradle-build",

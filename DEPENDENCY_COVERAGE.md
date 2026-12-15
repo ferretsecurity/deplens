@@ -265,7 +265,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `bazel-workspace` | `workspace-definition` | `workspace, configuration` | — | select |
-| `bazel-module` | `manifest` | `declaration, constraint` | — | select |
+| `bazel-module` | `manifest` | `declaration, constraint` | `bazel-module` | select, recognize, extract, normalize, relate |
 | `bazel-module-lock` | `lockfile` | `resolution, integrity` | — | select |
 | `bazel-build-file` | `build-definition` | `declaration, constraint, configuration` | — | select |
 | `bazel-third-party-bzl` | `build-definition` | `declaration, constraint, configuration` | — | select |
@@ -323,3 +323,5 @@ UUID do not produce dependency references. It does not infer origin, scope,
 or direct versus transitive relationships.
 
 Gradle build, settings and custom scripts support literal versioned plugin IDs in top-level and `pluginManagement` plugin blocks. Deplens reads Groovy and Kotlin declarations without running Gradle.
+
+For `MODULE.bazel`, Deplens reads direct `bazel_dep` requests, including development dependencies. It does not evaluate Starlark, follow includes or resolve overrides.

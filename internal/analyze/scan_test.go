@@ -54,7 +54,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		// Group 1b: Build systems and monorepo tools
 		{name: "WORKSPACE", want: DetectorID("bazel-workspace")},
 		{name: "WORKSPACE.bazel", want: DetectorID("bazel-workspace")},
-		{name: "MODULE.bazel", want: DetectorID("bazel-module")},
 		{name: "MODULE.bazel.lock", want: DetectorID("bazel-module-lock")},
 		{name: "BUILD.bazel", want: DetectorID("bazel-build-file")},
 		// DRAFT (Group 3): {name: "BUILD", want: DetectorID("bazel-build-file-bare")},
@@ -309,6 +308,7 @@ func TestMatchSelectorOnlySourceIgnoresAnalyzerBackedSources(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
 	testCases := []string{
+		"MODULE.bazel",
 		"settings.gradle", "settings.gradle.kts",
 		"Puppetfile",
 		"constraints.txt",

@@ -1439,3 +1439,7 @@ The parser reads one entry per line and skips expressions.
 ### Gradle plugin requests
 
 A literal `id("org.example.tool") version "1.2"` in a `plugins` block produces a generic build dependency named `org.example.tool`, with `source_group` set to `plugins` and `version_constraint` set to `1.2`. This uses the same ID as a version catalog. Deplens includes `apply false` declarations and skips unversioned IDs and computed versions.
+
+### Bazel module dependencies
+
+A top-level `bazel_dep(name = "rules_cc", version = "0.2.16")` declares a direct generic dependency named `rules_cc`. Deplens records the requested version in `version_constraint`, leaves the resolved `version` empty and sets `source_group` to `bazel_dep`. The default scope is `build`. A literal `dev_dependency = True` sets it to `development`. A repository alias does not change the module name. For a computed version, Deplens keeps the literal name and reports incomplete extraction.
