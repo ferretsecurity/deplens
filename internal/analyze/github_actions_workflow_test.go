@@ -397,3 +397,43 @@ func TestWorkflowRecoverLiteralSteps(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkflowAdditionalDocuments(t *testing.T) {
+	const first = `jobs:
+  ci:
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          ---
+          uses: fake/script@v1
+`
+	const more = `--- # another workflow
+jobs:
+  build:
+    steps:
+      - uses: example/build@v2
+      - uses: ${{ inputs.action }}
+---
+jobs:
+  check:
+    steps:
+      - uses: example/check@v3
+`
+	p := githubActionsWorkflowParser{}
+	for _, tc := range []struct {
+		suffix          string
+		count, warnings int
+	}{
+		{"", 1, 0}, {more, 3, 2}, {"---\njobs: [", 1, 1}, {"---\nuses: fake/top@v2\n", 1, 1},
+	} {
+		got, err := p.Analyze("ci.yml", []byte(first+tc.suffix))
+		if err != nil || len(got.Diagnostics) != tc.warnings || len(got.Dependencies) != tc.count || (tc.warnings > 0 && got.Analysis.Extraction != ExtractionPartial) {
+			t.Fatalf("%+v %v", got, err)
+		}
+		for _, dep := range got.Dependencies {
+			if dep.Raw != "actions/checkout@v4" && dep.Raw != "example/build@v2" && dep.Raw != "example/check@v3" {
+				t.Errorf("%+v", dep)
+			}
+		}
+	}
+}

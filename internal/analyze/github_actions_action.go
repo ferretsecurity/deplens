@@ -1,7 +1,9 @@
 package analyze
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"net/url"
 	"path/filepath"
 	"regexp"
@@ -205,8 +207,14 @@ var githubFullSHA = regexp.MustCompile(`^(?:[[:xdigit:]]{40}|[[:xdigit:]]{64})$`
 var githubVersionLabel = regexp.MustCompile(`^[vV]?[0-9]+(?:\.[0-9]+)*(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?(?:\+[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$`)
 
 func decodeGitHubActionsYAML(content []byte, target any) (*yaml.Node, error) {
+	return decodeActionsDocument(yaml.NewDecoder(bytes.NewReader(content)), target)
+}
+
+func decodeActionsDocument(decoder *yaml.Decoder, target any) (*yaml.Node, error) {
 	var document yaml.Node
-	if err := yaml.Unmarshal(content, &document); err != nil {
+	if err := decoder.Decode(&document); err == io.EOF {
+		return nil, nil
+	} else if err != nil {
 		return nil, err
 	}
 	if len(document.Content) == 0 {

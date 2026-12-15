@@ -22,6 +22,8 @@ Gradle inventories named `gradle/*.versions.toml` catalogs and literal dependenc
 
 The Dockerfile detector reports literal BuildKit syntax images as build dependencies and accepts instruction-level check directives. Files ending in `.go` with a Go package declaration are skipped even when their names match a Dockerfile pattern.
 
+For GitHub Actions files with multiple YAML documents, deplens analyzes the first workflow normally and reports literal step actions from later documents with a partial extraction warning.
+
 If a syntax error is confined to an indented `on` or `with` block, deplens can skip trigger and input blocks and report literal step actions with a partial extraction warning.
 
 When workflow YAML fails to parse, deplens can recover literal step actions from Cookiecutter templates, Qute workflow templates (`.tpl.qute.yml` or `.tpl.qute.yaml`), Handlebars raw blocks around a whole workflow, and workflows with unquoted `{{ secrets.NAME }}` placeholders. It reports partial extraction and does not evaluate templates or infer which branch will run.

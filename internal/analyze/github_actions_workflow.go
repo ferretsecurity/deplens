@@ -5,6 +5,7 @@ import (
 	_ "crypto/sha256"
 	_ "crypto/sha512"
 	"fmt"
+	"io"
 	"regexp"
 	"strings"
 
@@ -37,7 +38,8 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 	}
 	var workflow workflowDocument
 	var incomplete []string
-	node, err := decodeGitHubActionsYAML(content, &workflow)
+	decoder := yaml.NewDecoder(bytes.NewReader(content))
+	node, err := decodeActionsDocument(decoder, &workflow)
 	if err != nil && node != nil {
 		incomplete = dropDuplicateStepEnv(node)
 		if len(incomplete) > 0 {
@@ -104,6 +106,24 @@ func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourc
 		images, messages := githubActionsWorkflowContainerDependencies(job.Container, job.Services, group)
 		dependencies = append(dependencies, images...)
 		incomplete = append(incomplete, messages...)
+	}
+	if !p.forge && !p.template {
+		for {
+			var doc yaml.Node
+			err := decoder.Decode(&doc)
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				incomplete = append(incomplete, fmt.Sprintf("invalid trailing workflow YAML: %v", err))
+				break
+			}
+			if len(doc.Content) == 0 || doc.Content[0].ShortTag() == "!!null" {
+				continue
+			}
+			incomplete = append(incomplete, fmt.Sprintf("additional YAML document at line %d: only literal workflow step actions are supported", doc.Line))
+			dependencies = append(dependencies, p.documentStepActions(doc.Content[0])...)
+		}
 	}
 	sortDependencyReferences(dependencies)
 	result := semanticAnalyzerResult(dependencies, incomplete)
@@ -313,13 +333,20 @@ func withoutWorkflowInputs(content []byte) []byte {
 }
 
 func (p githubActionsWorkflowParser) literalStepActions(clean []byte) []DependencyReference {
+	var document yaml.Node
+	if err := yaml.Unmarshal(clean, &document); err != nil || len(document.Content) == 0 {
+		return nil
+	}
+	return p.documentStepActions(document.Content[0])
+}
+
+func (p githubActionsWorkflowParser) documentStepActions(root *yaml.Node) []DependencyReference {
 	var doc struct {
 		Jobs map[string]struct {
 			Steps []struct{ Uses string }
 		}
 	}
-	root, err := decodeGitHubActionsYAML(clean, &doc)
-	if err != nil {
+	if err := root.Decode(&doc); err != nil {
 		return nil
 	}
 	var deps []DependencyReference
