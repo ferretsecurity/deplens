@@ -112,6 +112,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPoetryLockParser)
 	case "pdm-lock":
 		return decodeAndCreate(raw.Analyzer, newPDMLockParser)
+	case "google-cloud-build":
+		return decodeAndCreate(raw.Analyzer, newCloudBuildParser)
 	case "devcontainer":
 		return decodeAndCreate(raw.Analyzer, newDevContainerParser)
 	case "tool-version-file":

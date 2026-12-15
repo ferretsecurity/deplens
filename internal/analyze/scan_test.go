@@ -4069,6 +4069,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-pipfile-lock"),
 		DetectorID("python-pdm-lock"),
 		DetectorID("python-pylock"),
+		DetectorID("google-cloud-build"),
 		DetectorID("devcontainer"),
 		DetectorID("tool-version-file"),
 		DetectorID("python-pixi"),

@@ -129,6 +129,13 @@ rules:
     filename-regex: '^pylock\.([^.]+\.)?toml$'
     analyzer:
       type: pylock
+  - id: google-cloud-build
+    form: automation-definition
+    roles: [configuration, usage]
+    package-type: docker
+    filename-regex: '^cloudbuild\.ya?ml$'
+    analyzer:
+      type: google-cloud-build
   - id: devcontainer
     form: tool-config
     roles: [configuration, usage]

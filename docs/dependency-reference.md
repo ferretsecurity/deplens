@@ -162,6 +162,10 @@ the following source fields when it has no dependencies.
 Project identities do not affect dependency counts or presence. Human
 output shows them as `project: name@version` even for project-only sources.
 
+## Google Cloud Build
+
+In `cloudbuild.yaml` and `cloudbuild.yml`, each literal `steps[].name` image produces a direct build dependency with package type `docker`. The `source_group` preserves the step index, for example `steps[0].name`. Tags appear in `version` and digests in `attributes.digest`. Substitutions remain unresolved and produce diagnostics. The top-level `images` list describes outputs and is ignored.
+
 ## Dev Container configurations
 
 In `devcontainer.json` and `.devcontainer.json`, Deplens reads the top-level `image` and registry references under `features`. JSON comments and trailing commas are supported. These direct development dependencies use package type `docker`. Tags appear in `version` and digests in `attributes.digest`. Disabled features are skipped. Local feature paths and dynamic image names are unsupported.
