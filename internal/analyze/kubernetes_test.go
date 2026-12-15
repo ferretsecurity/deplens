@@ -583,3 +583,48 @@ items:
 		delete(want, d.Name)
 	}
 }
+
+func TestKubernetesTemplateLiteralImages(t *testing.T) {
+	content := []byte(`{{- if .Values.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  template:
+    spec:
+      initContainers:
+        - image: "example/init:2"
+      containers:
+        - image: "example/app:{{ .Values.tag }}"
+        - image: {{ .Values.image }}
+        - image: 'nginx:1.27'
+{{- end }}
+`)
+	result, err := (kubernetesParser{}).Analyze("chart/templates/app.yaml", content)
+	if err != nil || len(result.Dependencies) != 2 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	want := map[string]string{"example/init": "spec.template.spec.initContainers[0].image", "nginx": "spec.template.spec.containers[2].image"}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+	for _, tc := range []struct {
+		path    string
+		content []byte
+	}{
+		{"app.yaml", content},
+		{"templates/app.yaml", append([]byte("{{/*\n"), content...)},
+		{"templates/app.yaml", append(content, []byte("bad: [")...)},
+		{"templates/other.yaml", []byte("{{ if .enabled }}\napiVersion: v1\nkind: ConfigMap\ndata:\n  image: wrong\n{{ end }}")},
+		{"templates/dynamic.yaml", []byte("{{ if .enabled }}\napiVersion: v1\nkind: Pod\nspec:\n  containers:\n    - image: {{ .image }}\n{{ end }}")},
+	} {
+		got, err := (kubernetesParser{}).Analyze(tc.path, tc.content)
+		if err != nil || got.Recognized || len(got.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", tc.path, got, err)
+		}
+	}
+}

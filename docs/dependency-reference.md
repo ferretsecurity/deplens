@@ -797,6 +797,14 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+If YAML parsing fails before any images are found in a `templates/` directory,
+the detector retries with single-line Go template actions masked. It reads
+literal images from Pods, Deployments, StatefulSets, DaemonSets, ReplicaSets,
+Jobs and CronJobs. It reports partial extraction because conditions and values
+are unresolved. Images with templated names or tags are skipped. Recovered
+workloads annotated with `helm.sh/hook` set to `test`, `test-success` or
+`test-failure` have test scope. The detector never executes templates.
+
 For KubeVirt `kubevirt.io/v1`, the detector reads `containerDisk.image` in
 `spec.volumes[]` on VirtualMachineInstance and `spec.template.spec.volumes[]`
 on VirtualMachine. Other volume types are ignored.

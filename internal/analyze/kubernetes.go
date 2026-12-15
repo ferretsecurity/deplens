@@ -42,7 +42,9 @@ func (kubernetesParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				break
 			}
 			if err != nil {
-				if len(images.dependencies) > 0 || len(images.incomplete) > 0 {
+				if len(images.dependencies) == 0 && len(images.incomplete) == 0 {
+					images = templateWorkloadImages(path, content)
+				} else {
 					images.incomplete = append(images.incomplete, fmt.Sprintf("parse %q: %v", path, err))
 				}
 				break

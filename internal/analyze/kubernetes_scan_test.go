@@ -232,3 +232,18 @@ func TestRayServiceScan(t *testing.T) {
 		delete(want, d.Name)
 	}
 }
+
+func TestKubernetesTemplateScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "templates/test.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "busybox" || d.Version != "1.37" || d.SourceGroup != "spec.containers[0].image" || d.Scope != ScopeTest {
+		t.Fatalf("%+v", d)
+	}
+}

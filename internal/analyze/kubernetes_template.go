@@ -1,0 +1,64 @@
+package analyze
+
+import (
+	"bytes"
+	"io"
+	"path/filepath"
+	"regexp"
+	"strings"
+
+	"go.yaml.in/yaml/v4"
+)
+
+var templateAction = regexp.MustCompile(`\{\{[^{}\r\n]*\}\}`)
+
+// Recover literal image declarations when template actions prevent YAML decoding.
+// The marker is invalid in both Docker names and tags, including quoted ones.
+func templateWorkloadImages(path string, content []byte) workloadImages {
+	if !strings.Contains("/"+filepath.ToSlash(path), "/templates/") || !bytes.Contains(content, []byte("{{")) {
+		return workloadImages{}
+	}
+	var masked bytes.Buffer
+	for line := range bytes.Lines(content) {
+		trimmed := bytes.TrimSpace(line)
+		if loc := templateAction.FindIndex(trimmed); loc != nil && loc[0] == 0 && loc[1] == len(trimmed) {
+			masked.WriteByte('\n')
+			continue
+		}
+		line = templateAction.ReplaceAllLiteral(line, []byte("TEMPLATE$"))
+		if bytes.Contains(line, []byte("{{")) || bytes.Contains(line, []byte("}}")) {
+			return workloadImages{}
+		}
+		masked.Write(line)
+	}
+
+	var images workloadImages
+	decoder := yaml.NewDecoder(&masked)
+	for {
+		var document any
+		err := decoder.Decode(&document)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return workloadImages{}
+		}
+		root, _ := asStringMap(document)
+		switch root["kind"] {
+		case "Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob":
+			start := len(images.dependencies)
+			images.addWorkload(root, "")
+			switch workloadMap(root, "metadata.annotations")["helm.sh/hook"] {
+			case "test", "test-success", "test-failure":
+				for i := start; i < len(images.dependencies); i++ {
+					images.dependencies[i].Scope = ScopeTest
+				}
+			}
+		}
+	}
+	if len(images.dependencies) == 0 {
+		return workloadImages{}
+	}
+	images.incomplete = append(images.incomplete, "Only literal container images were read. Template actions were not evaluated.")
+	return images
+}
