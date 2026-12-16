@@ -10,6 +10,7 @@ import (
 
 // Cache only within a single directory scan.
 type gradleInheritance struct {
+	scripts  map[string]gradleScriptConsumer
 	root     *os.Root
 	projects map[string]gradleProjectExtras
 	applied  map[string]map[gradlePropertyUse]gradleExtra
@@ -142,21 +143,7 @@ func (g *gradleInheritance) load(dir string) gradleProjectExtras {
 		settings += ".kts"
 	}
 	text, code := g.script(settings)
-	modules := map[string]bool{}
-	for _, args := range gradleRootStatements(text, code, gradleInclude) {
-		for arg := range strings.SplitSeq(args, ",") {
-			modules[strings.TrimPrefix(strings.Trim(arg, " \t\r\n\"'"), ":")] = true
-		}
-	}
-	if strings.Contains(code, "projectDir") {
-		remaps := gradleRemap.FindAllStringSubmatch(text, -1)
-		if len(remaps) != len(gradleRemapWrite.FindAllStringIndex(code, -1)) {
-			return gradleProjectExtras{}
-		}
-		for _, m := range remaps {
-			delete(modules, m[1])
-		}
-	}
+	modules := gradleIncludedModules(text, code)
 	if len(modules) == 0 {
 		return gradleProjectExtras{}
 	}
@@ -253,4 +240,23 @@ func gradleCountBracketWrite(counts map[string]int, key, line string) {
 		}
 	}
 	counts[key]++
+}
+
+func gradleIncludedModules(text, code string) map[string]bool {
+	modules := map[string]bool{}
+	for _, args := range gradleRootStatements(text, code, gradleInclude) {
+		for arg := range strings.SplitSeq(args, ",") {
+			modules[strings.TrimPrefix(strings.Trim(arg, " \t\r\n\"'"), ":")] = true
+		}
+	}
+	if strings.Contains(code, "projectDir") {
+		remaps := gradleRemap.FindAllStringSubmatch(text, -1)
+		if len(remaps) != len(gradleRemapWrite.FindAllStringIndex(code, -1)) {
+			return nil
+		}
+		for _, m := range remaps {
+			delete(modules, m[1])
+		}
+	}
+	return modules
 }

@@ -301,7 +301,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 				return nil
 			}
 		}
-		if regularPath && hasScripts && strings.HasSuffix(d.Name(), ".gradle") && d.Name() != "build.gradle" && d.Name() != "settings.gradle" {
+		if regularPath && hasScripts && gradleAuxiliaryScript(d.Name()) {
 			gradleScripts = append(gradleScripts, relPath)
 			return nil
 		}
@@ -383,6 +383,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 			ruleset.detectors[index].Analyzer = parser
 		}
 	}
+	inheritance.resolveScripts(gradleScripts)
 	if err := scanDeferred(append(append(catalogs, propertyFiles...), gradleScripts...)); err != nil {
 		return ScanResult{}, err
 	}

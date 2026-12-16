@@ -90,6 +90,11 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		return sourceAnalyzerResult{}, err
 	}
 
+	if p.inheritance != nil && !p.requireDependencies && (strings.Contains(code, "apply") || strings.Contains(cleaned, "$")) {
+		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
+			p.inheritance.recordScriptConsumer(rel, cleaned, code)
+		}
+	}
 	segments, err := gradleDependencySegments(path, cleaned, code)
 	if err != nil {
 		return sourceAnalyzerResult{}, err
@@ -599,6 +604,13 @@ func executableDSLMatchingBrace(content string, start int) (int, bool) {
 	return 0, false
 }
 
+var gradleSlashAssignment = regexp.MustCompile(`^[ \t]*(?:def|Pattern)\s+\w+\s*=\s*$`)
+
+func gradleSlashPattern(prefix string) bool {
+	prefix = strings.TrimRight(prefix, " \t")
+	return strings.HasSuffix(prefix, "~") || strings.HasSuffix(prefix, "=") && gradleSlashAssignment.MatchString(prefix[strings.LastIndexByte(prefix, '\n')+1:])
+}
+
 // jvmBuildLexicalContent keeps byte offsets aligned between comment-free source and
 // executable code. Discovery uses code; declaration classification uses source.
 func jvmBuildLexicalContent(path, content, format string) (string, string, error) {
@@ -643,8 +655,8 @@ func jvmBuildLexicalContent(path, content, format string) (string, string, error
 			}
 			mask(source, start, index)
 			mask(code, start, index)
-		case content[index] == '/' && strings.HasSuffix(path, ".gradle") && strings.HasSuffix(strings.TrimRight(content[:index], " \t"), "~"):
-			// Groovy match operators take slash-delimited patterns that may contain quotes.
+		case content[index] == '/' && strings.HasSuffix(path, ".gradle") && gradleSlashPattern(content[:index]):
+			// Groovy assignments and match operators can take slash-delimited patterns that may contain quotes.
 			index++
 			for index < len(content) && content[index] != '/' {
 				if content[index] == '\\' {

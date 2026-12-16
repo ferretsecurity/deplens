@@ -872,6 +872,20 @@ block with `clientVersion = "1.3.0"` and a consumer declaring
 The consumer retains the original coordinate. Unused properties produce
 no references. Deplens reads these files without running Gradle.
 
+A literal relative import such as `apply from: 'scripts/tools.gradle'` can
+also link a flat map like `ext.versions = [` with a `codec: '1.3.0'` entry
+to `implementation "org.example:codec:${versions.codec}"`. The script
+reports `org.example:codec` with source group `versions.codec` and constraint
+`[1.3.0]`. A plugin ID with a version from the map uses its Maven plugin
+marker coordinate. Exported dependency maps and lists in applied Groovy
+scripts can refer to literal versions from the same file.
+
+For Kotlin, a root `apply(from = "versions.gradle.kts")` can link
+`val codecVersion by extra("1.3.0")` to an included module that declares
+`val codecVersion: String by rootProject.extra` and uses the variable in
+a dependency coordinate. The scan reads regular script files in the tree.
+It skips ambiguous literal bindings and does not evaluate Gradle expressions.
+
 ### Gradle project properties
 
 A directory scan can link `codecVersion = 2.4.0` in the build root’s
