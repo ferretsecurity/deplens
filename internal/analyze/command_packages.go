@@ -71,17 +71,26 @@ func (commands commandSet) shellPackages(script, group string) (commandPackages,
 		case *syntax.CmdSubst, *syntax.ProcSubst, *syntax.Redirect:
 			return false
 		case *syntax.CallExpr:
-			words := make([]shellWord, len(node.Args))
+			words := make([]shellWord, 0, len(node.Args))
 			bound := int(node.Pos().Offset()) == flagStart && len(node.Args) >= 3 &&
 				(node.Args[0].Lit() == "apt" || node.Args[0].Lit() == "apt-get") && node.Args[1].Lit() == "install"
-			for i, word := range node.Args {
-				words[i].value, words[i].literal = shellLiteralParts(word.Parts, false)
-				if !words[i].literal && commands&commandSystemPackages != 0 {
+			for _, word := range node.Args {
+				var arg shellWord
+				arg.value, arg.literal = shellLiteralParts(word.Parts, false)
+				if !arg.literal && commands&commandSystemPackages != 0 {
 					raw := script[word.Pos().Offset():word.End().Offset()]
-					words[i].optionalAptFlag = bound && (raw == "$"+flagName || raw == "${"+flagName+"}")
-					words[i].debPin = debVariablePin(raw)
-					words[i].packagePattern = systemPackagePattern.MatchString(raw)
+					// A standalone, unquoted comment substitution produces no argument.
+					// Drop it before option parsing so it cannot consume a value slot.
+					if len(word.Parts) == 1 && strings.HasPrefix(raw, "`#") {
+						if sub, ok := word.Parts[0].(*syntax.CmdSubst); ok && sub.Backquotes && len(sub.Stmts) == 0 {
+							continue
+						}
+					}
+					arg.optionalAptFlag = bound && (raw == "$"+flagName || raw == "${"+flagName+"}")
+					arg.debPin = debVariablePin(raw)
+					arg.packagePattern = systemPackagePattern.MatchString(raw)
 				}
+				words = append(words, arg)
 			}
 			if len(words) > 0 && !functions[words[0].value] {
 				packages.addCommand(commands, words, group)
