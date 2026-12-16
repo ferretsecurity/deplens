@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 248 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 212 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 249 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 213 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 MSBuild files also expose [versioned SDKs and CLI tools](docs/dependency-reference.md#nuget-msbuild-files).
 
@@ -269,6 +269,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `jsonnet-bundler` | `manifest` | `declaration, constraint` | `jsonnet-bundler` | select, recognize, extract, normalize, relate |
 | `google-cloud-build` | `automation-definition` | `configuration, usage` | `google-cloud-build` | select, recognize, extract literal step images, normalize |
 | `devcontainer` | `tool-config` | `configuration, usage` | `devcontainer` | select, recognize, extract images, OCI features and explicit tool versions |
+| [`fvm`](docs/dependency-reference.md#flutter-version-manager) | `tool-config` | `configuration, constraint` | `fvm` | select, recognize, extract Flutter SDK versions and channels |
 | [`scalafmt`](docs/dependency-reference.md#scalafmt) | `tool-config` | `configuration, constraint` | `scalafmt` | select, recognize, extract Scalafmt tool version |
 | `unity-editor` | `tool-config` | `configuration, constraint` | `unity-editor` | select, recognize, extract Unity Editor version and matching revision |
 | `tool-version-file` | `tool-config` | `configuration, constraint` | `tool-version-file` | select, recognize, extract numeric Node, Python, Ruby, Bun, Terraform and Bazel versions plus Rust toolchain channels |

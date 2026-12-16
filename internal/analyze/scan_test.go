@@ -4078,6 +4078,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-pylock"),
 		DetectorID("google-cloud-build"),
 		DetectorID("devcontainer"),
+		DetectorID("fvm"),
 		DetectorID("scalafmt"),
 		DetectorID("unity-editor"),
 		DetectorID("tool-version-file"),

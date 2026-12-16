@@ -179,6 +179,13 @@ rules:
     filename-regex: '^\.?devcontainer\.json$'
     analyzer:
       type: devcontainer
+  - id: fvm
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: github
+    filename-regex: '^(?:\.fvmrc|fvm_config\.json)$'
+    analyzer:
+      type: fvm
   - id: scalafmt
     form: tool-config
     roles: [configuration, constraint]

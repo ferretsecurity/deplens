@@ -184,6 +184,10 @@ In `devcontainer.json` and `.devcontainer.json`, Deplens reads the top-level `im
 
 For the official Node.js, Python, Go and Ruby features under `ghcr.io/devcontainers/features/`, a numeric `version` string or `latest` adds a separate generic tool reference. Node.js also accepts `lts`. The selector appears in `version_constraint`. The OCI feature tag only versions the feature itself.
 
+## Flutter Version Manager
+
+The `fvm` detector reads the top-level `flutter` string in `.fvmrc` and `flutterSdkVersion` in legacy `.fvm/fvm_config.json` files. It reports `flutter/flutter` as a direct build dependency of package type `github`. The field name becomes `source_group`. A three-part numeric version or channel (`stable`, `beta`, `dev`, `master`) appears in `raw` and `version_constraint`. The scanner leaves channels unresolved and skips nested flavor overrides.
+
 ## Scalafmt
 
 In `.scalafmt.conf`, a top-level `version = "3.8.6"` or `version = 3.8.6` declares a direct build dependency on `scalameta/scalafmt` (package type `github`). The numeric version appears in `raw` and `version_constraint`, with `version` as the source group. The detector skips nested settings, duplicate version keys and substitutions. It does not resolve includes.
