@@ -185,3 +185,4 @@
 190,919b6ac1,Read literal apt packages after a guarded flag across 11 Dockerfiles in one repository v176,0,303,0,0,207384,0,33.79,3060
 191,c8ee63ff,Read Maven compiler annotation processors across 45 repositories v177,0,703,87,0,208174,0,31.99,3350
 192,42f661a5,Read apt packages after standalone shell comments across two repositories v178,0,133,0,0,208307,0,32.28,3221
+193,c1230348,Read chronic package commands in one Dockerfile v179,0,114,0,0,208421,0,29.08,3220
