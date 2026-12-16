@@ -120,7 +120,7 @@ var dockerEnvAssignment = regexp.MustCompile(`^[a-zA-Z_]\w*=`)
 func dockerInstallerWords(words []shellWord) []shellWord {
 	for len(words) > 0 && words[0].literal {
 		switch words[0].value {
-		case "sudo", "eatmydata":
+		case "sudo", "eatmydata", "chronic":
 			words = words[1:]
 		case "env":
 			words = words[1:]

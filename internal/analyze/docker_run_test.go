@@ -14,6 +14,9 @@ func TestDockerfileRunPackages(t *testing.T) {
 		want         []string
 	}{
 		{"env assignments", `RUN env A= B='two words' _X3=a=b apt-get install -y curl; env apk add git; env LANG=C python3 -m pip install wheel`, []string{"apk:git", "deb:curl", "pypi:wheel"}},
+		{"chronic installs", `RUN chronic apt-get -qq install -y g++ curl && chronic apk add jq && chronic pip install requests`, []string{"apk:jq", "deb:curl", "deb:g++", "pypi:requests"}},
+		{"chronic exec", `RUN ["chronic","env","LANG=C","apt","install","git"]`, []string{"deb:git"}},
+		{"unresolved chronic", `RUN chronic -v apt install wrong; chronic $CMD install wrong; ./chronic apt install wrong; chronic apt remove wrong; chronic() { :; }; chronic apt install wrong`, nil},
 		{"wrapped exec", `RUN ["env","LANG=C","eatmydata","apt","install","git"]`, []string{"deb:git"}},
 		{"wrapped shell", `RUN sudo env DEBIAN_FRONTEND=noninteractive eatmydata apt-get install --no-install-recommends jq`, []string{"deb:jq"}},
 		{"unsupported wrappers", `RUN env; env KEY=val; env -i apt install wrong; env --help=1 apt install wrong; env K=$VAR apt install wrong; env $CMD apt install wrong; eatmydata --help apt install wrong; eatmydata apt remove wrong; ./env apt install wrong`, nil},
@@ -224,10 +227,10 @@ func TestScanDockerWrappedInstallers(t *testing.T) {
 		t.Fatal(result, err)
 	}
 	deps := sourceForPath(t, result, "Dockerfile").Dependencies
-	if len(deps) != 2 {
+	if len(deps) != 3 {
 		t.Fatal(deps)
 	}
-	for _, name := range []string{"git", "curl"} {
+	for _, name := range []string{"git", "curl", "g++"} {
 		d := dependencyByName(t, deps, name)
 		if d.PackageType != "deb" || d.Scope != ScopeBuild || d.SourceGroup != "RUN" || d.Raw != name || d.Relationship != RelationshipDirect {
 			t.Fatal(d)
