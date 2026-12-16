@@ -100,9 +100,14 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	}
 	literalVersions := gradleBoundVersions(cleaned, code, strings.HasSuffix(path, ".gradle.kts"), inherited, nil)
 	var propertyUses []gradlePropertyUse
-	dependencies := gradlePlugins(cleaned, code, strings.HasSuffix(path, ".gradle.kts"))
+	dependencies := gradlePlugins(cleaned, code, filepath.Base(path))
 	seen := make(map[string]struct{})
 	incomplete := make([]string, 0)
+	for _, plugin := range dependencies {
+		if plugin.VersionConstraint == "" {
+			incomplete = append(incomplete, "unresolved Gradle plugin version for "+plugin.Name)
+		}
+	}
 	dynamicSeen := make(map[string]struct{})
 
 	for _, segment := range segments {
@@ -245,6 +250,8 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 const gradleQuotedArg = `(?:\s*\(\s*("[^"]+"|'[^']+')\s*\)|\s+("[^"]+"|'[^']+'))`
 
 var (
+	gradlePluginTemplate = regexp.MustCompile(`^\{\{[A-Za-z_]\w*\}\}$`)
+	gradlePluginProperty = regexp.MustCompile(`^"\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})"$`)
 	gradlePluginRun      = regexp.MustCompile(`(?m)(?:^|;)[ \t]*run\s*\{$`)
 	gradlePluginBinding  = regexp.MustCompile(`^(val|def)\s+([A-Za-z_]\w*)\s*=\s*("[0-9][\w.+-]*"|'[0-9][\w.+-]*')$`)
 	gradlePluginVariable = regexp.MustCompile(`\bversion(?:\s*\(\s*([A-Za-z_]\w*)\s*\)|\s+([A-Za-z_]\w*))(?:\s+apply\s+(?:true|false)|\s*\.\s*apply\(\s*(?:true|false)\s*\))?$`)
@@ -254,7 +261,8 @@ var (
 )
 
 // Walk masked code for block boundaries and read arguments from comment-free text.
-func gradlePlugins(text, code string, kotlin bool) []DependencyReference {
+func gradlePlugins(text, code, file string) []DependencyReference {
+	kotlin := strings.HasSuffix(file, ".gradle.kts")
 	var plugins []DependencyReference
 	seen := make(map[string]struct{})
 	stack := []string{"root"}
@@ -262,7 +270,8 @@ func gradlePlugins(text, code string, kotlin bool) []DependencyReference {
 	for i, ch := range code {
 		parent := stack[len(stack)-1]
 		if (ch == '{' || ch == '}') && (parent == "plugins" || parent == "pluginRun") {
-			for _, dep := range gradlePluginSegment(text[start:i], code[start:i], kotlin) {
+			settingsDefaults := file == "settings.gradle" && len(stack) == 3 && stack[1] == "pluginManagement"
+			for _, dep := range gradlePluginSegment(text[start:i], code[start:i], kotlin, settingsDefaults) {
 				plugins = appendUniqueDependency(plugins, seen, dep.Raw, dep)
 			}
 		}
@@ -292,7 +301,7 @@ func gradlePlugins(text, code string, kotlin bool) []DependencyReference {
 
 // Bind only literal declarations preceding a request in the same straight-line
 // portion of a plugins block. An unknown statement may reassign a Groovy def.
-func gradlePluginSegment(text, code string, kotlin bool) []DependencyReference {
+func gradlePluginSegment(text, code string, kotlin, settingsDefaults bool) []DependencyReference {
 	var deps []DependencyReference
 	versions := make(map[string]string)
 	for _, loc := range gradleDeclarationHead.FindAllStringSubmatchIndex(code, -1) {
@@ -321,7 +330,7 @@ func gradlePluginSegment(text, code string, kotlin bool) []DependencyReference {
 				}
 			}
 		}
-		if dep, ok := gradlePlugin(line, kotlin); ok {
+		if dep, ok := gradlePlugin(line, kotlin, settingsDefaults); ok {
 			deps = append(deps, dep)
 		} else if !kotlin {
 			clear(versions)
@@ -330,23 +339,31 @@ func gradlePluginSegment(text, code string, kotlin bool) []DependencyReference {
 	return deps
 }
 
-func gradlePlugin(line string, kotlin bool) (DependencyReference, bool) {
+func gradlePlugin(line string, kotlin, settingsDefaults bool) (DependencyReference, bool) {
 	var id, version string
+	var unresolved bool
 	if match := gradlePluginLine.FindStringSubmatch(line); match != nil {
 		unquote := func(s string) string { return s[1 : len(s)-1] }
 		id = unquote(cmp.Or(match[1], match[2]))
-		version = unquote(cmp.Or(match[3], match[4]))
+		arg := cmp.Or(match[3], match[4])
+		version = unquote(arg)
+		unresolved = settingsDefaults && gradlePluginProperty.MatchString(arg)
 	} else if kotlin {
 		if match := kotlinPluginLine.FindStringSubmatch(line); match != nil {
 			id = "org.jetbrains.kotlin." + match[1]
 			version = cmp.Or(match[2], match[3])
+			unresolved = gradlePluginTemplate.MatchString(version)
 		}
 	}
-	if !validGradlePluginID.MatchString(id) || strings.ContainsAny(version, "{}$\\ \t\r\n") {
+	if !validGradlePluginID.MatchString(id) || !unresolved && strings.ContainsAny(version, "{}$\\ \t\r\n") {
 		return DependencyReference{}, false
 	}
+	raw := id + ":" + version
+	if unresolved {
+		version = ""
+	}
 	return DependencyReference{
-		PackageType: "generic", Name: id, Raw: id + ":" + version, VersionConstraint: version,
+		PackageType: "generic", Name: id, Raw: raw, VersionConstraint: version,
 		SourceGroup: "plugins", Scope: ScopeBuild, Relationship: RelationshipInconclusive,
 	}, true
 }

@@ -1730,7 +1730,15 @@ parentheses. Multi-argument calls and computed names are skipped.
 
 ### Gradle plugin requests
 
-A literal `id("org.example.tool") version "1.2"` in a `plugins` block produces a generic build dependency named `org.example.tool`, with `source_group` set to `plugins` and `version_constraint` set to `1.2`. This uses the same ID as a version catalog. Deplens includes `apply false` declarations and skips unversioned IDs and computed versions.
+A literal `id("org.example.tool") version "1.2"` in a `plugins` block produces a generic build dependency named `org.example.tool`, with `source_group` set to `plugins` and `version_constraint` set to `1.2`. This uses the same ID as a version catalog. Deplens includes `apply false` declarations and skips unversioned IDs.
+
+Two forms preserve the plugin name when the version cannot be resolved.
+In Groovy `settings.gradle`, a `pluginManagement.plugins` request such as
+`id "org.example.tool" version "${toolVersion}"` reports `org.example.tool`.
+In Kotlin DSL scripts, `kotlin("jvm") version "{{plugin_version}}"`
+reports `org.jetbrains.kotlin.jvm`. The `raw` coordinate retains the original
+version expression. Extraction is partial and the version constraint is empty.
+Other computed plugin versions are skipped.
 
 In `*.gradle.kts` scripts, `kotlin("jvm") version "2.2.20"` produces the
 same plugin ID as `id("org.jetbrains.kotlin.jvm") version "2.2.20"`.

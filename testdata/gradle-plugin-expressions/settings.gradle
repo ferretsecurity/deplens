@@ -1,0 +1,6 @@
+pluginManagement {
+    plugins {
+        id 'org.example.tool' version "${toolVersion}"
+        id 'org.example.extra' version "$extraVersion"
+    }
+}
