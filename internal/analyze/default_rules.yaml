@@ -558,6 +558,13 @@ rules:
     filename-regex: '^mvnw(\.cmd)?$'
     analyzer:
       type: maven-wrapper-script
+  - id: meteor-package
+    package-type: npm
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^package\.js$'
+    analyzer:
+      type: meteor-package
   - id: kotlin-script
     package-type: maven
     form: manifest

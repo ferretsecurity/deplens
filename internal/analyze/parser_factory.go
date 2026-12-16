@@ -198,6 +198,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newBazelModuleParser)
 	case "gradle-wrapper":
 		return decodeAndCreate(raw.Analyzer, newGradleWrapperParser)
+	case "meteor-package":
+		return decodeAndCreate(raw.Analyzer, newMeteorParser)
 	case "kotlin-script":
 		return decodeAndCreate(raw.Analyzer, newKotlinScriptParser)
 	case "maven-wrapper-script":

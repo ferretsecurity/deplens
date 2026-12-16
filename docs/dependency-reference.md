@@ -1719,6 +1719,10 @@ dependencies. Backtick commands, percent word arrays and heredoc descriptions
 can contain globs or text resembling declarations. The scanner skips their
 contents without running Ruby or shell commands.
 
+## Meteor packages
+
+In `package.js`, Deplens looks for top-level `Package.describe` and `Npm.depends` calls. A literal object such as `Npm.depends({chalk: "5.3.0"})` produces a direct runtime dependency named `chalk` with `version_constraint` of `5.3.0`, `raw` of `chalk@5.3.0`, and `source_group` of `Npm.depends`. Git and local specifications follow the same rules as `package.json`. Deplens skips computed maps and never runs the JavaScript.
+
 ## Kotlin scripts
 
 In `*.main.kts`, Deplens reads literal Maven coordinates from `@file:DependsOn` annotations in the script header. For example, `@file:DependsOn("org.example:library:1.2.3")` yields a direct dependency with `name` of `org.example:library`, `version_constraint` of `1.2.3`, and `source_group` of `@file:DependsOn`. The `raw` field keeps the full coordinate. Version ranges stay intact. A suffix such as `@pom` sets `attributes.extension` to `pom`. Options, local paths and computed strings do not supply coordinates. Deplens never runs the script.
