@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,44.64,3556
+0,503f47b7,Baseline v1,0,0,0,0,0,0,49.39,3217
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,47.95,3844
 4,b38cbf4c,Compose variants v3,1711,3822,931,0,33974,0,50.97,3820
@@ -253,4 +253,5 @@
 258,9457e234,Identify 217 Homebrew release archive names without guessing versions v261,0,221,0,0,254811,0,58.71,4243
 259,b9c55817,Read Gradle dependency arguments and guard against conflicting force versions v264,0,181,82,0,255074,0,57.32,4316
 260,c0be787d,Resolve Gradle versions from Kotlin buildSrc constants and aliases v266,4,151,150,0,255379,0,60.35,4222
-261,b72e7aa3,"Extract literal container images in Terraform, CloudFormation and Azure Bicep v269",40,176,16,0,255611,0,69.52,3887
+261,b72e7aa3,"Extract literal container images in Terraform, CloudFormation and Azure Bicep v269",40,176,16,0,255611,0,60.24,3900
+262,2f05c43f,Detect Typst package imports and local file imports and includes v270,143,50,9,0,255813,0,62.26,4500
