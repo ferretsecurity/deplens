@@ -1628,3 +1628,16 @@ dependencies. The `source_group` identifies the field, for example
 `steps[0].image` or `services.db.image`. Tags stay in `version` and digests
 in `attributes.digest`. A variable in an image produces a diagnostic and no
 inferred package name or version.
+
+## Podman Quadlet
+
+Deplens reads the last `Image=` assignment in the matching `[Container]`,
+`[Image]` or `[Volume]` section of a `.container`, `.image` or `.volume` file.
+Volumes require `Driver=image`. The section and field form the `source_group`,
+such as `Container.Image`. Literal Docker tags populate `version` and digests
+populate `attributes.digest`.
+
+A local unit name such as `cache.build` or `base.image` produces a generic
+runtime dependency with path origin and `attributes.source_path`. Deplens
+does not follow the link or infer an image from it. Dynamic and multiline
+image values produce diagnostics.

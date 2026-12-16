@@ -240,6 +240,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newGitOpsParser)
 	case "kubernetes-images":
 		return decodeAndCreate(raw.Analyzer, newKubernetesParser)
+	case "quadlet":
+		return decodeAndCreate(raw.Analyzer, newQuadletParser)
 	case "docker-compose":
 		return decodeAndCreate(raw.Analyzer, newDockerComposeParser)
 	case "maven-pom":

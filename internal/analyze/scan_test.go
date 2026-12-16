@@ -4230,6 +4230,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("unity-packages-lock"),
 		DetectorID("snapcraft"),
 		DetectorID("docker-dockerfile"),
+		DetectorID("quadlet"),
 		DetectorID("docker-compose"),
 		DetectorID("docker-compose-directory"),
 		DetectorID("kustomize-images"),
