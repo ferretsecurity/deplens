@@ -401,6 +401,55 @@ func composeDefaultDependency(raw string) (DependencyReference, bool) {
 	return dep, true
 }
 
+func composeRootKey(key string) bool {
+	switch key {
+	case "name", "version", "services", "networks", "volumes", "secrets", "configs", "include", "models":
+		return true
+	}
+	return strings.HasPrefix(key, "x-")
+}
+
+var composeServiceName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
+
+// Compose v1 put services directly at the root. Only accept the entire
+// mapping as a service list, never isolated image fields in unrelated YAML.
+func legacyComposeServices(root map[string]any) bool {
+	hasImage := false
+	for name, value := range root {
+		if composeRootKey(name) || !composeServiceName.MatchString(name) {
+			return false
+		}
+		service, ok := asStringMap(value)
+		if !ok {
+			return false
+		}
+		for key := range service {
+			switch key {
+			case "image", "build", "extends", "command", "entrypoint", "container_name",
+				"environment", "env_file", "labels", "links", "external_links", "depends_on",
+				"ports", "expose", "net", "networks", "network_mode", "hostname", "domainname",
+				"dns", "dns_search", "extra_hosts", "mac_address", "volumes", "volumes_from",
+				"volume_driver", "tmpfs", "working_dir", "user", "restart", "logging", "log_driver",
+				"log_opt", "healthcheck", "deploy", "cap_add", "cap_drop", "devices", "privileged",
+				"read_only", "security_opt", "stdin_open", "tty", "cpu_shares", "cpu_quota", "cpuset",
+				"mem_limit", "memswap_limit", "ulimits", "pid", "ipc", "stop_signal", "stop_grace_period":
+			default:
+				return false
+			}
+		}
+		if raw, exists := service["image"]; exists {
+			image, ok := raw.(string)
+			if !ok || strings.TrimSpace(image) == "" {
+				return false
+			}
+			hasImage = true
+		} else if service["build"] == nil && service["extends"] == nil {
+			return false
+		}
+	}
+	return hasImage
+}
+
 func (p dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	base := filepath.Base(path)
 	stem := strings.TrimSuffix(base, filepath.Ext(base))
@@ -414,26 +463,25 @@ func (p dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyze
 	}
 	if p.requireServiceImage {
 		for key := range root {
-			switch key {
-			case "name", "version", "services", "networks", "volumes", "secrets", "configs", "include", "models":
-			default:
-				if !strings.HasPrefix(key, "x-") {
-					return sourceAnalyzerResult{}, nil
-				}
+			if !composeRootKey(key) {
+				return sourceAnalyzerResult{}, nil
 			}
 		}
 	}
 	rawServices, exists := root["services"]
-	if variant {
-		if _, ok := asStringMap(rawServices); !ok {
-			return sourceAnalyzerResult{}, nil
-		}
-	}
-	if !exists {
-		return semanticAnalyzerResult(nil, nil), nil
+	prefix := "services."
+	if !exists && !p.requireServiceImage && legacyComposeServices(root) {
+		rawServices = root
+		prefix = ""
 	}
 	services, ok := asStringMap(rawServices)
 	if !ok {
+		if variant {
+			return sourceAnalyzerResult{}, nil
+		}
+		if !exists {
+			return semanticAnalyzerResult(nil, nil), nil
+		}
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Docker Compose file %q: services must be a mapping", path)
 	}
 
@@ -454,15 +502,16 @@ func (p dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyze
 		if !exists {
 			continue
 		}
+		group := prefix + serviceName + ".image"
 		image, ok := rawImage.(string)
 		if !ok || strings.TrimSpace(image) == "" {
-			incomplete = append(incomplete, fmt.Sprintf("services.%s.image is not a non-empty string", serviceName))
+			incomplete = append(incomplete, group+" is not a non-empty string")
 			continue
 		}
 		hasImage = true
 		var dependency DependencyReference
 		if strings.Contains(image, "$") {
-			incomplete = append(incomplete, fmt.Sprintf("services.%s.image contains unresolved interpolation: %s", serviceName, image))
+			incomplete = append(incomplete, fmt.Sprintf("%s contains unresolved interpolation: %s", group, image))
 			dependency, ok = composeDefaultDependency(image)
 			if !ok {
 				continue
@@ -470,12 +519,12 @@ func (p dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyze
 		} else {
 			dependency, ok = dockerImageDependency(image)
 			if !ok {
-				incomplete = append(incomplete, fmt.Sprintf("services.%s.image could not be parsed: %s", serviceName, image))
+				incomplete = append(incomplete, fmt.Sprintf("%s could not be parsed: %s", group, image))
 				continue
 			}
 			dependency.Relationship = RelationshipDirect
 		}
-		dependency.SourceGroup = "services." + serviceName + ".image"
+		dependency.SourceGroup = group
 		dependency.Scope = ScopeRuntime
 		dependencies = append(dependencies, dependency)
 	}

@@ -292,7 +292,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | [`renovate-config`](docs/dependency-reference.md#renovate-presets) | `tool-config` | `configuration, declaration` | `renovate-config` | extract Git repository presets from extends in JSON, JSONC and a JSON5 subset |
 | [`devbox`](docs/dependency-reference.md#devbox) | `tool-config` | `configuration, constraint` | `devbox` | extract Devbox packages and literal flake selectors |
 | [`quadlet`](docs/dependency-reference.md#podman-quadlet) | `deployment-definition` | `declaration, configuration` | `quadlet` | extract container images and local unit references |
-| `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | extract images and [conditional defaults](docs/dependency-reference.md#compose-variants) |
+| `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | extract images from modern and legacy top-level services and [conditional defaults](docs/dependency-reference.md#compose-variants) |
 | `docker-compose-directory` | `deployment-definition` | `declaration, configuration` | `docker-compose` | extract images and [conditional defaults](docs/dependency-reference.md#compose-variants) |
 | `github-actions-action` | `automation-definition` | `configuration, usage` | `github-actions-action` | select, recognize, extract, normalize, relate |
 | `forgejo-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |

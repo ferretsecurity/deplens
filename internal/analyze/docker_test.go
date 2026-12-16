@@ -375,3 +375,27 @@ func TestDockerfileVariantsRequireStage(t *testing.T) {
 		}
 	}
 }
+
+func TestComposeTopLevelServiceContext(t *testing.T) {
+	for _, body := range []string{
+		"x-template: {image: wrong}",
+		"volumes: {image: wrong}",
+		"metadata: {title: unrelated}\napp: {image: wrong}",
+		"app: {image: wrong}\nversion: '3'",
+		"invalid name: {image: wrong}",
+		"app: {image: [wrong]}",
+		"redis: {image: redis, key: !!example 'text'}",
+		"cover: {image: logo.png, description: brochure}",
+		"app: {build: .}",
+		"services: {}\napp: {image: wrong}",
+	} {
+		got, err := (dockerComposeParser{}).Analyze("compose.dev.yaml", []byte(body))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Fatal(body, got, err)
+		}
+	}
+	got, err := (dockerComposeParser{requireServiceImage: true}).Analyze("compose/custom.yaml", []byte("app: {image: wrong}"))
+	if err != nil || len(got.Dependencies) != 0 {
+		t.Fatal(got, err)
+	}
+}

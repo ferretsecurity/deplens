@@ -1189,8 +1189,15 @@ including files such as `templates/compose/cache.yaml`. For custom filenames,
 it requires Compose top-level keys and at least one nonempty service image.
 
 The Docker Compose detector also reads variants such as `compose.dev.yaml`,
-`docker-compose-test.yml` and `docker-compose3.yaml`. These files must have
-a top-level `services` mapping. Each file is analyzed independently without
+`docker-compose-test.yml` and `docker-compose3.yaml`. Modern files use a
+`services` mapping and report `services.<service>.image` as the source group.
+For legacy Compose files, the detector also accepts top-level service maps
+and reports `<service>.image`. Every entry must declare an image, build or
+extension via `extends`, with at least one nonempty image in the file.
+Unknown service fields, reserved root keys and `x-` extensions prevent this fallback. Custom
+filenames under `compose/` still require `services`.
+
+Each file is analyzed independently without
 merging overrides or expanding environment variables.
 
 When an image is a complete expression such as `${IMAGE:-redis:7}` or
