@@ -168,3 +168,4 @@
 173,dbb1c30d,Detect environment files and scoped mise configuration v157,8,53,38,0,201897,0,31.7,3252
 174,fe80107a,"Detect Woodpecker step, service and clone images v158",78,154,63,0,202192,0,36.59,3241
 175,ab515cdb,Detect Quadlet image and local unit references (318 of 350 gains in one fixture set) v159,174,174,2,0,202542,0,29.77,3464
+176,bd2ca511,Detect Devbox packages and flake selectors (222 of 277 gains in one repository) v160,64,179,34,0,202819,0,30.51,3193
