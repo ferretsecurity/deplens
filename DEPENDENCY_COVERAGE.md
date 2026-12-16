@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 252 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 216 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 253 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 217 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 MSBuild files also expose [versioned SDKs and CLI tools](docs/dependency-reference.md#nuget-msbuild-files).
 
@@ -359,6 +359,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | [`azure-bicep`](docs/dependency-reference.md#azure-bicep-resources) | `manifest` | `declaration, constraint` | `azure-bicep` | select, recognize and extract literal resource types, API versions and container images |
 | [`terragrunt`](docs/dependency-reference.md#terragrunt-modules) | `manifest` | `declaration, constraint` | `terragrunt` | select, recognize, extract, normalize, relate |
 | [`terraform-providers`](docs/dependency-reference.md#terraform-and-opentofu-providers-modules-and-tools) | `manifest` | `declaration, constraint` | `terraform-providers` | select, recognize, extract, normalize, relate, extract literal container images |
+| [`typst-imports`](docs/dependency-reference.md#typst-imports) | `source-code` | `usage, inventory` | `typst-imports` | extract literal preview package imports and local file imports and includes |
 | `terraform.aws_glue_job.python` | `source-code` | `usage, inventory` | `terraform-glue-python` | select, recognize, extract, normalize |
 | `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize |
 | `python.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `python` | select, recognize, extract, normalize |

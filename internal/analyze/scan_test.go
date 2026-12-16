@@ -4302,6 +4302,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("js-banner-line-comment"),
 		DetectorID("js-banner-version-tagged"),
 		DetectorID("html-external-scripts"),
+		DetectorID("typst-imports"),
 		DetectorID("terraform.aws_glue_job.python"),
 		DetectorID("azure-bicep"),
 		DetectorID("terragrunt"),

@@ -84,6 +84,18 @@ written in the manifest. A version-specific match takes precedence over a
 replacement for all versions of that module. Unmatched directives add no
 dependency entries.
 
+## Typst imports
+
+In `.typ` files, a line starting with `#import "@preview/example:1.2.3"`
+produces a direct generic build dependency named `preview/example` with
+version `1.2.3`. The `raw` field preserves the text inside the quotes.
+Literal `.typ` paths in `#import` and `#include` use `origin_kind: path`
+and `attributes.source_path`, with no package name or version.
+The directive sets `source_group` to `import` or `include`.
+
+The detector skips block comments, raw examples and computed paths.
+It does not resolve files, execute Typst or download packages.
+
 ## CloudFormation container images
 
 In YAML and JSON templates, Deplens reads literal images under `Resources`

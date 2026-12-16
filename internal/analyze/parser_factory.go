@@ -20,6 +20,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 	}
 
 	switch raw.Analyzer.Type {
+	case "typst-imports":
+		return decodeAndCreate(raw.Analyzer, newTypstParser)
 	case "cloudformation-images":
 		return decodeAndCreate(raw.Analyzer, newCloudFormationParser)
 	case "azure-bicep":
