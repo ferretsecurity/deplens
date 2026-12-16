@@ -231,3 +231,4 @@
 236,42b7589a,Read apt package pins after inherited Dockerfile package variables v225,0,346,0,0,237279,0,69.08,4380
 237,10b3c614,Read Python setup dependency tables and combined extras v228,0,326,0,0,237605,0,62.08,4064
 238,8a90df43,Link applied Gradle version scripts to included subprojects v230,13,194,113,0,237925,0,67.42,3978
+239,0315995b,Identify Homebrew release archives by class and filename v231,4,1141,1,0,239071,0,54.7,3934
