@@ -181,3 +181,4 @@
 186,85e0a0d1,Detect Gradle forced Maven constraints across 26 repositories v170,0,222,123,0,205995,0,35.14,3440
 187,2d3cd7fc,Detect Dockerfile package installs through env and eatmydata across six repositories v173,0,298,0,0,206293,0,35.98,3195
 188,c77947f1,Read Gradle Kotlin dependency properties across three repositories v174,0,145,113,0,206551,0,39.73,3347
+189,de78e1fe,Recognize Dockerfile suffixes and dot Containerfile names across 29 repositories v175,90,417,23,0,207081,0,32.3,3525
