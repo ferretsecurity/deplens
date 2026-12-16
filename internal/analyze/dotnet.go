@@ -65,12 +65,13 @@ func (dotnetProjectParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	}
 	properties := dotnetProperties(root)
 	dependencies, incomplete := dotnetMSBuildItems(root, "PackageReference", RelationshipDirect, properties)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	return dotnetBuildResult(root, dependencies, incomplete), nil
 }
 
 func (p dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	// Shared build files may contain only properties or unrelated targets.
-	if p.requirePackageItems && !bytes.Contains(content, []byte("PackageReference")) && !bytes.Contains(content, []byte("PackageVersion")) {
+	if p.requirePackageItems && !bytes.Contains(content, []byte("PackageReference")) && !bytes.Contains(content, []byte("PackageVersion")) &&
+		!bytes.Contains(content, []byte("Sdk")) && !bytes.Contains(content, []byte("DotNetCliToolReference")) {
 		return sourceAnalyzerResult{}, nil
 	}
 	root, err := parseDotnetXML(path, content)
@@ -86,9 +87,6 @@ func (p dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourc
 	items := append(references, versions...)
 	diagnostics := append(referenceDiagnostics, versionDiagnostics...)
 	if p.requirePackageItems {
-		if len(items) == 0 {
-			return sourceAnalyzerResult{}, nil
-		}
 		items = slices.DeleteFunc(items, func(item DependencyReference) bool {
 			if literalNuGetName.MatchString(item.Name) {
 				return false
@@ -97,7 +95,11 @@ func (p dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourc
 			return true
 		})
 	}
-	return semanticAnalyzerResult(items, diagnostics), nil
+	result := dotnetBuildResult(root, items, diagnostics)
+	if p.requirePackageItems && len(result.Dependencies) == 0 && len(references)+len(versions) == 0 {
+		return sourceAnalyzerResult{}, nil
+	}
+	return result, nil
 }
 
 func (dotnetPackagesConfigParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {

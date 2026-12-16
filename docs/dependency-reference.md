@@ -317,7 +317,17 @@ item groups, including groups inside `Choose` branches and `Target` elements.
 `Directory.Packages.props` also emits `PackageVersion` catalog entries.
 Other `.props` and `.targets` files are recognized as shared MSBuild sources
 when their project XML contains `PackageReference` or `PackageVersion` items
-with an Include or Update name. Nonliteral names produce diagnostics.
+with an Include or Update name, or a supported build tool declaration.
+Nonliteral package names produce diagnostics.
+
+Versioned SDKs use `Project.Sdk` for `Sdk="Name/1.2.3"`, `Sdk` for a direct
+child with Name and Version attributes, and `Import.Sdk` for an Import
+with Project, Sdk and Version attributes. Imports can also appear in an
+ImportGroup. A top-level ItemGroup can declare `DotNetCliToolReference`
+with Include and Version attributes. These direct NuGet build references
+require literal three-part versions with optional prerelease suffixes.
+Conditions are preserved without evaluating them. Unversioned SDKs are skipped.
+
 Deplens reads these files independently
 and does not evaluate imports or execute targets.
 Each item's XML element name is its `source_group`. Include references are
