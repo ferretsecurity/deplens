@@ -888,14 +888,15 @@ func TestGradleExtraDependencyCatalog(t *testing.T) {
 ext.urls = [ignored: "wrong:other:2"]
 project.ext.externalDependency = [
  'api': 'org.sample:client:2.1',
- "dynamic": "wrong:lib:${version}",
+ "dynamic": "org.sample:lib:${version}",
+ "computed": "wrong:lib:${version + suffix}",
  mixed: 'wrong:lib:1' + version,
 ]
 `))
-	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 1 {
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 2 {
 		t.Fatalf("%+v %v", got, err)
 	}
-	d := got.Dependencies[0]
+	d := dependencyByName(t, got.Dependencies, "org.sample:client")
 	if d.Name != "org.sample:client" || d.VersionConstraint != "[2.1]" || d.Attributes["alias"] != "api" || d.SourceGroup != "ext.externalDependency" || d.Relationship != RelationshipInconclusive {
 		t.Fatalf("%+v", d)
 	}

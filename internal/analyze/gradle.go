@@ -58,9 +58,11 @@ func (p gradleBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 }
 
 func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
+	extraOnly := false
 	if p.requireDependencies {
 		text := strings.TrimSpace(string(content))
-		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") || (!strings.Contains(text, "dependencies") && !strings.Contains(text, "plugins")) {
+		extraOnly = !strings.Contains(text, "dependencies") && !strings.Contains(text, "plugins")
+		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") || (extraOnly && (!strings.HasSuffix(path, ".gradle") || !strings.Contains(text, "ext") || !strings.Contains(text, "["))) {
 			return sourceAnalyzerResult{}, nil
 		}
 	}
@@ -173,7 +175,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		dependencies = append(dependencies, entries...)
 		incomplete = append(incomplete, messages...)
 	}
-	if p.requireDependencies && len(dependencies) == 0 && len(incomplete) == 0 {
+	if p.requireDependencies && len(dependencies) == 0 && (extraOnly || len(incomplete) == 0) {
 		return sourceAnalyzerResult{}, nil
 	}
 	sortDependencyReferences(dependencies)

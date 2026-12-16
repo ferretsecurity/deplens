@@ -1,0 +1,6 @@
+ext {
+    androidLibrary = [
+        client: "org.example:client:1.2.3",
+        api: "org.example:api:$versions.api",
+    ]
+}
