@@ -84,9 +84,22 @@ written in the manifest. A version-specific match takes precedence over a
 replacement for all versions of that module. Unmatched directives add no
 dependency entries.
 
+## CloudFormation container images
+
+In YAML and JSON templates, Deplens reads literal images under `Resources`
+for ECS task definitions, App Runner services, Batch jobs, CodeBuild projects,
+SageMaker models and Lightsail containers. The `source_group` preserves
+the path, for example `Resources.Worker.Properties.ContainerDefinitions[0].Image`.
+Intrinsic functions such as `!Ref` and `!Sub` remain unresolved.
+
 ## Azure Bicep resources
 
 In `.bicep` files, Deplens reads literal Microsoft and Radius resource types and dated API versions, including preview versions and `existing` declarations. For example, `resource store 'Microsoft.Storage/storageAccounts@2023-05-01' = {` produces a direct generic reference named `Microsoft.Storage/storageAccounts` with `source_group` set to `resource.store`. For Microsoft Graph resources, Deplens also accepts `v1.0`. The declared API version goes in `version_constraint`, including the leading `v` for Graph. The `raw` field preserves the type and version joined by `@`. Deplens does not resolve relative child types, evaluate expressions or contact Azure.
+
+In multiline Container Apps and Container Instances resource objects,
+Deplens reads quoted literal images from containers and init containers.
+The `source_group` uses `*` for array items. Computed image names and
+interpolated strings remain unresolved.
 
 ## Terragrunt modules
 
@@ -119,6 +132,13 @@ prefix of a resource type. These references use `source_group` of
 `implied_providers` and the local name as `raw`. The built-in Terraform
 provider uses `terraform.io/builtin/terraform` and has no registry origin.
 Deplens reads modules present in the scan tree without downloading modules.
+
+Deplens reads literal container images for AWS ECS, Batch, CodeBuild,
+App Runner, Lightsail and SageMaker, Google Cloud Run, Azure Container
+Instances and Spring Cloud container deployments. ECS container definitions
+and Batch container properties can use literal JSON or direct `jsonencode`
+objects. Deplens reads image fields without evaluating sibling expressions.
+The `source_group` identifies the resource, field and applicable array indexes.
 
 For a `docker_container` resource, a static `image` such as `ubuntu:22.04` adds a direct runtime Docker dependency. Its `source_group` is `docker_container.<label>.image`. Tags use `version` and digests use `attributes.digest`. Unresolved expressions, full image IDs and invalid image references produce a partial extraction warning.
 

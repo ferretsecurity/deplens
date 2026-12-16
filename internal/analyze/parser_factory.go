@@ -20,6 +20,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 	}
 
 	switch raw.Analyzer.Type {
+	case "cloudformation-images":
+		return decodeAndCreate(raw.Analyzer, newCloudFormationParser)
 	case "azure-bicep":
 		return decodeAndCreate(raw.Analyzer, newBicepParser)
 	case "terragrunt":

@@ -427,6 +427,23 @@ func appendOrMergeDockerDependency(dependencies []DependencyReference, indexByRa
 	return dependencies
 }
 
+// A Docker image ID identifies local content without a registry repository.
+var localContainerImageID = regexp.MustCompile(`^(?:sha256:)?[[:xdigit:]]{64}$`)
+
+func literalContainerImage(raw, group string) (DependencyReference, bool) {
+	if localContainerImageID.MatchString(raw) {
+		return DependencyReference{}, false
+	}
+	dep, ok := dockerImageDependency(raw)
+	if _, err := reference.Parse(raw); err != nil || !ok {
+		return DependencyReference{}, false
+	}
+	dep.SourceGroup = group
+	dep.Relationship = RelationshipDirect
+	dep.Scope = ScopeRuntime
+	return dep, true
+}
+
 func dockerImageDependency(raw string) (DependencyReference, bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" || strings.ContainsAny(raw, " \t") {

@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 251 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 215 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 252 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 216 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 MSBuild files also expose [versioned SDKs and CLI tools](docs/dependency-reference.md#nuget-msbuild-files).
 
@@ -290,6 +290,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `pulumi-project` | `deployment-definition` | `declaration, configuration` | `pulumi-project` | select, recognize, extract, relate |
 | `gitops-sources` | `deployment-definition` | `declaration, configuration` | `gitops-sources` | select, recognize, extract, normalize, relate |
 | `skaffold-images` | `deployment-definition` | `declaration, configuration` | `skaffold-images` | select, recognize, extract, normalize, relate |
+| [`cloudformation-images`](docs/dependency-reference.md#cloudformation-container-images) | `deployment-definition` | `declaration, configuration` | `cloudformation-images` | extract literal container images in supported AWS resource properties |
 | `kubernetes-images` | `deployment-definition` | `declaration, configuration` | `kubernetes-images` | select, recognize, extract, normalize, relate |
 | `helm-values` | `deployment-definition` | `declaration, configuration` | `helm-values` | select, recognize, extract, normalize, relate |
 | [`renovate-config`](docs/dependency-reference.md#renovate-presets) | `tool-config` | `configuration, declaration` | `renovate-config` | extract Git repository presets from extends in JSON, JSONC and a JSON5 subset |
@@ -355,9 +356,9 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `js-banner-line-comment` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
 | `js-banner-version-tagged` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
 | [`html-external-scripts`](docs/dependency-reference.md#cdnjs-assets-in-html) | `markup` | `usage` | `html` | select, recognize, extract, normalize, relate |
-| [`azure-bicep`](docs/dependency-reference.md#azure-bicep-resources) | `manifest` | `declaration, constraint` | `azure-bicep` | select, recognize and extract literal resource types and API versions |
+| [`azure-bicep`](docs/dependency-reference.md#azure-bicep-resources) | `manifest` | `declaration, constraint` | `azure-bicep` | select, recognize and extract literal resource types, API versions and container images |
 | [`terragrunt`](docs/dependency-reference.md#terragrunt-modules) | `manifest` | `declaration, constraint` | `terragrunt` | select, recognize, extract, normalize, relate |
-| [`terraform-providers`](docs/dependency-reference.md#terraform-and-opentofu-providers-modules-and-tools) | `manifest` | `declaration, constraint` | `terraform-providers` | select, recognize, extract, normalize, relate |
+| [`terraform-providers`](docs/dependency-reference.md#terraform-and-opentofu-providers-modules-and-tools) | `manifest` | `declaration, constraint` | `terraform-providers` | select, recognize, extract, normalize, relate, extract literal container images |
 | `terraform.aws_glue_job.python` | `source-code` | `usage, inventory` | `terraform-glue-python` | select, recognize, extract, normalize |
 | `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize |
 | `python.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `python` | select, recognize, extract, normalize |

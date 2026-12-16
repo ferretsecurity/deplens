@@ -1382,6 +1382,13 @@ rules:
     filename-regex: '(?i)\.ya?ml$'
     analyzer:
       type: skaffold-images
+  - id: cloudformation-images
+    package-type: docker
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '(?i)\.(ya?ml|json)$'
+    analyzer:
+      type: cloudformation-images
   - id: kubernetes-images
     package-type: docker
     form: deployment-definition
