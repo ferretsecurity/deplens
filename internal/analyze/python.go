@@ -513,6 +513,9 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 			extracted, complete = pythonDictStringListsLiteral(resolve(value), resolve, readValue)
 		}
 		if !complete {
+			if setup && strings.Contains(value, "list(") {
+				extracted = append(extracted, getBindings().setRequirements[extract.keyword]...)
+			}
 			unresolved = append(unresolved, extract.keyword+" contains an unsupported expression; only literal dependency strings are extracted")
 		}
 

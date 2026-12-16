@@ -455,7 +455,11 @@ their original `raw` value. Supported registry requirements also carry `name`,
 `requests`, constraint `>=2` and extras `socks`. Unsupported literals such
 as direct URLs retain their raw representation.
 The `setup_requires` and `tests_require` keywords supply direct build and test dependencies respectively. Each keyword becomes the `source_group`, so a shared requirement appears once per scope.
-Literal tuple entries and supported `list(...)` conversions use the same fields. Unresolved expressions leave extraction incomplete.
+Literal tuple entries and supported `list(...)` conversions use the same fields.
+For example, given `pins = {"http": "httpx>=0.27"}` and `core = {pins["http"]}`,
+`install_requires=list(core)` retains `httpx>=0.27` in `raw`. Nested set
+expressions and unpacked extra groups are reported as partial even when
+their literal requirements can be read.
 
 ### Relationship
 

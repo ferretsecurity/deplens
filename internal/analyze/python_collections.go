@@ -14,6 +14,7 @@ type pythonCollectionBindings struct {
 	sets            map[string]bool
 	updatedExtras   []string
 	updatedExtrasOK bool
+	setRequirements map[string][]string
 }
 
 func (b *pythonCollectionBindings) resolve(name string) string {
@@ -30,6 +31,7 @@ func (b *pythonCollectionBindings) resolve(name string) string {
 func readPythonCollectionBindings(text string, start int, extrasName string, setup bool) *pythonCollectionBindings {
 	result := &pythonCollectionBindings{values: map[string]string{}, sets: map[string]bool{}}
 	bindings := result.values
+	definitions := map[string]*sitter.Node{}
 	source := []byte(text)
 	parser := sitter.NewParser()
 	defer parser.Close()
@@ -76,6 +78,17 @@ func readPythonCollectionBindings(text string, start int, extrasName string, set
 					visit(n.ChildByFieldName("arguments"), true)
 					return
 				}
+				// Updating a set consumes its arguments without mutating them.
+				if setup && receiver != nil && method != nil && method.Utf8Text(source) == "update" && result.sets[receiver.Utf8Text(source)] && !invalid[receiver.Utf8Text(source)] {
+					visit(receiver, true)
+					visit(n.ChildByFieldName("arguments"), false)
+					return
+				}
+				if setup && receiver != nil && method != nil && method.Utf8Text(source) == "items" && n.Parent().Kind() == "for_in_clause" && n.Parent().Parent().Kind() == "list_comprehension" && n.ChildByFieldName("arguments").NamedChildCount() == 0 {
+					if d := definitions[receiver.Utf8Text(source)]; d != nil && d.Kind() == "dictionary" {
+						return
+					}
+				}
 				if receiver != nil && method != nil && result.sets[receiver.Utf8Text(source)] && method.Utf8Text(source) == "union" {
 					visit(n.ChildByFieldName("arguments"), true)
 					return
@@ -100,7 +113,14 @@ func readPythonCollectionBindings(text string, start int, extrasName string, set
 						invalid[name] = true
 					}
 					bindings[name] = ""
+					definitions[name] = right
 					switch right.Kind() {
+					case "subscript":
+						// Mutating an alias to a dictionary member also mutates the stored set.
+						if obj := right.ChildByFieldName("value"); obj != nil && obj.Kind() == "identifier" {
+							target := obj.Utf8Text(source)
+							aliases[name] = append(aliases[name], target)
+						}
 					case "dictionary":
 						// A dictionary captures the lists already bound when it is created.
 						var dict strings.Builder
@@ -154,6 +174,14 @@ func readPythonCollectionBindings(text string, start int, extrasName string, set
 		invalidate(name)
 	}
 	result.builtinList = setup && strings.Contains(text, "list(") && call != nil && !root.HasError() && pythonUsesBuiltin(root, source, "list")
+	if result.builtinList {
+		for name := range definitions {
+			if _, ok := bindings[name]; !ok {
+				delete(definitions, name)
+			}
+		}
+		result.setRequirements = pythonSetupSetRequirements(source, call, definitions)
+	}
 	if call != nil && !root.HasError() && pythonIdentifierRegexp.MatchString(extrasName) && result.resolve(extrasName) == "" {
 		result.updatedExtras, result.updatedExtrasOK = pythonUpdatedExtras(statements, call, source, extrasName)
 	}
