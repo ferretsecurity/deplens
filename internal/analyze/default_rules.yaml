@@ -477,6 +477,13 @@ rules:
     filename-regex: '^.+\.gradle(\.kts)?$'
     analyzer:
       type: gradle-script
+  - id: java-gradle-properties
+    package-type: maven
+    form: version-catalog
+    roles: [constraint]
+    filename-regex: '^gradle\.properties$'
+    analyzer:
+      type: gradle-project-properties
   - id: java-gradle-buildsrc
     package-type: maven
     form: version-catalog

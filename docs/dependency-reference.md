@@ -757,6 +757,21 @@ If GitHub's parser rejects the file, deplens reports the error and emits no pins
 Several workflows can share a pin. Deplens reports it once and leaves its
 relationship to individual workflows unclassified.
 
+### Gradle project properties
+
+A directory scan can link `codecVersion = 2.4.0` in the build root’s
+`gradle.properties` to `implementation "org.example:codec:$codecVersion"`
+in a Groovy build script. Kotlin scripts need a project delegate such as
+`val codecVersion: String by project`. The property file reports
+`org.example:codec` with constraint `[2.4.0]`, source group `codecVersion`
+and the original assignment in `raw`. Repeated uses of the same key and
+package produce one constraint. The build script keeps its own declaration.
+
+Deplens requires a settings file beside the properties file. Nested builds,
+intervening properties files and `buildSrc` stop the lookup. Unused keys,
+duplicate assignments and computed versions are skipped. The relationship
+is `inconclusive` because Gradle can override project properties at runtime.
+
 ### Gradle buildSrc Kotlin constants
 
 During a directory scan, a dependency call such as `implementation(Deps.json)`

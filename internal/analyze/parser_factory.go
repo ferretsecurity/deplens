@@ -198,6 +198,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newMavenWrapperParser)
 	case "gradle-script":
 		return decodeAndCreate(raw.Analyzer, newGradleScriptParser)
+	case "gradle-project-properties":
+		return decodeAndCreate(raw.Analyzer, newGradlePropertiesParser)
 	case "gradle-buildsrc":
 		return decodeAndCreate(raw.Analyzer, newGradleBuildSrcParser)
 	case "gradle-build":

@@ -19,6 +19,7 @@ import (
 type gradleBuildParser struct {
 	requireDependencies bool
 	uses                gradleBuildSrcUses
+	properties          gradlePropertyUses
 }
 type gradleLockParser struct{}
 type gradleVersionCatalogParser struct{}
@@ -88,6 +89,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 			p.uses.record(filepath.ToSlash(rel), code, segments)
 		}
 	}
+	var propertyUses []gradlePropertyUse
 	dependencies := gradlePlugins(cleaned, code)
 	seen := make(map[string]struct{})
 	incomplete := make([]string, 0)
@@ -131,6 +133,12 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 					if version := segment.versions[declaration.versionKey]; version != "" {
 						coordinate += ":" + version
 					} else {
+						if p.properties != nil && declaration.versionKey == "" {
+							key := strings.Trim(strings.TrimPrefix(declaration.coordinate, declaration.staticName+":$"), "{}")
+							if !strings.Contains(key, ".") && gradleInterpolatedVersion.MatchString(declaration.coordinate) {
+								propertyUses = append(propertyUses, gradlePropertyUse{key, declaration.staticName})
+							}
+						}
 						message := fmt.Sprintf("dynamic Gradle version in configuration %s could not be extracted", configuration)
 						incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
 					}
@@ -198,6 +206,11 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	}
 	if p.requireDependencies && len(dependencies) == 0 && (extraOnly || len(incomplete) == 0) {
 		return sourceAnalyzerResult{}, nil
+	}
+	if len(propertyUses) > 0 {
+		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
+			p.properties.record(filepath.ToSlash(rel), code, propertyUses)
+		}
 	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
@@ -352,7 +365,7 @@ func classifyGradleDeclaration(argument string, kotlin bool) gradleDeclaration {
 			}
 			decl := gradleDeclaration{form: form, coordinate: coordinate}
 			tail := strings.TrimSpace(argument[len(match[1]):])
-			if strings.Contains(coordinate, "$") && match[1][0] == '"' && (tail == "" || platform != nil && tail == ")") {
+			if strings.Contains(coordinate, "$") && match[1][0] == '"' && (tail == "" || tail == "," || platform != nil && tail == ")") {
 				if parts := gradleInterpolatedVersion.FindStringSubmatch(coordinate); parts != nil {
 					decl.staticName = parts[1]
 				}

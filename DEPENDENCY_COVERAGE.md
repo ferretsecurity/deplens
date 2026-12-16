@@ -144,6 +144,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `java-gradle-settings-kts` | `workspace-definition` | `workspace, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
 | `java-gradle-script` | `build-definition` | `declaration, constraint, configuration` | `gradle-script` | select, recognize, extract, normalize, relate |
 | `java-gradle-verification-metadata` | `checksum-file` | `integrity, configuration` | `gradle-verification-metadata` | select, recognize, extract, normalize |
+| `java-gradle-properties` | `version-catalog` | `constraint` | `gradle-project-properties` | select, recognize, extract, normalize, relate |
 | `java-gradle-buildsrc` | `version-catalog` | `declaration, constraint` | `gradle-buildsrc` | select, recognize, extract, normalize, relate |
 | `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
 | `java-gradle-wrapper` | `tool-config` | `configuration` | `gradle-wrapper` | select, recognize, extract, normalize, relate |
@@ -337,7 +338,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize |
 | `python.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `python` | select, recognize, extract, normalize |
 
-Directory scans match Kotlin object constants under `buildSrc/src/main/java` and `buildSrc/src/main/kotlin` to qualified references in Gradle dependency blocks. Gradle version catalogs normalize simple version strings. Rich version tables retain their fields in `raw` and `attributes` with partial extraction; they do not produce a shared version constraint or VERS.
+Directory scans identify literal dependency versions in a build’s root `gradle.properties` when a Gradle script uses the property in a Maven coordinate. Directory scans match Kotlin object constants under `buildSrc/src/main/java` and `buildSrc/src/main/kotlin` to qualified references in Gradle dependency blocks. Gradle version catalogs normalize simple version strings. Rich version tables retain their fields in `raw` and `attributes` with partial extraction; they do not produce a shared version constraint or VERS.
 
 Deplens reads Maven names and exact versions from the component records in `gradle/verification-metadata.xml`. Each component contributes one reference across its artifacts and checksums. Trust rules apply only to verification configuration.
 

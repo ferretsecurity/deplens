@@ -223,13 +223,18 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	var providerRules Ruleset
 	var catalogs []string
 	uses := gradleBuildSrcUses{}
-	var catalogRules []int
+	var catalogRules, propertyRules []int
+	var propertyFiles []string
+	properties := gradlePropertyUses{}
 	ruleset.detectors = slices.Clone(ruleset.detectors)
 	for index := range ruleset.detectors {
 		switch parser := ruleset.detectors[index].Analyzer.(type) {
 		case gradleBuildParser:
 			parser.uses = uses
+			parser.properties = properties
 			ruleset.detectors[index].Analyzer = parser
+		case gradlePropertiesParser:
+			propertyRules = append(propertyRules, index)
 		case gradleBuildSrcParser:
 			catalogRules = append(catalogRules, index)
 		}
@@ -282,6 +287,10 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		relPath = normalizeRelativePath(relPath)
 		regularPath := d.Type().IsRegular() && slashPath == relPath
 		discoveredPaths[relPath] = struct{}{}
+		if regularPath && len(propertyRules) > 0 && d.Name() == "gradle.properties" {
+			propertyFiles = append(propertyFiles, relPath)
+			return nil
+		}
 		if regularPath && len(catalogRules) > 0 && strings.HasSuffix(d.Name(), ".kt") && strings.Contains("/"+relPath, "/buildSrc/src/main/") {
 			catalogs = append(catalogs, relPath)
 			return nil
@@ -333,15 +342,21 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		for _, index := range catalogRules {
 			ruleset.detectors[index].Analyzer = parser
 		}
-		for _, rel := range catalogs {
-			file := filepath.Join(absRoot, filepath.FromSlash(rel))
-			source, ok, _, err := ruleset.analyzeDependencySource(file, filepath.Base(file), rel)
-			if err != nil {
-				return ScanResult{}, err
-			}
-			if ok {
-				result.Sources = append(result.Sources, source)
-			}
+	}
+	if len(propertyFiles) > 0 {
+		parser := gradlePropertiesParser{projects: properties.byProject(discoveredPaths)}
+		for _, index := range propertyRules {
+			ruleset.detectors[index].Analyzer = parser
+		}
+	}
+	for _, rel := range append(catalogs, propertyFiles...) {
+		file := filepath.Join(absRoot, filepath.FromSlash(rel))
+		source, ok, _, err := ruleset.analyzeDependencySource(file, filepath.Base(file), rel)
+		if err != nil {
+			return ScanResult{}, err
+		}
+		if ok {
+			result.Sources = append(result.Sources, source)
 		}
 	}
 	slices.SortFunc(result.Sources, func(a, b DependencySourceResult) int {
