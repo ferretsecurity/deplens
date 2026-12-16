@@ -29,3 +29,20 @@ func TestGenericTOMLStaysRaw(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestPipfileInlineRegistryGuards(t *testing.T) {
+	for _, field := range []string{`path = "../pkg"`, `git = "https://example.org/pkg"`, `file = "pkg.whl"`, `editable = true`, `version_other = "*"`, `extras = "cli"`, `extras = ["test", 1]`, `extras = ["a,b"]`, `index = "${INDEX}"`, `markers = "not valid"`, `markers = "sys_platform == 'win32'", sys_platform = "== 'linux'"`} {
+		p, err := newPipfileParser(struct{}{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := p.Analyze("Pipfile", []byte("[packages]\ndemo = {version='==1', "+field+"}"))
+		if err != nil || len(result.Dependencies) != 1 {
+			t.Fatal(field, result, err)
+		}
+		d := result.Dependencies[0]
+		if d.Raw == "" || d.Name != "" || d.VersionConstraint != "" || len(d.Attributes) > 0 || d.OriginKind != "" {
+			t.Fatal(field, d)
+		}
+	}
+}

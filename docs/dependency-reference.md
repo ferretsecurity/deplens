@@ -1552,8 +1552,14 @@ In a `Pipfile`, literal package names with string version constraints in
 `[packages]` and `[dev-packages]` are direct registry references with runtime
 and development scope, respectively. Deplens keeps the original name and
 constraint, including `*` or `==`, without treating a declaration as a resolved
-version. Inline tables and custom categories retain their raw entries and source
-groups. Custom `toml` rules keep their existing behavior.
+version.
+
+Registry tables with a literal `version` also preserve comma-separated
+`attributes.extras`, the named `attributes.index` and the unevaluated
+`attributes.marker`. A `sys_platform = "== 'win32'"` field becomes the marker
+`sys_platform == 'win32'`. Entries with Git, file, path or unsupported fields
+and custom categories retain their raw entries and source groups. Custom
+`toml` rules keep their existing behavior.
 
 ## mise tools
 
