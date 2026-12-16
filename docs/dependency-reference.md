@@ -1758,6 +1758,9 @@ In `.mvn/wrapper/maven-wrapper.properties`, `distributionUrl` identifies the
 an Apache or Takari wrapper JAR. Deplens reads literal HTTP(S) Maven repository
 paths and requires the version directory and filename to agree. Each direct build
 reference records its property in `source_group` and the URL in `attributes.source_url`.
+The scanner also recognizes Maven binary ZIPs on `archive.apache.org` when the
+major directory, release directory and filename agree, as in
+`/dist/maven/maven-3/3.9.3/binaries/apache-maven-3.9.3-bin.zip`.
 The scanner never downloads the artifacts.
 
 When `wrapperUrl` is absent or empty, a literal `wrapperVersion=3.3.4` declares

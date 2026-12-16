@@ -40,3 +40,19 @@ func TestScanMavenWrapperScriptOnlyProperties(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+func TestScanMavenArchiveDistribution(t *testing.T) {
+	result, err := Scan("../../testdata/java/maven-archive", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, ".mvn/wrapper/maven-wrapper.properties")
+	if len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatal(s)
+	}
+	d := dependencyByName(t, s.Dependencies, "org.apache.maven:apache-maven")
+	const url = "https://archive.apache.org/dist/maven/maven-3/3.9.3/binaries/apache-maven-3.9.3-bin.zip"
+	if d.Version != "3.9.3" || d.Raw != url || d.Attributes["source_url"] != url || d.SourceGroup != "distributionUrl" || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect {
+		t.Fatal(d)
+	}
+}

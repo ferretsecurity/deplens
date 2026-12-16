@@ -40,3 +40,26 @@ func TestMavenWrapperVersionProperty(t *testing.T) {
 		}
 	}
 }
+
+func TestMavenArchiveDistribution(t *testing.T) {
+	const base = "https://archive.apache.org/dist/maven/"
+	const path = "maven-3/3.9.3/binaries/apache-maven-3.9.3-bin.zip"
+	name, version := mavenWrapperCoordinate("distributionUrl", base+"maven-4/4.0.0-rc-3/binaries/apache-maven-4.0.0-rc-3-bin.zip")
+	if name != "org.apache.maven:apache-maven" || version != "4.0.0-rc-3" {
+		t.Fatal(name, version)
+	}
+	for _, url := range []string{
+		"https://example.org/dist/maven/" + path,
+		base + "maven-4/3.9.3/binaries/apache-maven-3.9.3-bin.zip",
+		base + "maven-3/3.9.4/binaries/apache-maven-3.9.3-bin.zip",
+		base + "maven-3/3.9.3/binaries/apache-maven-3.9.3-src.zip",
+		base + path + "?x=1",
+	} {
+		if n, v := mavenWrapperCoordinate("distributionUrl", url); n != "" || v != "" {
+			t.Fatal(url, n, v)
+		}
+	}
+	if n, v := mavenWrapperCoordinate("wrapperUrl", base+path); n != "" || v != "" {
+		t.Fatal(n, v)
+	}
+}

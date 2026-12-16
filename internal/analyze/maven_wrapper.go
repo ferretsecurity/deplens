@@ -56,6 +56,13 @@ func mavenWrapperCoordinate(key, raw string) (string, string) {
 		return "", ""
 	}
 	parts := strings.Split(u.Path, "/")
+	if key == "distributionUrl" && strings.EqualFold(u.Hostname(), "archive.apache.org") && len(parts) == 7 {
+		version := parts[4]
+		major, _, _ := strings.Cut(version, ".")
+		if mavenWrapperVersion.MatchString(version) && u.EscapedPath() == "/dist/maven/maven-"+major+"/"+version+"/binaries/apache-maven-"+version+"-bin.zip" {
+			return "org.apache.maven:apache-maven", version
+		}
+	}
 	if len(parts) < 3 {
 		return "", ""
 	}
