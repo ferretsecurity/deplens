@@ -1581,8 +1581,11 @@ comments and `system`. Local paths, Git refs and expressions are unsupported.
 
 ## mise tools
 
-In `mise.toml` and `.mise.toml`, Deplens reads string selectors from the
-top-level `[tools]` table as direct build dependencies. It keeps selectors such
+Deplens reads the top-level `[tools]` table in `mise.toml`, `.mise.toml`,
+environment files such as `mise.dev.toml` and `.mise.ci.toml`, and
+`config.toml` directly inside a `mise` or `.mise` directory. It reports
+each file separately without merging environments. Tools are direct build
+dependencies. It keeps selectors such
 as `22`, `v1.2.3` and `latest` in `version_constraint`. For `"npm:prettier" = "3"`,
 the name is `prettier` and `attributes.backend` is `npm`. Unqualified tools
 keep their declared names and use the generic package type. Deplens does

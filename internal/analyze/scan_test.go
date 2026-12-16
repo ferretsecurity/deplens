@@ -4077,6 +4077,8 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("jenkins-plugins"),
 		DetectorID("asdf-tools"),
 		DetectorID("mise-tools"),
+		DetectorID("mise-config"),
+		DetectorID("mise-dot-config"),
 		DetectorID("python-pixi"),
 		DetectorID("python-pixi-lock"),
 		DetectorID("python-conda-lock"),

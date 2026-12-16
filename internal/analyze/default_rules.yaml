@@ -174,7 +174,23 @@ rules:
     form: tool-config
     roles: [configuration, constraint]
     package-type: generic
-    filename-regex: '^\.?mise\.toml$'
+    filename-regex: '^\.?mise(?:\.[A-Za-z0-9_-]+)?\.toml$'
+    analyzer:
+      type: mise-tools
+  - id: mise-config
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    path-glob: '**/mise/config.toml'
+    filename-regex: '^config\.toml$'
+    analyzer:
+      type: mise-tools
+  - id: mise-dot-config
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    path-glob: '**/.mise/config.toml'
+    filename-regex: '^config\.toml$'
     analyzer:
       type: mise-tools
   - id: python-pixi
