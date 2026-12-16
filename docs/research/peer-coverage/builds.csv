@@ -207,3 +207,4 @@
 212,1e078b61,Read Unity Editor versions and matching revisions in ProjectSettings v198,93,130,38,0,219332,0,41.82,3492
 213,4442c391,Read Apache Maven Wrapper versions from shell and Windows launchers v199,215,215,61,0,219823,0,35.8,3515
 214,71265f63,Extract Maven coordinates from Kotlin script file annotations v200,35,63,39,0,219960,0,43.97,3505
+215,df2cfd20,Extract literal npm dependencies from Meteor package definitions v201,61,146,97,0,220264,0,37.04,3603
