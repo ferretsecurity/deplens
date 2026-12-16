@@ -19,6 +19,10 @@ func TestScanUnsupportedJavaScriptLockfileVersions(t *testing.T) {
 		{"pnpm-lock.yaml", "99.0", "lockfileVersion: '99.0'\nprojects:\n  .:\n    dependencies:\n      foo: link:../foo", false},
 		{"pnpm-lock.yaml", "99.0", "lockfileVersion: '99.0'\nprojects: [future]\npackages:\n  foo@1.0.0: {}", true},
 		{"pnpm-lock.yaml", "99", "lockfileVersion: 99\n---\nlockfileVersion: 9\npackages:\n  foo@1.0.0: {}", true},
+		{"yarn.lock", "11", "# yarn lockfile v11\nsettings:\n  version \"1.0.0\"\n\n\"@scope/settings\":\n  version \"1.0.0\"\n\nempty@:\n  version \"1.0.0\"\n", false},
+		{"yarn.lock", "11", "# yarn lockfile v11\nsettings:\n  version \"1.0.0\"\n\nfoo@^1.0.0, settings:\n  version \"1.0.0\"\n", true},
+		{"yarn.lock", "11", "__metadata:\n  version: 11\nsettings:\n  version: \"1.0.0\"\n  resolution: settings\n\"@scope/settings\":\n  version: \"1.0.0\"\n\"empty@\":\n  version: \"1.0.0\"\n", false},
+		{"yarn.lock", "11", "__metadata:\n  version: 11\nsettings:\n  version: \"1.0.0\"\n\"settings, foo@npm:^1.0.0\":\n  version: \"1.0.0\"\n  resolution: settings\n", true},
 	} {
 		t.Run(tc.path+"/"+tc.version, func(t *testing.T) {
 			root := t.TempDir()
