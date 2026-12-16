@@ -240,3 +240,30 @@ func TestGemfileLockParserRejectsUnrecognizedContent(t *testing.T) {
 		t.Fatalf("expected recognition error, got %v", err)
 	}
 }
+
+func TestGemfileRubyRuntime(t *testing.T) {
+	for _, input := range []string{"ruby '3.2.1' # runtime", `ruby("3.2.1")`, "gem 'rack'\nruby '3.2.1'"} {
+		got, err := (gemfileParser{}).Analyze("Gemfile", []byte(input))
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := dependencyByName(t, got.Dependencies, "ruby")
+		if d.VersionConstraint != "3.2.1" || d.PackageType != "generic" || d.Raw != "ruby@3.2.1" {
+			t.Fatal(d)
+		}
+	}
+	if readRubyGemfile([]byte("ruby '3.2.1'"), "Gemfile").hasDependencies {
+		t.Fatal("runtime alone should not require a lockfile")
+	}
+	for _, input := range []string{
+		"ruby ENV['RUBY_VERSION']", "ruby file: '.ruby-version'", `ruby "#{version}"`,
+		"ruby '3.2' if enabled", "ruby 'not-a-version'", "# ruby '3.2'",
+		"text = <<~DOC\nruby '3.2'\nDOC", "=begin\nruby '3.2'\n=end",
+		"group :test do\nruby '3.2'\nend", "def example\nruby '3.2'\nend",
+	} {
+		got, err := (gemfileParser{}).Analyze("Gemfile", []byte(input))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Fatal(input, got, err)
+		}
+	}
+}

@@ -6,6 +6,8 @@ MSBuild files also expose [versioned SDKs and CLI tools](docs/dependency-referen
 
 Capabilities are `select`, `recognize`, `assess-presence`, `extract`, `normalize`, and `relate`. Relationship fields are available in the shared model but are only populated when an analyzer has that information.
 
+`ruby-gemfile` also reads literal [Ruby runtime requirements](docs/dependency-reference.md#bundler-ruby-runtime) from a Gemfile.
+
 `ruby-gemfile-lock` extracts resolved gems from both `Gemfile.lock` and `Gemfile.next.lock`. Each lockfile is reported at its own path. The analyzer records a platform suffix separately from the gem version and retains the full spec in `raw`.
 
 `py-requirements` reads UTF-8 and BOM-marked UTF-16 in either byte order, including files loaded through `-r` directives.

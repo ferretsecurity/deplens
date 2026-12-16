@@ -120,6 +120,10 @@ The `required_version` group records the CLI constraint in build scope.
 Deplens uses the file extension to assume `hashicorp/terraform` for `.tf`
 and `opentofu/opentofu` for `.tofu`. Either tool can read `.tf` files.
 
+## Bundler Ruby runtime
+
+In a Gemfile, `ruby ">= 3.2.0"` creates a direct build dependency named `ruby` with package type `generic`, source group `ruby` and version constraint `>= 3.2.0`. Deplens reads a single quoted constraint at top level before arbitrary Ruby code. It skips computed requirements and file lookups. A runtime declaration alone does not require a lockfile.
+
 ## Bundler lockfile gems
 
 `Gemfile.lock` and `Gemfile.next.lock` record the selected gem release in
