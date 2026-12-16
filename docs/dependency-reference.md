@@ -1811,10 +1811,20 @@ In `project/build.properties`, `sbt.version=1.10.7` yields a generic build depen
 
 In Dockerfile `RUN` instructions, plain `sudo` before apt, apt-get, apk or pip preserves the same package references and build scope as a direct command. For example, `RUN sudo apt-get install -y git` reports `git` as a Debian dependency. The same rule applies to plain `chronic`, `eatmydata` and to `env` with zero or more literal
 `NAME=value` assignments. For example, `RUN env LANG=C eatmydata apt install jq`
-reports only `jq`. Deplens skips wrapper options, dynamic assignments and
-assignments directly after `sudo`. It never reads the host environment.
+reports only `jq`. After `sudo`, Deplens accepts `-E` and literal assignments such
+as `DEBIAN_FRONTEND=noninteractive`. It skips dynamic assignments and
+unknown wrapper options. It never reads the host environment.
 
-For `RUN apt-get install jq=${JQ_VERSION}`, Deplens reports `jq` as a Debian build dependency, preserves the variable in `raw` and leaves both version fields empty. A quoted pattern such as `'curl=7.88.*'` gives `version_constraint` the value `=7.88.*`. Neither declaration establishes a resolved version.
+For `apk --no-interactive add curl@edge`, the package name is `curl` and
+`raw` retains `curl@edge`. A repository tag does not specify a version.
+APT also accepts `--allow-remove-essential` as a flag without a value.
+
+In `.tmpl` and `.tpl` Dockerfiles, a stage such as `FROM {{ .base }} AS build`
+leaves the image unresolved. Deplens can still read literal install commands
+and recognize the stage alias. It skips RUN instructions containing template
+actions and does not evaluate conditions. These dependencies may be conditional.
+
+For `RUN apt-get install jq=${JQ_VERSION}`, Deplens reports `jq` as a Debian build dependency, preserves the variable in `raw` and leaves both version fields empty. An unquoted trailing glob such as `git=1:2.*` also preserves the name and raw text without assigning a version or constraint. A quoted pattern such as `'curl=7.88.*'` gives `version_constraint` the value `=7.88.*`. Neither declaration establishes a resolved version.
 
 For `RUN apt-get install clang-$LLVM_VER cmake`, Deplens reports `cmake` and skips the computed package name. This also applies to `apk add` and unquoted patterns such as `libflac*`. A standalone variable like `$OPTIONS` can supply flags, so extraction stops there while options are allowed. The scanner reads shell words as written and does not simulate field splitting or pathname expansion at runtime.
 

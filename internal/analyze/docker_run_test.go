@@ -24,6 +24,10 @@ func TestDockerfileRunPackages(t *testing.T) {
 		{"sudo installers", `RUN sudo apt install -y jq; sudo /usr/bin/apt-get install curl=8.0; sudo apk add bash; sudo pip install requests`, []string{"apk:bash", "deb:curl=8.0", "deb:jq", "pypi:requests"}},
 		{"sudo exec", `RUN ["sudo","apt-get","install","git"]`, []string{"deb:git"}},
 		{"sudo noncommands", `RUN echo sudo apt install fake; sudo -u root apt install fake; sudo "$cmd" install fake; sudo ./apt install fake; sudo; sudo apt remove fake; sudo apt install $FLAGS fake`, nil},
+		{"sudo environment", `RUN sudo -E apt install jq; sudo DEBIAN_FRONTEND="noninteractive" apt-get install --allow-remove-essential curl`, []string{"deb:curl", "deb:jq"}},
+		{"APK repository", `RUN apk --no-interactive add git@edge nginx@community=1.2-r0`, []string{"apk:git@edge", "apk:nginx@community=1.2-r0"}},
+		{"invalid tag", `RUN apk add bad@ @repo bad@@edge bad@edge/more`, nil},
+		{"unsupported command forms", `RUN sudo -E -u root apt install nope; sudo KEY=$VAR apt install nope; sudo -E $OPTIONS apt install nope; apk add --virtual .build --unknown bad@edge; apt install a*=1.2* b=* c=2**`, nil},
 		{"sudo function", `RUN sudo() { echo "$@"; }; sudo apt install fake`, nil},
 		{"optional flag", `RUN q=$([ "${DEBUG}" = "yes" ] || echo "-qq") && apt update ${q} && apt install -y -V ${q} git curl`, []string{"deb:curl", "deb:git"}},
 		{"optional yes", `RUN opt=$([ "$CI" = true ] && echo --yes) && apt-get install $opt jq`, []string{"deb:jq"}},
@@ -40,8 +44,8 @@ func TestDockerfileRunPackages(t *testing.T) {
 		{"quoted pattern", `RUN apt-get install 'kit=2.27.*+cuda12.9'`, []string{"deb:kit=2.27.*+cuda12.9"}},
 		{"mixed package patterns", `RUN apt-get install clang-$LLVM_VER cmake "python${PY_VER}-dev" git libflac* jq; apk add postgresql${PG_VERSION}-client bash`, []string{"apk:bash", "deb:cmake", "deb:git", "deb:jq"}},
 		{"dynamic flags stop extraction", `RUN apt-get install $FLAGS wrong; apt install "${OPTIONS}" wrong; apk add --$FLAG wrong; apt install $(echo x) wrong; apt-get install --unknown lib* wrong; pip install lib* wrong`, nil},
-		{"glob version is unresolved", `RUN apt install lib=1.2* real`, []string{"deb:real"}},
-		{"unquoted glob", `RUN apt-get install kit=2.27.*`, nil},
+		{"glob version is unresolved", `RUN apt install lib=1.2* real`, []string{"deb:lib=1.2*", "deb:real"}},
+		{"unquoted glob", `RUN apt-get install kit=2.27.*`, []string{"deb:kit=2.27.*"}},
 		{"ash grouped options", `SHELL ["/bin/ash","-euo","pipefail","-c"]
 RUN apk add jq`, []string{"apk:jq"}},
 		{"ash options after c", `SHELL ["ash","-e","-x","-c","-o","pipefail"]
@@ -165,11 +169,22 @@ func TestScanDockerAptVersionOperands(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := sourceForPath(t, result, "Dockerfile")
-	for name, constraint := range map[string]string{"jq": "", "curl": "=7.88.*", "cmake": ""} {
+	for name, constraint := range map[string]string{"jq": "", "curl": "=7.88.*", "cmake": "", "git": ""} {
 		dep := dependencyByName(t, source.Dependencies, name)
 		if dep.PackageType != "deb" || dep.VersionConstraint != constraint || dep.Version != "" || dep.SourceGroup != "RUN" || dep.Scope != ScopeBuild {
 			t.Fatalf("%s: %+v", name, dep)
 		}
+	}
+}
+
+func TestScanDockerRepositoryTag(t *testing.T) {
+	result, err := Scan("../../testdata/docker/apk-tag", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dep := dependencyByName(t, sourceForPath(t, result, "Dockerfile").Dependencies, "curl")
+	if dep.Raw != "curl@edge=8.0-r0" || dep.PackageType != "apk" || dep.VersionConstraint != "=8.0-r0" || dep.Version != "" {
+		t.Fatal(dep)
 	}
 }
 
@@ -235,5 +250,24 @@ func TestScanDockerWrappedInstallers(t *testing.T) {
 		if d.PackageType != "deb" || d.Scope != ScopeBuild || d.SourceGroup != "RUN" || d.Raw != name || d.Relationship != RelationshipDirect {
 			t.Fatal(d)
 		}
+	}
+}
+
+func TestDockerTemplateStaticInstall(t *testing.T) {
+	const recipe = `FROM {{ .buildFrom }} AS build
+ENV HOME={{ $home }}
+RUN apk add --no-interactive --no-progress --no-cache git
+RUN apt-get install {{ .package }} fake
+FROM {{ .from }}
+COPY --from=build /out /out
+SHELL ["custom","-c"]
+RUN apk add ignored
+`
+	result, err := (dockerfileParser{}).Analyze("Dockerfile.tmpl", []byte(recipe))
+	if err != nil || result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 1 || result.Dependencies[0].Name != "git" {
+		t.Fatal(result, err)
+	}
+	if _, err := (dockerfileParser{}).Analyze("Dockerfile", []byte(recipe)); err == nil {
+		t.Fatal("unexpected template recovery for a plain Dockerfile")
 	}
 }

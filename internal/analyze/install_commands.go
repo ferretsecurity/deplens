@@ -11,7 +11,7 @@ import (
 
 var pythonInstallExecutable = regexp.MustCompile(`^(?:python|pip)(?:[0-9]+(?:\.[0-9]+)*)?$`)
 var debInstallPackage = regexp.MustCompile(`^([a-z0-9][a-z0-9+.-]*(?::[a-z0-9][a-z0-9-]*)?)(=[A-Za-z0-9.+:~_*-]+)?$`)
-var apkInstallPackage = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9+_.-]*)((?:=|~=|>=|<=|>|<|~)[A-Za-z0-9.+:_-]+)?$`)
+var apkInstallPackage = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9+_.-]*)(?:@[A-Za-z0-9][A-Za-z0-9_.-]*)?((?:=|~=|>=|<=|>|<|~)[A-Za-z0-9.+:_-]+)?$`)
 
 // A package-shaped word with a fixed prefix cannot itself be an option.
 // Skip the unresolved operand without assigning it a package name.
@@ -19,9 +19,11 @@ var systemPackagePattern = regexp.MustCompile(`^"?[a-zA-Z0-9][a-zA-Z0-9+.:_=-]*(
 
 var debVersionVariable = regexp.MustCompile(`^\$(?:[a-zA-Z_][a-zA-Z0-9_]*|\{[a-zA-Z_][a-zA-Z0-9_]*\})$`)
 
-// Keep a fixed package name when only the requested version is a shell variable.
+var debVersionGlob = regexp.MustCompile(`^[0-9][a-zA-Z0-9.+:~_-]*\*$`)
+
+// Keep a fixed package name when the version is a variable or a trailing glob.
 // Never interpret the expansion as a package name or a resolved version.
-func debVariablePin(raw string) string {
+func debUnresolvedPin(raw string) string {
 	unquote := func(s string) string {
 		if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
 			return s[1 : len(s)-1]
@@ -29,7 +31,7 @@ func debVariablePin(raw string) string {
 		return s
 	}
 	name, version, ok := strings.Cut(unquote(raw), "=")
-	if !ok || !debInstallPackage.MatchString(name) || !debVersionVariable.MatchString(unquote(version)) {
+	if !ok || !debInstallPackage.MatchString(name) || (!debVersionVariable.MatchString(unquote(version)) && !debVersionGlob.MatchString(version)) {
 		return ""
 	}
 	return name + "=" + unquote(version)
@@ -74,14 +76,14 @@ func (spec commandOptions) consumed(value string) int {
 var installOptions = map[string]commandOptions{
 	"deb": {
 		flags: strings.Fields(`-y -V -U --force-yes --yes --assume-yes -q --quiet --no-install-recommends --no-install-suggests
-			--allow-downgrades --allow-change-held-packages --allow-unauthenticated --reinstall
+			--allow-downgrades --allow-remove-essential --allow-change-held-packages --allow-unauthenticated --reinstall
 			--download-only -d --fix-broken -f --no-remove --only-upgrade --no-upgrade
 			--ignore-missing --fix-missing --update`),
 		valued: strings.Fields(`-o --option -c --config-file -t --target-release --snapshot`),
 	},
 	"apk": {
 		flags: strings.Fields(`--no-cache --update-cache -U --upgrade -u --latest -l --quiet -q --verbose -v
-			--allow-untrusted --no-progress --initdb --no-scripts --simulate -s --update`),
+			--allow-untrusted --no-interactive --no-progress --initdb --no-scripts --simulate -s --update`),
 		valued: strings.Fields(`--virtual -t --repository -X --root -p --arch --keys-dir --repositories-file --cache-dir`),
 	},
 	"pypi": {
@@ -120,10 +122,14 @@ var dockerEnvAssignment = regexp.MustCompile(`^[a-zA-Z_]\w*=`)
 func dockerInstallerWords(words []shellWord) []shellWord {
 	for len(words) > 0 && words[0].literal {
 		switch words[0].value {
-		case "sudo", "eatmydata", "chronic":
+		case "eatmydata", "chronic":
 			words = words[1:]
-		case "env":
+		case "sudo", "env":
+			sudo := words[0].value == "sudo"
 			words = words[1:]
+			if sudo && len(words) > 0 && words[0].literal && words[0].value == "-E" {
+				words = words[1:]
+			}
 			for len(words) > 0 && words[0].literal && dockerEnvAssignment.MatchString(words[0].value) {
 				words = words[1:]
 			}

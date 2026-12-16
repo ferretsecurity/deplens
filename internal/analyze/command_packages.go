@@ -94,7 +94,7 @@ func (commands commandSet) shellPackagesWithPins(script, group string, pins map[
 						}
 					}
 					arg.optionalAptFlag = bound && (raw == "$"+flagName || raw == "${"+flagName+"}")
-					arg.debPin = debVariablePin(raw)
+					arg.debPin = debUnresolvedPin(raw)
 					arg.packagePattern = systemPackagePattern.MatchString(raw)
 					if pinned && strings.HasPrefix(raw, "${") && strings.HasSuffix(raw, "}") && pins[raw[2:len(raw)-1]] {
 						arg.packagePattern = true

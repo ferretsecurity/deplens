@@ -27,6 +27,9 @@ var dockerfileVariant = regexp.MustCompile(`^(?:Dockerfile|Containerfile)[A-Z0-9
 
 var standardDockerfileName = regexp.MustCompile(`(?i)^((Dockerfile|Containerfile)([._-].+)?|.+\.Dockerfile)$`)
 
+var dockerTemplateValue = regexp.MustCompile(`\{\{[ \t]*([.$][a-zA-Z_]\w*(?:\.\w+)*)[ \t]*\}\}`)
+var dockerTemplateStage = regexp.MustCompile(`(?i)^FROM\s+\{\{\s*\.[a-z_]\w*(?:\.\w+)*\s*\}\}(?:\s+AS\s+([a-z0-9][a-z0-9_.-]*))?$`)
+
 var dockerVariable = regexp.MustCompile(`\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))`)
 
 func newDockerfileParser(dockerfileMatcherConfig) (sourceAnalyzer, error) {
@@ -45,8 +48,15 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		}
 	}
 	base := filepath.Base(path)
+	template := filepath.Ext(base) == ".tmpl" || filepath.Ext(base) == ".tpl"
 	requireStage := dockerfileVariant.MatchString(base) && !standardDockerfileName.MatchString(base)
 	tree, err := parser.Parse(bytes.NewReader(content))
+	if err != nil && template {
+		// Keep simple template values such as ENV DIR={{ $home }} in one
+		// token for BuildKit without evaluating them or inventing a value.
+		compact := dockerTemplateValue.ReplaceAll(content, []byte("{{$1}}"))
+		tree, err = parser.Parse(bytes.NewReader(compact))
+	}
 	if err != nil {
 		if requireStage {
 			return sourceAnalyzerResult{}, nil
@@ -89,6 +99,23 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		}
 		switch command {
 		case "FROM":
+			// A simple Go template field identifies a stage boundary without
+			// identifying the image. Keep the alias for later COPY instructions.
+			if template {
+				if m := dockerTemplateStage.FindStringSubmatch(node.Original); m != nil {
+					requireStage = false
+					currentStage = strings.ToLower(m[1])
+					if currentStage != "" {
+						stages[currentStage] = struct{}{}
+					}
+					customShell = false
+					stageShells[currentStage] = false
+					packageStages = dockerPackageStages{}
+					finalImageIndex = -1
+					incomplete = append(incomplete, fmt.Sprintf("Dockerfile FROM line %d contains a template field", node.StartLine))
+					continue
+				}
+			}
 			imageFlag = "--platform="
 		case "COPY":
 			imageFlag = "--from="
@@ -101,6 +128,10 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			stageShells[currentStage] = customShell
 			continue
 		case "RUN":
+			if template && strings.Contains(node.Original, "{{") {
+				incomplete = append(incomplete, fmt.Sprintf("Dockerfile RUN line %d contains a template action", node.StartLine))
+				continue
+			}
 			if customShell && !node.Attributes["json"] {
 				if npmCommandWarningHint.MatchString(node.Original) {
 					incomplete = append(incomplete, "Dockerfile RUN npm command uses an unsupported shell")
