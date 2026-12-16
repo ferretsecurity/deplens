@@ -211,3 +211,4 @@
 216,209c96df,Read local and remote Swift packages from XcodeGen projects v202,44,84,29,0,220421,0,39.23,3506
 217,3c2c38bb,Extract Docker images from Drone CI pipelines and legacy jobs v203,20,56,26,0,220523,0,34.52,3428
 218,beabc05d,Identify Docker and AWX images in Ansible task lists v204,53,59,5,0,220640,0,46.54,3733
+219,c765b762,Detect literal Scalafmt versions in .scalafmt.conf v205,32,32,21,0,220725,0,32.92,3457
