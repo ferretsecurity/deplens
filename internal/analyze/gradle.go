@@ -146,7 +146,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 						if p.properties != nil && declaration.versionKey == "" {
 							key := strings.Trim(strings.TrimPrefix(declaration.coordinate, declaration.staticName+":$"), "{}")
 							if !strings.Contains(key, ".") && gradleInterpolatedVersion.MatchString(declaration.coordinate) {
-								propertyUses = append(propertyUses, gradlePropertyUse{key, declaration.staticName})
+								propertyUses = append(propertyUses, gradlePropertyUse{key: key, name: declaration.staticName})
 							}
 						}
 						message := fmt.Sprintf("dynamic Gradle version in configuration %s could not be extracted", configuration)
@@ -231,9 +231,11 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	if p.requireDependencies && len(dependencies) == 0 && (extraOnly || len(incomplete) == 0) {
 		return sourceAnalyzerResult{}, nil
 	}
-	if len(propertyUses) > 0 {
+	if p.properties != nil {
 		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
-			p.properties.record(filepath.ToSlash(rel), code, propertyUses)
+			file := filepath.ToSlash(rel)
+			p.properties.record(file, code, propertyUses)
+			p.properties.recordExplicit(file, cleaned, code)
 		}
 	}
 	sortDependencyReferences(dependencies)

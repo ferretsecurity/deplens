@@ -7,13 +7,17 @@ import (
 	"strings"
 )
 
-type gradlePropertyUse struct{ key, name string }
+type gradlePropertyUse struct {
+	key, name             string
+	groupKey, artifactKey string
+}
 
 type gradlePropertyUses map[string][]gradlePropertyUse
 
 var (
 	gradleProjectDelegate = regexp.MustCompile(`(?m)^[ \t]*val[ \t]+(\w+)(?:[ \t]*:[ \t]*String)?[ \t]+by[ \t]+project[ \t]*;?[ \t]*\r?$`)
-	gradlePropertyLine    = regexp.MustCompile(`^([a-zA-Z_]\w*)(?:(?:[ \t]*[=:][ \t]*|[ \t]+)(.*))?$`)
+	gradlePropertyLine    = regexp.MustCompile(`^([a-zA-Z_][\w.-]*)(?:(?:[ \t]*[=:][ \t]*|[ \t]+)(.*))?$`)
+	gradlePropertyPart    = regexp.MustCompile(`^[a-zA-Z0-9_][\w.-]*$`)
 	gradlePropertyVersion = regexp.MustCompile(`^[0-9][\w.+-]*$`)
 )
 
@@ -91,7 +95,7 @@ func (p gradlePropertiesParser) AnalyzeInRoot(root, file string, content []byte)
 	if len(uses) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
-	type property struct{ raw, version string }
+	type property struct{ raw, value string }
 	values := map[string]property{}
 	continued := false
 	for line := range strings.SplitSeq(string(content), "\n") {
@@ -109,7 +113,7 @@ func (p gradlePropertiesParser) AnalyzeInRoot(root, file string, content []byte)
 		if m == nil {
 			continue
 		}
-		if _, dup := values[m[1]]; dup || !gradlePropertyVersion.MatchString(m[2]) {
+		if _, dup := values[m[1]]; dup || continued {
 			values[m[1]] = property{}
 		} else {
 			values[m[1]] = property{line, m[2]}
@@ -117,20 +121,37 @@ func (p gradlePropertiesParser) AnalyzeInRoot(root, file string, content []byte)
 	}
 	seen := map[gradlePropertyUse]bool{}
 	var deps []DependencyReference
+	var messages []string
 	for _, use := range uses {
-		value := values[use.key]
-		if value.version == "" || seen[use] {
+		if seen[use] {
 			continue
 		}
 		seen[use] = true
-		deps = append(deps, DependencyReference{
-			Name: use.name, Raw: value.raw, VersionConstraint: normalizeGradleMavenConstraint(value.version),
-			SourceGroup: use.key, Relationship: RelationshipInconclusive,
-		})
+		version := values[use.key]
+		dep := DependencyReference{Name: use.name, Raw: version.raw, SourceGroup: use.key, Relationship: RelationshipInconclusive}
+		if use.groupKey != "" {
+			group, artifact := values[use.groupKey], values[use.artifactKey]
+			if !gradlePropertyPart.MatchString(group.value) || !gradlePropertyPart.MatchString(artifact.value) {
+				continue
+			}
+			dep.Name = group.value + ":" + artifact.value
+			dep.Raw = group.raw + "\n" + artifact.raw
+			if gradlePropertyVersion.MatchString(version.value) {
+				dep.Raw += "\n" + version.raw
+			}
+		}
+		if gradlePropertyVersion.MatchString(version.value) {
+			dep.VersionConstraint = normalizeGradleMavenConstraint(version.value)
+		} else if use.groupKey != "" {
+			messages = append(messages, "unresolved Gradle platform version property "+use.key)
+		} else {
+			continue
+		}
+		deps = append(deps, dep)
 	}
 	if len(deps) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
 	sortDependencyReferences(deps)
-	return semanticAnalyzerResult(deps, nil), nil
+	return semanticAnalyzerResult(deps, messages), nil
 }

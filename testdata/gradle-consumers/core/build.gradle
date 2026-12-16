@@ -1,0 +1,3 @@
+dependencies {
+    implementation enforcedPlatform("${bomGroup}:${bomName}:${bomVersion}")
+}

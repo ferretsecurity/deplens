@@ -43,3 +43,24 @@ func TestScanGradlePropertyBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestScanGradleExplicitPropertyConsumers(t *testing.T) {
+	result, err := Scan("../../testdata/gradle-consumers", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "gradle.properties")
+	if len(s.Dependencies) != 3 {
+		t.Fatal(s)
+	}
+	for name, version := range map[string]string{
+		"org.example.tool:org.example.tool.gradle.plugin": "[2.1]",
+		"org.example:codec":    "[3.0]",
+		"org.example:platform": "",
+	} {
+		d := dependencyByName(t, s.Dependencies, name)
+		if d.VersionConstraint != version || d.PackageType != "maven" || d.Relationship != RelationshipInconclusive {
+			t.Fatal(d)
+		}
+	}
+}

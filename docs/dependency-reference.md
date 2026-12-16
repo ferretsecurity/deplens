@@ -856,6 +856,14 @@ in a Groovy build script. Kotlin scripts need a project delegate such as
 `org.example:codec` with constraint `[2.4.0]`, source group `codecVersion`
 and the original assignment in `raw`. Repeated uses of the same key and
 package produce one constraint. The build script keeps its own declaration.
+In `pluginManagement.plugins`, a version read through Kotlin `by settings`
+or Groovy `providers.gradleProperty("key").get()` identifies the default
+plugin marker `id:id.gradle.plugin`. Kotlin dependencies can read dotted
+keys directly with `${properties["codec.version"]}`. Groovy platform calls
+can use separate group, artifact and version properties. If only the first
+two resolve, the reference has no version constraint and a diagnostic
+identifies the unresolved version key.
+
 
 Deplens requires a settings file beside the properties file. Nested builds,
 intervening properties files and `buildSrc` stop the lookup. Unused keys,
