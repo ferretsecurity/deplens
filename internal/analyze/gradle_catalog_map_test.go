@@ -45,3 +45,30 @@ ext {
 		t.Fatal(d)
 	}
 }
+
+func TestGradleExtraVersionScope(t *testing.T) {
+	for _, tc := range []struct{ name, script, want string }{
+		{"scalar", "ext {\n v = '1.2'\n libs = [a: \"org:a:${v}\"]\n}", "[1.2]"},
+		{"conditional", "ext {\n if (flag)\n v = '1.2'\n libs = [a: \"org:a:$v\"]\n}", ""},
+		{"reassigned", "ext {\n v = '1.2'\n v = '1.3'\n libs = [a: \"org:a:$v\"]\n}", ""},
+		{"different block", "ext {\n v = '1.2'\n}\next {\n libs = [a: \"org:a:$v\"]\n}", ""},
+		{"shadow", "def v = '2'\next {\n v = '1.2'\n libs = [a: \"org:a:$v\"]\n}", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := (gradleBuildParser{}).Analyze("dependencies.gradle", []byte(tc.script))
+			if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].VersionConstraint != tc.want {
+				t.Fatal(got, err)
+			}
+		})
+	}
+}
+
+func TestGradleVersionsMapAmbiguity(t *testing.T) {
+	for _, body := range []string{"a:'1', a:'2'", "a:'1',\na:'2'", "a:'1',\n*:other", "a:lookup()", "a:'1']\nversions.a='2'\nother=["} {
+		script := "ext {\n versions = [:]\n libs = [:]\n}\nversions += [" + body + "]\nlibs += [a: \"org:a:$versions.a\"]"
+		got, err := (gradleBuildParser{}).Analyze("dependencies.gradle", []byte(script))
+		if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].VersionConstraint != "" {
+			t.Fatal(body, got, err)
+		}
+	}
+}

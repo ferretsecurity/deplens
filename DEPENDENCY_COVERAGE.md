@@ -20,7 +20,7 @@ uses the existing pip requirements parser.
 
 `python-uv` and `dotnet-deps-json` report [project identities](docs/dependency-reference.md#project-identities) separately from dependencies. These include versioned uv editable roots, virtual projects, explicit workspace entries and .NET project libraries. An editable root also appears as a path dependency when a resolved edge from another package uniquely selects it.
 
-Gradle inventories named `gradle/*.versions.toml` catalogs and dependency maps in Groovy extra properties and scoped `ext` blocks. It also retains literal Maven names when the version is a variable in a standard dependency configuration. See [shared Gradle scripts](docs/dependency-reference.md#shared-gradle-scripts).
+Gradle inventories named `gradle/*.versions.toml` catalogs and dependency maps in Groovy extra properties and scoped `ext` blocks. It resolves simple literal version variables in these maps. It also retains literal Maven names when the version is a variable in a standard dependency configuration. See [shared Gradle scripts](docs/dependency-reference.md#shared-gradle-scripts).
 
 Terraform and OpenTofu scans also extract static image references from `docker_container` resources.
 

@@ -16,3 +16,17 @@ func TestScanGradleExtraMaps(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestScanGradleMapVersions(t *testing.T) {
+	result, err := Scan("../../testdata/gradle-map-versions", nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatal(result, err)
+	}
+	if d := dependencyByName(t, result.Sources[0].Dependencies, "org.example:optional"); d.VersionConstraint != "" {
+		t.Fatal(d)
+	}
+	d := dependencyByName(t, result.Sources[0].Dependencies, "org.example:client")
+	if d.VersionConstraint != "[2.4.0]" || d.Version != "" || d.Raw != "org.example:client:$versions.api" || d.Attributes["alias"] != "client" {
+		t.Fatal(d)
+	}
+}

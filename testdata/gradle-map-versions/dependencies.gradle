@@ -1,0 +1,12 @@
+ext {
+    versions = [:]
+    libs = [:]
+}
+versions += [
+    optional: project.hasProperty('optVersion') ? optVersion : "1.0",
+    api: "2.4.0", // pinned
+]
+libs += [
+    optional: "org.example:optional:$versions.optional",
+    client: "org.example:client:$versions.api",
+]

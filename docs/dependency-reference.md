@@ -1515,7 +1515,12 @@ Groovy `ext { ... }` blocks, including `libs`, `library` and names ending in
 `Library` or `Dependencies`. A top-level `libs += [...]` can extend an earlier
 top-level extra property. For a double-quoted coordinate such as
 `org.example:api:$versions.api`, the name and raw expression are retained
-with no version constraint. Computed names and complex expressions are skipped.
+and a literal version can supply a constraint such as `[2.4.0]`. Deplens reads
+a flat `versions += [...]` immediately before the catalog when a top-level
+`ext` block initialized the map. A leading literal assignment in the same
+`ext` block can also supply a scalar such as `${apiVersion}`. Ambiguous or
+unresolved variables leave the constraint empty. Computed names and complex
+expressions are skipped.
 
 ### Gradle plugin requests
 
