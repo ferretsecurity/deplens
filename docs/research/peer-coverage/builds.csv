@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,45.59,3418
+0,503f47b7,Baseline v1,0,0,0,0,0,0,45.42,3188
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,28.39,3064
 4,b38cbf4c,Compose variants v3,1359,3167,756,0,32792,0,29.25,3276
@@ -234,4 +234,5 @@
 239,0315995b,Identify Homebrew release archives by class and filename v231,4,1141,1,0,243896,0,56.64,4063
 240,53fabd3f,"Read Dockerfile installer options, APK repository tags and APT wildcard pins v233",0,243,0,0,244139,0,53.09,4229
 241,50dffa80,"Link Gradle managed dependencies, forced versions and Kotlin source sets to root properties v234",1,108,108,0,244356,0,55.6,4417
-242,c814c0e4,Link Gradle root extra versions to child projects using interpolation and concatenation v236,0,268,79,0,244703,0,57.08,4034
+242,c814c0e4,Link Gradle root extra versions to child projects using interpolation and concatenation v236,0,268,79,0,244703,0,53.91,3780
+243,6dbdf58f,Read literal Python setup requirements from local lists and keyword mappings v237,6,188,7,0,244904,0,54.4,4343
