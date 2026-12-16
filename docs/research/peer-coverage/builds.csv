@@ -218,3 +218,4 @@
 223,38668299,Extract container and init images from Terraform Kubernetes pod specs v210,1,62,15,0,229401,0,46.97,4184
 224,2c7cea9e,"Detect Docker pulls, registry lookups and service images in Terraform v211",0,10,1,0,229412,0,45.79,3868
 225,6f77015e,Extract remote charts from Terraform Helm releases v212,5,30,7,0,229454,0,53.26,4057
+226,cf017264,Detect Spring Maven BOM imports in Gradle Groovy and Kotlin scripts v213,0,9,5,0,229468,0,59.85,4041
