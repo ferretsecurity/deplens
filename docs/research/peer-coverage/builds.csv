@@ -199,3 +199,4 @@
 204,d8c6183e,Read annotated Clojure dependency maps and profiles v190,0,88,86,0,217694,0,39.41,3566
 205,b53fdb27,Infer Scala 2 library dependencies in sbt builds v191,0,197,43,0,217934,0,40.45,3566
 206,3cdd95a7,Resolve indexed Gradle versions from literal maps v192,0,8,65,0,218007,0,38.11,3306
+207,5f9d2de4,Read Babashka dependencies and task extra-deps in bb.edn v193,13,16,12,0,218048,0,39.79,3663
