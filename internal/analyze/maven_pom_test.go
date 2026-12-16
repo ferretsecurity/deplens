@@ -479,3 +479,33 @@ func TestMavenCompilerProcessorContexts(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestMavenArtifactItemContexts(t *testing.T) {
+	const config = `<configuration><artifactItems>
+ <artifactItem><groupId>example</groupId><artifactId>tool</artifactId><version>${v}</version><type>zip</type><classifier>bin</classifier></artifactItem>
+ <artifactItem><groupId>example</groupId><artifactId>data</artifactId><destFileName>other.jar</destFileName></artifactItem>
+ </artifactItems></configuration>`
+	const plugin = "<artifactId>maven-dependency-plugin</artifactId>"
+	plugins := "<plugin>" + plugin + config + "</plugin><plugin><groupId>custom</groupId>" + plugin + config + "</plugin><plugin><artifactId>other</artifactId>" + config + "</plugin>"
+	pom := `<project><properties><v>1</v></properties><profiles><profile><id>docs</id><properties><v>2</v></properties><build><pluginManagement><plugins>` + plugins + `</plugins></pluginManagement></build></profile></profiles><reporting><plugins><plugin>` + plugin + config + `</plugin></plugins></reporting></project>`
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+	if err != nil || len(result.Dependencies) != 6 {
+		t.Fatal(result, err)
+	}
+	got := map[string]string{}
+	for _, d := range result.Dependencies {
+		if !strings.HasPrefix(d.Name, "example:") {
+			continue
+		}
+		if d.Relationship != RelationshipInconclusive || d.Scope != ScopeBuild || d.SourceGroup != "profiles.docs.build.pluginManagement.artifactItems" || d.Attributes["conditional"] != "true" || d.Attributes["maven_plugin"] != "org.apache.maven.plugins:maven-dependency-plugin" {
+			t.Fatal(d)
+		}
+		if d.Name == "example:tool" && (d.Attributes["classifier"] != "bin" || d.Attributes["type"] != "zip") {
+			t.Fatal(d)
+		}
+		got[d.Name] = d.VersionConstraint
+	}
+	if !reflect.DeepEqual(got, map[string]string{"example:tool": "[2]", "example:data": ""}) {
+		t.Fatal(got)
+	}
+}

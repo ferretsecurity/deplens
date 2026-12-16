@@ -624,6 +624,8 @@ a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
 | `build.pluginManagement.dependencies` | `inconclusive` | `build` |
 | `build.plugins.annotationProcessorPaths` | `direct` | `build` |
 | `build.pluginManagement.annotationProcessorPaths` | `inconclusive` | `build` |
+| `build.plugins.artifactItems` | `direct` | `build` |
+| `build.pluginManagement.artifactItems` | `inconclusive` | `build` |
 | `reporting.plugins` | `direct` | `build` |
 | `build.extensions` (project only) | `direct` | `build` |
 
@@ -646,6 +648,12 @@ only to project and profile dependencies.
 A dependency declared inside a build plugin carries the owning plugin's
 `groupId:artifactId` in `attributes.maven_plugin`. Its normalized scope is
 `build` even when the dependency declares a Maven scope such as `test`.
+
+For the Maven Dependency Plugin, Deplens reads `artifactItems/artifactItem`
+from plugin and execution configurations. Each item retains the plugin name,
+type and classifier under the same rules as a plugin dependency. An explicit
+version can use project or profile properties. A missing version stays
+unspecified. Output paths and file names do not identify packages.
 
 For the Maven Compiler Plugin, Deplens also reads `annotationProcessorPaths`
 from plugin and execution configurations. It recognizes `path`, `processorPath`

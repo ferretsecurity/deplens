@@ -478,3 +478,14 @@ func TestScanMavenCompilerExecutionProcessor(t *testing.T) {
 		t.Fatal(dep)
 	}
 }
+
+func TestScanMavenDependencyExecutionArtifact(t *testing.T) {
+	result, err := Scan("../../testdata/java/maven-artifacts", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dep := dependencyByName(t, sourceForPath(t, result, "pom.xml").Dependencies, "example:bundle")
+	if dep.SourceGroup != "build.plugins.artifactItems" || dep.Relationship != RelationshipDirect || dep.Scope != ScopeBuild || dep.VersionConstraint != "[1.0]" || dep.Raw != "example:bundle:${project.version}" {
+		t.Fatal(dep)
+	}
+}

@@ -71,8 +71,10 @@ type mavenProcessorPaths struct {
 }
 
 type mavenBuildDeclaration struct {
-	Processors          []mavenProcessorPaths `xml:"configuration>annotationProcessorPaths"`
-	ExecutionProcessors []mavenProcessorPaths `xml:"executions>execution>configuration>annotationProcessorPaths"`
+	ArtifactItems          []mavenDependency     `xml:"configuration>artifactItems>artifactItem"`
+	ExecutionArtifactItems []mavenDependency     `xml:"executions>execution>configuration>artifactItems>artifactItem"`
+	Processors             []mavenProcessorPaths `xml:"configuration>annotationProcessorPaths"`
+	ExecutionProcessors    []mavenProcessorPaths `xml:"executions>execution>configuration>annotationProcessorPaths"`
 	mavenCoordinate
 	Dependencies []mavenDependency `xml:"dependencies>dependency"`
 }
@@ -407,7 +409,11 @@ func appendMavenBuildReferences(dependencies []DependencyReference, incomplete [
 		}
 		plugin := dependencies[start].Name
 		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, value.Dependencies, group+".dependencies", relationship, plugin, properties, nil)
-		if plugin == "org.apache.maven.plugins:maven-compiler-plugin" {
+		switch plugin {
+		case "org.apache.maven.plugins:maven-dependency-plugin":
+			items := slices.Concat(value.ArtifactItems, value.ExecutionArtifactItems)
+			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, items, group+".artifactItems", relationship, plugin, properties, nil)
+		case "org.apache.maven.plugins:maven-compiler-plugin":
 			for _, paths := range slices.Concat(value.Processors, value.ExecutionProcessors) {
 				processors := slices.Concat(paths.Paths, paths.ProcessorPaths, paths.AnnotationProcessorPaths)
 				dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, processors, group+".annotationProcessorPaths", relationship, plugin, properties, nil)
