@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,49.93,2984
+0,503f47b7,Baseline v1,0,0,0,0,0,0,52.14,3218
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,28.39,3064
 4,b38cbf4c,Compose variants v3,1359,3167,756,0,32792,0,29.25,3276
@@ -243,4 +243,5 @@
 248,5e83aade,Read Gradle dependency coordinates in extra properties and exported maps v243,2,140,129,0,247476,0,60.99,3988
 249,e1b38819,Recognize Homebrew source archives with case and filename variations v244,0,272,0,0,247748,0,59.86,4130
 250,45c22e41,Read pinned Homebrew Git sources and nested GitHub archive tags v245,0,211,0,0,247959,0,57.23,4076
-251,0435e0a7,Resolve Maven versions from applied Gradle scripts and exported catalogs v246,9,115,107,0,248190,0,60.22,3828
+251,0435e0a7,Resolve Maven versions from applied Gradle scripts and exported catalogs v246,9,115,107,0,248190,0,58.5,4109
+252,11c1b061,Recognize sbt JVM AutoPlugin settings and plugin names with runtime versions v247,153,95,0,0,248438,0,64.73,4428
