@@ -1714,6 +1714,14 @@ a recognizable library or plugin declaration. For example, a library in
 `buildSrc/deps.versions.toml` can use a version from the same file.
 Automatic `libs` accessor resolution still uses `gradle/libs.versions.toml`.
 Catalog entries alone do not establish which dependencies a build uses.
+Groovy assignments such as `ext.client = "org.demo:client:2.1"` and direct
+entries in `ext { ... }` use `source_group` of `ext`. Deplens also follows
+dot assignments to local maps exported by `ext.deps = deps`. For example,
+`ui.button` linked through `deps.ui = ui` keeps `ui.button` as its alias
+under `ext.deps`. These entries require a literal version or a simple
+interpolation of an earlier literal. The relationship is `inconclusive`
+because the assignment alone does not establish a consumer.
+
 In Groovy builds, literal Maven coordinates in `ext.dependencies`,
 `ext.externalDependency`, `ext.externalDependencies`, `ext.dependencyStrings`,
 `ext.deps` and `ext.libraries` use the map name as `source_group` with

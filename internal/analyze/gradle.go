@@ -76,9 +76,9 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	if p.requireDependencies {
 		text := strings.TrimSpace(string(content))
 		extraOnly = !strings.Contains(text, "dependencies") && !strings.Contains(text, "plugins")
-		hasExtraMap := strings.HasSuffix(path, ".gradle") && strings.Contains(text, "ext") && strings.Contains(text, "[")
+		hasExtras := strings.HasSuffix(path, ".gradle") && strings.Contains(text, "ext") && (strings.Contains(text, "[") || strings.Count(text, ":") >= 2)
 		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") ||
-			(extraOnly && len(applied) == 0 && !hasExtraMap && !strings.Contains(text, "resolutionStrategy") && !strings.Contains(text, "protobuf") && !strings.Contains(text, "mavenBom")) {
+			(extraOnly && len(applied) == 0 && !hasExtras && !strings.Contains(text, "resolutionStrategy") && !strings.Contains(text, "protobuf") && !strings.Contains(text, "mavenBom")) {
 			return sourceAnalyzerResult{}, nil
 		}
 	}
@@ -250,6 +250,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	}
 	if strings.HasSuffix(path, ".gradle") {
 		entries, messages := gradleExtraCatalogs(cleaned, code)
+		dependencies = append(dependencies, gradleExtraCoordinates(cleaned, code)...)
 		dependencies = append(dependencies, entries...)
 		incomplete = append(incomplete, messages...)
 	}
