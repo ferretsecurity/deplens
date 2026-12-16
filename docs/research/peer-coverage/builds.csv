@@ -162,3 +162,4 @@
 167,a19928c6,Preserve extras and markers in Pipfile registry tables v151,0,45,6,0,199278,0,29.45,2878
 168,06928474,Read Dart SDK constraints from pubspec environments v152,0,1330,0,0,200608,0,25.52,3211
 169,236e8db2,Read literal asdf tool selectors and fallbacks v153,133,296,242,0,201279,0,28.5,3190
+170,654d21ff,Read Jenkins plugin lists in text and YAML v154,5,75,62,0,201421,0,31.47,3200
