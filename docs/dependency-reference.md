@@ -847,6 +847,21 @@ If GitHub's parser rejects the file, deplens reports the error and emits no pins
 Several workflows can share a pin. Deplens reports it once and leaves its
 relationship to individual workflows unclassified.
 
+### Gradle dependency arguments
+
+In a Gradle dependencies block, a call such as
+`implementation("org.example:core:1.0", "org.example:ui:2.0")` produces
+two references. Groovy also supports comma-separated arguments without
+parentheses. A local `def` or `val` can hold a quoted coordinate or a
+literal `platform(...)` declaration used by a configuration in the same
+scope or a nested block. Reassigned or shadowed bindings are skipped.
+
+For `add("testImplementation", "org.example:tests:1.0")`, the first argument
+selects the configuration and the second supplies the dependency. A variable
+configuration uses the source group `add` with no inferred scope. Explicit
+`dependencies.add` and `project.dependencies.add` calls can appear outside
+a dependencies block.
+
 ### Gradle version variables
 
 In a Gradle script, a literal such as `def codecVersion = '2.4.0'` followed
@@ -1865,7 +1880,7 @@ or a direct `force` call inside `resolutionStrategy { ... }` has source group
 `inconclusive` because the rule only applies if the module is selected.
 Simple version variables in double-quoted coordinates preserve the name and
 raw expression with an empty constraint. Groovy also supports the call without
-parentheses. Multi-argument calls and computed names are skipped.
+parentheses. A comma-separated list of quoted coordinates produces one constraint per module. Computed names are skipped.
 
 ### Gradle plugin requests
 

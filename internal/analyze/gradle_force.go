@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-var gradleForceCall = regexp.MustCompile(`^(?:resolutionStrategy\.)?force` + gradleQuotedArg + `$`)
+var gradleForceCall = regexp.MustCompile(`(?s)^(?:resolutionStrategy\.)?force(?:\s*\((.*)\)|\s+(.+))$`)
 
 // A force rule constrains resolution without declaring that the module is used.
 // Only a resolutionStrategy block supplies the receiver for a bare force call.
@@ -18,6 +18,13 @@ func gradleForcedVersions(text, code string, kotlin bool) ([]DependencyReference
 	for i := 0; i <= len(code); i++ {
 		if i < len(code) && !strings.ContainsRune("{};\n", rune(code[i])) {
 			continue
+		}
+		if i < len(code) && code[i] == '\n' {
+			line := strings.TrimSpace(text[start:i])
+			if (strings.HasPrefix(line, "force") || strings.HasPrefix(line, "resolutionStrategy.force")) &&
+				(strings.HasSuffix(line, ",") || strings.HasSuffix(line, "(") || strings.HasPrefix(strings.TrimSpace(text[i:]), ")")) {
+				continue
+			}
 		}
 		statement := strings.TrimSpace(code[start:i])
 		raw := strings.TrimSpace(text[start:i])
@@ -35,28 +42,31 @@ func gradleForcedVersions(text, code string, kotlin bool) ([]DependencyReference
 		}
 		m := gradleForceCall.FindStringSubmatch(raw)
 		if m == nil {
-			if statement == "force" || statement == "resolutionStrategy.force" {
+			if strings.HasPrefix(statement, "force(") || strings.HasPrefix(statement, "resolutionStrategy.force(") || statement == "force" || statement == "resolutionStrategy.force" {
 				partial = true
 			}
 			continue
 		}
-		arg := m[1] + m[2]
-		if kotlin && (m[1] == "" || arg[0] != '"') {
-			continue
-		}
-		coordinate := arg[1 : len(arg)-1]
-		parts := gradleModuleVersion.FindStringSubmatch(coordinate)
-		if parts == nil || arg[0] == '\'' && strings.Contains(coordinate, "$") {
+		args := gradleCoordinateList(m[1]+m[2], kotlin)
+		if len(args) == 0 || kotlin && m[1] == "" {
 			partial = true
 			continue
 		}
-		dep := DependencyReference{Raw: coordinate, Name: parts[1], SourceGroup: "resolutionStrategy.force", Relationship: RelationshipInconclusive}
-		if strings.HasPrefix(parts[2], "$") {
-			partial = true
-		} else {
-			dep.VersionConstraint = normalizeGradleMavenConstraint(parts[2])
+		for _, arg := range args {
+			coordinate := arg[1 : len(arg)-1]
+			parts := gradleModuleVersion.FindStringSubmatch(coordinate)
+			if parts == nil || arg[0] == '\'' && strings.Contains(coordinate, "$") {
+				partial = true
+				continue
+			}
+			dep := DependencyReference{Raw: coordinate, Name: parts[1], SourceGroup: "resolutionStrategy.force", Relationship: RelationshipInconclusive}
+			if strings.HasPrefix(parts[2], "$") {
+				partial = true
+			} else {
+				dep.VersionConstraint = normalizeGradleMavenConstraint(parts[2])
+			}
+			deps = appendUniqueDependency(deps, seen, coordinate, dep)
 		}
-		deps = appendUniqueDependency(deps, seen, coordinate, dep)
 	}
 	return deps, partial
 }

@@ -115,6 +115,8 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		}
 	}
 	literalVersions := gradleBoundVersions(cleaned, code, strings.HasSuffix(path, ".gradle.kts"), inherited, nil, used)
+	kotlin := strings.HasSuffix(path, ".gradle.kts")
+	locals := gradleLocalArguments(cleaned, code, kotlin)
 	var propertyUses []gradlePropertyUse
 	dependencies := gradlePlugins(cleaned, code, filepath.Base(path))
 	seen := make(map[string]struct{})
@@ -147,7 +149,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		}
 		segment.text = string(masked)
 
-		declarations, err := gradleDeclarationsInExtractionOrder(segment.text, string(maskedCode), strings.HasSuffix(path, ".gradle.kts"))
+		declarations, err := gradleDeclarationsInExtractionOrder(segment.text, string(maskedCode), kotlin, locals, segment.start)
 		if err != nil {
 			return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle build %q: %w", path, err)
 		}
@@ -159,7 +161,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 			switch declaration.form {
 			case gradleDoubleQuotedDeclaration, gradleSingleQuotedDeclaration, gradlePlatformDeclaration:
 				coordinate := declaration.coordinate
-				if declaration.staticName != "" && (gradleVersionConfiguration.MatchString(configuration) || declaration.rootKey != "" && configuration == "androidTestUtil") {
+				if declaration.staticName != "" && (gradleVersionConfiguration.MatchString(configuration) || configuration == "add" || declaration.rootKey != "" && configuration == "androidTestUtil") {
 					coordinate = declaration.staticName
 					if version := cmp.Or(segment.versions[declaration.versionKey], literalVersions[segment.start+declaration.offset]); version != "" {
 						coordinate += ":" + version
@@ -232,6 +234,20 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		}
 	}
 
+	if strings.Contains(code, "dependencies.add") {
+		for line := range strings.SplitSeq(cleaned, "\n") {
+			m := gradleExplicitAdd.FindStringSubmatch(strings.TrimSpace(line))
+			if m == nil {
+				continue
+			}
+			group, q, ok := gradleAddCoordinate(m[1], kotlin)
+			if !ok || strings.Contains(q, "$") {
+				continue
+			}
+			dep, _ := gradleCoordinateDependency(q[1:len(q)-1], group, gradleDirectDependencies)
+			dependencies = appendUniqueDependency(dependencies, seen, dep.SourceGroup+"\x00"+dep.Name+"\x00"+dep.VersionConstraint, dep)
+		}
+	}
 	if hasGradleToolSettings(code) && !strings.HasPrefix(filepath.Base(path), "settings.gradle") {
 		tools, partial := gradleToolDependencies(cleaned, code, strings.HasSuffix(path, ".kts"), inherited, loadCatalog)
 		dependencies = append(dependencies, tools...)
@@ -432,7 +448,7 @@ type gradleDeclaration struct {
 	aliasComplete bool
 }
 
-func gradleDeclarationsInExtractionOrder(content, code string, kotlin bool) ([]gradleDeclaration, error) {
+func gradleDeclarationsInExtractionOrder(content, code string, kotlin bool, locals map[int]string, offset int) ([]gradleDeclaration, error) {
 	var declarations []gradleDeclaration
 	cursor := 0
 	for _, location := range gradleDeclarationHead.FindAllStringSubmatchIndex(code, -1) {
@@ -444,6 +460,28 @@ func gradleDeclarationsInExtractionOrder(content, code string, kotlin bool) ([]g
 			continue
 		}
 		argument, end, closure := gradleDeclarationArgument(content, code, location[3])
+		if configuration == "add" {
+			if content[location[2]:location[3]] != "add" {
+				continue
+			}
+			var ok bool
+			configuration, argument, ok = gradleAddCoordinate(argument, kotlin)
+			if !ok {
+				continue
+			}
+		} else if literal := locals[offset+location[2]]; literal != "" {
+			argument = literal
+		} else if gradleVersionConfiguration.MatchString(configuration) && strings.Contains(argument, ",") {
+			if args := gradleCoordinateList(argument, kotlin); len(args) > 1 {
+				for _, q := range args[:len(args)-1] {
+					d := classifyGradleDeclaration(q, kotlin)
+					d.configuration = configuration
+					d.offset = location[2]
+					declarations = append(declarations, d)
+				}
+				argument = args[len(args)-1]
+			}
+		}
 		declaration := classifyGradleDeclaration(argument, kotlin)
 		if declaration.form == gradleUnknownDeclaration {
 			continue
@@ -567,6 +605,9 @@ func gradleDeclarationArgument(content, code string, start int) (argument string
 			if current == '{' {
 				closure = index
 			} else if current == '\n' {
+				if !parenthesized && strings.HasSuffix(strings.TrimSpace(content[argumentStart:index]), ",") && gradleNextQuoted(content[index:]) {
+					continue
+				}
 				tail := strings.TrimLeft(content[index:], " \t\r\n")
 				if strings.HasPrefix(tail, "{") {
 					closure = len(content) - len(tail)
