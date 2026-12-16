@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,58.76,3391
+0,503f47b7,Baseline v1,0,0,0,0,0,0,46.83,3213
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,47.95,3844
 4,b38cbf4c,Compose variants v3,1434,3822,931,0,33697,0,50.97,3820
@@ -227,27 +227,27 @@
 232,cefe97a6,Extract Python setup requirements from nested sets and extra mappings v220,0,327,0,0,244567,0,50.86,4054
 233,056698ec,Link Gradle settings plugins and Maven platforms to project properties v221,104,116,0,0,244787,0,54.45,4136
 234,1ff016cd,Identify Gradle plugins with interpolated settings and Kotlin template versions v222,0,449,0,0,245236,0,56.11,4003
-235,0f30ff4f,Read Homebrew stable URLs and PyPI and Cargo source archives v223,0,503,117,0,245856,0,51.48,4071
-236,42b7589a,Read apt package pins after inherited Dockerfile package variables v225,0,346,0,0,246202,0,69.08,4380
-237,10b3c614,Read Python setup dependency tables and combined extras v228,0,326,0,0,246528,0,62.08,4064
-238,8a90df43,Link applied Gradle version scripts to included subprojects v230,13,194,113,0,246848,0,67.42,3978
-239,0315995b,Identify Homebrew release archives by class and filename v231,4,1141,1,0,247994,0,56.64,4063
-240,53fabd3f,"Read Dockerfile installer options, APK repository tags and APT wildcard pins v233",0,245,0,0,248239,0,53.09,4229
-241,50dffa80,"Link Gradle managed dependencies, forced versions and Kotlin source sets to root properties v234",1,108,108,0,248456,0,55.6,4417
-242,c814c0e4,Link Gradle root extra versions to child projects using interpolation and concatenation v236,0,268,79,0,248803,0,53.91,3780
-243,6dbdf58f,Read literal Python setup requirements from local lists and keyword mappings v237,6,188,7,0,249004,0,68.66,4083
-244,85f23fc5,Resolve literal Scala val versions in sbt dependency declarations v238,0,347,243,0,249594,0,54.36,3819
-245,2d3cb6f0,Read literal apt and apk packages after an ambiguous option argument v240,0,337,0,0,249931,0,57.44,4414
-246,e7c413fa,"Detect Bazel module fragments, Rust crates and container image pulls v241",8,118,95,0,250152,0,56.5,4095
-247,a80e75fc,Recognize Gradle version catalogs outside the gradle directory v242,5,146,133,0,250436,0,56.32,4072
-248,5e83aade,Read Gradle dependency coordinates in extra properties and exported maps v243,2,140,129,0,250707,0,60.99,3988
-249,e1b38819,Recognize Homebrew source archives with case and filename variations v244,0,272,0,0,250979,0,59.86,4130
-250,45c22e41,Read pinned Homebrew Git sources and nested GitHub archive tags v245,0,211,0,0,251190,0,57.23,4076
-251,0435e0a7,Resolve Maven versions from applied Gradle scripts and exported catalogs v246,9,115,107,0,251421,0,58.5,4109
-252,11c1b061,Recognize sbt JVM AutoPlugin settings and plugin names with runtime versions v247,153,95,0,0,251669,0,53.81,4105
-253,16ffabb9,Keep literal Dockerfile images and apt package names around template fields v251,0,247,0,0,251916,0,54.64,4109
-254,398fcb19,"Read nested Gradle dependency catalogs, lists and literal extra-property versions across 12 repositories v252",1,104,97,0,252118,0,55.62,4136
-255,a737a65a,"Read apt and apk package names in Dockerfile shell helpers, login shells and install commands across 23 repositories v254",0,162,2,0,252282,0,57.1,4173
-256,94cfaff7,"Read Python development requirements from uv, Hatch and PDM across 24 repositories v256",4,205,0,0,252491,0,62.23,4061
-257,7c40ec63,Read Gradle tool versions from plugin settings across 75 repositories v257,18,94,85,0,252688,0,62.27,4468
-258,9457e234,Identify 217 Homebrew release archive names without guessing versions v261,0,217,0,0,252905,0,61.73,4149
+235,0f30ff4f,Read Homebrew stable URLs and PyPI and Cargo source archives v223,0,629,117,0,245982,0,64.47,4260
+236,42b7589a,Read apt package pins after inherited Dockerfile package variables v225,0,346,0,0,246328,0,69.08,4380
+237,10b3c614,Read Python setup dependency tables and combined extras v228,0,326,0,0,246654,0,62.08,4064
+238,8a90df43,Link applied Gradle version scripts to included subprojects v230,13,194,113,0,246974,0,67.42,3978
+239,0315995b,Identify Homebrew release archives by class and filename v231,4,1295,1,0,248274,0,62.62,4118
+240,53fabd3f,"Read Dockerfile installer options, APK repository tags and APT wildcard pins v233",0,245,0,0,248519,0,53.09,4229
+241,50dffa80,"Link Gradle managed dependencies, forced versions and Kotlin source sets to root properties v234",1,108,108,0,248736,0,55.6,4417
+242,c814c0e4,Link Gradle root extra versions to child projects using interpolation and concatenation v236,0,268,79,0,249083,0,53.91,3780
+243,6dbdf58f,Read literal Python setup requirements from local lists and keyword mappings v237,6,188,7,0,249284,0,68.66,4083
+244,85f23fc5,Resolve literal Scala val versions in sbt dependency declarations v238,0,347,243,0,249874,0,54.36,3819
+245,2d3cb6f0,Read literal apt and apk packages after an ambiguous option argument v240,0,337,0,0,250211,0,57.44,4414
+246,e7c413fa,"Detect Bazel module fragments, Rust crates and container image pulls v241",8,118,95,0,250432,0,56.5,4095
+247,a80e75fc,Recognize Gradle version catalogs outside the gradle directory v242,5,146,133,0,250716,0,56.32,4072
+248,5e83aade,Read Gradle dependency coordinates in extra properties and exported maps v243,2,140,129,0,250987,0,60.99,3988
+249,e1b38819,Recognize Homebrew source archives with case and filename variations v244,0,272,0,0,251259,0,59.86,4130
+250,45c22e41,Read pinned Homebrew Git sources and nested GitHub archive tags v245,0,211,0,0,251470,0,57.23,4076
+251,0435e0a7,Resolve Maven versions from applied Gradle scripts and exported catalogs v246,9,115,107,0,251701,0,58.5,4109
+252,11c1b061,Recognize sbt JVM AutoPlugin settings and plugin names with runtime versions v247,153,95,0,0,251949,0,53.81,4105
+253,16ffabb9,Keep literal Dockerfile images and apt package names around template fields v251,0,247,0,0,252196,0,54.64,4109
+254,398fcb19,"Read nested Gradle dependency catalogs, lists and literal extra-property versions across 12 repositories v252",1,104,97,0,252398,0,55.62,4136
+255,a737a65a,"Read apt and apk package names in Dockerfile shell helpers, login shells and install commands across 23 repositories v254",0,162,2,0,252562,0,57.1,4173
+256,94cfaff7,"Read Python development requirements from uv, Hatch and PDM across 24 repositories v256",4,205,0,0,252771,0,62.23,4061
+257,7c40ec63,Read Gradle tool versions from plugin settings across 75 repositories v257,18,94,85,0,252968,0,62.27,4468
+258,9457e234,Identify 217 Homebrew release archive names without guessing versions v261,0,221,0,0,253189,0,61.69,4469
