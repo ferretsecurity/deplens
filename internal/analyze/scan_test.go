@@ -4140,6 +4140,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("ruby-gemfile-lock"),
 		DetectorID("ruby-gemspec"),
 		DetectorID("ruby-appraisal"),
+		DetectorID("xcodegen"),
 		DetectorID("swift-package"),
 		DetectorID("ios-podfile"),
 		DetectorID("ios-cartfile"),

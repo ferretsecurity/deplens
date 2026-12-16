@@ -1719,6 +1719,12 @@ dependencies. Backtick commands, percent word arrays and heredoc descriptions
 can contain globs or text resembling declarations. The scanner skips their
 contents without running Ruby or shell commands.
 
+## XcodeGen Swift packages
+
+In `project.yml` or `project.yaml` with a project name and a target map, Deplens reads the top-level `packages` map. Each key becomes a direct Swift dependency name with `source_group` set to `packages`. Local paths appear in `attributes.source_path` and Git URLs in `attributes.source_url`.
+
+For a remote package, `attributes.requirement` identifies the declared field, such as `from`, `exactVersion`, `branch` or `revision`. The literal value appears in `version_constraint`. Paired `minVersion` and `maxVersion` values produce a range such as `2.0.0 - 3.0.0`. The `raw` field contains the name and, when present, an `@` followed by the constraint.
+
 ## Meteor packages
 
 In `package.js`, Deplens looks for top-level `Package.describe` and `Npm.depends` calls. A literal object such as `Npm.depends({chalk: "5.3.0"})` produces a direct runtime dependency named `chalk` with `version_constraint` of `5.3.0`, `raw` of `chalk@5.3.0`, and `source_group` of `Npm.depends`. Git and local specifications follow the same rules as `package.json`. Deplens skips computed maps and never runs the JavaScript.
