@@ -137,8 +137,20 @@ services:
 	if err != nil {
 		t.Fatalf("Analyze: %v", err)
 	}
-	if result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 2 || len(result.Diagnostics) != 1 {
+	if result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 3 || len(result.Diagnostics) != 1 {
 		t.Fatalf("unexpected result: %+v", result)
+	}
+	d := dependencyByName(t, result.Dependencies, "worker")
+	if d.Version != "" || d.VersionConstraint != "latest" || d.Relationship != RelationshipInconclusive || d.Attributes["variable"] != "WORKER_IMAGE" || d.Attributes["default_operator"] != ":-" {
+		t.Fatal(d)
+	}
+}
+
+func TestComposeRejectsUnresolvedDefaults(t *testing.T) {
+	for _, raw := range []string{`$IMAGE`, `${IMAGE}`, `${IMAGE:-}`, `${IMAGE:-app:$VERSION}`, `${IMAGE:-app}:1`, `${IMAGE:+app}`, `${IMAGE:?app}`, `${IMAGE:-app@sha256:abcd}`, `$${IMAGE:-foo}`, `${IMAGE:-${ALT:-foo}}`, `${IMAGE:-bad name}`} {
+		if _, ok := composeDefaultDependency(raw); ok {
+			t.Errorf("accepted %q", raw)
+		}
 	}
 }
 

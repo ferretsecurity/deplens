@@ -1072,6 +1072,16 @@ The Docker Compose detector also reads variants such as `compose.dev.yaml`,
 a top-level `services` mapping. Each file is analyzed independently without
 merging overrides or expanding environment variables.
 
+When an image is a complete expression such as `${IMAGE:-redis:7}` or
+`${IMAGE-redis:7}`, Deplens reports the literal default as a conditional
+runtime reference. The raw expression stays in `raw`. The tag is a
+`version_constraint`, and `version` stays empty. The `default_image`
+attribute preserves the entire fallback, including any digest. The
+`variable` and `default_operator` attributes distinguish an unset variable
+(`-`) from an unset or empty variable (`:-`). The relationship is
+`inconclusive`, and the interpolation diagnostic remains. Nested expressions
+and defaults that contain only part of an image remain unresolved.
+
 ## Kustomize images
 
 For each `images` entry in a Kustomization or Component, `kustomize-images`

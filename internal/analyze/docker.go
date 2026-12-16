@@ -350,6 +350,32 @@ func dockerImageDependency(raw string) (DependencyReference, bool) {
 	return dependency, true
 }
 
+// Only a complete, literal default identifies a candidate image offline.
+var composeImageDefault = regexp.MustCompile(`^\$\{([A-Za-z_][A-Za-z0-9_]*)(:-|-)([^$\s{}]+)\}$`)
+
+func composeDefaultDependency(raw string) (DependencyReference, bool) {
+	parts := composeImageDefault.FindStringSubmatch(raw)
+	if parts == nil {
+		return DependencyReference{}, false
+	}
+	if _, err := reference.Parse(parts[3]); err != nil {
+		return DependencyReference{}, false
+	}
+	dep, ok := dockerImageDependency(parts[3])
+	if !ok {
+		return DependencyReference{}, false
+	}
+	dep.Raw = raw
+	dep.VersionConstraint, dep.Version = dep.Version, ""
+	dep.Relationship = RelationshipInconclusive
+	dep.Attributes = map[string]string{
+		"default_image":    parts[3],
+		"variable":         parts[1],
+		"default_operator": parts[2],
+	}
+	return dep, true
+}
+
 func (p dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	base := filepath.Base(path)
 	stem := strings.TrimSuffix(base, filepath.Ext(base))
@@ -409,17 +435,22 @@ func (p dockerComposeParser) Analyze(path string, content []byte) (sourceAnalyze
 			continue
 		}
 		hasImage = true
+		var dependency DependencyReference
 		if strings.Contains(image, "$") {
 			incomplete = append(incomplete, fmt.Sprintf("services.%s.image contains unresolved interpolation: %s", serviceName, image))
-			continue
-		}
-		dependency, ok := dockerImageDependency(image)
-		if !ok {
-			incomplete = append(incomplete, fmt.Sprintf("services.%s.image could not be parsed: %s", serviceName, image))
-			continue
+			dependency, ok = composeDefaultDependency(image)
+			if !ok {
+				continue
+			}
+		} else {
+			dependency, ok = dockerImageDependency(image)
+			if !ok {
+				incomplete = append(incomplete, fmt.Sprintf("services.%s.image could not be parsed: %s", serviceName, image))
+				continue
+			}
+			dependency.Relationship = RelationshipDirect
 		}
 		dependency.SourceGroup = "services." + serviceName + ".image"
-		dependency.Relationship = RelationshipDirect
 		dependency.Scope = ScopeRuntime
 		dependencies = append(dependencies, dependency)
 	}

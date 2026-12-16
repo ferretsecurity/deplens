@@ -1,0 +1,7 @@
+services:
+  db:
+    image: ${DB_IMAGE-redis:7}
+  api:
+    image: ${API_IMAGE:-registry.example:5000/org/api:2.1@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}
+  worker:
+    image: alpine:3.20
