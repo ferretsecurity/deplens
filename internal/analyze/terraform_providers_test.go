@@ -125,3 +125,37 @@ data "kubernetes_pod" "imported" {
 		t.Fatal(want)
 	}
 }
+
+func TestTerraformDockerImageContext(t *testing.T) {
+	got, err := (terraformProvidersParser{}).Analyze("images.tofu", []byte(`
+resource "docker_image" "built" {
+ name = "output:1"
+ dynamic "build" {
+   for_each = var.sources
+   content { context = build.value }
+ }
+}
+resource "docker_image" "unknown" { name = var.image }
+resource "docker_registry_image" "push" { name = "output:2" }
+data "docker_image" "local" { name = "output:3" }
+resource "docker_service" "web" {
+ image = "output:4"
+ container_spec { image = "output:5" }
+ task_spec {
+  container_spec { image = "busybox:1" }
+ }
+}
+`))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(got, err)
+	}
+	var images []string
+	for _, d := range got.Dependencies {
+		if d.PackageType == "docker" {
+			images = append(images, d.Raw)
+		}
+	}
+	if len(images) != 1 || images[0] != "busybox:1" {
+		t.Fatal(images)
+	}
+}

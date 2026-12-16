@@ -28,22 +28,46 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 	var incomplete []string
 	declared := make(map[string]bool)
 	implied := make(map[string]bool)
-	addImage := func(body *hclsyntax.Body, group string) {
-		if attr := body.Attributes["image"]; attr != nil {
-			if dep, ok := terraformContainerImage(attr.Expr, group+".image"); ok {
+	addImage := func(body *hclsyntax.Body, group, field string) {
+		if attr := body.Attributes[field]; attr != nil {
+			path := group + "." + field
+			if dep, ok := terraformContainerImage(attr.Expr, path); ok {
 				deps = append(deps, dep)
 			} else {
-				incomplete = append(incomplete, group+".image is not a literal registry image")
+				incomplete = append(incomplete, path+" is not a literal registry image")
 			}
 		}
 	}
 	for _, block := range file.Body.(*hclsyntax.Body).Blocks {
-		if block.Type == "resource" && len(block.Labels) == 2 {
+		if len(block.Labels) == 2 && (block.Type == "resource" || block.Type == "data") {
 			kind := block.Labels[0]
-			if kind == "docker_container" {
-				addImage(block.Body, kind+"."+block.Labels[1])
-			} else if path := terraformPodSpecPath(kind); path != nil {
-				terraformPodContainers(block.Body, kind+"."+block.Labels[1], path, addImage)
+			group := kind + "." + block.Labels[1]
+			switch {
+			case block.Type == "data":
+				if kind == "docker_registry_image" {
+					addImage(block.Body, "data."+group, "name")
+				}
+			case kind == "docker_container":
+				addImage(block.Body, group, "image")
+			case kind == "docker_image":
+				if !terraformImageBuild(block.Body) {
+					addImage(block.Body, group, "name")
+				}
+			case kind == "docker_service":
+				for _, task := range block.Body.Blocks {
+					if task.Type != "task_spec" || len(task.Labels) != 0 {
+						continue
+					}
+					for _, spec := range task.Body.Blocks {
+						if spec.Type == "container_spec" && len(spec.Labels) == 0 {
+							addImage(spec.Body, group+".task_spec.container_spec", "image")
+						}
+					}
+				}
+			default:
+				if path := terraformPodSpecPath(kind); path != nil {
+					terraformPodContainers(block.Body, group, path, addImage)
+				}
 			}
 		}
 		if block.Type == "module" && len(block.Labels) == 1 {
@@ -101,6 +125,16 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 	return semanticAnalyzerResult(deps, incomplete), nil
 }
 
+// A build names its output image, not a registry dependency.
+func terraformImageBuild(body *hclsyntax.Body) bool {
+	if body.Attributes["build"] != nil {
+		return true
+	}
+	return slices.ContainsFunc(body.Blocks, func(b *hclsyntax.Block) bool {
+		return b.Type == "build" || (b.Type == "dynamic" && len(b.Labels) == 1 && b.Labels[0] == "build")
+	})
+}
+
 func terraformPodSpecPath(kind string) []string {
 	switch strings.TrimSuffix(kind, "_v1") {
 	case "kubernetes_pod":
@@ -115,7 +149,7 @@ func terraformPodSpecPath(kind string) []string {
 
 // Follow only the pod spec of a supported resource. Other nested blocks can
 // contain unrelated attributes named image.
-func terraformPodContainers(body *hclsyntax.Body, group string, path []string, visit func(*hclsyntax.Body, string)) {
+func terraformPodContainers(body *hclsyntax.Body, group string, path []string, visit func(*hclsyntax.Body, string, string)) {
 	var containers, initContainers int
 	for _, block := range body.Blocks {
 		if len(block.Labels) != 0 {
@@ -129,10 +163,10 @@ func terraformPodContainers(body *hclsyntax.Body, group string, path []string, v
 		}
 		switch block.Type {
 		case "container":
-			visit(block.Body, fmt.Sprintf("%s.container[%d]", group, containers))
+			visit(block.Body, fmt.Sprintf("%s.container[%d]", group, containers), "image")
 			containers++
 		case "init_container":
-			visit(block.Body, fmt.Sprintf("%s.init_container[%d]", group, initContainers))
+			visit(block.Body, fmt.Sprintf("%s.init_container[%d]", group, initContainers), "image")
 			initContainers++
 		}
 	}

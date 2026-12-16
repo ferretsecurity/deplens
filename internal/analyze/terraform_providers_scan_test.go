@@ -147,3 +147,25 @@ func TestScanTerraformKubernetesImages(t *testing.T) {
 		}
 	}
 }
+
+func TestScanTerraformDockerPulls(t *testing.T) {
+	result, err := Scan("../../testdata/terraform/docker-pulls", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "main.tf")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 4 {
+		t.Fatal(s)
+	}
+	dependencyByName(t, s.Dependencies, "hashicorp/docker")
+	for _, tc := range []struct{ name, tag, group string }{
+		{"nginx", "1.27", "docker_image.web.name"},
+		{"alpine", "3.20", "data.docker_registry_image.base.name"},
+		{"registry.example:5000/team/app", "v2", "docker_service.app.task_spec.container_spec.image"},
+	} {
+		d := dependencyByName(t, s.Dependencies, tc.name)
+		if d.Version != tc.tag || d.SourceGroup != tc.group || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect || d.PackageType != "docker" {
+			t.Fatal(d)
+		}
+	}
+}

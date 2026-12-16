@@ -26,7 +26,7 @@ Babashka `bb.edn` shares the Clojure EDN detector for top-level dependencies and
 
 Gradle inventories named `gradle/*.versions.toml` catalogs and dependency maps in Groovy extra properties and scoped `ext` blocks. It also recognizes `rootProject.ext` catalogs and local maps exported to dependency properties. It resolves simple literal version variables in these maps. Indexed versions can come from an earlier literal map in the same top-level `ext` block. It also retains literal Maven names when the version is a variable in a standard dependency configuration. Gradle resolution strategies expose forced Maven versions as constraints. Kotlin DSL builds can also reference versions in an adjacent extra properties block. See [shared Gradle scripts](docs/dependency-reference.md#shared-gradle-scripts).
 
-Terraform and OpenTofu scans also extract static image references from `docker_container` resources and Kubernetes pod specifications.
+Terraform and OpenTofu scans also extract static image references from Docker containers, image pulls, registry lookups, services and Kubernetes pod specifications.
 
 The gemspec detector reads literal dependency names including Ruby `%q` forms and skips commands and file globs. See [Ruby gemspec literals](docs/dependency-reference.md#ruby-gemspec-literals).
 

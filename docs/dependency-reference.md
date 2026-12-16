@@ -108,6 +108,8 @@ Deplens reads modules present in the scan tree without downloading modules.
 
 For a `docker_container` resource, a static `image` such as `ubuntu:22.04` adds a direct runtime Docker dependency. Its `source_group` is `docker_container.<label>.image`. Tags use `version` and digests use `attributes.digest`. Unresolved expressions, full image IDs and invalid image references produce a partial extraction warning.
 
+The same image fields apply to `docker_image.<label>.name`, `data.docker_registry_image.<label>.name` and `docker_service.<label>.task_spec.container_spec.image`. For `docker_image` resources with a build configuration, the name identifies a local output and is skipped.
+
 Terraform and OpenTofu also report literal images from `container` and `init_container` blocks in Kubernetes pods, deployments, stateful sets, daemon sets, replication controllers, jobs and cron jobs, including their `_v1` forms. The source group follows the pod specification, for example `kubernetes_deployment_v1.web.spec.template.spec.container[0].image`. Each container type has its own zero-based index. Dynamic image expressions remain unresolved.
 
 A module call has `source_group` of `module`, the source string in `raw`
