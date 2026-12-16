@@ -1719,6 +1719,10 @@ dependencies. Backtick commands, percent word arrays and heredoc descriptions
 can contain globs or text resembling declarations. The scanner skips their
 contents without running Ruby or shell commands.
 
+## Maven wrapper scripts
+
+In `mvnw` and `mvnw.cmd`, Deplens reads the Apache Maven Wrapper startup banner in the first 40 lines of scripts that mention `maven-wrapper.properties`. For example, a banner ending in `version 3.3.4` identifies `org.apache.maven.wrapper:maven-wrapper` at version `3.3.4`. This direct build reference stores the banner in `raw` and uses `source_group` of `wrapper-script`. The Maven distribution version comes from the properties file. Deplens never runs the script.
+
 ## Maven wrapper downloads
 
 In `.mvn/wrapper/maven-wrapper.properties`, `distributionUrl` identifies the

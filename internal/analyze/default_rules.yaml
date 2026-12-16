@@ -551,6 +551,13 @@ rules:
     path-glob: '**/.mvn/wrapper/maven-wrapper.properties'
     analyzer:
       type: maven-wrapper
+  - id: java-maven-wrapper-script
+    package-type: maven
+    form: tool-config
+    roles: [configuration]
+    filename-regex: '^mvnw(\.cmd)?$'
+    analyzer:
+      type: maven-wrapper-script
   - id: scala-sbt-build
     package-type: maven
     form: build-definition

@@ -198,6 +198,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newBazelModuleParser)
 	case "gradle-wrapper":
 		return decodeAndCreate(raw.Analyzer, newGradleWrapperParser)
+	case "maven-wrapper-script":
+		return decodeAndCreate(raw.Analyzer, newMavenWrapperScriptParser)
 	case "maven-wrapper":
 		return decodeAndCreate(raw.Analyzer, newMavenWrapperParser)
 	case "gradle-script":
