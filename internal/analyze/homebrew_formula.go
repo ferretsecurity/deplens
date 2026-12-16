@@ -24,6 +24,9 @@ var (
 	formulaLiteral       = regexp.MustCompile(`^(?:"([^"\\]+)"|'([^'\\]+)')(.*)$`)
 	formulaReleaseName   = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 	formulaReleaseSuffix = regexp.MustCompile(`^(?i:[-_](?:v|everywhere-src-)?([0-9]+(?:\.[0-9]+)+)(?:-src|-source|\.src|\.orig)?)\.(?:tar\.(?:gz|xz|bz2|zst|lz)|tgz|zip)$`)
+	formulaNestedTag     = regexp.MustCompile(`^/([\w.-]+/[\w.-]+)/archive/refs/tags/([\w.+-]+(?:/[\w.+-]+)+)\.(?:tar\.(?:gz|bz2|xz)|zip)$`)
+	formulaGitRepository = regexp.MustCompile(`^/([\w.+-]+(?:/[\w.+-]+)*)\.git$`)
+	formulaGitPin        = regexp.MustCompile(`^,\s*tag:\s*"([\w.+/-]+)",\s*revision:\s*"([a-fA-F0-9]{40})"$`)
 	formulaArchive       = regexp.MustCompile(`^/([^/]+/[^/]+)/(?:archive/(?:refs/tags/)?([^/]+)\.(?:tar\.(?:gz|bz2|xz)|zip)|releases/download/([^/]+)/[^/]+)$`)
 	formulaPyPI          = regexp.MustCompile(`^/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/([A-Za-z0-9]+(?:[_.]+[A-Za-z0-9]+)*)-([0-9]+(?:\.[0-9]+)+)\.tar\.gz$`)
 	formulaPyPISeparator = regexp.MustCompile(`[_.]+`)
@@ -39,7 +42,8 @@ func (homebrewFormulaParser) Analyze(file string, content []byte) (sourceAnalyze
 	indent := ""
 	stableIndent := ""
 	inStable := false
-	for i, line := range strings.Split(string(content), "\n") {
+	lines := strings.Split(string(content), "\n")
+	for i, line := range lines {
 		trim := strings.TrimSpace(line)
 		if trim == "" || strings.HasPrefix(trim, "#") {
 			continue
@@ -112,6 +116,9 @@ func (homebrewFormulaParser) Analyze(file string, content []byte) (sourceAnalyze
 		if field[2] == "url" {
 			dep, ok := formulaSource(value, formula)
 			if ok {
+				if strings.HasSuffix(value, ".git") && strings.HasPrefix(suffix, ",") {
+					formulaGitSource(&dep, suffix, lines[i+1:])
+				}
 				deps = append(deps, dep)
 			} else {
 				messages = append(messages, fmt.Sprintf("line %d: unsupported source URL", i+1))
@@ -156,6 +163,10 @@ func formulaSource(raw, formula string) (DependencyReference, bool) {
 			dep.PackageType = "github"
 			dep.Name = m[1]
 			dep.Version = m[2] + m[3]
+		} else if !strings.ContainsAny(raw, "?#%") {
+			if m := formulaNestedTag.FindStringSubmatch(u.Path); m != nil && formulaGitPath(m[1]) && formulaGitPath(m[2]) {
+				dep.PackageType, dep.Name, dep.Version = "github", m[1], m[2]
+			}
 		}
 	case "files.pythonhosted.org":
 		if m := formulaPyPI.FindStringSubmatch(u.EscapedPath()); m != nil {
@@ -192,4 +203,48 @@ func formulaSource(raw, formula string) (DependencyReference, bool) {
 		}
 	}
 	return dep, true
+}
+
+// Only consume literal tag and revision arguments on this URL declaration.
+// Homebrew's separate formula revision is unrelated to the Git commit.
+func formulaGitSource(dep *DependencyReference, suffix string, following []string) {
+	if strings.ContainsAny(dep.Raw, "?#%") {
+		return
+	}
+	u, err := url.Parse(dep.Raw)
+	if err != nil || u.Scheme != "https" || u.Port() != "" {
+		return
+	}
+	repo := formulaGitRepository.FindStringSubmatch(u.Path)
+	if repo == nil || !formulaGitPath(repo[1]) {
+		return
+	}
+	for i := 0; i < 2 && i < len(following) && strings.HasSuffix(suffix, ","); i++ {
+		suffix += " " + strings.TrimSpace(following[i])
+	}
+	pin := formulaGitPin.FindStringSubmatch(suffix)
+	if pin == nil || !formulaGitPath(pin[1]) {
+		return
+	}
+	if strings.EqualFold(u.Host, "github.com") {
+		if strings.Count(repo[1], "/") != 1 {
+			return
+		}
+		dep.PackageType, dep.Name = "github", repo[1]
+	} else {
+		dep.PackageType = "generic"
+		dep.Name = strings.ToLower(u.Host) + "/" + repo[1]
+	}
+	dep.OriginKind, dep.Version = OriginGit, pin[1]
+	dep.Attributes["source_ref"] = pin[2]
+	dep.Attributes["source_ref_kind"] = "revision"
+}
+
+func formulaGitPath(value string) bool {
+	for part := range strings.SplitSeq(value, "/") {
+		if part == "" || strings.HasPrefix(part, ".") || strings.Contains(part, "..") || strings.HasSuffix(part, ".") || strings.HasSuffix(part, ".lock") {
+			return false
+		}
+	}
+	return true
 }

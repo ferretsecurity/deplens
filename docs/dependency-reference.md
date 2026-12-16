@@ -1685,6 +1685,16 @@ and version `1.2.0`. Cargo archives on `static.crates.io` must repeat the crate
 name in the directory and filename, as in `crates/tool/tool-1.2.3.crate`.
 Both formats support dotted numeric versions.
 
+GitHub archives under `/archive/refs/tags/` preserve the full tag, including
+slashes. For example, `releases/cli/v2.1.tar.gz` gives version `releases/cli/v2.1`.
+
+An HTTPS `.git` URL followed by a literal double-quoted `tag:` and a
+double-quoted 40-digit hexadecimal `revision:` gives a Git reference.
+For `https://github.com/acme/tool.git`, the name is `acme/tool`. Other
+hosts use the hostname and repository path, such as `git.example.org/acme/tool`.
+The tag supplies the version. The commit is stored in `source_ref` with
+`source_ref_kind` set to `revision`.
+
 Outside those hosts, a literal release archive such as
 `https://example.org/tiny-tool-1.2.3.tar.xz` in `tiny-tool.rb` with class
 `TinyTool` yields the generic package `tiny-tool` and archive version
