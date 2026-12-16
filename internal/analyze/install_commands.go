@@ -15,7 +15,14 @@ var apkInstallPackage = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9+_.-]*)(?:@[A
 
 // A package-shaped word with a fixed prefix cannot itself be an option.
 // Skip the unresolved operand without assigning it a package name.
-var systemPackagePattern = regexp.MustCompile(`^"?[a-zA-Z0-9][a-zA-Z0-9+.:_=-]*(?:(?:\*|\$[a-zA-Z_]\w*|\$\{[a-zA-Z_]\w*\})[a-zA-Z0-9+.:_=-]*)+"?$`)
+var systemPackagePattern = regexp.MustCompile(`^"?[a-zA-Z0-9][a-zA-Z0-9+.:_=-]*(?:(?:\*|\$[a-zA-Z_]\w*|\$\{[a-zA-Z_]\w*(?:/[.]/-)?\})[a-zA-Z0-9+.:_=-]*)+"?$`)
+
+// A file glob with a path prefix expands to paths, never to option names.
+var localArchiveGlob = regexp.MustCompile(`^\.?/(?:[\w.+-]+/)*[\w.+-]*\*\.(?:deb|apk)$`)
+var debArchitecturePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]*:"\$[a-zA-Z_]\w*"$`)
+var apkArchOption = regexp.MustCompile(`^--arch=\$\{[a-zA-Z_]\w*\}$`)
+
+var conditionalVersionOperand = regexp.MustCompile(`^"?[a-z0-9][a-z0-9+.-]*\$\{\w+:\+~?=\$(?:\w+|\{\w+\})\}"?$`)
 
 var bareShellVariable = regexp.MustCompile(`^\$(?:[a-zA-Z_][a-zA-Z0-9_]*|\{[a-zA-Z_][a-zA-Z0-9_]*\})$`)
 
@@ -78,12 +85,12 @@ var installOptions = map[string]commandOptions{
 		flags: strings.Fields(`-y -V -U --force-yes --yes --assume-yes -q --quiet --no-install-recommends --no-install-suggests
 			--allow-downgrades --allow-remove-essential --allow-change-held-packages --allow-unauthenticated --reinstall
 			--download-only -d --fix-broken -f --no-remove --only-upgrade --no-upgrade
-			--ignore-missing --fix-missing --update`),
+			--ignore-missing --fix-missing --update --show-progress --mark-auto --auto-remove --upgrade`),
 		valued: strings.Fields(`-o --option -c --config-file -t --target-release --snapshot`),
 	},
 	"apk": {
 		flags: strings.Fields(`--no-cache --update-cache -U --upgrade -u --latest -l --quiet -q --verbose -v
-			--allow-untrusted --no-interactive --no-progress --initdb --no-scripts --simulate -s --update`),
+			-f --force --progress --allow-untrusted --no-interactive --no-progress --initdb --no-scripts --simulate -s --update`),
 		valued: strings.Fields(`--virtual -t --repository -X --root -p --arch --keys-dir --repositories-file --cache-dir`),
 	},
 	"pypi": {
@@ -175,7 +182,7 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 	var dependencies []DependencyReference
 	for i := 1; i < len(words); i++ {
 		word := words[i]
-		if word.optionalAptFlag && installed && packageType == "deb" {
+		if (word.optionalAptFlag && installed && packageType == "deb") || (word.apkArch && options && packageType == "apk") {
 			continue
 		}
 		if !word.literal && installed && packageType == "deb" && word.debPin != "" {

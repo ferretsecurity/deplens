@@ -12,6 +12,7 @@ type shellWord struct {
 	debPin          string
 	packagePattern  bool
 	optionalAptFlag bool
+	apkArch         bool
 	bareVariable    bool
 }
 
@@ -57,6 +58,48 @@ func (commands commandSet) shellPackages(script, group string) (commandPackages,
 	return commands.shellPackagesWithPins(script, group, nil)
 }
 
+// The shell parser includes a following && or || chain in a function's
+// body. Keep those commands visible even when the function is never used.
+// Only inspect a helper's block when the next statement calls it directly.
+func dockerFunctionBlocks(tree *syntax.File) map[*syntax.FuncDecl]*syntax.Block {
+	var blocks map[*syntax.FuncDecl]*syntax.Block
+	for i, stmt := range tree.Stmts {
+		fn, ok := stmt.Cmd.(*syntax.FuncDecl)
+		if !ok || stmt.Background || stmt.Negated {
+			continue
+		}
+		body := fn.Body
+		for {
+			chain, ok := body.Cmd.(*syntax.BinaryCmd)
+			if !ok || (chain.Op != syntax.AndStmt && chain.Op != syntax.OrStmt) {
+				break
+			}
+			body = chain.X
+		}
+		block, ok := body.Cmd.(*syntax.Block)
+		if !ok {
+			continue
+		}
+		if blocks == nil {
+			blocks = make(map[*syntax.FuncDecl]*syntax.Block)
+		}
+		if body != fn.Body {
+			blocks[fn] = block
+			continue
+		}
+		if i+1 < len(tree.Stmts) {
+			next := tree.Stmts[i+1]
+			if chain, ok := next.Cmd.(*syntax.BinaryCmd); ok && (chain.Op == syntax.AndStmt || chain.Op == syntax.OrStmt) {
+				next = chain.X
+			}
+			if call, ok := next.Cmd.(*syntax.CallExpr); ok && len(call.Args) > 0 && call.Args[0].Lit() == fn.Name.Value {
+				blocks[fn] = nil
+			}
+		}
+	}
+	return blocks
+}
+
 func (commands commandSet) shellPackagesWithPins(script, group string, pins map[string]bool) (commandPackages, error) {
 	tree, err := syntax.NewParser().Parse(strings.NewReader(script), "")
 	if err != nil {
@@ -67,12 +110,24 @@ func (commands commandSet) shellPackagesWithPins(script, group string, pins map[
 	if commands&commandSystemPackages != 0 {
 		flagStart, flagName = aptFlagBinding(script)
 	}
+	var blocks map[*syntax.FuncDecl]*syntax.Block
+	if commands&commandSystemPackages != 0 {
+		blocks = dockerFunctionBlocks(tree)
+	}
+	var skip *syntax.Block
 	functions := make(map[string]bool)
 	syntax.Walk(tree, func(node syntax.Node) bool {
 		switch node := node.(type) {
 		case *syntax.FuncDecl:
 			functions[node.Name.Value] = true
-			return false
+			block, ok := blocks[node]
+			skip = block
+			return ok
+		case *syntax.Block:
+			if node == skip {
+				skip = nil
+				return false
+			}
 		case *syntax.CmdSubst, *syntax.ProcSubst, *syntax.Redirect:
 			return false
 		case *syntax.CallExpr:
@@ -97,7 +152,9 @@ func (commands commandSet) shellPackagesWithPins(script, group string, pins map[
 					arg.optionalAptFlag = bound && (raw == "$"+flagName || raw == "${"+flagName+"}")
 					arg.debPin = debUnresolvedPin(raw)
 					arg.bareVariable = bareShellVariable.MatchString(raw)
-					arg.packagePattern = systemPackagePattern.MatchString(raw)
+					arg.packagePattern = systemPackagePattern.MatchString(raw) || localArchiveGlob.MatchString(raw) ||
+						debArchitecturePattern.MatchString(raw) || conditionalVersionOperand.MatchString(raw)
+					arg.apkArch = apkArchOption.MatchString(raw)
 					if pinned && strings.HasPrefix(raw, "${") && strings.HasSuffix(raw, "}") && pins[raw[2:len(raw)-1]] {
 						arg.packagePattern = true
 					}
