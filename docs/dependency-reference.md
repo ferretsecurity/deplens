@@ -1561,6 +1561,14 @@ Registry tables with a literal `version` also preserve comma-separated
 and custom categories retain their raw entries and source groups. Custom
 `toml` rules keep their existing behavior.
 
+## asdf tools
+
+In `.tool-versions`, each literal selector is a direct, generic build requirement
+in the `tool-versions` source group. For example, `nodejs 22 20 system` yields
+two references named `nodejs` with `version_constraint` values `22` and `20`.
+The scanner preserves fallback order and leaves `version` empty. It ignores
+comments and `system`. Local paths, Git refs and expressions are unsupported.
+
 ## mise tools
 
 In `mise.toml` and `.mise.toml`, Deplens reads string selectors from the

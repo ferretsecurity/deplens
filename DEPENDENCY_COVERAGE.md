@@ -250,6 +250,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `google-cloud-build` | `automation-definition` | `configuration, usage` | `google-cloud-build` | select, recognize, extract literal step images, normalize |
 | `devcontainer` | `tool-config` | `configuration, usage` | `devcontainer` | select, recognize, extract images, OCI features and explicit tool versions |
 | `tool-version-file` | `tool-config` | `configuration, constraint` | `tool-version-file` | select, recognize, extract numeric Node, Python, Ruby, Bun, Terraform and Bazel versions plus Rust toolchain channels |
+| [`asdf-tools`](docs/dependency-reference.md#asdf-tools) | `tool-config` | `configuration, constraint` | `asdf-tools` | select, recognize and extract literal tool selectors |
 | [`mise-tools`](docs/dependency-reference.md#mise-tools) | `tool-config` | `configuration, constraint` | `mise-tools` | select, recognize and extract literal tool selectors |
 | `terraform-lock` | `lockfile` | `resolution, integrity` | `terraform-lock` | select, recognize, extract, normalize, relate |
 | `unity-packages-manifest` | `manifest` | `declaration, constraint` | `json` | select, recognize, assess-presence |

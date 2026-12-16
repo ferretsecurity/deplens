@@ -15,7 +15,7 @@ type miseParser struct{}
 func newMiseParser(struct{}) (sourceAnalyzer, error) { return miseParser{}, nil }
 
 var miseToolName = regexp.MustCompile(`^@?[a-zA-Z0-9_][a-zA-Z0-9_.+-]*(?:/[a-zA-Z0-9_][a-zA-Z0-9_.+-]*)*$`)
-var miseSelector = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_+.-]*$`)
+var literalToolToken = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_+.-]*$`)
 
 func (miseParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	var config map[string]any
@@ -35,7 +35,7 @@ func (miseParser) Analyze(path string, content []byte) (sourceAnalyzerResult, er
 			name = key
 			backend = ""
 		}
-		if !miseToolName.MatchString(name) || !miseSelector.MatchString(selector) || selector == "system" || (qualified && !miseSelector.MatchString(backend)) {
+		if !miseToolName.MatchString(name) || !literalToolToken.MatchString(selector) || selector == "system" || (qualified && !literalToolToken.MatchString(backend)) {
 			if len(notes) == 0 {
 				notes = append(notes, "Some mise tools lack a supported literal name or version selector")
 			}
