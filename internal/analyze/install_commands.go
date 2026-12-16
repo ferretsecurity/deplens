@@ -101,6 +101,14 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 	if len(words) == 0 || !words[0].literal {
 		return nil
 	}
+	// In Docker RUN, plain sudo puts the executable in the next word.
+	// Leave sudo options and environment assignments uninterpreted.
+	if commands&commandSystemPackages != 0 && words[0].value == "sudo" {
+		if len(words) < 2 || !words[1].literal {
+			return nil
+		}
+		words = words[1:]
+	}
 	executable := words[0].value
 	if strings.Contains(executable, "/") && !strings.HasPrefix(executable, "/") {
 		return nil

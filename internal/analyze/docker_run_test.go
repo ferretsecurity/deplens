@@ -13,6 +13,10 @@ func TestDockerfileRunPackages(t *testing.T) {
 		name, recipe string
 		want         []string
 	}{
+		{"sudo installers", `RUN sudo apt install -y jq; sudo /usr/bin/apt-get install curl=8.0; sudo apk add bash; sudo pip install requests`, []string{"apk:bash", "deb:curl=8.0", "deb:jq", "pypi:requests"}},
+		{"sudo exec", `RUN ["sudo","apt-get","install","git"]`, []string{"deb:git"}},
+		{"sudo noncommands", `RUN echo sudo apt install fake; sudo -u root apt install fake; sudo "$cmd" install fake; sudo ./apt install fake; sudo; sudo apt remove fake; sudo apt install $FLAGS fake`, nil},
+		{"sudo function", `RUN sudo() { echo "$@"; }; sudo apt install fake`, nil},
 		{"apt flags", `RUN apt-get -qqUy install jq; apt install -y -V curl; apt-get install --force-yes git`, []string{"deb:curl", "deb:git", "deb:jq"}},
 		{"version expansions", `RUN apt install libc6:amd64=$LIBC "jq=${JQ}" curl="$CURL" git=${GIT}`, []string{"deb:curl=$CURL", "deb:git=${GIT}", "deb:jq=${JQ}", "deb:libc6:amd64=$LIBC"}},
 		{"unknown operands", `RUN apt install $NAME=$VER; apt install foo=$(echo bad); apt install foo=${BAR:-2}; apt install -o foo=$VERSION; apt install --unknown foo=$VERSION; pip install foo=$VER; apk add foo=$VER`, nil},
@@ -176,6 +180,26 @@ RUN apk add curl
 		d := dependencyByName(t, deps, name)
 		if d.PackageType != "apk" || d.Scope != ScopeBuild || d.SourceGroup != "RUN" {
 			t.Fatalf("unexpected package %+v", d)
+		}
+	}
+}
+
+func TestScanDockerSudo(t *testing.T) {
+	result, err := Scan("../../testdata/docker-sudo", nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatal(result, err)
+	}
+	deps := sourceForPath(t, result, "Dockerfile").Dependencies
+	if len(deps) != 2 {
+		t.Fatal(deps)
+	}
+	for _, name := range []string{"git", "curl"} {
+		d := dependencyByName(t, deps, name)
+		if d.PackageType != "deb" || d.Scope != ScopeBuild || d.SourceGroup != "RUN" || d.Version != "" {
+			t.Fatal(d)
+		}
+		if name == "curl" && d.Raw != "curl=$CURL_VERSION" {
+			t.Fatal(d)
 		}
 	}
 }
