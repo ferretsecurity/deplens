@@ -47,3 +47,18 @@ func TestScanFormulaPackageArchives(t *testing.T) {
 		}
 	}
 }
+
+func TestScanFormulaOriginalSourceArchive(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "Formula", "t", "tiny-tool.rb"), `class TinyTool < Formula
+  url "https://example.org/Tiny-Tool_2.4.orig.tar.gz"
+end`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := dependencyByName(t, result.Sources[0].Dependencies, "tiny-tool")
+	if d.Version != "2.4" || d.SourceGroup != "url" || d.Relationship != RelationshipInconclusive {
+		t.Fatal(d)
+	}
+}

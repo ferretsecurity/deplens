@@ -115,3 +115,29 @@ end`
 		t.Fatal(result, err)
 	}
 }
+
+func TestFormulaReleaseArchiveVariants(t *testing.T) {
+	for _, tc := range []struct{ formula, archive string }{
+		{"tiny-tool", "Tiny-Tool-1.2.3.tar.gz"},
+		{"tool", "tool_1.2.3.orig.tar.xz"},
+		{"tool", "tool_v1.2.3.zip"},
+		{"tool", "tool-v1.2.3.tar.bz2"},
+		{"tool", "tool-1.2.3-Source.tar.gz"},
+		{"tool", "tool-1.2.3.src.tgz"},
+		{"tool", "tool-1.2.3-src.zip"},
+		{"tool", "tool-everywhere-src-1.2.3.tar.xz"},
+		{"tool-everywhere-src", "tool-everywhere-src-1.2.3.tar.xz"},
+	} {
+		raw := "https://example.org/releases/" + tc.archive
+		d, ok := formulaSource(raw, tc.formula)
+		if !ok || d.Name != tc.formula || d.Version != "1.2.3" || d.Raw != raw || d.Attributes["source_url"] != raw {
+			t.Errorf("%+v: %+v", tc, d)
+		}
+	}
+	for _, file := range []string{"toolbox-1.2.tar.gz", "tool_1.2.orig.tar.gz?download", "Tool-v2.0.zip#hash", "tool_1.2-beta.zip", "tool-v1.zip", "tool-1.2.3-bin.zip", "tool-1.2-rc.tar.gz", "tool_v1.2.tar.gz/", "tool%5F1.2.tar.gz", "tool_1.2.zip.sig"} {
+		d, ok := formulaSource("https://example.org/"+file, "tool")
+		if !ok || d.Name != "" || d.Version != "" {
+			t.Errorf("%s: %+v", file, d)
+		}
+	}
+}

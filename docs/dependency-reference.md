@@ -1688,7 +1688,11 @@ Both formats support dotted numeric versions.
 Outside those hosts, a literal release archive such as
 `https://example.org/tiny-tool-1.2.3.tar.xz` in `tiny-tool.rb` with class
 `TinyTool` yields the generic package `tiny-tool` and archive version
-`1.2.3`. This requires a matching formula name and a dotted numeric version.
+`1.2.3`. The archive name must match the formula name ignoring case. Deplens
+uses the formula spelling and extracts the dotted numeric version from
+names such as `Tiny-Tool-v1.2.3.tar.gz`, `tiny-tool_1.2.3.orig.tar.xz` and
+`tiny-tool-1.2.3-src.zip`. It also accepts `-source`, `.src` and the
+`-everywhere-src-` prefix before a version.
 URLs with queries or fragments retain the URL alone. Archive versions
 describe the downloaded source and exclude Homebrew revisions.
 

@@ -22,7 +22,8 @@ var (
 	formulaClass         = regexp.MustCompile(`^class\s+([A-Za-z0-9_]+)\s*<\s*Formula\s*(?:#.*)?$`)
 	formulaField         = regexp.MustCompile(`^([ \t]+)(url|depends_on)\s+(.+)$`)
 	formulaLiteral       = regexp.MustCompile(`^(?:"([^"\\]+)"|'([^'\\]+)')(.*)$`)
-	formulaRelease       = regexp.MustCompile(`^([a-z0-9]+(?:-[a-z0-9]+)*)-([0-9]+(?:\.[0-9]+)+)\.(?:tar\.(?:gz|xz|bz2|zst|lz)|tgz|zip)$`)
+	formulaReleaseName   = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+	formulaReleaseSuffix = regexp.MustCompile(`^(?i:[-_](?:v|everywhere-src-)?([0-9]+(?:\.[0-9]+)+)(?:-src|-source|\.src|\.orig)?)\.(?:tar\.(?:gz|xz|bz2|zst|lz)|tgz|zip)$`)
 	formulaArchive       = regexp.MustCompile(`^/([^/]+/[^/]+)/(?:archive/(?:refs/tags/)?([^/]+)\.(?:tar\.(?:gz|bz2|xz)|zip)|releases/download/([^/]+)/[^/]+)$`)
 	formulaPyPI          = regexp.MustCompile(`^/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/([A-Za-z0-9]+(?:[_.]+[A-Za-z0-9]+)*)-([0-9]+(?:\.[0-9]+)+)\.tar\.gz$`)
 	formulaPyPISeparator = regexp.MustCompile(`[_.]+`)
@@ -179,9 +180,14 @@ func formulaSource(raw, formula string) (DependencyReference, bool) {
 	default:
 		// Only a release archive whose basename agrees with both the class
 		// and the formula file identifies a package outside known registries.
-		if formula != "" && u.RawQuery == "" && !u.ForceQuery && !strings.Contains(raw, "#") {
-			if m := formulaRelease.FindStringSubmatch(path.Base(u.EscapedPath())); m != nil && m[1] == formula && !strings.HasSuffix(u.Path, "/") {
-				dep.Name, dep.Version = m[1], m[2]
+		if formulaReleaseName.MatchString(formula) && u.RawQuery == "" && !u.ForceQuery && !strings.Contains(raw, "#") && !strings.HasSuffix(u.Path, "/") {
+			// Split at the known formula name so source markers cannot
+			// consume part of a hyphenated package name.
+			file := path.Base(u.EscapedPath())
+			if len(file) > len(formula) && strings.EqualFold(file[:len(formula)], formula) {
+				if m := formulaReleaseSuffix.FindStringSubmatch(file[len(formula):]); m != nil {
+					dep.Name, dep.Version = formula, m[1]
+				}
 			}
 		}
 	}
