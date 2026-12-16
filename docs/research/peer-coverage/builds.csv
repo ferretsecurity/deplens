@@ -148,19 +148,20 @@
 153,ec408909,Recover literal Go headers in partially invalid manifests v137,0,7,1,0,182665,0,43.25,2816
 154,d52fd27f,Detect GitHub archives declared in Bazel Starlark macros v138,68,313,282,0,183328,0,27.72,2900
 155,e2f3762d,Read Maven coordinates in Bazel workspaces and macros v139,4,269,242,0,183843,0,26.13,2743
-156,2ebe9625,Read numeric releases and dated Rust toolchain channels v140,502,502,227,0,185074,0,29.22,2907
-157,10d2a5d7,Detect imported skbuild setup calls and PyPI requirements v141,1,30,0,0,185105,0,26.98,3170
-158,7325e70b,Detect Docker images and external orbs in CircleCI configurations v142,197,355,315,0,185972,0,25.94,2980
-159,dbee1ab8,Read Azure resource types and API versions in Bicep files v143,1828,5302,1407,0,194509,0,26.14,2936
-160,1cfcca2d,Read numeric Python interpreter selectors in .python-version files v144,600,600,250,0,195959,0,42.35,3273
-161,58e1876a,Read Maven distribution ZIPs and wrapper JARs in Maven Wrapper properties v145,325,371,157,0,196812,0,28.13,3025
-162,43880426,Read Microsoft Graph v1.0 and Radius API declarations in Bicep v146,0,192,16,0,197020,0,25.68,2933
-163,445362ae,Preserve Dockerfile frontend declarations after instruction parse errors v147,0,2,1,0,197023,0,24.6,2870
-164,6a5b745e,Name literal Pipfile registry dependencies and extract constraints v148,0,985,69,0,198077,0,25.55,2916
-165,a73eadb4,Read literal tool selectors and backend names from mise TOML files v149,98,283,145,0,198603,0,31.89,3253
-166,04eb6a4d,Read Maven artifact lists in Bazel module extensions v150,0,337,287,0,199227,0,35.89,3015
-167,a19928c6,Preserve extras and markers in Pipfile registry tables v151,0,45,6,0,199278,0,29.45,2878
-168,06928474,Read Dart SDK constraints from pubspec environments v152,0,1330,0,0,200608,0,25.52,3211
-169,236e8db2,Read literal asdf tool selectors and fallbacks v153,133,296,242,0,201279,0,28.5,3190
-170,654d21ff,Read Jenkins plugin lists in text and YAML v154,5,75,62,0,201421,0,31.47,3200
-171,0ad02718,Extract GitLab CI component projects and selectors v155,29,110,85,0,201645,0,35.86,3271
+156,2ebe9625,Read numeric releases and dated Rust toolchain channels v140,502,502,230,0,185077,0,29.22,2907
+157,10d2a5d7,Detect imported skbuild setup calls and PyPI requirements v141,1,30,0,0,185108,0,26.98,3170
+158,7325e70b,Detect Docker images and external orbs in CircleCI configurations v142,197,355,315,0,185975,0,25.94,2980
+159,dbee1ab8,Read Azure resource types and API versions in Bicep files v143,1828,5302,1407,0,194512,0,26.14,2936
+160,1cfcca2d,Read numeric Python interpreter selectors in .python-version files v144,600,600,250,0,195962,0,42.35,3273
+161,58e1876a,Read Maven distribution ZIPs and wrapper JARs in Maven Wrapper properties v145,325,371,157,0,196815,0,28.13,3025
+162,43880426,Read Microsoft Graph v1.0 and Radius API declarations in Bicep v146,0,192,16,0,197023,0,25.68,2933
+163,445362ae,Preserve Dockerfile frontend declarations after instruction parse errors v147,0,2,1,0,197026,0,24.6,2870
+164,6a5b745e,Name literal Pipfile registry dependencies and extract constraints v148,0,985,69,0,198080,0,25.55,2916
+165,a73eadb4,Read literal tool selectors and backend names from mise TOML files v149,108,283,145,0,198616,0,31.89,3253
+166,04eb6a4d,Read Maven artifact lists in Bazel module extensions v150,0,337,287,0,199240,0,35.89,3015
+167,a19928c6,Preserve extras and markers in Pipfile registry tables v151,0,45,6,0,199291,0,29.45,2878
+168,06928474,Read Dart SDK constraints from pubspec environments v152,0,1330,0,0,200621,0,25.52,3211
+169,236e8db2,Read literal asdf tool selectors and fallbacks v153,133,296,242,0,201292,0,28.5,3190
+170,654d21ff,Read Jenkins plugin lists in text and YAML v154,5,75,62,0,201434,0,31.47,3200
+171,0ad02718,Extract GitLab CI component projects and selectors v155,29,110,85,0,201658,0,35.86,3271
+172,799f7f2b,Read literal versions from mise tool tables v156,0,85,55,0,201798,0,32.58,3205
