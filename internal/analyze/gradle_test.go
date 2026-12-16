@@ -937,3 +937,53 @@ def other = text ==~ /["']?archived["']?/
 		t.Fatalf("missing plugins %v", want)
 	}
 }
+
+func TestGradleKotlinPluginShorthand(t *testing.T) {
+	script := `plugins {
+    kotlin("jvm") version "2.2.20" apply false
+    id("org.jetbrains.kotlin.jvm") version "2.2.20"
+    kotlin("plugin.serialization").version("2.2.20").apply(false)
+    kotlin("multiplatform") version("2.1.0")
+    kotlin("android") version kotlinVersion
+    kotlin("kapt") version "$kotlinVersion"
+    kotlin("js")
+    kotlin('bad') version "1"
+    kotlin("bad..name") version "1"
+    kotlin("other") version "1" + suffix
+    // kotlin("comment") version "1"
+}
+dependencies {
+    implementation(kotlin("stdlib"))
+}`
+	got, err := (gradleBuildParser{}).Analyze("build.gradle.kts", []byte(script))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"org.jetbrains.kotlin.jvm": "2.2.20", "org.jetbrains.kotlin.plugin.serialization": "2.2.20", "org.jetbrains.kotlin.multiplatform": "2.1.0"}
+	for _, d := range got.Dependencies {
+		if d.SourceGroup != "plugins" || d.Scope != ScopeBuild || d.VersionConstraint == "" || d.VersionConstraint != want[d.Name] || d.PackageType != "generic" || d.Relationship != RelationshipInconclusive {
+			t.Fatal(d)
+		}
+		delete(want, d.Name)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}
+
+func TestGradleKotlinPluginShorthandScope(t *testing.T) {
+	for path, script := range map[string]string{
+		"build.gradle":        `plugins { kotlin("jvm") version "2" }`,
+		"settings.gradle.kts": `tasks { plugins { kotlin("jvm") version "2" } }`,
+		"config.gradle.kts": `val sample = """
+plugins {
+ kotlin("jvm") version "2"
+}
+"""`,
+	} {
+		got, err := (gradleBuildParser{}).Analyze(path, []byte(script))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Fatal(path, got, err)
+		}
+	}
+}

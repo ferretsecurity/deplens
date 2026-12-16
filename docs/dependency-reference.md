@@ -1601,6 +1601,12 @@ parentheses. Multi-argument calls and computed names are skipped.
 
 A literal `id("org.example.tool") version "1.2"` in a `plugins` block produces a generic build dependency named `org.example.tool`, with `source_group` set to `plugins` and `version_constraint` set to `1.2`. This uses the same ID as a version catalog. Deplens includes `apply false` declarations and skips unversioned IDs and computed versions.
 
+In `*.gradle.kts` scripts, `kotlin("jvm") version "2.2.20"` produces the
+same plugin ID as `id("org.jetbrains.kotlin.jvm") version "2.2.20"`.
+The same expansion applies to dotted suffixes such as `plugin.serialization`.
+Chained calls such as `kotlin("android").version("1.8.10").apply(false)`
+are supported. Requests with the same ID and version appear once per script.
+
 ### Bazel workspace archives
 
 In `WORKSPACE` and `WORKSPACE.bazel`, direct `http_archive` calls with literal GitHub archive or release URLs produce a build dependency named `owner/repository` with package type `github`. The URL is preserved in `raw` and `attributes.source_url`. The archive revision or release tag is stored in `attributes.source_ref` with kind `revision`. It does not imply a resolved version. Mirrors do not add dependencies. Conflicting GitHub coordinates and computed URL lists produce incomplete extraction. Deplens does not evaluate macros.

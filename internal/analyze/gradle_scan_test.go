@@ -457,7 +457,7 @@ func TestScanGradlePluginRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[DetectorID][]string{
-		"java-gradle-settings-kts": {"org.example.settings:2.0"},
+		"java-gradle-settings-kts": {"org.example.settings:2.0", "org.jetbrains.kotlin.plugin.spring:2.2.20"},
 		"java-gradle-settings":     {"org.example.setup:1.0"},
 		"java-gradle":              {"org.example.build:1.2.3", "org.example:library:1.0"},
 	}

@@ -90,7 +90,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		}
 	}
 	var propertyUses []gradlePropertyUse
-	dependencies := gradlePlugins(cleaned, code)
+	dependencies := gradlePlugins(cleaned, code, strings.HasSuffix(path, ".gradle.kts"))
 	seen := make(map[string]struct{})
 	incomplete := make([]string, 0)
 	dynamicSeen := make(map[string]struct{})
@@ -220,11 +220,12 @@ const gradleQuotedArg = `(?:\s*\(\s*("[^"]+"|'[^']+')\s*\)|\s+("[^"]+"|'[^']+'))
 
 var (
 	gradlePluginBlock = regexp.MustCompile(`(?m)(?:^|;)[ \t]*(plugins|pluginManagement)\s*\{$`)
+	kotlinPluginLine  = regexp.MustCompile(`^kotlin\s*\(\s*"([^"]+)"\s*\)(?:\s*\.\s*|\s+)version(?:\s*\(\s*"([^"]+)"\s*\)|\s+"([^"]+)")(?:\s+apply\s+(?:true|false)|\s*\.\s*apply\(\s*(?:true|false)\s*\))?$`)
 	gradlePluginLine  = regexp.MustCompile(`^id` + gradleQuotedArg + `(?:\s*\.\s*|\s+)version` + gradleQuotedArg + `(?:\s+apply\s+(?:true|false))?$`)
 )
 
 // Walk masked code for block boundaries and read arguments from comment-free text.
-func gradlePlugins(text, code string) []DependencyReference {
+func gradlePlugins(text, code string, kotlin bool) []DependencyReference {
 	var plugins []DependencyReference
 	seen := make(map[string]struct{})
 	stack := []string{"root"}
@@ -252,7 +253,7 @@ func gradlePlugins(text, code string) []DependencyReference {
 					if offset := strings.IndexAny(code[at:i], ";\n"); offset >= 0 {
 						end = at + offset
 					}
-					if dep, ok := gradlePlugin(strings.TrimSpace(text[at:end])); ok {
+					if dep, ok := gradlePlugin(strings.TrimSpace(text[at:end]), kotlin); ok {
 						plugins = appendUniqueDependency(plugins, seen, dep.Raw, dep)
 					}
 				}
@@ -264,14 +265,18 @@ func gradlePlugins(text, code string) []DependencyReference {
 	return plugins
 }
 
-func gradlePlugin(line string) (DependencyReference, bool) {
-	match := gradlePluginLine.FindStringSubmatch(line)
-	if match == nil {
-		return DependencyReference{}, false
+func gradlePlugin(line string, kotlin bool) (DependencyReference, bool) {
+	var id, version string
+	if match := gradlePluginLine.FindStringSubmatch(line); match != nil {
+		unquote := func(s string) string { return s[1 : len(s)-1] }
+		id = unquote(cmp.Or(match[1], match[2]))
+		version = unquote(cmp.Or(match[3], match[4]))
+	} else if kotlin {
+		if match := kotlinPluginLine.FindStringSubmatch(line); match != nil {
+			id = "org.jetbrains.kotlin." + match[1]
+			version = cmp.Or(match[2], match[3])
+		}
 	}
-	unquote := func(s string) string { return s[1 : len(s)-1] }
-	id := unquote(cmp.Or(match[1], match[2]))
-	version := unquote(cmp.Or(match[3], match[4]))
 	if !validGradlePluginID.MatchString(id) || strings.ContainsAny(version, "{}$\\ \t\r\n") {
 		return DependencyReference{}, false
 	}
