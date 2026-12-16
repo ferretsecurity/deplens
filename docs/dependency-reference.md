@@ -1814,6 +1814,30 @@ computed values and ambiguous assignments leave the version unresolved.
 For `${property("v")}` Deplens keeps the literal package name and reports
 partial extraction. It never invokes the lookup function.
 
+### Gradle tool versions
+
+Gradle build and auxiliary scripts report tool settings as direct build
+dependencies. For example, `checkstyle { toolVersion = "10.1" }` produces
+`com.puppycrawl.tools:checkstyle` with constraint `[10.1]`, source group
+`checkstyle.toolVersion` and raw assignment `toolVersion = "10.1"`.
+
+| Setting | Maven name used to track the tool release |
+| --- | --- |
+| `checkstyle.toolVersion` | `com.puppycrawl.tools:checkstyle` |
+| `jacoco.toolVersion` | `org.jacoco:jacoco` |
+| `pmd.toolVersion` | `net.sourceforge.pmd:pmd-java` |
+| `spotbugs.toolVersion` | `com.github.spotbugs:spotbugs` |
+| `googleJavaFormat.toolVersion` | `com.google.googlejavaformat:google-java-format` |
+| `jmh.jmhVersion` | `org.openjdk.jmh:jmh-core` |
+| `lombok.version` | `org.projectlombok:lombok` |
+| `composeOptions.kotlinCompilerExtensionVersion` inside `android` | `androidx.compose.compiler:compiler` |
+
+The name tracks a release that may include several artifacts. Deplens
+reads literal versions, simple local bindings, unambiguous inherited Gradle
+extras and direct version keys in the default catalog. It records the
+assignment in the consuming script. A later runtime override may change
+the effective version.
+
 ### Gradle Protobuf tools
 
 In a Gradle `protobuf` block, `protoc { artifact = "org:compiler:2" }`

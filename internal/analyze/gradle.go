@@ -78,7 +78,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		extraOnly = !strings.Contains(text, "dependencies") && !strings.Contains(text, "plugins")
 		hasExtras := strings.HasSuffix(path, ".gradle") && strings.Contains(text, "ext") && (strings.Contains(text, "[") || strings.Count(text, ":") >= 2)
 		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") ||
-			(extraOnly && len(applied) == 0 && !hasExtras && !strings.Contains(text, "resolutionStrategy") && !strings.Contains(text, "protobuf") && !strings.Contains(text, "mavenBom")) {
+			(extraOnly && len(applied) == 0 && !hasExtras && !strings.Contains(text, "resolutionStrategy") && !strings.Contains(text, "protobuf") && !strings.Contains(text, "mavenBom") && !hasGradleToolSettings(text)) {
 			return sourceAnalyzerResult{}, nil
 		}
 	}
@@ -106,7 +106,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	}
 	var inherited map[string]gradleExtra
 	var used map[int]gradleExtra
-	if p.inheritance != nil && filepath.Base(path) == "build.gradle" && (strings.Contains(cleaned, "$") || strings.Contains(code, "rootProject")) {
+	if p.inheritance != nil && filepath.Base(path) == "build.gradle" && (strings.Contains(cleaned, "$") || strings.Contains(code, "rootProject") || hasGradleToolSettings(code)) {
 		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
 			inherited = p.inheritance.versions(rel)
 			if len(inherited) > 0 {
@@ -232,6 +232,13 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		}
 	}
 
+	if hasGradleToolSettings(code) && !strings.HasPrefix(filepath.Base(path), "settings.gradle") {
+		tools, partial := gradleToolDependencies(cleaned, code, strings.HasSuffix(path, ".kts"), inherited, loadCatalog)
+		dependencies = append(dependencies, tools...)
+		if partial {
+			incomplete = append(incomplete, "unresolved Gradle tool version")
+		}
+	}
 	if strings.Contains(code, "mavenBom") {
 		imports, partial := gradleBOMImports(cleaned, code, strings.HasSuffix(path, ".kts"))
 		dependencies = append(dependencies, imports...)
