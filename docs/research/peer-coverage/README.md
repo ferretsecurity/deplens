@@ -2,22 +2,46 @@
 
 Open the [one-page overview](overview.html) or the [detailed progress report](index.html) locally.
 
-After each experiment, refresh and verify this report and its CSV files, then commit the checkpoint. Record the evaluated build ID in the report. Keep repository snapshots and raw scanner results out of Git.
+## Research v3 from experiment 228
 
-## Research objective from experiment 134
+Close every verified dependency source, named reference and package-version gap against Renovate, Checkov and Pulumi across all 11,100 pinned repositories and eight examples. Aim for **1,000–2,000 net verified gains per research hour** initially. This target helps guide selection. Completion requires checking the entire original inventory, including rare cases and earlier exclusions.
 
-Maximize verified coverage gained per hour while closing every confirmed source, named reference and package-version gap against Renovate, Checkov and Pulumi across the 11,100 pinned repositories and eight examples.
+### Discovery
 
-- Review opportunities across all categories every five experiments. Start with discovery across Gradle, Maven, Go modules, HTML, Homebrew and Dockerfiles. Revisit deferred work, including Kubernetes. No category has to finish before another starts.
-- At each review, sample source, reference and version gaps separately in every open category. Draw at most one claim per repository for each category and metric, across up to 80 repositories. Use these samples to find recurring patterns. Verify candidate counts against the full inventory before assigning credit.
-- Estimate each pattern from the original inventory and independent samples before implementation. Rank by estimated genuine gaps × confidence × log₂(1 + distinct repositories) ÷ estimated hours. Prefer general parser fixes. Break ties by category and pattern name.
-- Aim for seven high-impact experiments, two medium ones and one long-tail experiment per ten. Target hundreds of gains for high impact, shared patterns for medium and rare cases for the long tail. After three consecutive gains below 50, explore another category.
-- Measure net newly matched verified original facts on the same panel for both builds. Divide by elapsed research hours including discovery, implementation, verification and reporting. Track classification separately. Exclusions, aliases already covered and newly recognized historical matches earn no detector credit.
-- Batch historical replays and report preparation where possible. Retain independent evidence, tests, vet, false-positive controls, offline behavior, runtime and memory checks, and a verified checkpoint after every experiment. Keep unavailable and unverified claims open and report them separately.
+Group every unresolved record by file format, declaration syntax, observed parser failures, version expressions, variable or property resolution, package identity and workspace or cross-file relationships. Keep unknown causes explicit. Use samples to check hypotheses. Maintain at least 20 ranked opportunities while enough distinct problems remain.
 
-### How to measure pace
+Keep discovery volume separate from estimated gains. A large group can contain aliases, peer errors or records that earlier builds already covered. Verify pinned declarations against the original peer results before estimating a batch. Record confidence, total expected hours, repository count, the largest repository’s share and the potential outside it.
 
-Report verified gains per hour for the last five experiments and for all experiments since #134. Divide the total net gains by the total research hours for each period. Include time spent on discarded experiments, count shared work once and subtract regressions. Use the original inventory to measure progress toward completion. A high score on the validation panel alone cannot establish completion.
+### Implementation
+
+Treat one coherent batch of related fixes as one experiment. Prefer shared parser fixes. Rank by expected verified gains, then confidence-adjusted gains per hour and repository breadth.
+
+| Expected verified gains | Action |
+|---|---|
+| 500 or more | Give immediate priority |
+| 200–499 | Give high priority |
+| 50–199 | Combine related improvements |
+| Under 50 | Bundle with related work or defer until larger opportunities are exhausted |
+
+### Validation
+
+Start with targeted tests and affected repositories. Reuse historical results only when the build, inputs, sibling context and scoring rules are equivalent. Rescore retained builds and compare before and after on the same panel. Run full regression checks, Go tests and vet for every accepted batch. Preserve offline CLI behavior, track false positives, scan time and peak memory, and keep unavailable or unverified records open and separately reported.
+
+Generate and verify the reports and CSV files once per accepted batch. Record the evaluated build ID and show commit times in Amsterdam local time. Commit and push each checkpoint to the research branch. Keep repository snapshots and raw scanner results out of Git.
+
+### Measuring pace and correcting course
+
+Track both rates over the last five experiments and cumulatively since #134. Divide each total by elapsed research hours, including discovery, implementation, verification, reporting and discarded work. Count shared time once.
+
+- **Detector coverage velocity** measures new verified matches minus regressions. Exclusions, aliases and newly recognized historical matches earn no detector credit.
+- **Inventory resolution velocity** measures unique original differences conclusively classified as genuine, already covered, false positives or unsupported by design.
+
+| Condition | Response |
+|---|---|
+| Five-experiment detector pace below 500 gains/hour | Run dedicated discovery across the full remaining inventory |
+| Three consecutive experiments below 50 gains each | Suspend small standalone experiments |
+| Fewer than 10 ranked opportunities | Replenish the queue toward 20 |
+| No verified opportunity of 200 or more | Investigate shared parser architecture and normalization |
 
 ### Reading version counts
 

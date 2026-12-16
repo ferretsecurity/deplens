@@ -220,3 +220,4 @@
 225,6f77015e,Extract remote charts from Terraform Helm releases v212,5,30,7,0,229454,0,53.26,4057
 226,cf017264,Detect Spring Maven BOM imports in Gradle Groovy and Kotlin scripts v213,0,9,5,0,229468,0,59.85,4041
 227,19c9ee69,Detect images in legacy Compose files with top-level services v214,19,148,28,0,229663,0,37.33,3901
+228,04b04bf7,Detect local and registry module sources in Terragrunt v215,223,43,8,0,229937,0,60.63,4350
