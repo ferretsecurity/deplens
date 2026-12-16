@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,43.08,3224
+0,503f47b7,Baseline v1,0,0,0,0,0,0,55.46,3124
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,28.39,3064
 4,b38cbf4c,Compose variants v3,1359,3167,756,0,32792,0,29.25,3276
@@ -248,4 +248,5 @@
 253,16ffabb9,Keep literal Dockerfile images and apt package names around template fields v251,0,247,0,0,250487,0,54.64,4109
 254,398fcb19,"Read nested Gradle dependency catalogs, lists and literal extra-property versions across 12 repositories v252",1,104,97,0,250689,0,55.62,4136
 255,a737a65a,"Read apt and apk package names in Dockerfile shell helpers, login shells and install commands across 23 repositories v254",0,162,2,0,250853,0,57.1,4173
-256,94cfaff7,"Read Python development requirements from uv, Hatch and PDM across 24 repositories v256",4,205,0,0,251062,0,68.86,4110
+256,94cfaff7,"Read Python development requirements from uv, Hatch and PDM across 24 repositories v256",4,205,0,0,251062,0,62.23,4061
+257,7c40ec63,Read Gradle tool versions from plugin settings across 75 repositories v257,18,94,85,0,251259,0,63.98,4134
