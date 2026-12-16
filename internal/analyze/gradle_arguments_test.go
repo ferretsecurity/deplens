@@ -36,6 +36,7 @@ func TestGradleCallArguments(t *testing.T) {
 func TestGradleAmbiguousArguments(t *testing.T) {
 	for _, file := range []string{"build.gradle", "build.gradle.kts"} {
 		for _, script := range []string{
+			`resolutionStrategy { force("bad:conflict:1", "bad:conflict:2") }`,
 			`dependencies { add("bad:config:1", value) }`,
 			`dependencies { add("implementation", "bad:prefix:1" + suffix) }`,
 			`dependencies { other.add("implementation", "bad:receiver:1") }`,

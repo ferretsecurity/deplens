@@ -48,7 +48,7 @@ func gradleForcedVersions(text, code string, kotlin bool) ([]DependencyReference
 			continue
 		}
 		args := gradleCoordinateList(m[1]+m[2], kotlin)
-		if len(args) == 0 || kotlin && m[1] == "" {
+		if len(args) == 0 || kotlin && m[1] == "" || gradleConflictingForces(args) {
 			partial = true
 			continue
 		}
@@ -69,4 +69,26 @@ func gradleForcedVersions(text, code string, kotlin bool) ([]DependencyReference
 		}
 	}
 	return deps, partial
+}
+
+// A single force call cannot establish one constraint for a module
+// when it supplies conflicting versions of the same coordinate.
+func gradleConflictingForces(args []string) bool {
+	if len(args) < 2 {
+		return false
+	}
+	versions := make(map[string]string, len(args))
+	for _, arg := range args {
+		coordinate := arg[1 : len(arg)-1]
+		split := strings.LastIndexByte(coordinate, ':')
+		if split < 0 {
+			return true
+		}
+		name, version := coordinate[:split], coordinate[split+1:]
+		if prev, ok := versions[name]; ok && prev != version {
+			return true
+		}
+		versions[name] = version
+	}
+	return false
 }
