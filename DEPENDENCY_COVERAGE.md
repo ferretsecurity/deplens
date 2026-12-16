@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 250 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 214 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 251 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 215 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 MSBuild files also expose [versioned SDKs and CLI tools](docs/dependency-reference.md#nuget-msbuild-files).
 
@@ -56,7 +56,7 @@ The `js-pnpm-lock` analyzer extracts package-store references using lockfile sch
 
 The `js-bun-lock` analyzer extracts package tuples from Bun text lockfiles with an explicit `lockfileVersion` from 0 through 3. It reads names and selected versions from the first tuple value, including scoped names and nested package keys. Workspace and tarball references retain their locator in the version field. Root workspace declarations supply source groups. Binary `bun.lockb` files are selector-only.
 
-In sbt builds, plugin files and `project/Dependencies.scala`, a dependency version can refer to an earlier literal `val` in the same file. In `build.sbt`, literal Scala 2 version settings identify the implicit Scala library when no custom library or distribution setting is present.
+In [sbt project files](docs/dependency-reference.md#sbt-project-files), Deplens can recognize JVM AutoPlugin settings and name build plugins whose versions come from system properties. In sbt builds, plugin files and `project/Dependencies.scala`, a dependency version can refer to an earlier literal `val` in the same file. In `build.sbt`, literal Scala 2 version settings identify the implicit Scala library when no custom library or distribution setting is present.
 
 The Clojure reader treats regex literals as opaque values and skips forms discarded with `#_`. It reads annotated dependency forms while ignoring the metadata itself.
 
@@ -165,6 +165,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `scala-sbt-build` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
 | `scala-sbt-plugins` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
 | `scala-sbt-dependencies` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
+| `scala-sbt-auto-plugin` | `build-definition` | `configuration, constraint` | `scala-sbt-auto-plugin` | select, recognize |
 | `scala-sbt-build-props` | `tool-config` | `configuration` | `scala-sbt-properties` | select, recognize, extract, normalize, relate |
 | `scala-mill` | `build-definition` | `declaration, constraint, configuration` | `scala-mill` | select, recognize, extract, normalize, relate |
 | `java-ant-build` | `build-definition` | `declaration, constraint, configuration` | — | select |

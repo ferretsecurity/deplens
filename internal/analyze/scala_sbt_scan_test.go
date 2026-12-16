@@ -64,3 +64,22 @@ func TestScanSBTVersionValues(t *testing.T) {
 		}
 	}
 }
+
+func TestScanSBTSystemProperties(t *testing.T) {
+	got, err := Scan("../../testdata/sbt-properties", nil, mustLoadDefaultRules(t))
+	if err != nil || len(got.Sources) != 2 {
+		t.Fatal(got, err)
+	}
+	src := sourceForPath(t, got, "project/BuildPlugin.scala")
+	if src.Detector != "scala-sbt-auto-plugin" || src.Analysis.Extraction != ExtractionUnsupported || len(src.Dependencies) != 0 {
+		t.Fatal(src)
+	}
+	plugins := sourceForPath(t, got, "project/plugins.sbt")
+	if len(plugins.Dependencies) != 2 {
+		t.Fatal(plugins)
+	}
+	d := dependencyByName(t, plugins.Dependencies, "org.example:sbt-tool")
+	if d.Scope != ScopeBuild || d.PackageType != "maven" || d.SourceGroup != "addSbtPlugin" || d.VersionConstraint != "" || d.VERS != "" || d.Raw != `addSbtPlugin("org.example" % "sbt-tool" % sys.props("tool.version"))` {
+		t.Fatal(d)
+	}
+}

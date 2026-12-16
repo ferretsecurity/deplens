@@ -614,6 +614,12 @@ rules:
     path-glob: '**/project/Dependencies.scala'
     analyzer:
       type: scala-sbt-build
+  - id: scala-sbt-auto-plugin
+    form: build-definition
+    roles: [configuration, constraint]
+    path-glob: '**/project/*Plugin.scala'
+    analyzer:
+      type: scala-sbt-auto-plugin
   - id: scala-sbt-build-props
     form: tool-config
     roles: [configuration]

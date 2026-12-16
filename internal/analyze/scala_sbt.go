@@ -82,6 +82,9 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		}
 	}
 
+	if plugins && strings.Contains(code, "sys.props") {
+		dependencies = append(dependencies, sbtPropertyPlugins(cleaned, code)...)
+	}
 	// Scala 2 builds normally include scala-library. A custom distribution or
 	// library setting makes that inference unsafe without evaluating the build.
 	if filepath.Base(path) == "build.sbt" && !sbtLibraryOverride.MatchString(code) {

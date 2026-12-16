@@ -234,6 +234,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newGradleVersionCatalogParser)
 	case "scala-mill":
 		return decodeAndCreate(raw.Analyzer, newScalaMillParser)
+	case "scala-sbt-auto-plugin":
+		return decodeAndCreate(raw.Analyzer, newSBTAutoPluginParser)
 	case "scala-sbt-properties":
 		return decodeAndCreate(raw.Analyzer, newScalaSBTPropertiesParser)
 	case "scala-sbt-build":

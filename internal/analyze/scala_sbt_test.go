@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -155,5 +156,44 @@ func TestSBTVersionValues(t *testing.T) {
 				t.Fatalf("%+v %v", result.Dependencies, err)
 			}
 		})
+	}
+}
+
+func TestSBTSystemPropertyPlugin(t *testing.T) {
+	const call = `addSbtPlugin("org.example" % "sbt-tool" % sys.props("tool.version"))`
+	for _, s := range []string{"// " + call, "/*\n" + call + "\n*/", "val example = \"\"\"\n" + call + "\n\"\"\"", "object sys {}\n" + call, "import other.sys\n" + call, "def addSbtPlugin(x: Any) = ()\n" + call, "if (enabled)\n" + call, "val v = List(\n" + call + "\n)", call + " + suffix", `addSbtPlugin("org.example" % "tool" % sys.props(key))`, `addSbtPlugin("org.example" % "tool" % sys.props("key") + "-dev")`} {
+		got, err := (scalaSBTBuildParser{}).Analyze("plugins.sbt", []byte(s))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Errorf("%s: %+v %v", s, got, err)
+		}
+	}
+	got, err := (scalaSBTBuildParser{}).Analyze("plugins.sbt", []byte(call+"\n"+call))
+	if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "org.example:sbt-tool" {
+		t.Fatal(got, err)
+	}
+}
+
+func TestSBTAutoPluginRejectsUnrelatedSettings(t *testing.T) {
+	const plugin = `import sbt._
+object BuildPlugin extends AutoPlugin {
+  override def requires = plugins.JvmPlugin
+  override val projectSettings = Seq(
+    scalaVersion := sys.props("toolchain.scala")
+  )
+}`
+	for _, body := range []string{
+		"/*\n" + plugin + "\n*/", "val text = \"\"\"\n" + plugin + "\n\"\"\"",
+		"object sys {}\n" + plugin,
+		strings.Replace(plugin, "AutoPlugin", "Other", 1),
+		strings.Replace(plugin, "projectSettings", "otherSettings", 1),
+		strings.Replace(plugin, "plugins.JvmPlugin", "other", 1),
+		strings.Replace(plugin, "scalaVersion :=", "// scalaVersion :=", 1),
+		strings.Replace(plugin, "\"toolchain.scala\"", "key", 1),
+		strings.TrimSuffix(plugin, "}"),
+	} {
+		got, err := (sbtAutoPluginParser{}).Analyze("BuildPlugin.scala", []byte(body))
+		if err != nil || got.Recognized {
+			t.Errorf("%s: %+v %v", body, got, err)
+		}
 	}
 }

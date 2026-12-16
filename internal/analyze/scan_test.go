@@ -4134,6 +4134,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("scala-sbt-build"),
 		DetectorID("scala-sbt-plugins"),
 		DetectorID("scala-sbt-dependencies"),
+		DetectorID("scala-sbt-auto-plugin"),
 		DetectorID("scala-sbt-build-props"),
 		DetectorID("scala-mill"),
 		DetectorID("java-ant-build"),
