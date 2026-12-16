@@ -264,7 +264,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `ansible-requirements` | `requirements` | `declaration, constraint` | `ansible-galaxy` | select, recognize, extract Galaxy names and explicit Git sources, normalize, relate |
 | `ansible-galaxy` | `manifest` | `declaration, constraint` | `ansible-galaxy` | select, recognize, extract, normalize, relate |
 | `buf` | `manifest` | `declaration, constraint` | `buf` | select, recognize, extract, normalize, relate |
-| `homebrew-formula` | `manifest` | `declaration, constraint` | `homebrew-formula` | select, recognize, extract, normalize, relate |
+| [`homebrew-formula`](docs/dependency-reference.md#homebrew-formulae) | `manifest` | `declaration, constraint` | `homebrew-formula` | select, recognize, extract, normalize, relate |
 | `homebrew-brewfile` | `manifest` | `declaration, constraint` | `homebrew-brewfile` | select, recognize, extract, normalize, relate |
 | `jsonnet-bundler` | `manifest` | `declaration, constraint` | `jsonnet-bundler` | select, recognize, extract, normalize, relate |
 | `google-cloud-build` | `automation-definition` | `configuration, usage` | `google-cloud-build` | select, recognize, extract literal step images, normalize |

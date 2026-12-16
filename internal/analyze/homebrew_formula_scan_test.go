@@ -22,3 +22,27 @@ func TestScanHomebrewFormula(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+func TestScanFormulaPackageArchives(t *testing.T) {
+	result, err := Scan("../../testdata/homebrew/formula", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		file          string
+		kind          PackageType
+		name, version string
+	}{
+		{"template.rb", "cargo", "template", "1.2.3"},
+		{"task.rb", "pypi", "task-cli", "1.2.0"},
+	} {
+		s := sourceForPath(t, result, "Formula/t/"+tc.file)
+		if len(s.Dependencies) != 1 {
+			t.Fatal(s)
+		}
+		d := s.Dependencies[0]
+		if d.Name != tc.name || d.PackageType != tc.kind || d.Version != tc.version || d.SourceGroup != "url" || d.OriginKind != OriginURL || d.Scope != ScopeBuild || d.Relationship != RelationshipInconclusive {
+			t.Fatal(d)
+		}
+	}
+}

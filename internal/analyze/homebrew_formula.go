@@ -16,11 +16,14 @@ func newHomebrewFormulaParser(homebrewFormulaConfig) (sourceAnalyzer, error) {
 }
 
 var (
-	formulaClass   = regexp.MustCompile(`^class\s+[A-Za-z0-9_]+\s*<\s*Formula\s*(?:#.*)?$`)
-	formulaField   = regexp.MustCompile(`^([ \t]+)(url|depends_on)\s+(.+)$`)
-	formulaLiteral = regexp.MustCompile(`^(?:"([^"\\]+)"|'([^'\\]+)')(.*)$`)
-	formulaArchive = regexp.MustCompile(`^/([^/]+/[^/]+)/(?:archive/(?:refs/tags/)?([^/]+)\.(?:tar\.(?:gz|bz2|xz)|zip)|releases/download/([^/]+)/[^/]+)$`)
-	formulaNPM     = regexp.MustCompile(`^/((?:@[^/]+/)?[^/]+)/-/([^/]+)\.tgz$`)
+	formulaClass         = regexp.MustCompile(`^class\s+[A-Za-z0-9_]+\s*<\s*Formula\s*(?:#.*)?$`)
+	formulaField         = regexp.MustCompile(`^([ \t]+)(url|depends_on)\s+(.+)$`)
+	formulaLiteral       = regexp.MustCompile(`^(?:"([^"\\]+)"|'([^'\\]+)')(.*)$`)
+	formulaArchive       = regexp.MustCompile(`^/([^/]+/[^/]+)/(?:archive/(?:refs/tags/)?([^/]+)\.(?:tar\.(?:gz|bz2|xz)|zip)|releases/download/([^/]+)/[^/]+)$`)
+	formulaPyPI          = regexp.MustCompile(`^/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/([A-Za-z0-9]+(?:[_.]+[A-Za-z0-9]+)*)-([0-9]+(?:\.[0-9]+)+)\.tar\.gz$`)
+	formulaPyPISeparator = regexp.MustCompile(`[_.]+`)
+	formulaCrate         = regexp.MustCompile(`^/crates/([A-Za-z0-9_][A-Za-z0-9_-]*)/([A-Za-z0-9_-]+)-([0-9]+\.[0-9]+\.[0-9]+)\.crate$`)
+	formulaNPM           = regexp.MustCompile(`^/((?:@[^/]+/)?[^/]+)/-/([^/]+)\.tgz$`)
 )
 
 func (homebrewFormulaParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
@@ -28,6 +31,8 @@ func (homebrewFormulaParser) Analyze(_ string, content []byte) (sourceAnalyzerRe
 	var messages []string
 	inClass := false
 	indent := ""
+	stableIndent := ""
+	inStable := false
 	for i, line := range strings.Split(string(content), "\n") {
 		trim := strings.TrimSpace(line)
 		if trim == "" || strings.HasPrefix(trim, "#") {
@@ -40,17 +45,27 @@ func (homebrewFormulaParser) Analyze(_ string, content []byte) (sourceAnalyzerRe
 			inClass = true
 			continue
 		}
-		if len(line) == len(strings.TrimLeft(line, " \t")) {
+		leading := line[:len(line)-len(strings.TrimLeft(line, " \t"))]
+		if leading == "" {
 			break
 		}
 		if indent == "" {
-			indent = line[:len(line)-len(strings.TrimLeft(line, " \t"))]
+			indent = leading
+		}
+		// Only a direct child of a class-level stable block can be its source.
+		// Learn its indentation from the first statement, even for nested resources.
+		if len(leading) <= len(indent) {
+			inStable = leading == indent && trim == "stable do"
+			stableIndent = ""
+		} else if inStable && stableIndent == "" && strings.HasPrefix(leading, indent) {
+			stableIndent = leading
 		}
 		field := formulaField.FindStringSubmatch(line)
 		if field == nil {
 			continue
 		}
-		if field[1] != indent {
+		stableURL := field[2] == "url" && field[1] == stableIndent
+		if field[1] != indent && !stableURL {
 			if field[2] == "depends_on" {
 				messages = append(messages, fmt.Sprintf("line %d: nested dependency declaration", i+1))
 			}
@@ -114,6 +129,18 @@ func formulaSource(raw string) (DependencyReference, bool) {
 			dep.PackageType = "github"
 			dep.Name = m[1]
 			dep.Version = m[2] + m[3]
+		}
+	case "files.pythonhosted.org":
+		if m := formulaPyPI.FindStringSubmatch(u.EscapedPath()); m != nil {
+			dep.PackageType = "pypi"
+			dep.Name = formulaPyPISeparator.ReplaceAllString(strings.ToLower(m[1]), "-")
+			dep.Version = m[2]
+		}
+	case "static.crates.io":
+		if m := formulaCrate.FindStringSubmatch(u.EscapedPath()); m != nil && m[1] == m[2] {
+			dep.PackageType = "cargo"
+			dep.Name = m[1]
+			dep.Version = m[3]
 		}
 	case "registry.npmjs.org":
 		if m := formulaNPM.FindStringSubmatch(u.Path); m != nil {

@@ -1647,10 +1647,16 @@ available in `raw` and `attributes.source_url`. The scanner never downloads it.
 ## Homebrew formulae
 
 For Ruby formulae under `Formula/`, the detector reads literal class-level
-`url` and `depends_on` declarations without running Ruby. A source archive
+`url` and `depends_on` declarations without running Ruby. It also reads
+literal URLs directly inside a class-level `stable do` block. A source archive
 has build scope and an inconclusive relationship. GitHub archive tags,
 release download tags and npm registry tarballs can provide a name and
-version. Other HTTP(S) archives keep their URL without an inferred version.
+version. For PyPI source distributions under `files.pythonhosted.org/packages/`,
+a filename such as `task_cli-1.2.0.tar.gz` gives the normalized name `task-cli`
+and version `1.2.0`. Cargo archives on `static.crates.io` must repeat the crate
+name in the directory and filename, as in `crates/tool/tool-1.2.3.crate`.
+Both formats support dotted numeric versions. Other HTTP(S) archives keep
+their URL without an inferred version.
 
 Named `depends_on` entries are direct references. The detector recognizes
 build, test and optional qualifiers. It skips nested resource URLs and
