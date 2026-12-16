@@ -1205,6 +1205,13 @@ rules:
     filename-regex: '(?i)^((Dockerfile|Containerfile)([._-].+)?|.+\.Dockerfile)$'
     analyzer:
       type: dockerfile
+  - id: renovate-config
+    package-type: generic
+    form: tool-config
+    roles: [configuration, declaration]
+    filename-regex: '^(renovate[.]json[5c]?|[.]renovaterc([.]json[5c]?)?)$'
+    analyzer:
+      type: renovate-config
   - id: devbox
     package-type: generic
     form: tool-config

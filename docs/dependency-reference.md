@@ -1650,3 +1650,12 @@ both produce the name `python`, raw value `python@3.12` and version constraint `
 An empty or omitted version leaves the constraint unset. Literal `path:` and `github:` flake
 selectors retain their full names including the output fragment. The path or Git source
 before the fragment appears in `source_path` or `source_url`. No flakes or shell hooks run.
+
+## Renovate presets
+
+In `renovate.json` or `.renovaterc` files, the top-level `extends` array can declare Git repository presets.
+The detector reads JSON with optional comments and trailing commas, including that subset of JSON5.
+For `github>team/config:base#v1.2.3`, the name is `team/config`, with `platform=github`,
+`preset=base` and `source_ref=v1.2.3`. A `//path` selector sets `source_path`.
+GitLab subgroups are preserved. A `local>` selector keeps `platform=local` without assuming a host.
+These are direct development references. Built-in presets, nested rules and shell commands are outside this detector.
