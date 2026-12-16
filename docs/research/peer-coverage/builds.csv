@@ -191,3 +191,4 @@
 196,b4217e32,Read Groovy dependency maps exported by five Gradle projects v182,1,169,141,0,209257,0,38.55,3216
 197,a750b935,Detect named Maven POM files across six repositories v183,43,120,90,0,209510,0,42.79,3318
 198,406eb865,Trace Gradle project properties to dependency constraints across 45 repositories v184,61,306,301,0,210178,0,27.11,3285
+199,5206fafc,Recognize Kotlin DSL plugin shorthand across 65 repositories v185,0,343,114,0,210635,0,35.02,3410
