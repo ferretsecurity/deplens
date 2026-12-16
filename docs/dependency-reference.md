@@ -1570,3 +1570,11 @@ the name is `prettier` and `attributes.backend` is `npm`. Unqualified tools
 keep their declared names and use the generic package type. Deplens does
 not resolve aliases or run mise. Arrays, inline tables, templates and
 `system` selectors are left unexpanded.
+
+## Dart SDK requirements
+
+A literal `environment.sdk` in `pubspec.yaml` declares a direct build dependency
+named `dart` with package type `generic`. Deplens keeps exact, caret and
+comparison constraints such as `>=3.0.0 <4.0.0` in `version_constraint` and
+leaves `version` empty. An SDK requirement alone counts as dependency presence.
+Package entries under `dependencies` and `dev_dependencies` keep their Pub type.
