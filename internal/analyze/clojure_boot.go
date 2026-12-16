@@ -20,6 +20,8 @@ const (
 	clojureMap
 	clojureSet
 	clojureReaderMacro
+	clojureRegex
+	clojureDiscarded
 )
 
 type clojureNode struct {
@@ -40,6 +42,8 @@ const (
 	clojureTokenCloseVector
 	clojureTokenCloseMap
 	clojureTokenReaderMacro
+	clojureTokenRegex
+	clojureTokenDiscard
 )
 
 type clojureToken struct {
@@ -189,7 +193,9 @@ func parseClojureForms(content []byte) ([]clojureNode, error) {
 		if err != nil {
 			return nil, err
 		}
-		forms = append(forms, form)
+		if form.kind != clojureDiscarded {
+			forms = append(forms, form)
+		}
 		index = next
 	}
 	return forms, nil
@@ -203,10 +209,19 @@ func parseClojureForm(tokens []clojureToken, index int) (clojureNode, int, error
 	switch token.kind {
 	case clojureTokenScalar:
 		return clojureNode{kind: clojureScalar, value: token.value}, index + 1, nil
-	case clojureTokenReaderMacro:
+	case clojureTokenRegex:
+		return clojureNode{kind: clojureRegex}, index + 1, nil
+	case clojureTokenReaderMacro, clojureTokenDiscard:
 		child, next, err := parseClojureForm(tokens, index+1)
+		// A nested discard consumes a form without supplying a value to its parent.
+		for err == nil && child.kind == clojureDiscarded {
+			child, next, err = parseClojureForm(tokens, next)
+		}
 		if err != nil {
 			return clojureNode{}, index, fmt.Errorf("reader macro at byte %d: %w", token.pos, err)
+		}
+		if token.kind == clojureTokenDiscard {
+			return clojureNode{kind: clojureDiscarded}, next, nil
 		}
 		return clojureNode{kind: clojureReaderMacro, children: []clojureNode{child}}, next, nil
 	case clojureTokenOpenList, clojureTokenOpenVector, clojureTokenOpenMap, clojureTokenOpenSet:
@@ -227,7 +242,9 @@ func parseClojureForm(tokens []clojureToken, index int) (clojureNode, int, error
 			if err != nil {
 				return clojureNode{}, index, err
 			}
-			children = append(children, child)
+			if child.kind != clojureDiscarded {
+				children = append(children, child)
+			}
 			index = next
 		}
 	default:
@@ -266,8 +283,12 @@ func lexClojure(content string) ([]clojureToken, error) {
 			}
 			continue
 		}
-		if current == '"' {
+		regex := strings.HasPrefix(content[index:], `#"`)
+		if current == '"' || regex {
 			start := index
+			if regex {
+				index++
+			}
 			index++
 			escaped := false
 			for index < len(content) {
@@ -277,6 +298,12 @@ func lexClojure(content string) ([]clojureToken, error) {
 					escaped = true
 				} else if content[index] == '"' {
 					index++
+					// Pattern escapes belong to the regex engine. Keep the whole
+					// literal opaque, including any apparent dependency declarations.
+					if regex {
+						tokens = append(tokens, clojureToken{kind: clojureTokenRegex, pos: start})
+						break
+					}
 					value, err := unquoteClojureString(content[start:index])
 					if err != nil {
 						return nil, fmt.Errorf("string at byte %d: %w", start, err)
@@ -292,7 +319,10 @@ func lexClojure(content string) ([]clojureToken, error) {
 			continue
 		}
 		if current == '#' {
-			if index+1 < len(content) && content[index+1] == '{' {
+			if strings.HasPrefix(content[index:], "#_") {
+				tokens = append(tokens, clojureToken{kind: clojureTokenDiscard, pos: index})
+				index += 2
+			} else if index+1 < len(content) && content[index+1] == '{' {
 				tokens = append(tokens, clojureToken{kind: clojureTokenOpenSet, pos: index})
 				index += 2
 			} else {

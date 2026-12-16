@@ -607,6 +607,10 @@ declarations retain their own `raw`, `source_group`, and attributes even when
 their normalized names and versions match. Only the `.` importer is read for
 declarations; the store can include packages used by other importers.
 
+### Clojure reader forms
+
+In `project.clj`, regex literals such as `#"\.jar$"` do not supply a dependency name or version. Deplens skips forms discarded with `#_` and continues reading the surrounding dependency vectors without evaluating Clojure code. For a computed version such as `~tool-version`, the static name is retained with an empty constraint and extraction is partial.
+
 ### Maven profiles
 
 The default Maven rule reads `pom.xml`, `*.pom` and named POMs such as

@@ -116,7 +116,7 @@ func clojureProjectDependency(entry clojureNode, group string, scope DependencyS
 	if entry.kind != clojureVector || len(entry.children) == 0 {
 		return DependencyReference{}, false, group + ": contains a non-vector declaration"
 	}
-	name := clojureNodeValue(unwrapClojureReaderMacros(entry.children[0]))
+	name := clojureNodeValue(entry.children[0])
 	if name == "" || strings.HasPrefix(name, ":") {
 		return DependencyReference{}, false, group + ": contains a declaration without a static coordinate"
 	}
@@ -130,7 +130,10 @@ func clojureProjectDependency(entry clojureNode, group string, scope DependencyS
 		Scope:        scope,
 	}
 	if len(entry.children) > 1 {
-		version := clojureNodeValue(unwrapClojureReaderMacros(entry.children[1]))
+		version := clojureNodeValue(entry.children[1])
+		if version == "" {
+			return dependency, true, group + ": contains a non-static dependency version"
+		}
 		if version != "" && !strings.HasPrefix(version, ":") {
 			dependency.Raw += "@" + version
 			dependency.VersionConstraint = normalizeMavenManifestConstraint(version)
