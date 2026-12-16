@@ -1674,8 +1674,14 @@ version. For PyPI source distributions under `files.pythonhosted.org/packages/`,
 a filename such as `task_cli-1.2.0.tar.gz` gives the normalized name `task-cli`
 and version `1.2.0`. Cargo archives on `static.crates.io` must repeat the crate
 name in the directory and filename, as in `crates/tool/tool-1.2.3.crate`.
-Both formats support dotted numeric versions. Other HTTP(S) archives keep
-their URL without an inferred version.
+Both formats support dotted numeric versions.
+
+Outside those hosts, a literal release archive such as
+`https://example.org/tiny-tool-1.2.3.tar.xz` in `tiny-tool.rb` with class
+`TinyTool` yields the generic package `tiny-tool` and archive version
+`1.2.3`. This requires a matching formula name and a dotted numeric version.
+URLs with queries or fragments retain the URL alone. Archive versions
+describe the downloaded source and exclude Homebrew revisions.
 
 Named `depends_on` entries are direct references. The detector recognizes
 build, test and optional qualifiers. It skips nested resource URLs and

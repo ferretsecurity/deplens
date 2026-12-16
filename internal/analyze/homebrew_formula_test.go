@@ -9,7 +9,7 @@ func TestFormulaSourceArchives(t *testing.T) {
 		{"https://registry.npmjs.org/@demo/my-cli/-/my-cli-1.0.2.tgz", "@demo/my-cli", "1.0.2"},
 		{"https://github.com.example/org/project/archive/v1.0.tar.gz", "", ""},
 	} {
-		got, ok := formulaSource(tc.url)
+		got, ok := formulaSource(tc.url, "")
 		if !ok || got.Name != tc.name || got.Version != tc.version || got.Relationship != RelationshipInconclusive {
 			t.Errorf("%s: %+v", tc.url, got)
 		}
@@ -45,7 +45,7 @@ func TestFormulaRegistryArchives(t *testing.T) {
 		{"https://static.crates.io.evil.example/crates/tool/tool-1.2.3.crate", "", "", ""},
 		{"https://static.crates.io/crates/tool/tool-1.2.crate", "", "", ""},
 	} {
-		d, ok := formulaSource(tc.url)
+		d, ok := formulaSource(tc.url, "")
 		if !ok || d.PackageType != tc.kind || d.Name != tc.name || d.Version != tc.version || d.Raw != tc.url || d.Attributes["source_url"] != tc.url {
 			t.Errorf("%s: %+v", tc.url, d)
 		}
@@ -71,5 +71,47 @@ func TestFormulaStableURLScope(t *testing.T) {
 end`))
 	if err != nil || len(result.Dependencies) != 1 || result.Dependencies[0].Name != "org/tool" {
 		t.Fatalf("%+v %v", result, err)
+	}
+}
+
+func TestFormulaReleaseIdentity(t *testing.T) {
+	for _, tc := range []struct{ file, class, url string }{
+		{"other.rb", "Tool", "https://example.org/tool-2.0.zip"},
+		{"tool.rb", "Other", "https://example.org/tool-2.0.zip"},
+		{"tool.rb", "Tool", "https://example.org/other-2.0.zip"},
+		{"tool.rb", "Tool", "https://example.org/tool-2.0-rc.zip"},
+		{"tool.rb", "Tool", "https://example.org/tool-2.0.zip/"},
+		{"tool.rb", "Tool", "https://example.org/tool-2.0.zip?download"},
+		{"tool.rb", "Tool", "https://example.org/tool-2.0.zip#hash"},
+		{"tool.rb", "Tool", "https://static.crates.io/tool-2.0.zip"},
+	} {
+		result, err := (homebrewFormulaParser{}).Analyze(tc.file, []byte("class "+tc.class+" < Formula\n  url \""+tc.url+"\"\nend"))
+		if err != nil || len(result.Dependencies) != 1 {
+			t.Fatal(result, err)
+		}
+		d := result.Dependencies[0]
+		if d.Name != "" || d.Version != "" || d.Raw != tc.url {
+			t.Fatal(tc, d)
+		}
+	}
+}
+
+func TestFormulaRequirementPreamble(t *testing.T) {
+	const preamble = `require "language/perl"
+class ToolRequirement < Requirement
+  url "https://example.org/tool-9.9.zip"
+`
+	const body = `class Tool < Formula
+  url "https://example.org/tool-1.0.zip"
+end`
+	for _, prefix := range []string{preamble, "other_call()\n", "require dynamic\n"} {
+		result, err := (homebrewFormulaParser{}).Analyze("tool.rb", []byte(prefix+body))
+		if err != nil || result.Recognized {
+			t.Fatal(result, err)
+		}
+	}
+	result, err := (homebrewFormulaParser{}).Analyze("tool.rb", []byte(preamble+"end\n"+body))
+	if err != nil || len(result.Dependencies) != 1 || result.Dependencies[0].Version != "1.0" {
+		t.Fatal(result, err)
 	}
 }

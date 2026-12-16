@@ -33,6 +33,7 @@ func TestScanFormulaPackageArchives(t *testing.T) {
 		kind          PackageType
 		name, version string
 	}{
+		{"tiny-tool.rb", "generic", "tiny-tool", "1.2.3"},
 		{"template.rb", "cargo", "template", "1.2.3"},
 		{"task.rb", "pypi", "task-cli", "1.2.0"},
 	} {

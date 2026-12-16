@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -16,9 +17,12 @@ func newHomebrewFormulaParser(homebrewFormulaConfig) (sourceAnalyzer, error) {
 }
 
 var (
-	formulaClass         = regexp.MustCompile(`^class\s+[A-Za-z0-9_]+\s*<\s*Formula\s*(?:#.*)?$`)
+	formulaRequire       = regexp.MustCompile(`^require\s+(?:"[\w./-]+"|'[\w./-]+')\s*(?:#.*)?$`)
+	formulaRequirement   = regexp.MustCompile(`^class\s+[A-Z]\w*\s*<\s*Requirement\s*(?:#.*)?$`)
+	formulaClass         = regexp.MustCompile(`^class\s+([A-Za-z0-9_]+)\s*<\s*Formula\s*(?:#.*)?$`)
 	formulaField         = regexp.MustCompile(`^([ \t]+)(url|depends_on)\s+(.+)$`)
 	formulaLiteral       = regexp.MustCompile(`^(?:"([^"\\]+)"|'([^'\\]+)')(.*)$`)
+	formulaRelease       = regexp.MustCompile(`^([a-z0-9]+(?:-[a-z0-9]+)*)-([0-9]+(?:\.[0-9]+)+)\.(?:tar\.(?:gz|xz|bz2|zst|lz)|tgz|zip)$`)
 	formulaArchive       = regexp.MustCompile(`^/([^/]+/[^/]+)/(?:archive/(?:refs/tags/)?([^/]+)\.(?:tar\.(?:gz|bz2|xz)|zip)|releases/download/([^/]+)/[^/]+)$`)
 	formulaPyPI          = regexp.MustCompile(`^/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/([A-Za-z0-9]+(?:[_.]+[A-Za-z0-9]+)*)-([0-9]+(?:\.[0-9]+)+)\.tar\.gz$`)
 	formulaPyPISeparator = regexp.MustCompile(`[_.]+`)
@@ -26,10 +30,11 @@ var (
 	formulaNPM           = regexp.MustCompile(`^/((?:@[^/]+/)?[^/]+)/-/([^/]+)\.tgz$`)
 )
 
-func (homebrewFormulaParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
+func (homebrewFormulaParser) Analyze(file string, content []byte) (sourceAnalyzerResult, error) {
 	var deps []DependencyReference
 	var messages []string
-	inClass := false
+	inClass, inRequirement := false, false
+	var formula string
 	indent := ""
 	stableIndent := ""
 	inStable := false
@@ -39,10 +44,31 @@ func (homebrewFormulaParser) Analyze(_ string, content []byte) (sourceAnalyzerRe
 			continue
 		}
 		if !inClass {
-			if !formulaClass.MatchString(line) {
+			// Requirement helpers precede the formula. Ignore their indented
+			// bodies and require a top-level end before accepting a new class.
+			if inRequirement {
+				if line == "end" {
+					inRequirement = false
+				} else if line == strings.TrimLeft(line, " \t") {
+					return sourceAnalyzerResult{}, nil
+				}
+				continue
+			}
+			if formulaRequire.MatchString(line) {
+				continue
+			}
+			if formulaRequirement.MatchString(line) {
+				inRequirement = true
+				continue
+			}
+			class := formulaClass.FindStringSubmatch(line)
+			if class == nil {
 				return sourceAnalyzerResult{}, nil
 			}
 			inClass = true
+			if stem, ok := strings.CutSuffix(filepath.Base(file), ".rb"); ok && strings.EqualFold(strings.ReplaceAll(stem, "-", ""), class[1]) {
+				formula = stem
+			}
 			continue
 		}
 		leading := line[:len(line)-len(strings.TrimLeft(line, " \t"))]
@@ -83,7 +109,7 @@ func (homebrewFormulaParser) Analyze(_ string, content []byte) (sourceAnalyzerRe
 			continue
 		}
 		if field[2] == "url" {
-			dep, ok := formulaSource(value)
+			dep, ok := formulaSource(value, formula)
 			if ok {
 				deps = append(deps, dep)
 			} else {
@@ -117,7 +143,7 @@ func (homebrewFormulaParser) Analyze(_ string, content []byte) (sourceAnalyzerRe
 	return semanticAnalyzerResult(deps, messages), nil
 }
 
-func formulaSource(raw string) (DependencyReference, bool) {
+func formulaSource(raw, formula string) (DependencyReference, bool) {
 	u, err := url.Parse(raw)
 	if err != nil || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" {
 		return DependencyReference{}, false
@@ -148,6 +174,14 @@ func formulaSource(raw string) (DependencyReference, bool) {
 				dep.Name = m[1]
 				dep.PackageType = "npm"
 				dep.Version = version
+			}
+		}
+	default:
+		// Only a release archive whose basename agrees with both the class
+		// and the formula file identifies a package outside known registries.
+		if formula != "" && u.RawQuery == "" && !u.ForceQuery && !strings.Contains(raw, "#") {
+			if m := formulaRelease.FindStringSubmatch(path.Base(u.EscapedPath())); m != nil && m[1] == formula && !strings.HasSuffix(u.Path, "/") {
+				dep.Name, dep.Version = m[1], m[2]
 			}
 		}
 	}
