@@ -28,15 +28,22 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 	var incomplete []string
 	declared := make(map[string]bool)
 	implied := make(map[string]bool)
+	addImage := func(body *hclsyntax.Body, group string) {
+		if attr := body.Attributes["image"]; attr != nil {
+			if dep, ok := terraformContainerImage(attr.Expr, group+".image"); ok {
+				deps = append(deps, dep)
+			} else {
+				incomplete = append(incomplete, group+".image is not a literal registry image")
+			}
+		}
+	}
 	for _, block := range file.Body.(*hclsyntax.Body).Blocks {
-		if block.Type == "resource" && len(block.Labels) == 2 && block.Labels[0] == "docker_container" {
-			if attr := block.Body.Attributes["image"]; attr != nil {
-				group := "docker_container." + block.Labels[1] + ".image"
-				if dep, ok := terraformContainerImage(attr.Expr, group); ok {
-					deps = append(deps, dep)
-				} else {
-					incomplete = append(incomplete, group+" is not a literal registry image")
-				}
+		if block.Type == "resource" && len(block.Labels) == 2 {
+			kind := block.Labels[0]
+			if kind == "docker_container" {
+				addImage(block.Body, kind+"."+block.Labels[1])
+			} else if path := terraformPodSpecPath(kind); path != nil {
+				terraformPodContainers(block.Body, kind+"."+block.Labels[1], path, addImage)
 			}
 		}
 		if block.Type == "module" && len(block.Labels) == 1 {
@@ -92,6 +99,43 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 	}
 	sortDependencyReferences(deps)
 	return semanticAnalyzerResult(deps, incomplete), nil
+}
+
+func terraformPodSpecPath(kind string) []string {
+	switch strings.TrimSuffix(kind, "_v1") {
+	case "kubernetes_pod":
+		return []string{"spec"}
+	case "kubernetes_cron_job":
+		return []string{"spec", "job_template", "spec", "template", "spec"}
+	case "kubernetes_deployment", "kubernetes_stateful_set", "kubernetes_daemonset", "kubernetes_daemon_set", "kubernetes_job", "kubernetes_replication_controller":
+		return []string{"spec", "template", "spec"}
+	}
+	return nil
+}
+
+// Follow only the pod spec of a supported resource. Other nested blocks can
+// contain unrelated attributes named image.
+func terraformPodContainers(body *hclsyntax.Body, group string, path []string, visit func(*hclsyntax.Body, string)) {
+	var containers, initContainers int
+	for _, block := range body.Blocks {
+		if len(block.Labels) != 0 {
+			continue
+		}
+		if len(path) > 0 {
+			if block.Type == path[0] {
+				terraformPodContainers(block.Body, group+"."+block.Type, path[1:], visit)
+			}
+			continue
+		}
+		switch block.Type {
+		case "container":
+			visit(block.Body, fmt.Sprintf("%s.container[%d]", group, containers))
+			containers++
+		case "init_container":
+			visit(block.Body, fmt.Sprintf("%s.init_container[%d]", group, initContainers))
+			initContainers++
+		}
+	}
 }
 
 // A Docker image ID identifies local content without a registry repository.

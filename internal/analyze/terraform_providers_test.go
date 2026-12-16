@@ -74,3 +74,54 @@ resource "docker_network" "other" { image = "ignored:2" }
 		}
 	}
 }
+
+func TestTerraformKubernetesContainerPaths(t *testing.T) {
+	got, err := (terraformProvidersParser{}).Analyze("pods.tofu", []byte(`
+resource "kubernetes_pod" "app" {
+  container { image = "unrelated:1" }
+  spec {
+    container { image = "alpine:3" }
+    container { image = "example/app:2" }
+    volume { image = "unrelated:2" }
+  }
+}
+resource "kubernetes_cron_job_v1" "backup" {
+  spec {
+    job_template {
+      spec {
+        template {
+          spec {
+            init_container { image = "busybox:1" }
+          }
+        }
+      }
+    }
+  }
+}
+data "kubernetes_pod" "imported" {
+  spec {
+    container { image = "unrelated:3" }
+  }
+}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"kubernetes_pod.app.spec.container[0].image":                                                 "alpine:3",
+		"kubernetes_pod.app.spec.container[1].image":                                                 "example/app:2",
+		"kubernetes_cron_job_v1.backup.spec.job_template.spec.template.spec.init_container[0].image": "busybox:1",
+	}
+	for _, d := range got.Dependencies {
+		if d.PackageType != "docker" {
+			continue
+		}
+		if want[d.SourceGroup] != d.Raw || d.Raw == "" {
+			t.Fatal(d)
+		}
+		delete(want, d.SourceGroup)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}

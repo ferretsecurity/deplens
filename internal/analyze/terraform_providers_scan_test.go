@@ -129,3 +129,21 @@ func TestTerraformDockerContainerScan(t *testing.T) {
 		t.Errorf("%+v", dep)
 	}
 }
+
+func TestScanTerraformKubernetesImages(t *testing.T) {
+	result, err := Scan("../../testdata/terraform/kubernetes-images", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "workload.tf")
+	if s.Analysis.Extraction != ExtractionPartial || len(s.Dependencies) != 3 {
+		t.Fatal(s)
+	}
+	dependencyByName(t, s.Dependencies, "hashicorp/kubernetes")
+	for name, tag := range map[string]string{"nginx": "1.27", "busybox": "1.36"} {
+		d := dependencyByName(t, s.Dependencies, name)
+		if d.Version != tag || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect || d.PackageType != "docker" {
+			t.Fatal(d)
+		}
+	}
+}
