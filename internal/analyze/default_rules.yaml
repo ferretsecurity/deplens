@@ -558,6 +558,13 @@ rules:
     filename-regex: '^mvnw(\.cmd)?$'
     analyzer:
       type: maven-wrapper-script
+  - id: kotlin-script
+    package-type: maven
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^.+\.main\.kts$'
+    analyzer:
+      type: kotlin-script
   - id: scala-sbt-build
     package-type: maven
     form: build-definition

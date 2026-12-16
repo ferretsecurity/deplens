@@ -1719,6 +1719,10 @@ dependencies. Backtick commands, percent word arrays and heredoc descriptions
 can contain globs or text resembling declarations. The scanner skips their
 contents without running Ruby or shell commands.
 
+## Kotlin scripts
+
+In `*.main.kts`, Deplens reads literal Maven coordinates from `@file:DependsOn` annotations in the script header. For example, `@file:DependsOn("org.example:library:1.2.3")` yields a direct dependency with `name` of `org.example:library`, `version_constraint` of `1.2.3`, and `source_group` of `@file:DependsOn`. The `raw` field keeps the full coordinate. Version ranges stay intact. A suffix such as `@pom` sets `attributes.extension` to `pom`. Options, local paths and computed strings do not supply coordinates. Deplens never runs the script.
+
 ## Maven wrapper scripts
 
 In `mvnw` and `mvnw.cmd`, Deplens reads the Apache Maven Wrapper startup banner in the first 40 lines of scripts that mention `maven-wrapper.properties`. For example, a banner ending in `version 3.3.4` identifies `org.apache.maven.wrapper:maven-wrapper` at version `3.3.4`. This direct build reference stores the banner in `raw` and uses `source_group` of `wrapper-script`. The Maven distribution version comes from the properties file. Deplens never runs the script.

@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 242 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 206 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 243 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 207 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 MSBuild files also expose [versioned SDKs and CLI tools](docs/dependency-reference.md#nuget-msbuild-files).
 
@@ -160,6 +160,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `java-gradle-wrapper` | `tool-config` | `configuration` | `gradle-wrapper` | select, recognize, extract, normalize, relate |
 | `java-maven-wrapper` | `tool-config` | `configuration` | `maven-wrapper` | select, recognize, extract, normalize, relate |
 | `java-maven-wrapper-script` | `tool-config` | `configuration` | `maven-wrapper-script` | select, recognize, extract Maven Wrapper script version |
+| `kotlin-script` | `manifest` | `declaration, constraint` | `kotlin-script` | select, recognize, extract Maven dependencies from Kotlin script annotations |
 | `scala-sbt-build` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
 | `scala-sbt-plugins` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
 | `scala-sbt-dependencies` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |

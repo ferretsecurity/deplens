@@ -539,15 +539,31 @@ func jvmBuildLexicalContent(path, content, format string) (string, string, error
 			}
 		}
 	}
+	script := strings.HasSuffix(path, ".main.kts")
 	for index := 0; index < len(content); {
 		start := index
 		switch {
+		case script && (index == 0 || content[index-1] == '\n') && (strings.HasPrefix(content[index:], "import ") || strings.HasPrefix(content[index:], "package ")):
+			// Kotlin file annotations must precede package and import declarations.
+			return string(source[:index]), string(code[:index]), nil
 		case strings.HasPrefix(content[index:], "/*"):
-			end := strings.Index(content[index+2:], "*/")
-			if end < 0 {
-				return "", "", fmt.Errorf("parse %s %q: unterminated block comment", format, path)
+			index += 2
+			// Kotlin block comments can nest. Groovy comments end at the first closing marker.
+			nested := strings.HasSuffix(path, ".kts") || strings.HasSuffix(path, ".kt")
+			for depth := 1; depth > 0; {
+				switch {
+				case index >= len(content):
+					return "", "", fmt.Errorf("parse %s %q: unterminated block comment", format, path)
+				case strings.HasPrefix(content[index:], "*/"):
+					depth--
+					index += 2
+				case nested && strings.HasPrefix(content[index:], "/*"):
+					depth++
+					index += 2
+				default:
+					index++
+				}
 			}
-			index += end + 4
 			mask(source, start, index)
 			mask(code, start, index)
 		case strings.HasPrefix(content[index:], "//") || content[index] == '#':

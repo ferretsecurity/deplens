@@ -4126,6 +4126,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("java-gradle-wrapper"),
 		DetectorID("java-maven-wrapper"),
 		DetectorID("java-maven-wrapper-script"),
+		DetectorID("kotlin-script"),
 		DetectorID("scala-sbt-build"),
 		DetectorID("scala-sbt-plugins"),
 		DetectorID("scala-sbt-dependencies"),
