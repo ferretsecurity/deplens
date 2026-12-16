@@ -1581,6 +1581,8 @@ For `RUN apt-get install jq=${JQ_VERSION}`, Deplens reports `jq` as a Debian bui
 
 For `RUN apt-get install clang-$LLVM_VER cmake`, Deplens reports `cmake` and skips the computed package name. This also applies to `apk add` and unquoted patterns such as `libflac*`. A standalone variable like `$OPTIONS` can supply flags, so extraction stops there while options are allowed. The scanner reads shell words as written and does not simulate field splitting or pathname expansion at runtime.
 
+For `RUN q=$([ "$DEBUG" = yes ] || echo -qq) && apt update $q && apt install $q git`, the test produces either no flag or a quiet flag, so Deplens reports `git`. This applies to a leading assignment followed directly by apt or apt-get install, optionally with an intervening apt update. Unknown flags and reassignment stop extraction at the variable. If an option needs a value, a dynamic value also stops apt extraction because the next word could become its argument.
+
 For Dockerfile stages using `SHELL ["/bin/ash", "-eo", "pipefail", "-c"]`,
 Deplens reads package commands in shell-form `RUN` instructions. It also
 accepts `-o pipefail` after `-c`. With `-n` or `-o noexec`, Deplens skips

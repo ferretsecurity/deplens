@@ -97,6 +97,22 @@ var installOptions = map[string]commandOptions{
 	},
 }
 
+// A leading test can set a variable to either an empty string or a
+// no-argument apt flag. Limit the binding to the next install, allowing
+// only an intervening apt update. Never evaluate the substitution.
+var conditionalAptFlag = regexp.MustCompile(
+	`^\s*([a-zA-Z_]\w*)=\$\(\s*\[\s+"\$(?:\w+|\{\w+\})"\s+!?=\s+(?:"[-.\w]+"|[-.\w]+)\s+\]` +
+		`\s*(?:\|\||&&)\s+echo\s+(?:"(?:-[qVy]+|--quiet|--yes)"|-[qVy]+|--quiet|--yes)\s*\)\s*&&\s*` +
+		`(?:apt(?:-get)?\s+update(?:\s+\$(?:\w+|\{\w+\}))?\s*&&\s*)?`)
+
+func aptFlagBinding(script string) (int, string) {
+	match := conditionalAptFlag.FindStringSubmatch(script)
+	if match == nil {
+		return -1, ""
+	}
+	return len(match[0]), match[1]
+}
+
 var dockerEnvAssignment = regexp.MustCompile(`^[a-zA-Z_]\w*=`)
 
 // Only unwrap literal commands. Options and expansions can change which
@@ -153,6 +169,9 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 	var dependencies []DependencyReference
 	for i := 1; i < len(words); i++ {
 		word := words[i]
+		if word.optionalAptFlag && installed && packageType == "deb" {
+			continue
+		}
 		if !word.literal && installed && packageType == "deb" && word.debPin != "" {
 			word.value, _, _ = strings.Cut(word.debPin, "=")
 		} else if !word.literal && installed && word.packagePattern && (packageType == "deb" || packageType == "apk") {
@@ -171,7 +190,7 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 		}
 		if options && strings.HasPrefix(value, "-") {
 			n := installOptions[packageType].consumed(value)
-			if n == 0 || i+n > len(words) {
+			if n == 0 || i+n > len(words) || (n == 2 && packageType == "deb" && !words[i+1].literal) {
 				return dependencies
 			}
 			i += n - 1
