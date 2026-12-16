@@ -799,7 +799,10 @@ rules:
   - id: dotnet-tools-manifest
     form: manifest
     roles: [declaration, constraint]
-    path-glob: '**/.config/dotnet-tools.json'
+    package-type: nuget
+    filename-regex: '^dotnet-tools[.]json$'
+    analyzer:
+      type: dotnet-tools-manifest
   - id: go-mod
     form: manifest
     roles: [declaration, constraint, resolution]

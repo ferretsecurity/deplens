@@ -181,6 +181,7 @@ func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 		"java-ivy",
 		"cargo-manifest",
 		"composer-manifest",
+		"dotnet-tools-manifest",
 		"dotnet-global-json",
 		"dotnet-project",
 		"dotnet-central-packages",

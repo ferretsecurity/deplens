@@ -1668,3 +1668,13 @@ sets a NuGet package constraint. Its relationship is `inconclusive` because
 a project might never request that SDK. Both use build scope and keep complete
 three-part versions, including prerelease suffixes, in `version_constraint`.
 The scanner does not resolve installed SDKs or apply roll-forward settings.
+
+## Dotnet local tools
+
+In a version 1 `dotnet-tools.json` manifest with a boolean `isRoot`, each entry
+in `tools` names a direct NuGet development dependency. For example, an entry
+named `Example.Tool` with version `1.0.0` yields `Example.Tool@1.0.0` and
+`version_constraint` of `1.0.0`. Command aliases do not create extra packages.
+Extraction requires a nonempty command list and a three-part version with an
+optional prerelease suffix. Unsupported files in `.config` remain recognized
+by path. Deplens never runs the commands.

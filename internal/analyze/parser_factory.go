@@ -266,6 +266,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPantsConfigParser)
 	case "composer-manifest":
 		return decodeAndCreate(raw.Analyzer, newComposerManifestParser)
+	case "dotnet-tools-manifest":
+		return decodeAndCreate(raw.Analyzer, newDotnetToolsParser)
 	case "dotnet-global-json":
 		return decodeAndCreate(raw.Analyzer, newDotnetGlobalParser)
 	case "dotnet-project":
