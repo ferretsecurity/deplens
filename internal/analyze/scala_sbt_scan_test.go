@@ -25,3 +25,20 @@ func TestScanSBTProject(t *testing.T) {
 		}
 	}
 }
+
+func TestScanSBTScalaVersion(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "scala", "sbt-scala-version"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "build.sbt")
+	if len(s.Dependencies) != 2 {
+		t.Fatalf("%+v", s)
+	}
+	for _, d := range s.Dependencies {
+		if d.SourceGroup == "scalaVersion" && d.Name == "org.scala-lang:scala-library" && d.Raw == `ThisBuild / scalaVersion := "2.13.16"` && d.PackageType == "maven" && d.VersionConstraint == "[2.13.16]" && d.Scope == ScopeRuntime && d.Relationship == RelationshipInconclusive {
+			return
+		}
+	}
+	t.Fatalf("missing Scala library in %+v", s)
+}

@@ -12,6 +12,9 @@ type scalaSBTBuildParser struct{}
 
 var scalaSBTDependencyDeclaration = regexp.MustCompile(`"([^"\r\n]+)"\s*(%%%|%%|%)\s*"([^"\r\n]+)"\s*%\s*"([^"\r\n]+)"(?:\s*%\s*"([^"\r\n]+)")?`)
 
+var sbtScalaVersion = regexp.MustCompile(`(?m)^[ \t]*(?:ThisBuild[ \t]*/[ \t]*)?(scalaVersion)[ \t]*:=[ \t]*"(2\.[0-9]+\.[0-9]+(?:[-+][\w.-]+)?)"[ \t]*[,;]?[ \t]*\r?$`)
+var sbtLibraryOverride = regexp.MustCompile(`\b(?:autoScalaLibrary|scalaOrganization|scalaHome|manageScalaInstance)\s*:=`)
+
 func newScalaSBTBuildParser(scalaSBTBuildMatcherConfig) (sourceAnalyzer, error) {
 	return scalaSBTBuildParser{}, nil
 }
@@ -54,6 +57,22 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 	}
 
+	// Scala 2 builds normally include scala-library. A custom distribution or
+	// library setting makes that inference unsafe without evaluating the build.
+	if filepath.Base(path) == "build.sbt" && !sbtLibraryOverride.MatchString(code) {
+		for _, loc := range sbtScalaVersion.FindAllStringSubmatchIndex(cleaned, -1) {
+			if code[loc[2]:loc[3]] != "scalaVersion" {
+				continue
+			}
+			v := cleaned[loc[4]:loc[5]]
+			dep := DependencyReference{
+				Name: "org.scala-lang:scala-library", Raw: strings.TrimRight(strings.TrimSpace(cleaned[loc[0]:loc[1]]), ",;"),
+				VersionConstraint: normalizeMavenManifestConstraint(v), SourceGroup: "scalaVersion",
+				Scope: ScopeRuntime, OriginKind: OriginRegistry, Relationship: RelationshipInconclusive,
+			}
+			dependencies = appendUniqueDependency(dependencies, seen, "scalaVersion:"+v, dep)
+		}
+	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, nil), nil
 }

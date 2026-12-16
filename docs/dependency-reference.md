@@ -1657,6 +1657,8 @@ A top-level `bazel_dep(name = "rules_cc", version = "0.2.16")` declares a direct
 
 Deplens reads literal Maven coordinates from `project/plugins.sbt` and `project/Dependencies.scala` using the same Maven constraint format as `build.sbt`. Plugin file dependencies use build scope. Direct `addSbtPlugin` calls use the source group `addSbtPlugin`. The scanner does not execute Scala or evaluate computed versions.
 
+In `build.sbt`, a literal `scalaVersion := "2.13.16"` or `ThisBuild / scalaVersion := "2.13.16"` yields `org.scala-lang:scala-library` with constraint `[2.13.16]`, runtime scope and source group `scalaVersion`. The relationship is inconclusive because the library is implicit. Deplens skips this inference for Scala 3, computed versions and scripts that assign `autoScalaLibrary`, `scalaOrganization`, `scalaHome` or `manageScalaInstance`.
+
 In `project/build.properties`, `sbt.version=1.10.7` yields a generic build dependency named `sbt`, with version `1.10.7` and source group `sbt.version`.
 
 ### Dockerfile apt version operands

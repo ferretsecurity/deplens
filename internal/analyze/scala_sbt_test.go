@@ -98,3 +98,26 @@ func TestSBTVersionProperty(t *testing.T) {
 		}
 	}
 }
+
+func TestSBTScalaVersion(t *testing.T) {
+	for _, tc := range []struct {
+		body  string
+		count int
+	}{
+		{`scalaVersion := "2.13.16"`, 1},
+		{"scalaVersion := \"2.12.20\", // default\nscalaVersion := \"2.12.20\"", 1},
+		{`scalaVersion := "2.13.16" + suffix`, 0},
+		{`scalaVersion := scalaV`, 0},
+		{`scalaVersion := "3.3.1"`, 0},
+		{"/*\nscalaVersion := \"2.13.16\"\n*/", 0},
+		{"val s = \"\"\"\nscalaVersion := \"2.13.16\"\n\"\"\"", 0},
+		{"autoScalaLibrary := false\nscalaVersion := \"2.13.16\"", 0},
+		{"scalaVersion := \"2.13.16\"\nThisBuild / scalaOrganization := \"example\"", 0},
+		{"// autoScalaLibrary := false\nscalaVersion := \"2.13.16\"", 1},
+	} {
+		got, err := (scalaSBTBuildParser{}).Analyze("build.sbt", []byte(tc.body))
+		if err != nil || len(got.Dependencies) != tc.count {
+			t.Errorf("%q got %+v err %v", tc.body, got, err)
+		}
+	}
+}
