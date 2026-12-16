@@ -179,6 +179,13 @@ rules:
     filename-regex: '^\.?devcontainer\.json$'
     analyzer:
       type: devcontainer
+  - id: scalafmt
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: github
+    filename-regex: '^\.scalafmt\.conf$'
+    analyzer:
+      type: scalafmt
   - id: unity-editor
     form: tool-config
     roles: [configuration, constraint]

@@ -58,6 +58,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newDroneCIParser)
 	case "woodpecker":
 		return decodeAndCreate(raw.Analyzer, newWoodpeckerParser)
+	case "scalafmt":
+		return decodeAndCreate(raw.Analyzer, newScalafmtParser)
 	case "unity-editor":
 		return decodeAndCreate(raw.Analyzer, newUnityEditorParser)
 	case "buildkite-pipeline":

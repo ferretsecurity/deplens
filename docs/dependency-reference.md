@@ -184,6 +184,10 @@ In `devcontainer.json` and `.devcontainer.json`, Deplens reads the top-level `im
 
 For the official Node.js, Python, Go and Ruby features under `ghcr.io/devcontainers/features/`, a numeric `version` string or `latest` adds a separate generic tool reference. Node.js also accepts `lts`. The selector appears in `version_constraint`. The OCI feature tag only versions the feature itself.
 
+## Scalafmt
+
+In `.scalafmt.conf`, a top-level `version = "3.8.6"` or `version = 3.8.6` declares a direct build dependency on `scalameta/scalafmt` (package type `github`). The numeric version appears in `raw` and `version_constraint`, with `version` as the source group. The detector skips nested settings, duplicate version keys and substitutions. It does not resolve includes.
+
 ## Ansible task images
 
 In YAML task lists under `tasks/`, Deplens reads the `image` argument of `docker_container`, `docker_swarm_service` and `execution_environment`. It also accepts their `community.docker` and `awx.awx` qualified names. It follows nested `block`, `rescue` and `always` lists.
