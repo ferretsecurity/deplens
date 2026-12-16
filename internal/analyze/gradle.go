@@ -226,9 +226,12 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 const gradleQuotedArg = `(?:\s*\(\s*("[^"]+"|'[^']+')\s*\)|\s+("[^"]+"|'[^']+'))`
 
 var (
-	gradlePluginBlock = regexp.MustCompile(`(?m)(?:^|;)[ \t]*(plugins|pluginManagement)\s*\{$`)
-	kotlinPluginLine  = regexp.MustCompile(`^kotlin\s*\(\s*"([^"]+)"\s*\)(?:\s*\.\s*|\s+)version(?:\s*\(\s*"([^"]+)"\s*\)|\s+"([^"]+)")(?:\s+apply\s+(?:true|false)|\s*\.\s*apply\(\s*(?:true|false)\s*\))?$`)
-	gradlePluginLine  = regexp.MustCompile(`^id` + gradleQuotedArg + `(?:\s*\.\s*|\s+)version` + gradleQuotedArg + `(?:\s+apply\s+(?:true|false))?$`)
+	gradlePluginRun      = regexp.MustCompile(`(?m)(?:^|;)[ \t]*run\s*\{$`)
+	gradlePluginBinding  = regexp.MustCompile(`^(val|def)\s+([A-Za-z_]\w*)\s*=\s*("[0-9][\w.+-]*"|'[0-9][\w.+-]*')$`)
+	gradlePluginVariable = regexp.MustCompile(`\bversion(?:\s*\(\s*([A-Za-z_]\w*)\s*\)|\s+([A-Za-z_]\w*))(?:\s+apply\s+(?:true|false)|\s*\.\s*apply\(\s*(?:true|false)\s*\))?$`)
+	gradlePluginBlock    = regexp.MustCompile(`(?m)(?:^|;)[ \t]*(plugins|pluginManagement)\s*\{$`)
+	kotlinPluginLine     = regexp.MustCompile(`^kotlin\s*\(\s*"([^"]+)"\s*\)(?:\s*\.\s*|\s+)version(?:\s*\(\s*"([^"]+)"\s*\)|\s+"([^"]+)")(?:\s+apply\s+(?:true|false)|\s*\.\s*apply\(\s*(?:true|false)\s*\))?$`)
+	gradlePluginLine     = regexp.MustCompile(`^id` + gradleQuotedArg + `(?:\s*\.\s*|\s+)version` + gradleQuotedArg + `(?:\s+apply\s+(?:true|false))?$`)
 )
 
 // Walk masked code for block boundaries and read arguments from comment-free text.
@@ -239,6 +242,11 @@ func gradlePlugins(text, code string, kotlin bool) []DependencyReference {
 	start := 0
 	for i, ch := range code {
 		parent := stack[len(stack)-1]
+		if (ch == '{' || ch == '}') && (parent == "plugins" || parent == "pluginRun") {
+			for _, dep := range gradlePluginSegment(text[start:i], code[start:i], kotlin) {
+				plugins = appendUniqueDependency(plugins, seen, dep.Raw, dep)
+			}
+		}
 		switch ch {
 		case '{':
 			block := ""
@@ -247,29 +255,60 @@ func gradlePlugins(text, code string, kotlin bool) []DependencyReference {
 					block = match[1]
 				}
 			}
+			if kotlin && parent == "plugins" && gradlePluginRun.MatchString(code[start:i+1]) {
+				block = "pluginRun"
+			}
 			stack = append(stack, block)
 			start = i + 1
 		case '}':
 			if len(stack) == 1 {
 				continue
 			}
-			if parent == "plugins" {
-				for _, loc := range gradleDeclarationHead.FindAllStringSubmatchIndex(code[start:i], -1) {
-					at := start + loc[2]
-					end := i
-					if offset := strings.IndexAny(code[at:i], ";\n"); offset >= 0 {
-						end = at + offset
-					}
-					if dep, ok := gradlePlugin(strings.TrimSpace(text[at:end]), kotlin); ok {
-						plugins = appendUniqueDependency(plugins, seen, dep.Raw, dep)
-					}
-				}
-			}
 			stack = stack[:len(stack)-1]
 			start = i + 1
 		}
 	}
 	return plugins
+}
+
+// Bind only literal declarations preceding a request in the same straight-line
+// portion of a plugins block. An unknown statement may reassign a Groovy def.
+func gradlePluginSegment(text, code string, kotlin bool) []DependencyReference {
+	var deps []DependencyReference
+	versions := make(map[string]string)
+	for _, loc := range gradleDeclarationHead.FindAllStringSubmatchIndex(code, -1) {
+		at := loc[2]
+		end := len(code)
+		if offset := strings.IndexAny(code[at:], ";\n"); offset >= 0 {
+			end = at + offset
+		}
+		line := strings.TrimSpace(text[at:end])
+		if m := gradlePluginBinding.FindStringSubmatch(line); m != nil && (m[1] == "val") == kotlin && (!kotlin || m[3][0] == '"') {
+			if _, exists := versions[m[2]]; exists {
+				versions[m[2]] = ""
+			} else {
+				versions[m[2]] = m[3]
+			}
+			continue
+		}
+		if len(versions) > 0 {
+			if m := gradlePluginVariable.FindStringSubmatchIndex(line); m != nil {
+				start, end := m[2], m[3]
+				if start < 0 {
+					start, end = m[4], m[5]
+				}
+				if value := versions[line[start:end]]; value != "" {
+					line = line[:start] + value + line[end:]
+				}
+			}
+		}
+		if dep, ok := gradlePlugin(line, kotlin); ok {
+			deps = append(deps, dep)
+		} else if !kotlin {
+			clear(versions)
+		}
+	}
+	return deps
 }
 
 func gradlePlugin(line string, kotlin bool) (DependencyReference, bool) {

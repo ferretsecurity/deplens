@@ -1625,6 +1625,12 @@ The same expansion applies to dotted suffixes such as `plugin.serialization`.
 Chained calls such as `kotlin("android").version("1.8.10").apply(false)`
 are supported. Requests with the same ID and version appear once per script.
 
+For `val v = "2.2.20"` followed by `kotlin("jvm") version v`, Deplens uses
+`2.2.20` in the constraint and the normalized `raw` coordinate. A Groovy
+`def` works similarly for `id` requests. The declaration must precede the
+request in the same uninterrupted block. A Kotlin `run` directly inside
+`plugins` has its own bindings. Values do not carry across nested blocks.
+
 ### Bazel workspace archives
 
 In `WORKSPACE` and `WORKSPACE.bazel`, direct `http_archive` calls with literal GitHub archive or release URLs produce a build dependency named `owner/repository` with package type `github`. The URL is preserved in `raw` and `attributes.source_url`. The archive revision or release tag is stored in `attributes.source_ref` with kind `revision`. It does not imply a resolved version. Mirrors do not add dependencies. Conflicting GitHub coordinates and computed URL lists produce incomplete extraction. Deplens does not evaluate macros.

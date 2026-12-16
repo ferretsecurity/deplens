@@ -354,7 +354,7 @@ Scalar manifest metadata, ordinary tables, and array records without a package
 UUID do not produce dependency references. It does not infer origin, scope,
 or direct versus transitive relationships.
 
-Gradle scripts identify Maven artifacts for the Protobuf compiler and named code generators. Gradle build, settings and custom scripts support literal versioned plugin IDs in top-level and `pluginManagement` plugin blocks. Kotlin DSL scripts also support versioned `kotlin("…")` requests. Deplens reads Groovy and Kotlin declarations without running Gradle.
+Gradle scripts identify Maven artifacts for the Protobuf compiler and named code generators. Gradle build, settings and custom scripts support literal versioned plugin IDs in top-level and `pluginManagement` plugin blocks. Kotlin DSL scripts also support versioned `kotlin("…")` requests. Versions may also come from a preceding local Kotlin `val` or Groovy `def` with a literal value in the same plugin block. Deplens reads Groovy and Kotlin declarations without running Gradle.
 
 For `MODULE.bazel`, Deplens reads direct `bazel_dep` requests, including development dependencies. It does not evaluate Starlark, follow includes or resolve overrides.
 
