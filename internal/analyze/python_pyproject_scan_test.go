@@ -190,6 +190,100 @@ func TestScanPyprojectDynamicFixture(t *testing.T) {
 	}
 }
 
+func TestScanPyprojectLegacyPoetryPins(t *testing.T) {
+	root := filepath.Join("..", "..", "testdata", "python", "pyproject-poetry-dev")
+	source := scanPythonSource(t, root, "python-pyproject")
+	assertPythonAnalysis(t, source, PresencePresent, ExtractionComplete)
+	if len(source.Dependencies) != 3 {
+		t.Fatalf("dependencies = %+v, want three pins", source.Dependencies)
+	}
+	for i, pin := range []struct{ name, version string }{
+		{"flake8", "3.9.2"}, {"pylint", "2.8.2"}, {"types-requests", "2.27.7"},
+	} {
+		want := DependencyReference{
+			PackageType:       "pypi",
+			Raw:               pin.name + " = \"==" + pin.version + "\"",
+			Name:              pin.name,
+			VersionConstraint: "==" + pin.version,
+			VERS:              "vers:pypi/" + pin.version,
+			SourceGroup:       "tool.poetry.dev-dependencies",
+			OriginKind:        OriginRegistry,
+			Relationship:      RelationshipDirect,
+			Scope:             ScopeDevelopment,
+		}
+		if got := source.Dependencies[i]; !equalDependencies([]DependencyReference{got}, []DependencyReference{want}) {
+			t.Errorf("dependency = %+v, want %+v", got, want)
+		}
+	}
+}
+
+func TestScanPyprojectPoetryDeclarations(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "pyproject.toml"), `
+[project]
+dependencies = ["torch>=2.1"]
+[tool.other.dependencies]
+unrelated = "2.11.0"
+[tool.poetry.dependencies]
+python = ">=3.10,<4.0"
+torch = "2.11.0"
+"torch = invalid" = "99.0"
+transformers = ">=4.40.0"
+flash-attn = { version = ">=2.8.3", optional = true }
+[tool.poetry.group."docs.extra"]
+optional = true
+[tool.poetry.group."docs.extra".dependencies]
+sphinx = { version = "^7.0", python = ">=3.10", platform = "linux" }
+[tool.poetry.group.dev.dependencies]
+python = "^3.11"
+ruff = { version = ">=0.5,<1", source = "tools", markers = "sys_platform == 'linux'" }
+[tool.poetry.dev-dependencies]
+python = "^3.9"
+archive = { url = "https://example.test/lib.whl", version = "2.0", markers = "os_name == 'posix'" }
+checkout = { git = "git@example.test:org/repo.git", tag = "v2" }
+"checkout = invalid" = "99.0"
+conflict = { path = "../local", git = "https://example.test/lib.git", version = "2.0" }
+local = { path = "../my package" }
+malformed = { url = "not-a-url", version = "2.0" }
+non-string = { path = false, version = "2.0" }
+refs = { git = "https://example.test/lib.git", branch = "main", rev = "abc" }
+ruff = "==0.4.0"
+split = [{ version = "==1", python = "<3.10" }, { version = "==2", python = ">=3.10" }]
+`)
+	source := scanPythonSource(t, root, "python-pyproject")
+	assertPythonAnalysis(t, source, PresencePresent, ExtractionComplete)
+	const main = "tool.poetry.dependencies"
+	const dev = "tool.poetry.dev-dependencies"
+	want := []DependencyReference{
+		{Raw: "torch>=2.1", Name: "torch", VersionConstraint: ">=2.1", VERS: "vers:pypi/>=2.1", SourceGroup: "project.dependencies"},
+		{Raw: `flash-attn = { optional = true, version = ">=2.8.3" }`, Name: "flash-attn", VersionConstraint: ">=2.8.3", VERS: "vers:pypi/>=2.8.3", SourceGroup: main, Scope: ScopeOptional, OriginKind: OriginRegistry},
+		{Raw: `torch = "2.11.0"`, Name: "torch", VersionConstraint: "2.11.0", VERS: "vers:pypi/2.11.0", SourceGroup: main, Scope: ScopeRuntime, OriginKind: OriginRegistry},
+		{Raw: `torch = invalid = "99.0"`, SourceGroup: main},
+		{Raw: `transformers = ">=4.40.0"`, Name: "transformers", VersionConstraint: ">=4.40.0", VERS: "vers:pypi/>=4.40.0", SourceGroup: main, Scope: ScopeRuntime, OriginKind: OriginRegistry},
+		{Raw: `ruff = { markers = "sys_platform == 'linux'", source = "tools", version = ">=0.5,<1" }`, Name: "ruff", VersionConstraint: ">=0.5,<1", VERS: "vers:pypi/>=0.5|<1", SourceGroup: "tool.poetry.group.dev.dependencies", Scope: ScopeDevelopment, OriginKind: OriginRegistry, Attributes: map[string]string{"registry": "tools", "marker": "sys_platform == 'linux'"}},
+		{Raw: `sphinx = { platform = "linux", python = ">=3.10", version = "^7.0" }`, Name: "sphinx", VersionConstraint: "^7.0", SourceGroup: "tool.poetry.group.docs.extra.dependencies", Scope: ScopeOptional, OriginKind: OriginRegistry, Attributes: map[string]string{"python": ">=3.10", "platform": "linux"}},
+		{Raw: `archive = { markers = "os_name == 'posix'", url = "https://example.test/lib.whl", version = "2.0" }`, Name: "archive", SourceGroup: dev, Scope: ScopeDevelopment, OriginKind: OriginURL, Attributes: map[string]string{"source_url": "https://example.test/lib.whl", "marker": "os_name == 'posix'"}},
+		{Raw: `checkout = { git = "git@example.test:org/repo.git", tag = "v2" }`, Name: "checkout", SourceGroup: dev, Scope: ScopeDevelopment, OriginKind: OriginGit, Attributes: map[string]string{"source_url": "git@example.test:org/repo.git", "source_ref": "v2", "source_ref_kind": "tag"}},
+		{Raw: `checkout = invalid = "99.0"`, SourceGroup: dev},
+		{Raw: `conflict = { git = "https://example.test/lib.git", path = "../local", version = "2.0" }`, SourceGroup: dev},
+		{Raw: `local = { path = "../my package" }`, Name: "local", SourceGroup: dev, Scope: ScopeDevelopment, OriginKind: OriginPath, Attributes: map[string]string{"source_path": "../my package"}},
+		{Raw: `malformed = { url = "not-a-url", version = "2.0" }`, SourceGroup: dev},
+		{Raw: `non-string = { path = false, version = "2.0" }`, SourceGroup: dev},
+		{Raw: `refs = { branch = "main", git = "https://example.test/lib.git", rev = "abc" }`, SourceGroup: dev},
+		{Raw: `ruff = "==0.4.0"`, Name: "ruff", VersionConstraint: "==0.4.0", VERS: "vers:pypi/0.4.0", SourceGroup: dev, Scope: ScopeDevelopment, OriginKind: OriginRegistry},
+		{Raw: `split = [{ python = "<3.10", version = "==1" }, { python = ">=3.10", version = "==2" }]`, SourceGroup: dev},
+	}
+	for i := range want {
+		want[i].PackageType = "pypi"
+		if want[i].Scope != "" {
+			want[i].Relationship = RelationshipDirect
+		}
+	}
+	if !equalDependencies(source.Dependencies, want) {
+		t.Fatalf("dependencies = %+v\nwant %+v", source.Dependencies, want)
+	}
+}
+
 func TestScanSetupPyPartialFixture(t *testing.T) {
 	source := scanPythonSource(t, filepath.Join("..", "..", "testdata", "python", "setup-py-partial"), "python-setup-py")
 	assertPythonAnalysis(t, source, PresencePresent, ExtractionPartial)

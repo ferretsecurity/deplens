@@ -396,11 +396,11 @@ func (m pythonCDKConstructMatcher) Analyze(path string, content []byte) (sourceA
 func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	source := string(content)
 	imports := collectPythonImports(source, m.module, m.function)
-	if len(imports.namespaces) == 0 && len(imports.named) == 0 {
-		return sourceAnalyzerResult{}, nil
-	}
-
 	callStarts := pythonConstructorCallStarts(source, imports, m.function)
+	if m.module == "setuptools" && m.function == "setup" && parenthesizedSetuptoolsImport.Match(content) {
+		callStarts = append(callStarts, pythonImportedSetupCalls(content)...)
+		sort.Ints(callStarts)
+	}
 	for _, start := range callStarts {
 		args, _, ok := pythonCallArguments(source, start)
 		if !ok {
@@ -411,30 +411,34 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 			if len(m.extract) == 0 {
 				return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
 			}
-			dependencies, unresolved := m.extractDependencies(args, source[:start])
-			return pythonExtractionResult(dependenciesFromStrings(dependencies), unresolved, "python-call-incomplete"), nil
+			dependencies, unresolved := m.extractDependencies(args, source, start)
+			return pythonExtractionResult(dependencies, unresolved, "python-call-incomplete"), nil
 		}
 	}
 
 	return sourceAnalyzerResult{}, nil
 }
 
-func (m pythonCallMatcher) extractDependencies(args, prefix string) ([]string, []string) {
-	dependencies := make([]string, 0)
+func (m pythonCallMatcher) extractDependencies(args, source string, start int) ([]DependencyReference, []string) {
+	var dependencies []DependencyReference
 	var unresolved []string
 	for _, argument := range splitTopLevel(args, ',') {
 		if strings.HasPrefix(strings.TrimSpace(argument), "**") {
 			unresolved = append(unresolved, "install_requires or extras_require may be supplied by unsupported **kwargs")
 		}
 	}
-	var bindings pythonCollectionBindings
+	var bindings *pythonCollectionBindings
 	resolve := func(value string) string {
 		name := strings.TrimSpace(value)
 		if !pythonIdentifierRegexp.MatchString(name) {
 			return value
 		}
 		if bindings == nil {
-			bindings = readPythonCollectionBindings(prefix)
+			extrasName := ""
+			if m.module == "setuptools" && m.function == "setup" {
+				extrasName, _ = pythonKeywordArgumentValue(args, "extras_require")
+			}
+			bindings = readPythonCollectionBindings(source, start, extrasName)
 		}
 		return bindings.resolve(name)
 	}
@@ -451,21 +455,45 @@ func (m pythonCallMatcher) extractDependencies(args, prefix string) ([]string, [
 		case pythonLiteralStringList:
 			extracted, complete = pythonStringListLiteral(resolve(value))
 		case pythonLiteralDictStringList:
-			extracted, complete = pythonDictStringListsLiteral(resolve(value), resolve)
+			readValue := pythonStringListLiteral
+			if m.module == "setuptools" && m.function == "setup" && extract.keyword == "extras_require" {
+				readValue = pythonExtraRequirements
+				if pythonIdentifierRegexp.MatchString(value) && resolve(value) == "" && bindings.updatedExtrasOK {
+					extracted, complete = bindings.updatedExtras, true
+					break
+				}
+				if tail, ok := strings.CutPrefix(value, "dict"); ok && strings.HasPrefix(strings.TrimSpace(tail), "(") {
+					extracted, complete = pythonDictCallExtras([]byte(source), start, resolve)
+					break
+				}
+			}
+			extracted, complete = pythonDictStringListsLiteral(resolve(value), resolve, readValue)
 		}
 		if !complete {
 			unresolved = append(unresolved, extract.keyword+" contains an unsupported expression; only literal dependency strings are extracted")
 		}
 
-		for _, dep := range extracted {
-			if _, ok := seen[dep]; ok {
+		for _, raw := range extracted {
+			if _, ok := seen[raw]; ok {
 				continue
 			}
-			seen[dep] = struct{}{}
-			dependencies = append(dependencies, dep)
+			seen[raw] = struct{}{}
+			dependencies = append(dependencies, m.dependencyReference(extract.keyword, raw))
 		}
 	}
 	return dependencies, unresolved
+}
+
+func (m pythonCallMatcher) dependencyReference(keyword, raw string) DependencyReference {
+	dep := DependencyReference{Raw: raw}
+	if m.module == "setuptools" && m.function == "setup" && (keyword == "install_requires" || keyword == "extras_require") {
+		if parsed, err := parsePythonRequirement(raw); err == nil {
+			dep.Name = parsed.Name
+			dep.VersionConstraint = parsed.VersionConstraint
+			dep.Attributes = parsed.Attributes
+		}
+	}
+	return dep
 }
 
 func pythonExtractionResult(dependencies []DependencyReference, incomplete []string, code string) sourceAnalyzerResult {
@@ -793,7 +821,25 @@ func pythonStringListLiteral(expr string) ([]string, bool) {
 	return result, complete
 }
 
-func pythonDictStringListsLiteral(expr string, resolve func(string) string) ([]string, bool) {
+func pythonExtraRequirements(expr string) ([]string, bool) {
+	raw, ok := pythonDependencyStringLiteral(expr)
+	if !ok {
+		return pythonStringListLiteral(expr)
+	}
+	// Escapes can encode multiple requirement lines.
+	if strings.ContainsAny(raw, "\\\r\n") {
+		return nil, false
+	}
+	if strings.TrimSpace(raw) == "" {
+		return nil, true
+	}
+	if _, err := parsePythonRequirement(raw); err != nil {
+		return nil, false
+	}
+	return []string{raw}, true
+}
+
+func pythonDictStringListsLiteral(expr string, resolve func(string) string, readValue func(string) ([]string, bool)) ([]string, bool) {
 	value := strings.TrimSpace(expr)
 	if value == "" || value[0] != '{' {
 		return nil, false
@@ -817,7 +863,7 @@ func pythonDictStringListsLiteral(expr string, resolve func(string) string) ([]s
 			complete = false
 			continue
 		}
-		items, readable := pythonStringListLiteral(resolve(part[idx+1:]))
+		items, readable := readValue(resolve(part[idx+1:]))
 		if !readable {
 			complete = false
 		}

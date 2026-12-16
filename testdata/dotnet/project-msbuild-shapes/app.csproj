@@ -6,4 +6,9 @@
       </ItemGroup>
     </When>
   </Choose>
+  <Target Name="AddBuildTasks" Condition="'$(EnableBuildTasks)' == 'true'">
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+      <PackageReference Include="Contoso.BuildTasks" Version="3.0.0" Condition="'$(OS)' == 'Unix'" />
+    </ItemGroup>
+  </Target>
 </Project>

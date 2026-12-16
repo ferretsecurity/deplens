@@ -1,0 +1,12 @@
+--extra-index-url https://example.test/simple
+-r included.txt
+-c limits.txt
+
+widget[tls]==2.1 ; python_version >= '3.11' \
+    --hash=sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+    --hash=sha256:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789
+    # via -r runtime.in
+spare>=1,<2
+wheel @ https://example.test/wheel-1.0-py3-none-any.whl
+vcs @ git+https://example.test/team/vcs.git@v1.0
+-e ./local

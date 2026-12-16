@@ -263,9 +263,12 @@ type rootSourceAnalyzer interface {
 }
 
 type sourceAnalyzerResult struct {
-	constraintsOnly bool
+	constraintsOnly  bool
+	packageLockLinks []packageLockLink
+	helmRequirements bool
 
 	Recognized   bool
+	Projects     []ProjectIdentity
 	Analysis     SourceAnalysis
 	Dependencies []DependencyReference
 	Diagnostics  []Diagnostic
@@ -483,6 +486,9 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 		if !contentLoaded {
 			data, err := os.ReadFile(filePath)
 			if err != nil {
+				if matcher, ok := d.Analyzer.(pyRequirementsMatcher); ok && matcher.requireCompiledLock {
+					continue
+				}
 				base.Analysis = failedAnalysis()
 				base.Diagnostics = []Diagnostic{{Severity: DiagnosticError, Code: "source-read-failed", Message: fmt.Sprintf("read candidate file %q: %v", filePath, err)}}
 				return base, true, nil, nil
@@ -520,10 +526,16 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 			applyDependencyType(result.Dependencies, d.PackageType)
 			applyDependencyVERS(result.Dependencies)
 			base.Analysis = result.Analysis
+			base.Projects = result.Projects
 			base.Dependencies = result.Dependencies
 			base.Diagnostics = result.Diagnostics
 			base.Groups = result.Groups
 			base.constraintsOnly = result.constraintsOnly
+			base.packageLockLinks = result.packageLockLinks
+			base.helmRequirements = result.helmRequirements
+			if name == "package.json" {
+				_, base.packageJSON = d.Analyzer.(packageJSONParser)
+			}
 			if needsPolicyContent(d.ID) {
 				base.content = append([]byte(nil), content...)
 			}

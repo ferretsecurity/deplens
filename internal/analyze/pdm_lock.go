@@ -2,8 +2,10 @@ package analyze
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/BurntSushi/toml"
+	"golang.org/x/mod/semver"
 )
 
 type pdmLockParserConfig struct{}
@@ -38,10 +40,16 @@ func (pdmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 		return sourceAnalyzerResult{}, nil
 	}
 
+	var incomplete []string
 	dependencies := make([]DependencyReference, 0, len(file.Packages))
 	seen := make(map[string]struct{}, len(file.Packages))
-	for _, pkg := range file.Packages {
-		if pkg.Name == "" || pkg.Version == "" {
+	for i, pkg := range file.Packages {
+		if pkg.Name == "" {
+			incomplete = append(incomplete, fmt.Sprintf("package[%d]: expected a package name", i))
+			continue
+		}
+		if pkg.Version == "" {
+			incomplete = append(incomplete, fmt.Sprintf("package[%d]: expected a package version", i))
 			continue
 		}
 		raw := pkg.Name + "==" + pkg.Version
@@ -57,17 +65,24 @@ func (pdmLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 	}
 
 	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
+		dependencies = nil
 	}
 
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	versions := []string{file.Version}
+	if file.Metadata != nil {
+		versions = append(versions, file.Metadata.LockVersion)
+	}
+	var unsupported []string
+	for _, version := range versions {
+		v := "v" + version
+		if semver.IsValid(v) && (semver.Major(v) != "v4" || semver.Compare(semver.MajorMinor(v), "v4.6") > 0) && !slices.Contains(unsupported, version) {
+			unsupported = append(unsupported, version)
+		}
+	}
+	if len(unsupported) > 0 {
+		return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "PDM", unsupported...), nil
+	}
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
 func hasPDMLockVersion(file pdmLockFile) bool {

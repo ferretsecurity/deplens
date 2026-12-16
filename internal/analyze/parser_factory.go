@@ -20,6 +20,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 	}
 
 	switch raw.Analyzer.Type {
+	case "terraform-providers":
+		return decodeAndCreate(raw.Analyzer, newTerraformProvidersParser)
 	case "terraform-lock":
 		return decodeAndCreate(raw.Analyzer, newTerraformLockParser)
 	case "banner-regex":
@@ -100,6 +102,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPoetryLockParser)
 	case "pdm-lock":
 		return decodeAndCreate(raw.Analyzer, newPDMLockParser)
+	case "pixi-lock":
+		return decodeAndCreate(raw.Analyzer, newPixiLockParser)
 	case "pylock":
 		return decodeAndCreate(raw.Analyzer, newPylockParser)
 	case "uv-lock":
@@ -206,6 +210,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newDotnetPackagesConfigParser)
 	case "dotnet-packages-lock":
 		return decodeAndCreate(raw.Analyzer, newDotnetPackagesLockParser)
+	case "dotnet-deps-json":
+		return decodeAndCreate(raw.Analyzer, newDotnetDepsJSONParser)
 	case "dotnet-paket-dependencies":
 		return decodeAndCreate(raw.Analyzer, newDotnetPaketDependenciesParser)
 	case "dotnet-paket-lock":

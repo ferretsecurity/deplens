@@ -30,35 +30,17 @@ func (denoLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 	if err := json.Unmarshal(content, &lock); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Deno lockfile %q: %w", path, err)
 	}
-	if !isDenoLockVersion(lock.Version) {
+	if lock.Version == "" {
 		return sourceAnalyzerResult{}, nil
 	}
 
 	dependencies := make([]DependencyReference, 0, len(lock.Remote)+len(lock.Packages.JSR)+len(lock.Packages.NPM)+len(lock.JSR)+len(lock.NPM))
+	var incomplete []string
 	seen := make(map[string]struct{})
-	dependencies = appendDenoLockRemoteDependencies(dependencies, seen, lock.Remote)
-	dependencies = appendDenoLockRegistryDependencies(dependencies, seen, "jsr", lock.Packages.JSR)
-	dependencies = appendDenoLockRegistryDependencies(dependencies, seen, "npm", lock.Packages.NPM)
-	dependencies = appendDenoLockRegistryDependencies(dependencies, seen, "jsr", lock.JSR)
-	dependencies = appendDenoLockRegistryDependencies(dependencies, seen, "npm", lock.NPM)
-	sortDependencyReferences(dependencies)
-
-	return semanticAnalyzerResult(dependencies, nil), nil
-}
-
-func isDenoLockVersion(version string) bool {
-	switch version {
-	case "1", "2", "3", "4", "5":
-		return true
-	default:
-		return false
-	}
-}
-
-func appendDenoLockRemoteDependencies(dependencies []DependencyReference, seen map[string]struct{}, remote map[string]json.RawMessage) []DependencyReference {
-	for _, sourceURL := range sortedStringKeys(remote) {
-		sourceURL = strings.TrimSpace(sourceURL)
+	for _, key := range sortedRawMessageKeys(lock.Remote) {
+		sourceURL := strings.TrimSpace(key)
 		if sourceURL == "" {
+			incomplete = append(incomplete, fmt.Sprintf("remote[%q]: expected a non-empty source URL", key))
 			continue
 		}
 		dependencies = appendUniqueDependency(dependencies, seen, "remote\x00"+sourceURL, DependencyReference{
@@ -70,31 +52,52 @@ func appendDenoLockRemoteDependencies(dependencies []DependencyReference, seen m
 			Attributes:   map[string]string{"source_url": sourceURL},
 		})
 	}
-	return dependencies
+	for _, group := range []struct {
+		registry string
+		packages map[string]json.RawMessage
+	}{
+		{"jsr", lock.Packages.JSR},
+		{"npm", lock.Packages.NPM},
+		{"jsr", lock.JSR},
+		{"npm", lock.NPM},
+	} {
+		for _, packageKey := range sortedRawMessageKeys(group.packages) {
+			name, version := splitDenoLockPackageKey(packageKey)
+			if name == "" || version == "" {
+				incomplete = append(incomplete, fmt.Sprintf("%s[%q]: expected a package name and version", group.registry, packageKey))
+				continue
+			}
+			dependency := DependencyReference{
+				Raw:          name + "@" + version,
+				Name:         name,
+				Version:      version,
+				SourceGroup:  group.registry,
+				OriginKind:   OriginRegistry,
+				Relationship: RelationshipInconclusive,
+				Scope:        ScopeRuntime,
+				Attributes:   map[string]string{"registry": group.registry},
+			}
+			if group.registry == "npm" {
+				dependency.PackageType = "npm"
+			}
+			dependencies = appendUniqueDependency(dependencies, seen, group.registry+"\x00"+dependency.Raw, dependency)
+		}
+	}
+	sortDependencyReferences(dependencies)
+
+	if !isDenoLockVersion(lock.Version) {
+		return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "Deno", lock.Version), nil
+	}
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
-func appendDenoLockRegistryDependencies(dependencies []DependencyReference, seen map[string]struct{}, registry string, packages map[string]json.RawMessage) []DependencyReference {
-	for _, packageKey := range sortedStringKeys(packages) {
-		name, version := splitDenoLockPackageKey(packageKey)
-		if name == "" || version == "" {
-			continue
-		}
-		dependency := DependencyReference{
-			Raw:          name + "@" + version,
-			Name:         name,
-			Version:      version,
-			SourceGroup:  registry,
-			OriginKind:   OriginRegistry,
-			Relationship: RelationshipInconclusive,
-			Scope:        ScopeRuntime,
-			Attributes:   map[string]string{"registry": registry},
-		}
-		if registry == "npm" {
-			dependency.PackageType = "npm"
-		}
-		dependencies = appendUniqueDependency(dependencies, seen, registry+"\x00"+dependency.Raw, dependency)
+func isDenoLockVersion(version string) bool {
+	switch version {
+	case "1", "2", "3", "4", "5":
+		return true
+	default:
+		return false
 	}
-	return dependencies
 }
 
 func splitDenoLockPackageKey(value string) (name, version string) {

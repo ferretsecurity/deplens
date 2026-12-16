@@ -63,6 +63,9 @@ func Human(result analyze.ScanResult, opts HumanOptions) string {
 	for _, source := range visibleSources {
 		b.WriteString("\n")
 		b.WriteString(fmt.Sprintf("%s %s\n", source.Path, sourceStatusLabel(source)))
+		for _, project := range source.Projects {
+			fmt.Fprintf(&b, "  project: %s@%s\n", project.Name, project.Version)
+		}
 		b.WriteString(renderDependencies(source.Dependencies))
 		b.WriteString(renderDiagnostics(source.Diagnostics))
 	}
@@ -265,7 +268,7 @@ func filterVisibleSources(sources []analyze.DependencySourceResult, opts HumanOp
 	}
 	filtered := make([]analyze.DependencySourceResult, 0, len(sources))
 	for _, source := range sources {
-		if source.Analysis.Presence != analyze.PresenceAbsent {
+		if source.Analysis.Presence != analyze.PresenceAbsent || len(source.Projects) > 0 {
 			filtered = append(filtered, source)
 		}
 	}

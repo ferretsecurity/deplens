@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <Version>9.9.9</Version>
+    <AnalyzerVersion>[2.0.0,3.0.0)</AnalyzerVersion>
+  </PropertyGroup>
+  <Import Project="external.props" />
+  <ItemGroup Condition="'$(EnableAnalyzers)' == 'true'">
+    <PackageReference Include="Contoso.Analyzer" Condition="'$(Configuration)' == 'Debug'">
+      <Version>$(AnalyzerVersion)</Version>
+      <IncludeAssets>analyzers</IncludeAssets>
+    </PackageReference>
+    <ProjectReference Include="Other.csproj" />
+  </ItemGroup>
+</Project>

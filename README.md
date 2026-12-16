@@ -39,7 +39,7 @@ package.json [medium] npm project has dependencies but no npm lockfile
 
 Prerequisites:
 
-- Go 1.27.4 or later
+- Go 1.27.5 or later
 - A C compiler, for Tree-sitter
 
 ```shell
@@ -60,6 +60,7 @@ The path defaults to the current directory. Run `deplens --help` for all options
 ## Documentation
 
 - [Which files can deplens detect?](docs/dependency-coverage.md)
+- [Which lockfile versions can deplens read?](docs/lockfile-version-compatibility.md)
 - [What does the JSON output contain?](docs/json-output.md)
 - [What do the JSON dependency fields mean?](docs/dependency-reference.md)
 - [What can deplens extract from each format?](docs/extraction-notes.md)

@@ -6,7 +6,6 @@ import (
 
 	"github.com/hashicorp/hcl/v2/hclparse"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
-	"github.com/zclconf/go-cty/cty"
 )
 
 const (
@@ -243,13 +242,4 @@ func unwrapTerraformParentheses(expression hclsyntax.Expression) hclsyntax.Expre
 		}
 		expression = parentheses.Expression
 	}
-}
-
-func terraformLiteralString(expression hclsyntax.Expression) (string, bool) {
-	value, diags := expression.Value(nil)
-	if diags.HasErrors() || !value.IsKnown() || value.IsNull() || value.Type() != cty.String {
-		return "", false
-	}
-	value, _ = value.Unmark()
-	return value.AsString(), true
 }

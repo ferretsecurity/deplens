@@ -23,7 +23,8 @@ func (crystalShardLockParser) Analyze(path string, content []byte) (sourceAnalyz
 	if err := yaml.Unmarshal(content, &lock); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Crystal Shard lockfile %q: %w", path, err)
 	}
-	if version := strings.TrimSpace(lock.Version); version != "1.0" && version != "2.0" {
+	version := strings.TrimSpace(lock.Version)
+	if version == "" {
 		return sourceAnalyzerResult{}, nil
 	}
 
@@ -39,7 +40,11 @@ func (crystalShardLockParser) Analyze(path string, content []byte) (sourceAnalyz
 		}
 	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if version != "1.0" && version != "2.0" {
+		return withUnsupportedLockfileVersions(result, "Crystal Shard", version), nil
+	}
+	return result, nil
 }
 
 func crystalShardLockDependency(declaredName string, raw any) (DependencyReference, string) {

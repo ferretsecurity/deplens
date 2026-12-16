@@ -96,7 +96,7 @@ Without overwrite, files are created with exclusive create semantics. With overw
 
 `render.go` holds the human and JSON renderers.
 
-Human rendering reads `SourceAnalysis` directly. It does not infer state from dependency count. Sources with absent presence are hidden by default and shown with `--show-without-dependencies`.
+Human rendering reads `SourceAnalysis` directly. It does not infer state from dependency count. Sources with project identities stay visible even when dependency presence is absent. Other sources with absent presence are hidden by default and shown with `--show-without-dependencies`.
 
 Human output renders findings after dependency sources and prints a generation report only when generation was requested.
 
@@ -174,6 +174,7 @@ type sourceAnalyzer interface {
 
 type sourceAnalyzerResult struct {
     Recognized   bool
+    Projects     []ProjectIdentity
     Analysis     SourceAnalysis
     Dependencies []DependencyReference
     Diagnostics  []Diagnostic
@@ -196,6 +197,7 @@ type DependencySourceResult struct {
     Form         SourceForm
     Roles        []SourceRole
     Analysis     SourceAnalysis
+    Projects     []ProjectIdentity
     Dependencies []DependencyReference
     Diagnostics  []Diagnostic
     Groups       []DependencyGroup
@@ -250,7 +252,7 @@ type DependencyReference struct {
 
 `Version` is the selected version. The model has no `ResolvedVersion` field.
 
-JSON schema version 1 includes sources, check runs, findings, and an optional `generation` object. Required source fields are detector, path, form, roles, and analysis. Empty dependencies and diagnostics are omitted. `generation.format` identifies the requested format, `paths` contains root-relative written paths, and `outcomes` records every selected group with its source, name, location, status, and optional path. Both generation collections are empty arrays when no groups produce output.
+JSON schema version 1 includes sources, check runs, findings, and an optional `generation` object. Required source fields are detector, path, form, roles, and analysis. The optional `projects` array records local project identities separately from dependency references. Empty projects, dependencies and diagnostics are omitted. `generation.format` identifies the requested format, `paths` contains root-relative written paths, and `outcomes` records every selected group with its source, name, location, status, and optional path. Both generation collections are empty arrays when no groups produce output.
 
 ## Cross-cutting concerns
 

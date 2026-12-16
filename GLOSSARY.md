@@ -28,6 +28,10 @@ _Avoid_: Parser
 One dependency value obtained from a **dependency source**.
 Its `raw` field keeps a source-facing representation for display and traceability, and the [dependency reference specification](docs/dependency-reference.md) defines the other fields.
 
+**Project identity**:
+A local project that a **dependency source** declares, with its name, version, and kind, for example an editable root in `uv.lock`.
+deplens reports it in the `projects` array, separately from **dependency references**. The [dependency reference specification](docs/dependency-reference.md#project-identities) lists the fields.
+
 **Diagnostic**:
 A structured warning or error with a `severity`, a stable kebab-case `code`, and a human-readable `message`.
 
@@ -169,3 +173,4 @@ The dependency scope, when known: `runtime`, `development`, `test`, `build`, or 
 **`--show-without-dependencies`**:
 The CLI flag that adds **dependency sources** whose **presence** is `absent` to the detailed human-readable output.
 It does not change the scan or the JSON output.
+**Dependency sources** with **project identities** appear in that output without the flag.

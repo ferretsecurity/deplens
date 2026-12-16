@@ -198,6 +198,45 @@ func TestCargoLockRejectsVersionlessFilesWithoutValidPackages(t *testing.T) {
 	}
 }
 
+func TestCargoLockSupportedVersions(t *testing.T) {
+	for _, header := range []string{"", "version = 3\n", "version = 4\n"} {
+		for _, packages := range []string{"", "[[package]]\nname = 'serde'\nversion = '1.0.217'\n"} {
+			t.Run(header+packages, func(t *testing.T) {
+				result, err := (cargoLockParser{}).Analyze("Cargo.lock", []byte(header+packages))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if header == "" && packages == "" {
+					if result.Recognized {
+						t.Fatalf("expected unrecognized empty file, got %+v", result)
+					}
+					return
+				}
+				wantPresence := PresenceAbsent
+				wantCount := 0
+				if packages != "" {
+					wantPresence = PresencePresent
+					wantCount = 1
+				}
+				if !result.Recognized || result.Analysis != (SourceAnalysis{Presence: wantPresence, Extraction: ExtractionComplete}) || len(result.Diagnostics) != 0 || len(result.Dependencies) != wantCount {
+					t.Fatalf("unexpected supported result: %+v", result)
+				}
+			})
+		}
+	}
+}
+
+func TestCargoLockMalformedVersions(t *testing.T) {
+	for _, version := range []string{"null", "'3'", "3.5", "true", "[3]", "{"} {
+		t.Run(version, func(t *testing.T) {
+			_, err := (cargoLockParser{}).Analyze("Cargo.lock", []byte("version = "+version))
+			if err == nil {
+				t.Fatal("expected malformed TOML or version error")
+			}
+		})
+	}
+}
+
 func mustLoadCargoLockRules(t *testing.T) Ruleset {
 	t.Helper()
 

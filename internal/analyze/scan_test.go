@@ -72,9 +72,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "CMakeLists.txt", want: DetectorID("cpp-cmake")},
 		{name: "configure.ac", want: DetectorID("cpp-autotools")},
 		{name: "configure.in", want: DetectorID("cpp-autotools")},
-		// Group 1e: .NET ecosystem extensions
-		{name: "Directory.Build.props", want: DetectorID("dotnet-directory-build")},
-		{name: "Directory.Build.targets", want: DetectorID("dotnet-directory-build")},
 		// Group 1f: JavaScript/Node ecosystem extensions
 		{name: ".pnp.cjs", want: DetectorID("js-pnp")},
 		{name: ".pnp.loader.mjs", want: DetectorID("js-pnp")},
@@ -585,10 +582,10 @@ resource "aws_glue_job" "python_shell_example" {
 		t.Fatalf("scan failed: %v", err)
 	}
 
-	if len(result.Sources) != 4 {
-		t.Fatalf("expected 4 dependency sources, got %d", len(result.Sources))
+	if len(result.Sources) != 5 {
+		t.Fatalf("expected 5 dependency sources, got %d", len(result.Sources))
 	}
-	if result.Sources[0].Path != "a/index.html" || result.Sources[1].Path != "a/package.json" || result.Sources[2].Path != "b/requirements.dev.in" || result.Sources[3].Path != "c/job.tf" {
+	if result.Sources[0].Path != "a/index.html" || result.Sources[1].Path != "a/package.json" || result.Sources[2].Path != "b/requirements.dev.in" || result.Sources[3].Path != "c/job.tf" || result.Sources[4].Path != "c/job.tf" {
 		t.Fatalf("unexpected dependency source order: %+v", result.Sources)
 	}
 }
@@ -1917,11 +1914,11 @@ func TestScanMatchesPyprojectDependenciesFromFixture(t *testing.T) {
 		{PackageType: PackageType("pypi"), Raw: "pytest>=8", Name: "pytest", VersionConstraint: ">=8", VERS: "vers:pypi/>=8", SourceGroup: "project.optional-dependencies.dev"},
 		{PackageType: PackageType("pypi"), Raw: "ruff==0.4.8", Name: "ruff", VersionConstraint: "==0.4.8", VERS: "vers:pypi/0.4.8", SourceGroup: "project.optional-dependencies.dev"},
 		{PackageType: PackageType("pypi"), Raw: "mypy>=1.10", Name: "mypy", VersionConstraint: ">=1.10", VERS: "vers:pypi/>=1.10", SourceGroup: "dependency-groups.lint"},
-		{PackageType: PackageType("pypi"), Raw: "django = \"^5.0\"", SourceGroup: "tool.poetry.dependencies"},
-		{PackageType: PackageType("pypi"), Raw: "httpx = { extras = [\"http2\"], version = \"^0.27\" }", SourceGroup: "tool.poetry.dependencies"},
-		{PackageType: PackageType("pypi"), Raw: "private-lib = { branch = \"main\", git = \"https://github.com/acme/private-lib.git\" }", SourceGroup: "tool.poetry.dependencies"},
-		{PackageType: PackageType("pypi"), Raw: "factory-boy = { markers = \"python_version >= '3.11'\", version = \"^3.3\" }", SourceGroup: "tool.poetry.group.test.dependencies"},
-		{PackageType: PackageType("pypi"), Raw: "pytest-cov = \"^5.0\"", SourceGroup: "tool.poetry.group.test.dependencies"},
+		{PackageType: "pypi", Raw: `django = "^5.0"`, Name: "django", VersionConstraint: "^5.0", SourceGroup: "tool.poetry.dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+		{PackageType: "pypi", Raw: `httpx = { extras = ["http2"], version = "^0.27" }`, Name: "httpx", VersionConstraint: "^0.27", SourceGroup: "tool.poetry.dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+		{PackageType: "pypi", Raw: `private-lib = { branch = "main", git = "https://github.com/acme/private-lib.git" }`, Name: "private-lib", SourceGroup: "tool.poetry.dependencies", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"source_url": "https://github.com/acme/private-lib.git", "source_ref": "main", "source_ref_kind": "branch"}},
+		{PackageType: "pypi", Raw: `factory-boy = { markers = "python_version >= '3.11'", version = "^3.3" }`, Name: "factory-boy", VersionConstraint: "^3.3", SourceGroup: "tool.poetry.group.test.dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest, Attributes: map[string]string{"marker": "python_version >= '3.11'"}},
+		{PackageType: "pypi", Raw: `pytest-cov = "^5.0"`, Name: "pytest-cov", VersionConstraint: "^5.0", SourceGroup: "tool.poetry.group.test.dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
 	}
 	if !equalDependencies(source.Dependencies, want) {
 		t.Fatalf("unexpected dependencies: %+v", source.Dependencies)
@@ -2595,13 +2592,16 @@ resource "aws_glue_job" "python_shell_example" {
 		t.Fatalf("scan failed: %v", err)
 	}
 
-	if len(result.Sources) != 1 {
-		t.Fatalf("expected 1 dependency source, got %d", len(result.Sources))
+	if len(result.Sources) != 2 {
+		t.Fatalf("expected 2 dependency sources, got %d", len(result.Sources))
 	}
-	if result.Sources[0].Detector != DetectorID("terraform.aws_glue_job.python") || result.Sources[0].Path != "glue/job.tf" {
-		t.Fatalf("unexpected dependency source: %+v", result.Sources[0])
+	if result.Sources[1].Detector != DetectorID("terraform.aws_glue_job.python") || result.Sources[1].Path != "glue/job.tf" {
+		t.Fatalf("unexpected dependency source: %+v", result.Sources[1])
 	}
-	if got := result.Sources[0].Dependencies; len(got) != 2 || got[0].Name != "scikit-learn" || got[1].Name != "pandas" {
+	if got := result.Sources[0]; got.Detector != "terraform-providers" || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "hashicorp/aws" {
+		t.Fatalf("unexpected providers: %+v", got)
+	}
+	if got := result.Sources[1].Dependencies; len(got) != 2 || got[0].Name != "scikit-learn" || got[1].Name != "pandas" {
 		t.Fatalf("unexpected terraform dependencies: %+v", got)
 	}
 }
@@ -2612,7 +2612,7 @@ func TestScanMatchesTerraformGluePythonFixture(t *testing.T) {
 	if err != nil {
 		t.Fatalf("scan failed: %v", err)
 	}
-	if len(result.Sources) != 1 || result.Sources[0].Detector != "terraform.aws_glue_job.python" || len(result.Sources[0].Groups) != 2 || len(result.Sources[0].Dependencies) != 3 {
+	if len(result.Sources) != 2 || result.Sources[1].Detector != "terraform.aws_glue_job.python" || len(result.Sources[1].Groups) != 2 || len(result.Sources[1].Dependencies) != 3 {
 		t.Fatalf("unexpected fixture result: %+v", result.Sources)
 	}
 }
@@ -2632,12 +2632,12 @@ resource "aws_glue_job" "python_shell_example" {
 	if err != nil {
 		t.Fatalf("scan failed: %v", err)
 	}
-	if len(result.Sources) != 1 || len(result.Sources[0].Groups) != 1 || result.Sources[0].Groups[0].State != GroupMissing {
+	if len(result.Sources) != 2 || len(result.Sources[1].Groups) != 1 || result.Sources[1].Groups[0].State != GroupMissing {
 		t.Fatalf("expected a missing dependency group, got %+v", result.Sources)
 	}
 }
 
-func TestScanDoesNotMatchTerraformWithoutPythonLanguage(t *testing.T) {
+func TestScanReportsOnlyAWSForScalaGlueJob(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	root := t.TempDir()
 	mustWriteFile(t, filepath.Join(root, "job.tf"), `
@@ -2653,12 +2653,12 @@ resource "aws_glue_job" "scala_job" {
 	if err != nil {
 		t.Fatalf("scan failed: %v", err)
 	}
-	if len(result.Sources) != 0 {
+	if len(result.Sources) != 1 || result.Sources[0].Detector != "terraform-providers" || len(result.Sources[0].Dependencies) != 1 || result.Sources[0].Dependencies[0].Name != "hashicorp/aws" {
 		t.Fatalf("expected no dependency sources, got %+v", result.Sources)
 	}
 }
 
-func TestScanDoesNotMatchNonGlueTerraformResource(t *testing.T) {
+func TestScanReportsOnlyAWSForNonGlueTerraformResource(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 	root := t.TempDir()
 	mustWriteFile(t, filepath.Join(root, "main.tf"), `
@@ -2678,7 +2678,7 @@ locals {
 	if err != nil {
 		t.Fatalf("scan failed: %v", err)
 	}
-	if len(result.Sources) != 0 {
+	if len(result.Sources) != 1 || result.Sources[0].Detector != "terraform-providers" || len(result.Sources[0].Dependencies) != 1 || result.Sources[0].Dependencies[0].Name != "hashicorp/aws" {
 		t.Fatalf("expected no dependency sources, got %+v", result.Sources)
 	}
 }
@@ -3509,7 +3509,7 @@ func TestDefaultRulesScanPoetryLockEmptyFixture(t *testing.T) {
 	}
 }
 
-func TestDefaultRulesScanPoetryLockFilteredFixture(t *testing.T) {
+func TestDefaultRulesScanPoetryLockGitDependencyFixture(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
 	result, err := Scan(filepath.Join("..", "..", "testdata", "python", "poetry-lock-git-dependency"), nil, ruleset)
@@ -3526,6 +3526,14 @@ func TestDefaultRulesScanPoetryLockFilteredFixture(t *testing.T) {
 	}
 	if got := dependencyNames(source.Dependencies); !slices.Equal(got, []string{"internal-lib", "requests==2.32.3"}) {
 		t.Fatalf("unexpected dependencies: got %+v", got)
+	}
+	git := source.Dependencies[0]
+	if git.PackageType != "pypi" || git.Version != "1.4.2" || git.OriginKind != OriginGit ||
+		git.Attributes["source_url"] != "https://github.com/example/internal-lib.git" ||
+		git.Attributes["source_ref"] != "abc123def456" ||
+		git.Attributes["source_ref_kind"] != "revision" ||
+		git.Attributes["source_requested_ref"] != "main" {
+		t.Fatalf("unexpected Git dependency: %+v", git)
 	}
 	if source.Analysis.Presence != PresencePresent {
 		t.Fatalf("expected presence=present, got %+v", source.Analysis)
@@ -3615,6 +3623,14 @@ func TestDefaultRulesScanUVLockFilteredEmptyFixture(t *testing.T) {
 	source := result.Sources[0]
 	if source.Path != "uv.lock" {
 		t.Fatalf("unexpected dependency source path: %+v", source)
+	}
+	wantProjects := []ProjectIdentity{
+		{Name: "editable-lib", Version: "0.1.0", Kind: "editable", Path: "."},
+		{Name: "workspace-lib", Version: "0.2.0", Kind: "workspace"},
+		{Name: "virtual-lib", Version: "0.3.0", Kind: "virtual", Path: "."},
+	}
+	if !slices.Equal(source.Projects, wantProjects) {
+		t.Fatalf("projects = %+v, want %+v", source.Projects, wantProjects)
 	}
 	if source.Dependencies != nil {
 		t.Fatalf("expected no dependencies, got %+v", source.Dependencies)
@@ -4055,6 +4071,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-pipfile-lock"),
 		DetectorID("python-pdm-lock"),
 		DetectorID("python-pylock"),
+		DetectorID("python-pixi-lock"),
 		DetectorID("python-conda-lock"),
 		DetectorID("python-conda-env-alt"),
 		DetectorID("python-pyproject"),
@@ -4122,6 +4139,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("haskell-package-yaml"),
 		DetectorID("dotnet-packages-config"),
 		DetectorID("dotnet-packages-lock"),
+		DetectorID("dotnet-deps-json"),
 		DetectorID("dotnet-directory-packages-props"),
 		DetectorID("dotnet-paket-dependencies"),
 		DetectorID("dotnet-paket-lock"),
@@ -4239,9 +4257,11 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("js-banner-version-tagged"),
 		DetectorID("html-external-scripts"),
 		DetectorID("terraform.aws_glue_job.python"),
+		DetectorID("terraform-providers"),
 		DetectorID("databricks.bundle.task.python"),
 		DetectorID("typescript.cdk.aws_glue_job.python"),
 		DetectorID("python.cdk.aws_glue_job.python"),
+		DetectorID("python-compiled-requirements-lock"),
 	}
 	got := ruleset.DetectorIDs()
 	if !slices.Equal(got, want) {
@@ -4948,7 +4968,7 @@ channels:
 }
 
 func TestScanMatchesTOMLDependenciesFromCustomRule(t *testing.T) {
-	ruleset, err := loadRules("test.yaml", []byte("rules:\n    - id: python-pyproject\n      filename-regex: '^pyproject\\.toml$'\n      form: other\n      roles:\n        - inventory\n      analyzer:\n        type: toml\n        queries:\n            - build-system.requires[]\n            - project.dependencies[]\n            - project.optional-dependencies.*[]\n            - dependency-groups.*[]\n            - tool.poetry.dependencies\n            - tool.poetry.group.*.dependencies\n"))
+	ruleset, err := loadRules("test.yaml", []byte("rules:\n    - id: python-pyproject\n      filename-regex: '^pyproject\\.toml$'\n      form: other\n      roles:\n        - inventory\n      analyzer:\n        type: toml\n        queries:\n            - build-system.requires[]\n            - project.dependencies[]\n            - project.optional-dependencies.*[]\n            - dependency-groups.*[]\n            - tool.poetry.dependencies\n            - tool.poetry.group.*.dependencies\n            - tool.poetry.dev-dependencies\n            - tool.other.dependencies\n"))
 	if err != nil {
 		t.Fatalf("loadRules failed: %v", err)
 	}
@@ -4974,6 +4994,13 @@ httpx = { version = "^0.27", extras = ["http2"] }
 
 [tool.poetry.group.test.dependencies]
 pytest-cov = "^5.0"
+
+[tool.poetry.dev-dependencies]
+python = "^3.11"
+ruff = "==0.5.0"
+
+[tool.other.dependencies]
+other = "2.11.0"
 `)
 
 	result, err := Scan(root, nil, ruleset)
@@ -4994,6 +5021,9 @@ pytest-cov = "^5.0"
 		{Raw: "django = \"^5.0\"", SourceGroup: "tool.poetry.dependencies"},
 		{Raw: "httpx = { extras = [\"http2\"], version = \"^0.27\" }", SourceGroup: "tool.poetry.dependencies"},
 		{Raw: "pytest-cov = \"^5.0\"", SourceGroup: "tool.poetry.group.test.dependencies"},
+		{Raw: `python = "^3.11"`, SourceGroup: "tool.poetry.dev-dependencies"},
+		{Raw: `ruff = "==0.5.0"`, SourceGroup: "tool.poetry.dev-dependencies"},
+		{Raw: `other = "2.11.0"`, SourceGroup: "tool.other.dependencies"},
 	}
 	if !equalDependencies(result.Sources[0].Dependencies, want) {
 		t.Fatalf("unexpected dependencies: got %+v want %+v", result.Sources[0].Dependencies, want)

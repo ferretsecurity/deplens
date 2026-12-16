@@ -2,12 +2,16 @@ package analyze
 
 import (
 	"fmt"
+	"regexp"
+	"strconv"
 
 	"github.com/BurntSushi/toml"
 )
 
 type juliaManifestMatcherConfig struct{}
 type juliaManifestParser struct{}
+
+var juliaManifestFormatPattern = regexp.MustCompile(`(?i)^v?([0-9]+)(?:\.([0-9]+))?(?:\.([0-9]+))?(?:-|(?:[a-z][0-9a-z-]*(?:\.[0-9a-z-]+)*|-(?:[0-9a-z-]+\.)*[0-9a-z-]+)?(?:\+(?:[0-9a-z-]+\.)*[0-9a-z-]+|\+)?)$`)
 
 func newJuliaManifestParser(juliaManifestMatcherConfig) (sourceAnalyzer, error) {
 	return juliaManifestParser{}, nil
@@ -55,5 +59,30 @@ func (juliaManifestParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		}
 	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	format, ok := manifest["manifest_format"].(string)
+	if !ok {
+		return result, nil
+	}
+	parts := juliaManifestFormatPattern.FindStringSubmatch(format)
+	if parts == nil {
+		return result, nil
+	}
+	var major uint64
+	for index, part := range parts[1:] {
+		if part == "" {
+			continue
+		}
+		value, err := strconv.ParseUint(part, 10, 32)
+		if err != nil {
+			return result, nil
+		}
+		if index == 0 {
+			major = value
+		}
+	}
+	if major != 1 && major != 2 {
+		result = withUnsupportedLockfileVersions(result, "Julia", format)
+	}
+	return result, nil
 }

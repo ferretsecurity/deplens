@@ -30,7 +30,7 @@ func (bufManifestParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 	if err := yaml.Unmarshal(content, &manifest); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Buf manifest %q: %w", path, err)
 	}
-	if manifest.Version != "v1" && manifest.Version != "v2" {
+	if manifest.Version == "" {
 		return sourceAnalyzerResult{}, nil
 	}
 
@@ -64,9 +64,21 @@ func (bufManifestParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 	}
 	sortDependencyReferences(dependencies)
 
-	return sourceAnalyzerResult{
+	result := sourceAnalyzerResult{
 		Dependencies: dependencies,
 		Analysis:     completeAnalysis(dependencies),
 		Recognized:   true,
-	}, nil
+	}
+	if manifest.Version != "v1beta1" && manifest.Version != "v1" && manifest.Version != "v2" {
+		result.Analysis = identifiedAnalysis()
+		if len(dependencies) > 0 {
+			result.Analysis = SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}
+		}
+		result.Diagnostics = []Diagnostic{{
+			Severity: DiagnosticWarning,
+			Code:     "unsupported-manifest-version",
+			Message:  fmt.Sprintf("Buf manifest version %s is unsupported. Dependency extraction may be incomplete.", manifest.Version),
+		}}
+	}
+	return result, nil
 }

@@ -8,6 +8,78 @@ import (
 	"testing"
 )
 
+func TestMavenPOMDecodesNamedEntities(t *testing.T) {
+	const pom = `<project><description>A&ndash;B&copy;&Alpha;&amp;&#x2013;<![CDATA[&ndash;]]></description></project>`
+	var parsed struct {
+		Description string `xml:"description"`
+	}
+	if err := unmarshalMavenPOM([]byte(pom), &parsed); err != nil {
+		t.Fatal(err)
+	}
+	if want := "A–B©Α&–&ndash;"; parsed.Description != want {
+		t.Fatalf("description = %q, want %q", parsed.Description, want)
+	}
+}
+
+func TestMavenPOMRejectsInvalidXML(t *testing.T) {
+	for _, tc := range []struct{ name, pom, message string }{
+		{"unknown entity", `<project><description>&unknownEntity;</description></project>`, "invalid character entity"},
+		{"HTML5-only entity", `<project><description>&NoBreak;</description></project>`, "invalid character entity"},
+		{"missing semicolon", `<project><description>&ndash</description></project>`, "invalid character entity"},
+		{"malformed XML", `<project><description>A&ndash;B</project>`, "closed by"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(tc.pom))
+			if err == nil || !strings.Contains(err.Error(), tc.message) {
+				t.Fatalf("Analyze error = %v, want %q", err, tc.message)
+			}
+		})
+	}
+}
+
+func TestMavenPOMEmptyAndMissingProperties(t *testing.T) {
+	const project = `<project><properties><suffix/><empty.version> </empty.version><alias>${suffix}</alias></properties>`
+	for _, tc := range []struct {
+		name, artifact, version, wantName, wantVersion string
+		extraction                                     ExtractionState
+	}{
+		{"empty suffix", "bundle${alias}_2.12", "1.3.0-SNAPSHOT", "example:bundle_2.12", "[1.3.0-SNAPSHOT]", ExtractionComplete},
+		{"empty version", "bundle", "${empty.version}", "example:bundle", "", ExtractionComplete},
+		{"missing suffix", "bundle${alias}${missing}_2.12", "1", "example:bundle${alias}${missing}_2.12", "[1]", ExtractionPartial},
+		{"missing version", "bundle", "${missing}", "example:bundle", "${missing}", ExtractionPartial},
+		{"missing project version", "bundle", "${project.version}", "example:bundle", "${project.version}", ExtractionPartial},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pom := project + "<dependencies><dependency><groupId>example</groupId><artifactId>" + tc.artifact +
+				"</artifactId><version>" + tc.version + "</version></dependency></dependencies></project>"
+			result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+			if err != nil {
+				t.Fatal(err)
+			}
+			dep := dependencyByName(t, result.Dependencies, tc.wantName)
+			assertDependency(t, dep, tc.wantName, tc.wantVersion, "dependencies", RelationshipDirect, ScopeRuntime)
+			if dep.Raw != "example:"+tc.artifact+":"+tc.version || result.Analysis.Extraction != tc.extraction {
+				t.Fatalf("dependency = %+v, analysis = %+v, diagnostics = %+v", dep, result.Analysis, result.Diagnostics)
+			}
+		})
+	}
+}
+
+func TestMavenPOMEmptyArtifactIsIncomplete(t *testing.T) {
+	const pom = `<project><properties><artifact/></properties>
+  <dependencies>
+    <dependency><groupId>example</groupId><artifactId>${artifact}</artifactId><version>1</version></dependency>
+  </dependencies>
+</project>`
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Dependencies) != 0 || len(result.Diagnostics) != 1 {
+		t.Fatalf("result = %+v", result)
+	}
+}
+
 func TestMavenPOMProfilePropertiesAreLocal(t *testing.T) {
 	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(`<project>
   <groupId>org.example</groupId>
@@ -279,6 +351,7 @@ func TestMavenPOMUnprefixedParentAliases(t *testing.T) {
 	}{
 		{"declared parent", parent, "example:base", "[1]"},
 		{"explicit property", parent + "<properties><parent.version>3</parent.version></properties>", "example:base", "[3]"},
+		{"explicit empty property", parent + "<properties><parent.version/></properties>", "example:base", ""},
 		{"missing parent", "", "${parent.groupId}:${parent.artifactId}", "${parent.version}"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -31,9 +31,11 @@ func (p cargoLockParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 		return sourceAnalyzerResult{}, fmt.Errorf("parse toml file %q: %w", path, err)
 	}
 
-	dependencies := make([]DependencyReference, 0, len(file.Packages))
-	for _, pkg := range file.Packages {
+	var dependencies []DependencyReference
+	var incomplete []string
+	for i, pkg := range file.Packages {
 		if pkg.Name == "" || pkg.Version == "" {
+			incomplete = append(incomplete, fmt.Sprintf("package[%d]: expected a package name and version", i))
 			continue
 		}
 		dep := DependencyReference{
@@ -55,21 +57,14 @@ func (p cargoLockParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 		dependencies = append(dependencies, dep)
 	}
 
-	if len(dependencies) == 0 {
-		if file.Version == nil {
-			return sourceAnalyzerResult{}, nil
-		}
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
+	if len(dependencies) == 0 && file.Version == nil {
+		return sourceAnalyzerResult{}, nil
 	}
 
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	if file.Version != nil && *file.Version != 3 && *file.Version != 4 {
+		return withUnsupportedLockfileVersions(semanticAnalyzerResult(dependencies, nil), "Cargo", fmt.Sprint(*file.Version)), nil
+	}
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
 func parseCargoLockOrigin(source string, attributes map[string]string) (OriginKind, map[string]string) {

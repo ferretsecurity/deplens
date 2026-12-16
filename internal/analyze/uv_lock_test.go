@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -221,6 +222,31 @@ source = { registry = "https://pypi.org/simple" }
 	}
 }
 
+func TestUVLockParserRetainsUnversionedEditableDependencies(t *testing.T) {
+	result, err := (uvLockParser{}).Analyze("uv.lock", []byte(`
+version = 1
+
+[[package]]
+name = "openviking"
+source = { editable = "../../" }
+
+[[package]]
+name = "pydantic-core"
+source = { editable = "pydantic-core" }
+resolution-markers = ["sys_platform == 'linux'"]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Name: "openviking", Raw: "openviking", OriginKind: OriginPath},
+		{Name: "pydantic-core", Raw: "pydantic-core", OriginKind: OriginPath, ResolutionMarkers: []string{"sys_platform == 'linux'"}},
+	}
+	if !reflect.DeepEqual(result.Dependencies, want) {
+		t.Fatalf("got %+v, want %+v", result.Dependencies, want)
+	}
+}
+
 func TestUVLockParserIgnoresSelfStyleEditableEntries(t *testing.T) {
 	parser, err := newUVLockParser(uvLockMatcherConfig{})
 	if err != nil {
@@ -256,6 +282,140 @@ source = { registry = "https://pypi.org/simple" }
 	}
 	if result.Analysis.Presence != PresencePresent {
 		t.Fatalf("expected presence=present, got %+v", result.Analysis)
+	}
+}
+
+func TestUVLockParserIncludesResolvedEditableRootTargets(t *testing.T) {
+	const root = `
+[[package]]
+name = "demo-root"
+version = "1.2.0.dev0"
+source = { editable = "." }
+resolution-markers = ["sys_platform == 'linux'"]
+`
+	const parent = `
+[[package]]
+name = "consumer"
+version = "2.0.0"
+source = { registry = "https://pypi.org/simple" }
+`
+	const registryVariant = `
+[[package]]
+name = "demo-root"
+version = "2.0.0"
+source = { registry = "https://pypi.org/simple" }
+`
+	const virtualVariant = `
+[[package]]
+name = "demo-root"
+version = "1.2.0.dev0"
+source = { virtual = "packages/demo" }
+`
+	const nameOnlyEdge = `dependencies = [{ name = "demo-root" }]` + "\n"
+	const matchingEdge = `dependencies = [{ name = "demo-root", version = "1.2.0.dev0", source = { editable = "." } }]` + "\n"
+
+	t.Run("unnamed parent", func(t *testing.T) {
+		content := "version = 1\n" + root + "\n[[package]]\n" + nameOnlyEdge
+		result, err := (uvLockParser{}).Analyze("uv.lock", []byte(content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !result.Recognized || result.Analysis.Extraction != ExtractionUnsupported || len(result.Dependencies) != 0 {
+			t.Fatalf("expected an incomplete package without a resolved root dependency, got %+v", result)
+		}
+		if len(result.Projects) != 1 || result.Projects[0].Name != "demo-root" {
+			t.Fatalf("expected the editable project, got %+v", result.Projects)
+		}
+	})
+
+	cases := []struct {
+		name     string
+		packages string
+		want     bool
+	}{
+		{"unique name in workspace root", "[manifest]\nmembers = [\"demo-root\", \"consumer\"]\n" + root + parent + nameOnlyEdge, true},
+		{"dot-slash editable path", strings.Replace(root, `editable = "."`, `editable = "./"`, 1) + parent + nameOnlyEdge, true},
+		{"normalized name and optional marker", root + parent + `
+[package.optional-dependencies]
+test = [{ name = "Demo._Root", extra = ["test"], marker = "sys_platform == 'linux'" }]
+`, true},
+		{"development dependency", root + parent + `
+[package.dev-dependencies]
+test = [{ name = "demo-root" }]
+`, true},
+		{"dependency group", root + parent + `
+[[package.dependency-groups.test]]
+name = "demo-root"
+`, true},
+		{"matching version", root + parent + `dependencies = [{ name = "demo-root", version = "1.2.0.dev0" }]`, true},
+		{"matching source", root + parent + `dependencies = [{ name = "demo-root", source = { editable = "." } }]`, true},
+		{"matching source and version", root + parent + matchingEdge, true},
+		{"selector does not override ambiguous name", root + virtualVariant + registryVariant + parent + matchingEdge, false},
+		{"ambiguous name", root + registryVariant + parent + nameOnlyEdge, false},
+		{"ambiguous version includes filtered variant", root + virtualVariant + parent + `dependencies = [{ name = "demo-root", version = "1.2.0.dev0" }]`, false},
+		{"duplicate matching records", root + root + parent + matchingEdge, false},
+		{"wrong source", root + parent + `dependencies = [{ name = "demo-root", source = { registry = "https://pypi.org/simple" } }]`, false},
+		{"wrong editable source path", root + parent + `dependencies = [{ name = "demo-root", source = { editable = "other" } }]`, false},
+		{"unknown source selector", root + parent + `dependencies = [{ name = "demo-root", source = { editable = ".", other = "value" } }]`, false},
+		{"wrong version", root + parent + `dependencies = [{ name = "demo-root", version = "2.0.0", source = { editable = "." } }]`, false},
+		{"empty explicit version", root + parent + `dependencies = [{ name = "demo-root", version = "" }]`, false},
+		{"empty explicit source", root + parent + `dependencies = [{ name = "demo-root", source = {} }]`, false},
+		{"self edge", root + matchingEdge + parent, false},
+		{"metadata declaration", root + parent + `
+[package.metadata]
+requires-dist = [{ name = "demo-root", specifier = "==1.2.0.dev0" }]
+`, false},
+		{"manifest declaration", "[manifest]\nrequirements = [{ name = \"demo-root\" }]\n" + root + parent, false},
+		{"malformed edges", root + parent + `
+dependencies = [
+  "demo-root",
+  { name = "demo-root", version = [] },
+  { name = "demo-root", source = [] },
+  { name = "demo-root", marker = [] },
+  { name = "demo-root", extra = [1] },
+  { name = "demo-root", specifier = "==1.2.0.dev0" },
+]
+`, false},
+		{"valid sibling of malformed edge", root + parent + `dependencies = ["demo-root", { name = "demo-root" }]`, true},
+		{"malformed optional group", root + parent + "[package.optional-dependencies]\ntest = 5\n", false},
+		{"unversioned root", "\n[[package]]\nname = \"demo-root\"\nsource = { editable = \".\" }\n" + parent + nameOnlyEdge, false},
+		{"workspace root", "\n[[package]]\nname = \"demo-root\"\nversion = \"1.2.0.dev0\"\nsource = { editable = \".\", workspace = true }\n" + parent + nameOnlyEdge, false},
+		{"mixed root source", strings.Replace(root, `editable = "."`, `editable = ".", registry = "https://pypi.org/simple"`, 1) + parent + nameOnlyEdge, false},
+		{"virtual project", virtualVariant + parent + nameOnlyEdge, false},
+	}
+	want := DependencyReference{
+		Name: "demo-root", Version: "1.2.0.dev0", Raw: "demo-root==1.2.0.dev0", OriginKind: OriginPath,
+		ResolutionMarkers: []string{"sys_platform == 'linux'"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := (uvLockParser{}).Analyze("uv.lock", []byte("version = 1\n"+tc.packages))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !result.Recognized || result.Analysis.Extraction != ExtractionComplete {
+				t.Fatalf("expected recognized and complete extraction, got %+v", result)
+			}
+			if strings.Contains(tc.packages, parent) && !slices.ContainsFunc(result.Dependencies, func(dep DependencyReference) bool {
+				return dep.Name == "consumer" && dep.Version == "2.0.0" && dep.OriginKind == OriginRegistry
+			}) {
+				t.Fatalf("missing previously reported dependency: %+v", result.Dependencies)
+			}
+			var roots []DependencyReference
+			for _, dep := range result.Dependencies {
+				if dep.Name == want.Name && dep.OriginKind == OriginPath {
+					roots = append(roots, dep)
+				}
+			}
+			if tc.want {
+				if len(roots) != 1 || roots[0].Version != want.Version || roots[0].Raw != want.Raw ||
+					!slices.Equal(roots[0].ResolutionMarkers, want.ResolutionMarkers) {
+					t.Fatalf("got roots %+v, want %+v", roots, want)
+				}
+			} else if len(roots) != 0 {
+				t.Fatalf("got unexpected roots %+v", roots)
+			}
+		})
 	}
 }
 
@@ -399,5 +559,37 @@ source = { registry = "https://pypi.org/simple" }
 		if got := result.Dependencies[i].OriginKind; got != want {
 			t.Errorf("%s origin: got %q want %q", result.Dependencies[i].Name, got, want)
 		}
+	}
+}
+
+func TestUVLockProjectIdentitiesAndReferencedRoot(t *testing.T) {
+	result, err := (uvLockParser{}).Analyze("uv.lock", []byte(`
+version = 1
+[[package]]
+name = "app"
+version = "1.0.0"
+source = { editable = "./" }
+[[package]]
+name = "consumer"
+version = "2.0"
+source = { virtual = "tools/consumer" }
+dependencies = [{ name = "app" }]
+[[package]]
+name = "unversioned"
+source = { editable = "." }
+[[package]]
+name = "lib"
+version = "3.0"
+source = { editable = "../lib" }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []ProjectIdentity{
+		{Name: "app", Version: "1.0.0", Kind: "editable", Path: "./"},
+		{Name: "consumer", Version: "2.0", Kind: "virtual", Path: "tools/consumer"},
+	}
+	if !slices.Equal(result.Projects, want) || !slices.Equal(dependencyNames(result.Dependencies), []string{"app==1.0.0", "lib==3.0"}) {
+		t.Fatalf("unexpected result: %+v", result)
 	}
 }

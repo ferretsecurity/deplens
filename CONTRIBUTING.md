@@ -7,7 +7,7 @@ Set up the code, run the tests, add a detector, and get a pull request merged wi
 
 Prerequisites:
 
-- Go 1.27.4 or later
+- Go 1.27.5 or later
 - A C compiler, for Tree-sitter
 - `make`
 

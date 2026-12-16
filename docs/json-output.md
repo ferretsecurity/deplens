@@ -100,12 +100,13 @@ The `package_type` values are listed in [Package types](dependency-reference.md#
 | `form` | string | The source form, for example `manifest` or `lockfile`. |
 | `roles` | array | The source roles, for example `declaration` or `resolution`. |
 | `analysis` | object | `presence` and `extraction`. See [Analysis states](#analysis-states). |
+| `projects` | array | The local projects that the source declares, for example an editable root in `uv.lock`. Omitted when empty. See [Project identities](dependency-reference.md#project-identities). |
 | `dependencies` | array | The dependency references. Omitted when empty. See the [dependency reference](dependency-reference.md). |
 | `diagnostics` | array | Problems found while reading the source. Omitted when empty. See [Diagnostics](#diagnostics). |
 
 In `lockfiles`, an empty array means deplens found no candidate lockfile for a supported manifest. `null` means deplens established no mapping for this source. The mapping includes competing lockfiles and supported workspace relationships. It does not identify the package manager a build uses, or prove that a shared lockfile resolves every member dependency.
 
-JSON lists every source, including sources with presence `absent`. Human output hides those unless you add `--show-without-dependencies`.
+JSON lists every source, including sources with presence `absent`. Human output hides those, except sources with `projects`, unless you add `--show-without-dependencies`.
 
 ## Analysis states
 
@@ -133,8 +134,8 @@ Only the pairs in the table below occur. The human output shows a label for each
 | `present`/`complete` | `<n> dependencies` | The analyzer extracted all references in its scope. | Use the `dependencies` list. |
 | `present`/`partial` | `<n> dependencies · partial` | The analyzer extracted some references but could not read part of the source, so the list can miss references. A `warning` diagnostic says what it skipped. | Use the list, but do not treat it as complete. Read the diagnostics and check the skipped parts of the file. |
 | `present`/`unsupported` | `references present, not extracted` | The analyzer found references but extracted none of them. The source has no `dependencies` list. When the analyzer tried and failed, a `warning` diagnostic says why. | Read the file to find its dependencies. |
-| `absent`/`complete` | `no dependency references` | The analyzer read the source and found no references. | Nothing. The human output shows these sources only with `--show-without-dependencies`. |
-| `absent`/`unsupported` | `no dependency references` | The analyzer found no references. It does not extract references from this kind of source. | Nothing. The human output shows these sources only with `--show-without-dependencies`. |
+| `absent`/`complete` | `no dependency references` | The analyzer read the source and found no references. | Nothing. The human output shows these sources only with `--show-without-dependencies`, or when they have `projects`. |
+| `absent`/`unsupported` | `no dependency references` | The analyzer found no references. It does not extract references from this kind of source. | Nothing. The human output shows these sources only with `--show-without-dependencies`, or when they have `projects`. |
 | `unknown`/`failed` | `analysis failed` | deplens could not read or parse the source, for example a malformed file. An `error` diagnostic gives the cause. Checks that use the source can report `failed` runs. | Fix the cause that the diagnostic names, then scan again. The exit status stays `0`. |
 | `unknown`/`unsupported` | `identified only` | deplens extracted no references and cannot tell whether the file has dependencies. Usually the detector has no analyzer and did not read the file. | Do not treat the source as empty. Read the file, or check that another tool covers its format. |
 
@@ -236,4 +237,4 @@ The exit status is the same with and without `--json`.
 
 ### JSON lists more sources than the human output
 
-Human output hides sources with presence `absent`. To show them there too, add `--show-without-dependencies`.
+Human output hides sources with presence `absent`, except sources with `projects`. To show them there too, add `--show-without-dependencies`.

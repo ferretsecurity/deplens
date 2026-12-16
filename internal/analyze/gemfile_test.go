@@ -150,7 +150,7 @@ GIT
 PATH
   remote: ../local-gem
   specs:
-    local-gem (0.1.0)
+    local-gem (0.1.0-universal-mingw-ucrt)
 
 DEPENDENCIES
   local-gem!
@@ -163,11 +163,72 @@ DEPENDENCIES
 		t.Fatalf("unexpected dependencies: %+v", result.Dependencies)
 	}
 	for _, dependency := range result.Dependencies {
-		if dependency.Name == "tool" && (dependency.OriginKind != OriginGit || dependency.Attributes["source_ref"] != "abc123") {
+		if dependency.Name == "tool" && (dependency.OriginKind != OriginGit || dependency.Attributes["source_ref"] != "abc123" || dependency.Version != "1.2.0") {
 			t.Fatalf("unexpected git origin: %+v", dependency)
 		}
-		if dependency.Name == "local-gem" && (dependency.OriginKind != OriginPath || dependency.Attributes["source_path"] != "../local-gem") {
+		if dependency.Name == "local-gem" && (dependency.OriginKind != OriginPath || dependency.Attributes["source_path"] != "../local-gem" || dependency.Version != "0.1.0" || dependency.Attributes["platform"] != "universal-mingw-ucrt") {
 			t.Fatalf("unexpected path origin: %+v", dependency)
+		}
+	}
+}
+
+func TestGemfileLockParserSeparatesVersionsFromPlatforms(t *testing.T) {
+	parser, _ := newGemfileLockParser(gemfileLockMatcherConfig{})
+	result, err := parser.Analyze("Gemfile.lock", []byte(`
+GEM
+  remote: https://rubygems.org/
+  specs:
+    ffi (1.17.3-java)
+    ffi (1.17.4)
+    ffi (1.17.4-arm64-darwin)
+    ffi (1.17.4-x86_64-linux-gnu)
+    prerelease (2.0.0.pre.rc1-x86_64-linux-musl)
+      ffi (>= 1.17)
+
+PLATFORMS
+  arm64-darwin-24
+  ruby
+  universal-java
+  x86_64-linux
+  x86_64-linux-musl
+
+DEPENDENCIES
+  ffi (~> 1.17)
+
+CHECKSUMS
+  bundler (2.6.9) sha256=abc123
+  ffi (1.17.4-arm64-darwin) sha256=abc123
+
+BUNDLED WITH
+   2.6.9
+`))
+	if err != nil {
+		t.Fatalf("Analyze: %v", err)
+	}
+	want := map[string]struct {
+		version  string
+		platform string
+	}{
+		"ffi@1.17.3-java":                            {"1.17.3", "java"},
+		"ffi@1.17.4":                                 {"1.17.4", ""},
+		"ffi@1.17.4-arm64-darwin":                    {"1.17.4", "arm64-darwin"},
+		"ffi@1.17.4-x86_64-linux-gnu":                {"1.17.4", "x86_64-linux-gnu"},
+		"prerelease@2.0.0.pre.rc1-x86_64-linux-musl": {"2.0.0.pre.rc1", "x86_64-linux-musl"},
+	}
+	if result.Analysis.Extraction != ExtractionComplete || len(result.Dependencies) != len(want) {
+		t.Fatalf("unexpected result: %+v", result)
+	}
+	for _, dependency := range result.Dependencies {
+		expected, ok := want[dependency.Raw]
+		if !ok || dependency.Version != expected.version || dependency.Attributes["platform"] != expected.platform {
+			t.Fatalf("unexpected version or platform: %+v", dependency)
+		}
+		delete(want, dependency.Raw)
+		if dependency.OriginKind != OriginRegistry || dependency.Attributes["source_url"] != "https://rubygems.org/" {
+			t.Fatalf("unexpected registry origin: %+v", dependency)
+		}
+		if dependency.Name == "ffi" && (dependency.Relationship != RelationshipDirect || dependency.VersionConstraint != "~> 1.17") {
+			t.Fatalf("unexpected direct dependency: %+v", dependency)
 		}
 	}
 }

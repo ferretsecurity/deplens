@@ -612,12 +612,16 @@ empty=
 
 func TestGradleLockParserReturnsAbsentForEmptyMarker(t *testing.T) {
 	parser, _ := newGradleLockParser(gradleLockMatcherConfig{})
-	result, err := parser.Analyze("gradle.lockfile", []byte("empty=\n"))
-	if err != nil {
-		t.Fatalf("Analyze: %v", err)
-	}
-	if result.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) {
-		t.Fatalf("unexpected analysis: %+v", result.Analysis)
+	for _, marker := range []string{"empty=", "empty=annotationProcessor,testAnnotationProcessor"} {
+		t.Run(marker, func(t *testing.T) {
+			result, err := parser.Analyze("gradle.lockfile", []byte(marker+"\n"))
+			if err != nil {
+				t.Fatalf("Analyze: %v", err)
+			}
+			if result.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) || len(result.Dependencies) != 0 {
+				t.Fatalf("unexpected result: %+v", result)
+			}
+		})
 	}
 }
 

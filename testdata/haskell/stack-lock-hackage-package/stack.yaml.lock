@@ -3,3 +3,7 @@ packages:
       hackage: terminal-ui-0.2.16@sha256:0123456789abcdef
     original:
       hackage: terminal-ui-0.2.16
+  - completed:
+      hackage: Audio-Wave-1.2.3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789ABCDEF,1234
+    original:
+      hackage: Audio-Wave-1.2.3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789ABCDEF,1234

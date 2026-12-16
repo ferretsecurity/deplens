@@ -362,6 +362,11 @@ func (gemfileLockParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 				dependency.OriginKind = OriginPath
 			}
 			dependency.Attributes = gemfileLockAttributes(current.kind, current.attributes)
+			// Bundler separates the platform at the first hyphen in a locked spec.
+			if version, platform, ok := strings.Cut(match[2], "-"); ok && version != "" && platform != "" {
+				dependency.Version = version
+				ensureDependencyAttribute(&dependency, "platform", platform)
+			}
 			current.specs = append(current.specs, dependency)
 		}
 	}

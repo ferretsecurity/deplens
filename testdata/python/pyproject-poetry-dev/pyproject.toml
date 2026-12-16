@@ -1,0 +1,4 @@
+[tool.poetry.dev-dependencies]
+flake8 = "==3.9.2"
+pylint = "==2.8.2"
+types-requests = "==2.27.7"

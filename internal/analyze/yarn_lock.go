@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -10,7 +11,19 @@ import (
 
 type yarnLockParser struct{}
 
-const yarnClassicHeader = "# yarn lockfile v1"
+var yarnClassicHeader = regexp.MustCompile(`^# yarn lockfile v([0-9]+)$`)
+
+const (
+	yarnRangePart       = `(?:[0-9]+|[xX*])`
+	yarnRangeIdentifier = `[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*`
+	yarnRangeVersion    = `[vV]?` + yarnRangePart + `(?:\.` + yarnRangePart + `(?:\.` + yarnRangePart +
+		`(?:-` + yarnRangeIdentifier + `)?(?:\+` + yarnRangeIdentifier + `)?)?)?`
+	yarnRangeComparator = `(?:(?:[<>]=?|=|\^|~>?)\s*)?` + yarnRangeVersion
+	yarnRangeClause     = `(?:` + yarnRangeVersion + `\s+-\s+` + yarnRangeVersion +
+		`|` + yarnRangeComparator + `(?:\s+` + yarnRangeComparator + `)*)`
+)
+
+var yarnRegistryRange = regexp.MustCompile(`^` + yarnRangeClause + `(?:\s*\|\|\s*` + yarnRangeClause + `)*$`)
 
 type modernYarnLockEntry struct {
 	Version    string `yaml:"version"`
@@ -37,20 +50,15 @@ func newYarnLockParser(_ yarnLockMatcherConfig) (sourceAnalyzer, error) {
 
 func (p yarnLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	normalizedContent := normalizeClassicYarnLockContent(string(content))
-	if strings.HasPrefix(normalizedContent, yarnClassicHeader) {
+	header, _, _ := strings.Cut(normalizedContent, "\n")
+	if match := yarnClassicHeader.FindStringSubmatch(strings.TrimSpace(header)); match != nil {
 		dependencies := parseClassicYarnLockDependencies(normalizedContent)
-		if len(dependencies) == 0 {
-			return sourceAnalyzerResult{
-				Recognized: true,
-				Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-			}, nil
+		result := semanticAnalyzerResult(dependencies, nil)
+		version := match[1]
+		if numericVersion := strings.TrimLeft(version, "0"); numericVersion != "" && numericVersion != "1" {
+			result = withUnsupportedLockfileVersions(result, "Yarn Classic", version)
 		}
-
-		return sourceAnalyzerResult{
-			Dependencies: dependencies,
-			Recognized:   true,
-			Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-		}, nil
+		return result, nil
 	}
 
 	if !strings.HasPrefix(normalizedContent, "__metadata:") {
@@ -60,31 +68,16 @@ func (p yarnLockParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		return sourceAnalyzerResult{}, nil
 	}
 
-	dependencies, err := parseModernYarnLockDependencies(path, content)
-	if err != nil {
-		return sourceAnalyzerResult{}, err
-	}
-	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
-	}
-
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
+	return analyzeModernYarnLock(path, content)
 }
 
-func parseModernYarnLockDependencies(path string, content []byte) ([]DependencyReference, error) {
+func analyzeModernYarnLock(path string, content []byte) (sourceAnalyzerResult, error) {
 	var entries map[string]modernYarnLockEntry
 	if err := yaml.Unmarshal(content, &entries); err != nil {
-		return nil, fmt.Errorf("parse yarn.lock %q: %w", path, err)
+		return sourceAnalyzerResult{}, fmt.Errorf("parse yarn.lock %q: %w", path, err)
 	}
 
-	dependencies := make([]DependencyReference, 0, len(entries))
+	var dependencies []DependencyReference
 	seen := make(map[string]struct{}, len(entries))
 	for selector, entry := range entries {
 		if selector == "__metadata" {
@@ -120,7 +113,14 @@ func parseModernYarnLockDependencies(path string, content []byte) ([]DependencyR
 		}
 		return 0
 	})
-	return dependencies, nil
+	result := semanticAnalyzerResult(dependencies, nil)
+	version := entries["__metadata"].Version
+	switch version {
+	case "", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10":
+		return result, nil
+	default:
+		return withUnsupportedLockfileVersions(result, "Yarn Berry", version), nil
+	}
 }
 
 func normalizeClassicYarnLockContent(content string) string {
@@ -159,8 +159,9 @@ func trimLeadingCommentLines(content string) string {
 
 func parseClassicYarnLockDependencies(content string) []DependencyReference {
 	lines := strings.Split(content, "\n")
-	dependencies := make([]DependencyReference, 0)
-	seen := make(map[string]struct{})
+	var dependencies []DependencyReference
+	type dependencyKey struct{ raw, name string }
+	seen := make(map[dependencyKey]struct{})
 
 	var selectors []string
 	addDependencies := func(selectors []string, version string) {
@@ -169,19 +170,25 @@ func parseClassicYarnLockDependencies(content string) []DependencyReference {
 			if name == "" {
 				continue
 			}
-			raw := name
+			dependency := DependencyReference{Raw: name, Name: name, Version: version}
 			if version != "" {
-				raw = name + "@" + version
+				dependency.Raw += "@" + version
 			}
-			if _, ok := seen[raw]; ok {
+			if alias, ok := strings.CutPrefix(selector[len(name):], "@npm:"); ok {
+				target, constraint := parseNPMAlias(alias)
+				constraint = strings.TrimSpace(constraint)
+				if target != name && npmOverrideName.MatchString(target) &&
+					(packageJSONRegistryTag.MatchString(constraint) || yarnRegistryRange.MatchString(constraint)) {
+					dependency.Name = target
+					dependency.Attributes = map[string]string{"declared_name": name}
+				}
+			}
+			key := dependencyKey{raw: dependency.Raw, name: dependency.Name}
+			if _, ok := seen[key]; ok {
 				continue
 			}
-			seen[raw] = struct{}{}
-			dep := DependencyReference{Raw: raw, Name: name}
-			if version != "" {
-				dep.Version = version
-			}
-			dependencies = append(dependencies, dep)
+			seen[key] = struct{}{}
+			dependencies = append(dependencies, dependency)
 		}
 	}
 	flushSelectors := func() {
@@ -209,13 +216,14 @@ func parseClassicYarnLockDependencies(content string) []DependencyReference {
 			continue
 		}
 
-		if len(selectors) == 0 || !strings.HasPrefix(trimmed, "version ") {
+		if len(selectors) == 0 {
 			continue
 		}
 
-		version := parseClassicYarnLockVersion(trimmed)
-		addDependencies(selectors, version)
-		selectors = nil
+		if version, ok := parseClassicYarnLockVersion(line); ok {
+			addDependencies(selectors, version)
+			selectors = nil
+		}
 	}
 	flushSelectors()
 
@@ -236,9 +244,16 @@ func parseClassicYarnLockSelectors(header string) []string {
 	return selectors
 }
 
-func parseClassicYarnLockVersion(line string) string {
-	value := strings.TrimSpace(strings.TrimPrefix(line, "version"))
-	return strings.Trim(value, `"`)
+func parseClassicYarnLockVersion(line string) (string, bool) {
+	field, indented := strings.CutPrefix(line, "  ")
+	if !indented {
+		field, indented = strings.CutPrefix(line, "\t")
+	}
+	key, value, hasValue := strings.Cut(field, " ")
+	if !indented || !hasValue || (key != "version" && key != `"version"`) {
+		return "", false
+	}
+	return strings.Trim(strings.TrimSpace(value), `"`), true
 }
 
 func classicYarnSelectorName(selector string) string {

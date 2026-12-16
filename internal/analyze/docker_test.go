@@ -165,6 +165,55 @@ func TestDockerComposeParserRejectsNonMappingServices(t *testing.T) {
 	}
 }
 
+func TestDockerComposeParserLegacyServices(t *testing.T) {
+	parser, _ := newDockerComposeParser(dockerComposeMatcherConfig{})
+	result, err := parser.Analyze("docker-compose.yml", []byte(`
+db: {image: redis:7}
+app: {build: .}
+worker: {image: "${WORKER_IMAGE}"}
+empty: {image: ""}
+invalid: {image: [alpine]}
+malformed: {image: "invalid image"}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(result.Dependencies) != 1 || len(result.Diagnostics) != 4 {
+		t.Fatalf("unexpected result: %+v", result)
+	}
+	dep := result.Dependencies[0]
+	if dep.Raw != "redis:7" || dep.SourceGroup != "db.image" {
+		t.Fatalf("unexpected dependency: %+v", dep)
+	}
+	for _, diagnostic := range result.Diagnostics {
+		if strings.Contains(diagnostic.Message, "services.") {
+			t.Fatalf("legacy diagnostic uses modern path: %+v", diagnostic)
+		}
+	}
+}
+
+func TestDockerComposeParserDoesNotTreatMetadataAsLegacyServices(t *testing.T) {
+	parser, _ := newDockerComposeParser(dockerComposeMatcherConfig{})
+	for _, content := range []string{
+		"name: {image: fake:1}\nnetworks: {image: fake:1}\nvolumes: {image: fake:1}\nsecrets: {image: fake:1}\nconfigs: {image: fake:1}\ninclude: {image: fake:1}\nx-defaults: {image: fake:1}\n",
+		"name: app\nnetworks: {default: {}}\nvolumes: {db: {}}\n",
+		"db: {build: .}\nother: {labels: {image: fake:1}}\nscalar: redis:7\n",
+		"version: '2'\ndb: {image: redis:7}\n",
+		"version: null\ndb: {image: redis:7}\n",
+		"services: {}\ndb: {image: redis:7}\n",
+	} {
+		t.Run(content, func(t *testing.T) {
+			result, err := parser.Analyze("docker-compose.yml", []byte(content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) || len(result.Dependencies) != 0 || len(result.Diagnostics) != 0 {
+				t.Fatalf("unexpected result: %+v", result)
+			}
+		})
+	}
+}
+
 func TestDockerfileHeredocsKeepFinalImage(t *testing.T) {
 	analyzer, _ := newDockerfileParser(dockerfileMatcherConfig{})
 	result, err := analyzer.Analyze("Dockerfile", []byte(`from python:3.12-slim AS VoiceServer
