@@ -279,6 +279,7 @@ split = [{ version = "==1", python = "<3.10" }, { version = "==2", python = ">=3
 			want[i].Relationship = RelationshipDirect
 		}
 	}
+	want = append(want, DependencyReference{PackageType: "generic", Raw: ">=3.10,<4.0", Name: "python", VersionConstraint: ">=3.10,<4.0", SourceGroup: "tool.poetry.dependencies.python", Scope: ScopeRuntime, Relationship: RelationshipDirect})
 	if !equalDependencies(source.Dependencies, want) {
 		t.Fatalf("dependencies = %+v\nwant %+v", source.Dependencies, want)
 	}
@@ -310,5 +311,17 @@ func TestScanSetupPySequenceBindings(t *testing.T) {
 	assertPythonAnalysis(t, s, PresencePresent, ExtractionComplete)
 	if !slices.Equal(dependencyNames(s.Dependencies), []string{"requests>=2", "urllib3==2.0.0", "pytest"}) {
 		t.Fatal(s)
+	}
+}
+
+func TestScanPoetryInterpreterOnly(t *testing.T) {
+	s := scanPythonSource(t, "../../testdata/python/poetry-runtime", "python-pyproject")
+	assertPythonAnalysis(t, s, PresencePresent, ExtractionComplete)
+	if len(s.Dependencies) != 1 {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "python" || d.PackageType != "generic" || d.VersionConstraint != "~2.7 || ^3.4" || d.SourceGroup != "tool.poetry.dependencies.python" || d.Version != "" || d.VERS != "" {
+		t.Fatal(d)
 	}
 }

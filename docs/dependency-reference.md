@@ -858,6 +858,13 @@ reference named `python` with package type `generic`. The declared specifier
 such as `>=3.10,<3.14` is stored in `raw` and `version_constraint`. The
 interpreter version installed on the system is never queried.
 
+The Poetry main table can also declare the interpreter. For example,
+`python = "^3.10,<3.13"` produces a generic runtime reference with
+`source_group` set to `tool.poetry.dependencies.python`. Both `raw` and
+`version_constraint` preserve the range. If both fields declare Python,
+each gets its own reference. A package’s inline `python` condition applies
+only to that package.
+
 ## Home Assistant integrations
 
 The `home-assistant` detector reads `manifest.json` when the integration

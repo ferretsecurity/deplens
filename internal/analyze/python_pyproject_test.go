@@ -152,3 +152,25 @@ dynamic = ["optional-dependencies"]
 		}
 	}
 }
+
+func TestPoetryInterpreterRequirements(t *testing.T) {
+	p, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, value := range []string{"*", "^3.10,<3.13", ">=3.9,<3.9.7 || >3.9.7,<3.14"} {
+		got, err := p.Analyze("pyproject.toml", []byte("project.requires-python = '>=3.8'\ntool.poetry.dependencies.python = '"+value+"'"))
+		if err != nil || len(got.Dependencies) != 2 {
+			t.Fatal(value, got, err)
+		}
+		if got.Dependencies[0].SourceGroup != "project.requires-python" || got.Dependencies[1].Raw != value || got.Dependencies[1].VersionConstraint != value {
+			t.Fatal(got)
+		}
+	}
+	for _, value := range []string{"true", "'{{version}}'", "'3.10 ||'", "{version='3.9'}"} {
+		got, err := p.Analyze("pyproject.toml", []byte("[tool.poetry.dependencies]\nrequests='^2'\npython="+value))
+		if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "requests" || len(got.Diagnostics) == 0 {
+			t.Fatal(value, got, err)
+		}
+	}
+}

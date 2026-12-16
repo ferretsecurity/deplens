@@ -52,6 +52,12 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 		parsePoetryDeclaration(dependency, key, value, document)
 	})
 	var incomplete []string
+	addRuntime := func(group, constraint string) {
+		result.Dependencies = append(result.Dependencies, DependencyReference{
+			PackageType: "generic", Raw: constraint, Name: "python", VersionConstraint: constraint,
+			SourceGroup: group, Relationship: RelationshipDirect, Scope: ScopeRuntime,
+		})
+	}
 	requirement := pyprojectValue(document, "project", "requires-python")
 	if requirement != nil {
 		constraint, _ := requirement.(string)
@@ -59,10 +65,17 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 		if !beginsPythonVersionConstraint(constraint) || strings.ContainsAny(constraint, ";{}") || !pythonRequirementPattern.MatchString("python"+constraint) {
 			incomplete = append(incomplete, "project.requires-python must be a Python version constraint")
 		} else {
-			result.Dependencies = append(result.Dependencies, DependencyReference{
-				PackageType: "generic", Raw: constraint, Name: "python", VersionConstraint: constraint,
-				SourceGroup: "project.requires-python", Relationship: RelationshipDirect, Scope: ScopeRuntime,
-			})
+			addRuntime("project.requires-python", constraint)
+		}
+	}
+	poetryRuntime := pyprojectValue(document, "tool", "poetry", "dependencies", "python")
+	if poetryRuntime != nil {
+		constraint, _ := poetryRuntime.(string)
+		constraint = strings.TrimSpace(constraint)
+		if _, valid := parsePoetryConstraint(constraint); !valid {
+			incomplete = append(incomplete, "tool.poetry.dependencies.python must be a Poetry version constraint")
+		} else {
+			addRuntime(poetryMainGroup+".python", constraint)
 		}
 	}
 	dynamic := pyprojectValue(document, "project", "dynamic")
@@ -120,7 +133,7 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 			return pythonExtractionResult(result.Dependencies, incomplete, "python-pyproject-incomplete"), nil
 		}
 	}
-	if requirement != nil || declared["dependencies"] || declared["optional-dependencies"] || len(incomplete) > 0 {
+	if requirement != nil || poetryRuntime != nil || declared["dependencies"] || declared["optional-dependencies"] || len(incomplete) > 0 {
 		return pythonExtractionResult(result.Dependencies, incomplete, "python-pyproject-incomplete"), nil
 	}
 	return result, nil
