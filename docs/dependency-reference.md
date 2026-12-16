@@ -1791,8 +1791,9 @@ declared at the start of the script as `rootProject.ext.apiVersion = "2.4"`.
 For an indexed lookup such as `org.example:api:${versions["api"]}`, Deplens
 keeps the name and raw expression. A prior flat literal `versions`, `version`
 or `android` map in the same top-level `ext` block can supply a numeric-leading
-version. Ambiguous bindings stay unresolved. In `ext.support`, only entries
-with a resolved indexed `versions` lookup qualify.
+version. Ambiguous bindings stay unresolved. In `ext.support`, entries need a resolved indexed `versions` lookup or a literal AndroidX, Android Support or Material coordinate.
+
+Groovy dependency catalogs also include `dep`, `depends`, names ending in `Libs`, and nested groups in `project.ext.spec`. Nested keys form dotted aliases. Lists of literal coordinates use zero-based suffixes. A literal `@aar` suffix is kept in `raw` and recorded as `attributes.extension`. For explicit extra properties, a preceding literal top-level or buildscript binding can supply the version in `"org.example:api:$apiVersion"` or `'org.example:api:' + apiVersion`. Dynamic expressions remain unresolved.
 
 ### Kotlin DSL version lookups
 

@@ -2,11 +2,19 @@ package analyze
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 )
 
 var gradleExtraMap = regexp.MustCompile(`(?m)^[ \t]*((?:(?:project|rootProject)\.)?ext\.|def[ \t]+)?([A-Za-z_]\w*)\s*(\+?=)\s*\[`)
-var gradleExtraEntry = regexp.MustCompile(`^([\w.-]+|'[\w.-]+'|"[\w.-]+")\s*:\s*('[\w.-]+:[\w.-]+(?::[\w.+-]+)?'|"[\w.-]+:[\w.-]+(?::[\w.+-]+|:\$[\w.{}]+)?")\s*,?$`)
+
+const gradleEntryKey = `([\w.-]+|'[\w.-]+'|"[\w.-]+")\s*:\s*`
+const gradleLiteralModule = `[\w.-]+:[\w.-]+(?::[\w.+-]+(?:@[\w.-]+)?)?`
+
+var gradleListEntry = regexp.MustCompile(`^(?:'` + gradleLiteralModule + `'|"` + gradleLiteralModule + `")\s*,?$`)
+var gradleExtraEntry = regexp.MustCompile(`^` + gradleEntryKey + `('` + gradleLiteralModule + `'|"` + gradleLiteralModule + `"|"[\w.-]+:[\w.-]+:\$[\w.{}]+")\s*,?$`)
+var gradleNestedMap = regexp.MustCompile(`^` + gradleEntryKey + `\[$`)
+var gradleExtraConcat = regexp.MustCompile(`^` + gradleEntryKey + `('[\w.-]+:[\w.-]+:'|"[\w.-]+:[\w.-]+:")\s*\+\s*([a-zA-Z_]\w*)\s*,?$`)
 var gradleIndexedEntry = regexp.MustCompile(`^([\w.-]+|'[\w.-]+'|"[\w.-]+")\s*:\s*"(([\w.-]+:[\w.-]+):\$\{(\w+)\[("[\w.-]+"|'[\w.-]+')\]\})",?$`)
 var gradleCatalogExport = regexp.MustCompile(`^(?:rootProject\.)?ext\.(\w+)\s*=\s*(\w+(?:\s*\+\s*\w+)*)\s*;?$`)
 var gradleMapAssignment = regexp.MustCompile(`^(def\s+)?(\w+)\s*\+?=[^=]`)
@@ -14,10 +22,10 @@ var gradleExtBlock = regexp.MustCompile(`^(?:project\.)?ext\s*$`)
 
 func gradleDependencyMapName(group string) bool {
 	switch strings.ToLower(group) {
-	case "dependencies", "externaldependency", "externaldependencies", "dependencystrings", "deps", "lib", "libraries", "libs", "library":
+	case "dependencies", "externaldependency", "externaldependencies", "dependencystrings", "dep", "depends", "deps", "lib", "libraries", "libs", "library":
 		return true
 	}
-	return strings.HasSuffix(group, "Dependencies") || strings.HasSuffix(group, "Library")
+	return strings.HasSuffix(group, "Libs") || strings.HasSuffix(group, "Dependencies") || strings.HasSuffix(group, "Library")
 }
 
 // Extra properties can hold arbitrary data. Only treat dependency maps as
@@ -34,12 +42,17 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 	declared := map[string]bool{}
 	var exports map[string]string
 	var rootVersions map[string]string
+	var buildscript bool
 	cursor, lineStart := 0, 0
 	for _, loc := range gradleExtraMap.FindAllStringSubmatchIndex(code, -1) {
 		for ; cursor < loc[0]; cursor++ {
 			switch code[cursor] {
 			case '{':
-				isExt := gradleExtBlock.MatchString(strings.TrimSpace(code[lineStart:cursor]))
+				header := strings.TrimSpace(code[lineStart:cursor])
+				if len(blocks) == 0 {
+					buildscript = header == "buildscript"
+				}
+				isExt := gradleExtBlock.MatchString(header)
 				if len(blocks) == 0 && isExt {
 					if identifiers == nil {
 						identifiers = map[string]int{}
@@ -88,8 +101,9 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 				}
 			}
 		}
-		support := direct && group == "support" && indexedVersions["versions"] != nil
-		if group != "versions" && !gradleDependencyMapName(group) && !support {
+		support := direct && group == "support"
+		spec := group == "spec" && prefix == "project.ext." && len(blocks) == 0
+		if group != "versions" && !gradleDependencyMapName(group) && !support && !spec {
 			continue
 		}
 		explicit := loc[2] >= 0
@@ -118,7 +132,9 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 			continue
 		}
 		var versions map[string]string
-		if inExt && len(blocks) == 1 {
+		if (prefix == "ext." || prefix == "project.ext.") && (len(blocks) == 0 || len(blocks) == 1 && buildscript) {
+			versions = gradleBuildVersions(cleaned, code, loc[0])
+		} else if inExt && len(blocks) == 1 {
 			versions = scalarVersions
 		} else if prefix == "rootProject.ext." && len(blocks) == 0 {
 			if rootVersions == nil {
@@ -133,24 +149,66 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 		}
 		partial := false
 		depth, offset := 0, start
+		var parents []string
+		listIndex := 0
 		for line := range strings.SplitSeq(cleaned[start:end], "\n") {
 			syntax := code[offset : offset+len(line)]
 			offset += len(line) + 1
-			nested := depth > 0 || strings.Contains(syntax, "[")
+			line = strings.TrimSpace(line)
+			before := depth
 			depth += strings.Count(syntax, "[") - strings.Count(syntax, "]")
-			if nested {
+			if before != depth || strings.Contains(syntax, "[") {
+				if !appendMap && !support && before == len(parents) && depth == before+1 && depth <= 8 {
+					if m := gradleNestedMap.FindStringSubmatch(line); m != nil {
+						parents = append(parents, strings.Trim(m[1], `"'`))
+						listIndex = 0
+						continue
+					}
+				}
+				if depth < len(parents) {
+					parents = parents[:depth]
+					if line == "]" || line == "]," {
+						continue
+					}
+				}
 				partial = true
 				continue
 			}
-			line = strings.TrimSpace(line)
-			if line == "" || line == ":" {
+			if line == "" || line == ":" || depth != len(parents) || spec && depth == 0 {
 				continue
+			}
+			path := ""
+			if depth > 0 {
+				path = strings.Join(parents, ".") + "."
+				if gradleListEntry.MatchString(line) {
+					line = strconv.Itoa(listIndex) + ":" + line
+					listIndex++
+				}
+			}
+			if !support {
+				if c := gradleExtraConcat.FindStringSubmatch(line); c != nil {
+					_, raw, _ := strings.Cut(line, ":")
+					d := DependencyReference{
+						Raw:          strings.TrimSpace(strings.TrimSuffix(raw, ",")),
+						Name:         strings.TrimSuffix(strings.Trim(c[2], `"'`), ":"),
+						SourceGroup:  "ext." + group,
+						Relationship: RelationshipInconclusive,
+						Attributes:   map[string]string{"alias": path + strings.Trim(c[1], `"'`)},
+					}
+					if v := versions[c[3]]; v != "" {
+						d.VersionConstraint = normalizeGradleMavenConstraint(v)
+					} else {
+						partial = true
+					}
+					deps = append(deps, d)
+					continue
+				}
 			}
 			if indexed := gradleIndexedEntry.FindStringSubmatch(line); indexed != nil {
 				d := DependencyReference{
 					Name: indexed[3], Raw: indexed[2], SourceGroup: "ext." + group,
 					Relationship: RelationshipInconclusive,
-					Attributes:   map[string]string{"alias": strings.Trim(indexed[1], `"'`)},
+					Attributes:   map[string]string{"alias": path + strings.Trim(indexed[1], `"'`)},
 				}
 				if direct && !appendMap {
 					key := strings.Trim(indexed[5], `"'`)
@@ -165,16 +223,16 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 				partial = partial || d.VersionConstraint == ""
 				continue
 			}
-			if support {
-				continue
-			}
 			m := gradleExtraEntry.FindStringSubmatch(line)
 			if m == nil {
 				partial = true
 				continue
 			}
-			alias := strings.Trim(m[1], `"'`)
+			alias := path + strings.Trim(m[1], `"'`)
 			coordinate := strings.Trim(m[2], `"'`)
+			if support && (strings.Contains(coordinate, "$") || !(strings.HasPrefix(coordinate, "androidx.") || strings.HasPrefix(coordinate, "com.android.support:") || strings.HasPrefix(coordinate, "com.google.android.material:"))) {
+				continue
+			}
 			if strings.Contains(coordinate, "$") {
 				parts := gradleInterpolatedVersion.FindStringSubmatch(coordinate)
 				if parts == nil {
@@ -191,10 +249,15 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 				deps = append(deps, d)
 				continue
 			}
-			dep, msg, err := (gradleVersionCatalogFile{}).reference("libraries", alias, coordinate)
+			module, extension, _ := strings.Cut(coordinate, "@")
+			dep, msg, err := (gradleVersionCatalogFile{}).reference("libraries", alias, module)
 			if err != nil || msg != "" {
 				partial = true
 				continue
+			}
+			if extension != "" {
+				dep.Raw = coordinate
+				dep.Attributes["extension"] = extension
 			}
 			dep.SourceGroup = "ext." + group
 			deps = append(deps, dep)
@@ -347,4 +410,54 @@ func gradleIndexedVersions(body string) map[string]string {
 		result[key] = v
 	}
 	return result
+}
+
+var gradleBuildWrite = regexp.MustCompile(`\b(\w+)(?:\s*\.\s*\w+|\s*\[[^\]\n]*\])?\s*(?:[+*/-]?=[^=]|<<|\.\s*(?:put|putAll|clear|remove)\s*\()`)
+
+// Only preceding unconditional top-level or buildscript extra properties are visible.
+// Count writes throughout the script to reject redefinitions and overrides.
+func gradleBuildVersions(cleaned, code string, end int) map[string]string {
+	out := map[string]string{}
+	if !strings.Contains(code[:end], "ext.") {
+		return out
+	}
+	writes := map[string]int{}
+	for _, m := range gradleBuildWrite.FindAllStringSubmatch(strings.ReplaceAll(code, "ext.", " "), -1) {
+		writes[m[1]]++
+	}
+	depth, offset := 0, 0
+	build := false
+	previous := ""
+	for line := range strings.SplitSeq(cleaned[:end], "\n") {
+		syntax := strings.TrimSpace(code[offset : offset+len(line)])
+		offset += len(line) + 1
+		if syntax == "" {
+			continue
+		}
+		if depth == 0 {
+			build = strings.TrimSpace(strings.TrimSuffix(syntax, "{")) == "buildscript"
+		}
+		if (depth == 0 || build && depth == 1) && strings.HasPrefix(syntax, "ext.") && !gradleConditional.MatchString(previous) {
+			field := strings.TrimPrefix(strings.TrimSpace(line), "ext.")
+			if m := gradleScalar.FindStringSubmatch(field); m != nil && writes[m[1]] == 1 {
+				if v := m[2] + m[3]; v != "" && v[0] >= '0' && v[0] <= '9' {
+					out[m[1]] = v
+				}
+			} else if m := gradleExtraMap.FindStringSubmatch(syntax); m != nil && m[0] == syntax && m[3] == "=" && writes[m[2]] == 1 && (m[2] == "versions" || m[2] == "android") {
+				start := offset - 1
+				if close := gradleMapEnd(code, start); close >= 0 && close < end {
+					tail, _, _ := strings.Cut(cleaned[close+1:], "\n")
+					if strings.TrimSpace(tail) == "" {
+						for k, v := range gradleIndexedVersions(cleaned[start:close]) {
+							out[m[2]+"."+k] = v
+							out["ext."+m[2]+"."+k] = v
+						}
+					}
+				}
+			}
+		}
+		depth += strings.Count(syntax, "{") - strings.Count(syntax, "}")
+		previous = syntax
+	}
+	return out
 }

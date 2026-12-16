@@ -67,3 +67,26 @@ func TestScanGradleIndexedVersions(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestScanGradleNestedCatalog(t *testing.T) {
+	result, err := Scan("../../testdata/gradle-nested-catalog", nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatal(result, err)
+	}
+	deps := sourceForPath(t, result, "build.gradle").Dependencies
+	if len(deps) != 3 {
+		t.Fatal(deps)
+	}
+	api := dependencyByName(t, deps, "org.example:api")
+	if api.Attributes["alias"] != "android.api" || api.VersionConstraint != "[1.2]" {
+		t.Fatal(api)
+	}
+	tests := dependencyByName(t, deps, "org.example:test")
+	if tests.Attributes["alias"] != "android.tests.0" || tests.Attributes["extension"] != "aar" || tests.VersionConstraint != "[2.3]" || tests.Raw != "org.example:test:2.3@aar" {
+		t.Fatal(tests)
+	}
+	codec := dependencyByName(t, deps, "org.example:codec")
+	if codec.VersionConstraint != "[3.4]" || codec.Raw != "'org.example:codec:' + codecVersion" || codec.Relationship != RelationshipInconclusive {
+		t.Fatal(codec)
+	}
+}

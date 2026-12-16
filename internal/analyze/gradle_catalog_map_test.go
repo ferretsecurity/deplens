@@ -142,3 +142,53 @@ func TestGradleIndexedVersions(t *testing.T) {
 		}
 	}
 }
+
+func TestGradleCatalogUnsafeBindings(t *testing.T) {
+	for _, prefix := range []string{
+		"if (flag)\next.v = '1'",
+		"buildscript {\next.v = '1'\n}\ndef v = '2'",
+		"subprojects {\next.v = '1'\n}",
+		"ext.v = '1'\next.v += '2'",
+		"ext.v = lookup()",
+	} {
+		script := prefix + "\nproject.ext.libs = [a: 'org:a:' + v]\n"
+		got, err := (gradleBuildParser{}).Analyze("build.gradle", []byte(script))
+		if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].VersionConstraint != "" {
+			t.Fatal(prefix, got, err)
+		}
+	}
+	for _, change := range []string{"versions.api = '2'", "ext.versions.put('api','2')", "versions['api'] = '2'"} {
+		script := "buildscript {\next.versions = [\napi:'1'\n]\n" + change + "\next.deps = [a:\"org:a:${versions.api}\"]\n}"
+		got, err := (gradleBuildParser{}).Analyze("build.gradle", []byte(script))
+		if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].VersionConstraint != "" {
+			t.Fatal(change, got, err)
+		}
+	}
+}
+
+func TestGradleCatalogBoundaries(t *testing.T) {
+	script := `
+ext {
+ support = [
+  android: "androidx.core:core:1.0",
+  other: 'fake:other:1',
+ ]
+ depends = [
+  invalid: 'fake:extra:1' + version,
+  tools: [
+   nested: 'org:tools:2',
+  ],
+  computed: create([
+   ignored: 'fake:computed:3',
+  ]),
+ ]
+}
+project.ext.spec = [ignored:'fake:flat:1']
+`
+	got, err := (gradleBuildParser{}).Analyze("build.gradle", []byte(script))
+	if err != nil || len(got.Dependencies) != 2 {
+		t.Fatal(got, err)
+	}
+	dependencyByName(t, got.Dependencies, "androidx.core:core")
+	dependencyByName(t, got.Dependencies, "org:tools")
+}

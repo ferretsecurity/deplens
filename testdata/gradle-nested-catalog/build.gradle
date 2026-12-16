@@ -1,0 +1,17 @@
+buildscript {
+    ext.versions = [
+        api: '1.2',
+    ]
+    ext.deps = [
+        android: [
+            api: "org.example:api:${versions.api}",
+            tests: [
+                'org.example:test:2.3@aar',
+            ],
+        ],
+    ]
+}
+ext.codecVersion = '3.4'
+project.ext.externalDependency = [
+    codec: 'org.example:codec:' + codecVersion,
+]
