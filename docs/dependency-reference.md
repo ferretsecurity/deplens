@@ -1504,6 +1504,8 @@ In `.bzl` files, Deplens also reads standalone `http_archive` calls inside macro
 
 ### Bazel Maven artifacts
 
+In `MODULE.bazel`, Deplens follows direct assignments such as `jvm = use_extension("@rules_jvm_external//:extensions.bzl", "maven")` and reads literal coordinates in `jvm.install(artifacts = [...])`. The source group is `maven.install`. The scope is build unless the extension declares `dev_dependency = True`, which sets development scope. Reassigning the handle stops extraction through that binding.
+
 In `WORKSPACE`, `WORKSPACE.bazel` and `.bzl` files, Deplens reads literal strings in the `artifacts` list of `maven_install` loaded from `@rules_jvm_external//:defs.bzl`. For example, `org.example:ui:aar:2.0` declares a Maven build dependency named `org.example:ui` with `version_constraint` set to `[2.0]` and `attributes.type` set to `aar`. An optional classifier follows the type and precedes the version. The original coordinate is preserved in `raw`. Computed entries produce incomplete extraction.
 
 ### Bazel module dependencies

@@ -16,3 +16,18 @@ func TestBazelMavenLiteralArtifacts(t *testing.T) {
 		t.Fatal(result, err)
 	}
 }
+
+func TestBazelMavenExtensionBindings(t *testing.T) {
+	const bind = "jvm = use_extension('@rules_jvm_external//:extensions.bzl', 'maven')\n"
+	const call = "jvm.install(artifacts=['a:b:1'])\n"
+	for _, src := range []string{call + bind, bind + "other.install(artifacts=['a:b:1'])", bind + "jvm = other\n" + call, bind + "jvm, x = pair\n" + call, "use_extension = custom\n" + bind + call, "jvm=use_extension('other','maven')\n" + call, "jvm=use_extension('@rules_jvm_external//:extensions.bzl','other')\n" + call, bind + "jvm.install(artifacts=['a:b:1']+more)"} {
+		got, err := (bazelModuleParser{}).Analyze("MODULE.bazel", []byte(src))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Errorf("%s: %+v %v", src, got, err)
+		}
+	}
+	got, err := (bazelModuleParser{}).Analyze("MODULE.bazel", []byte(bind+"jvm.install(artifacts=['a:b:1', computed])\njvm=other\n"+call))
+	if err != nil || len(got.Dependencies) != 1 || got.Analysis.Extraction != ExtractionPartial || got.Dependencies[0].Scope != ScopeBuild {
+		t.Fatal(got, err)
+	}
+}

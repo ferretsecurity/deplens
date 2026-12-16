@@ -29,3 +29,18 @@ func TestScanBazelMaven(t *testing.T) {
 		}
 	}
 }
+
+func TestScanBazelModuleMaven(t *testing.T) {
+	result, err := Scan("../../testdata/bazel/maven", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "MODULE.bazel")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 3 {
+		t.Fatal(s)
+	}
+	d := dependencyByName(t, s.Dependencies, "org.example:ui")
+	if d.SourceGroup != "maven.install" || d.Name != "org.example:ui" || d.PackageType != "maven" || d.Attributes["classifier"] != "tests" || d.VersionConstraint != "[2.0]" || d.Scope != ScopeDevelopment {
+		t.Fatal(d)
+	}
+}

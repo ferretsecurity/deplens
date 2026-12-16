@@ -46,22 +46,40 @@ func bazelCalls(path string, content []byte, kind bazelFileKind) (sourceAnalyzer
 	var deps []DependencyReference
 	var incomplete []string
 	statements, archive, maven := bazelStatements(root, content, kind)
+	extensions := bazelMavenExtensions{handles: make(map[string]DependencyScope)}
 	for _, stmt := range statements {
 		if stmt.Kind() != "expression_statement" || stmt.NamedChildCount() != 1 {
 			continue
 		}
 		call := stmt.NamedChild(0)
+		if kind == bazelModuleFile && (call.Kind() == "assignment" || call.Kind() == "augmented_assignment") {
+			extensions.bind(call, content)
+			continue
+		}
 		if call.Kind() != "call" {
 			continue
 		}
 		fn := call.ChildByFieldName("function")
-		if fn.Kind() != "identifier" {
+		if fn.Kind() != "identifier" && fn.Kind() != "attribute" {
 			continue
 		}
 		args := call.ChildByFieldName("arguments")
 		var dep DependencyReference
 		var ok bool
-		switch fn.Utf8Text(content) {
+		name := fn.Utf8Text(content)
+		scope := ScopeBuild
+		if fn.Kind() == "attribute" {
+			obj := fn.ChildByFieldName("object")
+			if obj.Kind() != "identifier" || fn.ChildByFieldName("attribute").Utf8Text(content) != "install" {
+				continue
+			}
+			scope = extensions.handles[obj.Utf8Text(content)]
+			if scope == "" {
+				continue
+			}
+			name = "maven.install"
+		}
+		switch name {
 		case "bazel_dep":
 			if kind != bazelModuleFile {
 				continue
@@ -72,12 +90,12 @@ func bazelCalls(path string, content []byte, kind bazelFileKind) (sourceAnalyzer
 				continue
 			}
 			dep, ok = bazelArchive(args, content)
-		case "maven_install":
-			if !maven {
+		case "maven_install", "maven.install":
+			if name == "maven_install" && !maven {
 				continue
 			}
 			var artifacts []DependencyReference
-			artifacts, ok = bazelMavenArtifacts(args, content)
+			artifacts, ok = bazelMavenArtifacts(args, content, name, scope)
 			deps = append(deps, artifacts...)
 		default:
 			continue
