@@ -1793,6 +1793,15 @@ For `RUN apt-get install jq=${JQ_VERSION}`, Deplens reports `jq` as a Debian bui
 
 For `RUN apt-get install clang-$LLVM_VER cmake`, Deplens reports `cmake` and skips the computed package name. This also applies to `apk add` and unquoted patterns such as `libflac*`. A standalone variable like `$OPTIONS` can supply flags, so extraction stops there while options are allowed. The scanner reads shell words as written and does not simulate field splitting or pathname expansion at runtime.
 
+For a stage selected by `FROM base-${TARGETARCH}`, Deplens checks all
+matching stage aliases declared earlier in the file. If each sets a numeric
+version with `ENV V 1.0` and then a package with `ENV TOOL tool=${V}`,
+`RUN apt-get install ${TOOL} codec=${VER}` reports `codec` with its raw
+version expression. The package and version can differ by architecture.
+Deplens leaves `${TOOL}` unresolved. This check supports a direct apt
+install command or one following `apt-get update &&`. It assumes the build
+uses one of the declared stages. Unknown bindings stop extraction as usual.
+
 In Dockerfile shell commands, a standalone, unquoted backtick substitution
 containing only a comment contributes no argument. For example,
 `` RUN apt-get install -y `# build tools` make `` reports only `make`.

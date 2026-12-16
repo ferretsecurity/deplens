@@ -80,7 +80,7 @@ func ashAcceptsScript(arg *parser.Node) bool {
 	return command
 }
 
-func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference, []string) {
+func dockerRunDependencies(cmd *instructions.RunCommand, pins map[string]bool) ([]DependencyReference, []string) {
 	const commands = commandPip | commandSystemPackages | commandNPM
 	if !cmd.PrependShell {
 		packages := commands.argvPackages(cmd.CmdLine, "RUN")
@@ -107,7 +107,10 @@ func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference,
 		}
 		script = command.String()
 	}
-	packages, err := commands.shellPackages(script, "RUN")
+	if len(cmd.Files) > 0 {
+		pins = nil
+	}
+	packages, err := commands.shellPackagesWithPins(script, "RUN", pins)
 	if err != nil {
 		return nil, []string{fmt.Sprintf("Dockerfile RUN shell could not be parsed: %v", err)}
 	}

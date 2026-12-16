@@ -68,6 +68,10 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	images := make([]DependencyReference, 0)
 	copyImages := make([]DependencyReference, 0)
 	var runPackages []DependencyReference
+	var packageStages dockerPackageStages
+	if bytes.Contains(content, []byte("-${TARGETARCH}")) {
+		packageStages.stages = make(map[string]map[string]bool)
+	}
 	seenPackages := make(map[string]struct{})
 	var currentStage string
 	customShell := false
@@ -88,7 +92,11 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			imageFlag = "--platform="
 		case "COPY":
 			imageFlag = "--from="
+		case "ENV":
+			packageStages.env(node.Original)
+			continue
 		case "SHELL":
+			packageStages = dockerPackageStages{}
 			customShell = !dockerShellAcceptsScript(node)
 			stageShells[currentStage] = customShell
 			continue
@@ -106,7 +114,7 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				incomplete = append(incomplete, fmt.Sprintf("Dockerfile RUN line %d: %v", node.StartLine, err))
 				continue
 			}
-			dependencies, warnings := dockerRunDependencies(instruction.(*instructions.RunCommand))
+			dependencies, warnings := dockerRunDependencies(instruction.(*instructions.RunCommand), packageStages.inherited())
 			for _, dep := range dependencies {
 				runPackages = appendUniqueDependency(runPackages, seenPackages, string(dep.PackageType)+"\x00"+dep.Raw, dep)
 			}
@@ -135,6 +143,8 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		switch cmd := instruction.(type) {
 		case *instructions.ArgCommand:
 			for _, arg := range cmd.Args {
+				delete(packageStages.versions, arg.Key)
+				delete(packageStages.packages, arg.Key)
 				if arg.Value != nil {
 					args[arg.Key] = *arg.Value
 				}
@@ -147,6 +157,10 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			}
 			image, unresolved := resolveDockerVariables(rawImage, args)
 			currentStage = strings.ToLower(stage)
+			if _, overridden := args["TARGETARCH"]; overridden {
+				packageStages = dockerPackageStages{}
+			}
+			packageStages.from(rawImage, currentStage)
 			customShell = stageShells[strings.ToLower(image)]
 			stageShells[currentStage] = customShell
 			if unresolved {

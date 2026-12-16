@@ -53,6 +53,10 @@ func (commands commandSet) argvPackages(argv []string, group string) commandPack
 }
 
 func (commands commandSet) shellPackages(script, group string) (commandPackages, error) {
+	return commands.shellPackagesWithPins(script, group, nil)
+}
+
+func (commands commandSet) shellPackagesWithPins(script, group string, pins map[string]bool) (commandPackages, error) {
 	tree, err := syntax.NewParser().Parse(strings.NewReader(script), "")
 	if err != nil {
 		return commandPackages{}, err
@@ -72,8 +76,11 @@ func (commands commandSet) shellPackages(script, group string) (commandPackages,
 			return false
 		case *syntax.CallExpr:
 			words := make([]shellWord, 0, len(node.Args))
-			bound := int(node.Pos().Offset()) == flagStart && len(node.Args) >= 3 &&
-				(node.Args[0].Lit() == "apt" || node.Args[0].Lit() == "apt-get") && node.Args[1].Lit() == "install"
+			aptInstall := len(node.Args) >= 3 && (node.Args[0].Lit() == "apt" || node.Args[0].Lit() == "apt-get") &&
+				node.Args[1].Lit() == "install"
+			bound := aptInstall && int(node.Pos().Offset()) == flagStart
+			// Do not carry Docker ENV facts across arbitrary shell statements.
+			pinned := aptInstall && len(pins) > 0 && dockerAptPrefix.MatchString(script[:node.Args[0].Pos().Offset()])
 			for _, word := range node.Args {
 				var arg shellWord
 				arg.value, arg.literal = shellLiteralParts(word.Parts, false)
@@ -89,6 +96,9 @@ func (commands commandSet) shellPackages(script, group string) (commandPackages,
 					arg.optionalAptFlag = bound && (raw == "$"+flagName || raw == "${"+flagName+"}")
 					arg.debPin = debVariablePin(raw)
 					arg.packagePattern = systemPackagePattern.MatchString(raw)
+					if pinned && strings.HasPrefix(raw, "${") && strings.HasSuffix(raw, "}") && pins[raw[2:len(raw)-1]] {
+						arg.packagePattern = true
+					}
 				}
 				words = append(words, arg)
 			}
