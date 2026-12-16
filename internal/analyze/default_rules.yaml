@@ -1422,7 +1422,7 @@ rules:
   - id: bazel-module
     form: manifest
     roles: [declaration, constraint]
-    filename-regex: '^MODULE\.bazel$'
+    filename-regex: '^(?:.+\.)?MODULE\.bazel$'
     analyzer:
       type: bazel-module
   - id: bazel-module-lock

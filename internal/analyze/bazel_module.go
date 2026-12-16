@@ -46,7 +46,7 @@ func bazelCalls(path string, content []byte, kind bazelFileKind) (sourceAnalyzer
 	var deps []DependencyReference
 	var incomplete []string
 	statements, archive, maven := bazelStatements(root, content, kind)
-	extensions := bazelMavenExtensions{handles: make(map[string]DependencyScope)}
+	extensions := bazelBindings{handles: make(map[string]bazelHandle), shadowed: make(map[string]bool)}
 	for _, stmt := range statements {
 		if stmt.Kind() != "expression_statement" || stmt.NamedChildCount() != 1 {
 			continue
@@ -70,16 +70,20 @@ func bazelCalls(path string, content []byte, kind bazelFileKind) (sourceAnalyzer
 		scope := ScopeBuild
 		if fn.Kind() == "attribute" {
 			obj := fn.ChildByFieldName("object")
-			if obj.Kind() != "identifier" || fn.ChildByFieldName("attribute").Utf8Text(content) != "install" {
+			handle, bound := extensions.handles[obj.Utf8Text(content)]
+			if !bound || handle.method != fn.ChildByFieldName("attribute").Utf8Text(content) {
 				continue
 			}
-			scope = extensions.handles[obj.Utf8Text(content)]
-			if scope == "" {
+			name, scope = handle.group, handle.scope
+		} else if handle, bound := extensions.handles[name]; bound {
+			if handle.method != "" {
 				continue
 			}
-			name = "maven.install"
+			name, scope = handle.group, handle.scope
 		}
 		switch name {
+		case "crate.spec", "oci.pull", "img.pull":
+			dep, ok = bazelExtensionDependency(args, content, name, scope)
 		case "bazel_dep":
 			if kind != bazelModuleFile {
 				continue

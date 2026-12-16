@@ -1806,6 +1806,12 @@ In `WORKSPACE`, `WORKSPACE.bazel` and `.bzl` files, Deplens reads literal string
 
 ### Bazel module dependencies
 
+Deplens analyzes `MODULE.bazel` and `*.MODULE.bazel` fragments independently. An extension handle must be assigned in the same file before use. Reassignment invalidates the handle. The scope defaults to `build` and a literal `dev_dependency = True` on the binding selects `development`.
+
+- With the `rules_rust` crate extension, `rust.spec(package = "serde", version = "=1.0.200")` reports a Cargo dependency with `source_group` set to `crate.spec` and `version_constraint` set to `=1.0.200`.
+- With the `rules_oci` extension, `images.pull(image = "example.org/team/runner", tag = "1.2", name = "runner")` reports a Docker dependency named `example.org/team/runner` with `version` set to `1.2` and `source_group` set to `oci.pull`.
+- With the `rules_img` pull rule bound by `use_repo_rule`, a literal registry and repository form the image name. The source group is `img.pull`. Both image rules preserve a literal digest in `attributes.digest`.
+
 A top-level `bazel_dep(name = "rules_cc", version = "0.2.16")` declares a direct generic dependency named `rules_cc`. Deplens records the requested version in `version_constraint`, leaves the resolved `version` empty and sets `source_group` to `bazel_dep`. The default scope is `build`. A literal `dev_dependency = True` sets it to `development`. A repository alias does not change the module name. For a computed version, Deplens keeps the literal name and reports incomplete extraction.
 
 ### sbt project files
