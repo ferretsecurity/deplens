@@ -419,11 +419,15 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 			continue
 		}
 		args = stripPythonCallComments(args)
-		if m.conditions.match(source, args, start) {
+		var options map[string][]string
+		if m.isSetup() && strings.HasPrefix(strings.TrimSpace(args), "**") {
+			options = pythonSetupFragments(content, start)
+		}
+		if m.conditions.match(source, args, start, options) {
 			if len(m.extract) == 0 {
 				return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
 			}
-			dependencies, unresolved := m.extractDependencies(args, source, start)
+			dependencies, unresolved := m.extractWithOptions(args, source, start, options)
 			return pythonExtractionResult(dependencies, unresolved, "python-call-incomplete"), nil
 		}
 	}
@@ -432,6 +436,11 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 }
 
 func (m pythonCallMatcher) extractDependencies(args, source string, start int) ([]DependencyReference, []string) {
+	return m.extractWithOptions(args, source, start, nil)
+}
+
+func (m pythonCallMatcher) extractWithOptions(args, source string, start int, options map[string][]string) ([]DependencyReference, []string) {
+	var fragments map[string][]string
 	var dependencies []DependencyReference
 	var unresolved []string
 	for _, argument := range splitTopLevel(args, ',') {
@@ -479,6 +488,10 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 	for _, extract := range m.extract {
 		value, ok := pythonKeywordArgumentValue(args, extract.keyword)
 		if !ok {
+			for _, raw := range options[extract.keyword] {
+				dep := m.dependencyReference(extract.keyword, raw)
+				dependencies = appendUniqueDependency(dependencies, seen, dep.SourceGroup+"\x00"+raw, dep)
+			}
 			continue
 		}
 
@@ -513,6 +526,12 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 			extracted, complete = pythonDictStringListsLiteral(resolve(value), resolve, readValue)
 		}
 		if !complete {
+			if setup && ((extract.keyword == "install_requires" && extract.literal == pythonLiteralStringList) || (extract.literal == pythonLiteralDictStringList && extract.keyword == "extras_require")) {
+				if fragments == nil {
+					fragments = pythonSetupFragments([]byte(source), start)
+				}
+				extracted = append(extracted, fragments[extract.keyword]...)
+			}
 			if setup && extract.keyword == "install_requires" && strings.Contains(source, "deps_list") {
 				extracted = append(extracted, getBindings().tableInstall...)
 			}
@@ -592,17 +611,20 @@ func (m pythonCDKConstructMatcher) matchesConditions(source string, objectExpr s
 	return true, true
 }
 
-func (c pythonCallConditions) match(source string, args string, before int) bool {
+func (c pythonCallConditions) match(source string, args string, before int, options map[string][]string) bool {
+	matches := func(condition pythonCallArgumentCondition) bool {
+		return condition.present && len(options[condition.keyword]) > 0 || condition.match(source, args, before)
+	}
 	if len(c.allOf) > 0 {
 		for _, condition := range c.allOf {
-			if !condition.match(source, args, before) {
+			if !matches(condition) {
 				return false
 			}
 		}
 	}
 	if len(c.anyOf) > 0 {
 		for _, condition := range c.anyOf {
-			if condition.match(source, args, before) {
+			if matches(condition) {
 				return true
 			}
 		}

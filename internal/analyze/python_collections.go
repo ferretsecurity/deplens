@@ -348,6 +348,19 @@ func pythonPrecedingStatements(root *sitter.Node, source []byte, start int, allo
 	return preceding, call
 }
 
+func pythonMainBlock(block *sitter.Node, source []byte) bool {
+	guard := block.Parent()
+	if guard.Kind() != "if_statement" || guard.Parent().Kind() != "module" || !guard.ChildByFieldName("consequence").Equals(*block) {
+		return false
+	}
+	cond := guard.ChildByFieldName("condition")
+	if cond.Kind() != "comparison_operator" || cond.ChildCount() != 3 || cond.Child(0).Utf8Text(source) != "__name__" || cond.Child(1).Kind() != "==" {
+		return false
+	}
+	value, ok := pythonDependencyStringLiteral(cond.Child(2).Utf8Text(source))
+	return ok && value == "__main__"
+}
+
 func pythonSetupMainGuard(call *sitter.Node, source []byte) *sitter.Node {
 	if call == nil || call.Kind() != "call" {
 		return nil
@@ -360,15 +373,7 @@ func pythonSetupMainGuard(call *sitter.Node, source []byte) *sitter.Node {
 	if block == nil || block.Kind() != "block" {
 		return nil
 	}
-	guard := block.Parent()
-	if guard.Kind() != "if_statement" || guard.Parent().Kind() != "module" || !guard.ChildByFieldName("consequence").Equals(*block) {
-		return nil
-	}
-	cond := guard.ChildByFieldName("condition")
-	if cond.Kind() != "comparison_operator" || cond.ChildCount() != 3 || cond.Child(0).Utf8Text(source) != "__name__" || cond.Child(1).Kind() != "==" {
-		return nil
-	}
-	if value, ok := pythonDependencyStringLiteral(cond.Child(2).Utf8Text(source)); ok && value == "__main__" {
+	if pythonMainBlock(block, source) {
 		// Do not accept a guarded call after writes to its arguments.
 		names := []string{call.ChildByFieldName("function").Utf8Text(source)}
 		for _, arg := range namedChildren(call.ChildByFieldName("arguments")) {
@@ -393,7 +398,7 @@ func pythonSetupMainGuard(call *sitter.Node, source []byte) *sitter.Node {
 				return nil
 			}
 		}
-		return guard
+		return block.Parent()
 	}
 	return nil
 }
