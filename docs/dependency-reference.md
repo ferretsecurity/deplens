@@ -1561,6 +1561,16 @@ Registry tables with a literal `version` also preserve comma-separated
 and custom categories retain their raw entries and source groups. Custom
 `toml` rules keep their existing behavior.
 
+## Jenkins plugins
+
+Deplens reads `plugins.txt` lists of `id:version` or `id:::https://…` entries
+and `plugins.yaml` or `plugins.yml` lists under `plugins` with an `artifactId`.
+Each plugin is a direct, generic build requirement in the `plugins` source group.
+Literal selectors, including `latest` and `experimental`, populate `version_constraint`.
+Quote YAML `source.version` values to preserve their spelling. A numeric value
+keeps the name and marks extraction partial. HTTP and HTTPS sources populate
+`attributes.source_url`. The scanner ignores text files with unrelated lines.
+
 ## asdf tools
 
 In `.tool-versions`, each literal selector is a direct, generic build requirement

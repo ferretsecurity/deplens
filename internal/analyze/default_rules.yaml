@@ -156,6 +156,13 @@ rules:
     filename-regex: '^(?:\.(nvmrc|node-version|python-version|ruby-version|bun-version|terraform-version|bazelversion)|rust-toolchain(?:\.toml)?)$'
     analyzer:
       type: tool-version-file
+  - id: jenkins-plugins
+    form: manifest
+    roles: [declaration, constraint]
+    package-type: generic
+    filename-regex: '^plugins\.(txt|ya?ml)$'
+    analyzer:
+      type: jenkins-plugins
   - id: asdf-tools
     form: tool-config
     roles: [configuration, constraint]
