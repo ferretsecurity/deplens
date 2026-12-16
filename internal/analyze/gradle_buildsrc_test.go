@@ -19,11 +19,13 @@ object Deps {
    const val duplicate = "org:duplicate:2"
  }
 }`
-	used := map[string]bool{}
+	used := map[buildSrcUse]bool{}
 	for _, name := range []string{"lib", "unresolved", "commented", "hidden", "duplicate"} {
-		used["Deps.Nested."+name] = true
+		used[buildSrcUse{key: "Deps.Nested." + name}] = true
 	}
-	got := gradleBuildSrcConstants("Deps.kt", text, used)
+	deps := map[string][]DependencyReference{}
+	parseKotlinCatalog("Deps.kt", text).resolve(used, deps)
+	got := deps["Deps.kt"]
 	if len(got) != 2 || got[0].Name != "org:lib" || got[0].VersionConstraint != "[2.3]" || got[0].Attributes["extension"] != "aar" || got[1].Name != "org:other" || got[1].VersionConstraint != "" {
 		t.Fatalf("constants = %+v", got)
 	}

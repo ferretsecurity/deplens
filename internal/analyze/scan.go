@@ -372,7 +372,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		return ScanResult{}, err
 	}
 	if len(catalogs) > 0 {
-		parser := gradleBuildSrcParser{projects: uses.byProject(discoveredPaths, catalogs)}
+		parser := uses.resolve(parentRoot, discoveredPaths, catalogs)
 		for _, index := range catalogRules {
 			ruleset.detectors[index].Analyzer = parser
 		}

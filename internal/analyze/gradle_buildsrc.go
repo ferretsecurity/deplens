@@ -1,24 +1,30 @@
 package analyze
 
 import (
+	"os"
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
 // Collect uses during the ordinary Gradle parse. Resolve them after the walk,
 // when settings files and nested builds are known regardless of scan order.
-type gradleBuildSrcUses map[string][]string
+type buildSrcUse struct{ key, module string }
+type gradleBuildSrcUses map[string][]buildSrcUse
 
 var (
-	buildSrcImport   = regexp.MustCompile(`(?m)^[ \t]*import[ \t]+([\w.]+)[ \t]*;?[ \t]*\r?$`)
-	buildSrcCall     = regexp.MustCompile(`(?m)^[ \t]*(\w+)(?:[ \t]*\([ \t]*|[ \t]+)([A-Za-z_]\w*(?:\.\w+)+)[ \t]*\)?[ \t]*,?[ \t]*(?:\{|;|\r?$)`)
-	kotlinObject     = regexp.MustCompile(`^(?:public\s+|internal\s+)?object\s+([A-Za-z_]\w*)\s*\{$`)
-	buildSrcProperty = regexp.MustCompile(`^(?:(?:private|public|internal|const)\s+)*val\s+([A-Za-z_]\w*)\b`)
-	kotlinConstant   = regexp.MustCompile(`^(?:(private|public|internal)\s+)?const\s+val\s+([A-Za-z_]\w*)\s*=\s*"([^"\\\s]+)"\s*;?$`)
-	kotlinModule     = regexp.MustCompile(`^([\w.-]+:[\w.-]+):([\w.+-]+|\$\w+|\$\{[\w.]+\})(@\w+)?$`)
-	kotlinVersion    = regexp.MustCompile(`^[\w.+-]+$`)
+	buildSrcInterpolation = regexp.MustCompile(`(?m)^[ \t]*(\w+)(?:[ \t]*\([ \t]*|[ \t]+)(?:platform\()?"([\w.-]+:[\w.-]+):\$\{(\w+(?:\.\w+)+)\}"[ \t]*\){0,2}[ \t]*;?[ \t]*\r?$`)
+	buildSrcShadow        = regexp.MustCompile(`(?m)^[ \t]*(?:val|var|def|object|class)\s+(\w+)\b`)
+	kotlinAlias           = regexp.MustCompile(`^(?:public\s+|internal\s+)?const\s+val\s+(\w+)\s*=\s*(\w+(?:\.\w+)+)\s*;?$`)
+	buildSrcImport        = regexp.MustCompile(`(?m)^[ \t]*import[ \t]+([\w.]+)[ \t]*;?[ \t]*\r?$`)
+	buildSrcCall          = regexp.MustCompile(`(?m)^[ \t]*(\w+)(?:[ \t]*\([ \t]*|[ \t]+)([A-Za-z_]\w*(?:\.\w+)+)[ \t]*\)?[ \t]*,?[ \t]*(?:\{|;|\r?$)`)
+	kotlinObject          = regexp.MustCompile(`^(?:public\s+|internal\s+)?object\s+([A-Za-z_]\w*)\s*\{$`)
+	buildSrcProperty      = regexp.MustCompile(`^(?:(?:private|public|internal|const)\s+)*val\s+([A-Za-z_]\w*)\b`)
+	kotlinConstant        = regexp.MustCompile(`^(?:(private|public|internal)\s+)?const\s+val\s+([A-Za-z_]\w*)\s*=\s*"([^"\\\s]+)"\s*;?$`)
+	kotlinModule          = regexp.MustCompile(`^([\w.-]+:[\w.-]+):([\w.+-]+|\$\w+|\$\{[\w.]+\})(@\w+)?$`)
+	kotlinVersion         = regexp.MustCompile(`^[\w.+-]+$`)
 )
 
 func (uses gradleBuildSrcUses) record(file, code string, segments []gradleDependencySegment) {
@@ -34,28 +40,41 @@ func (uses gradleBuildSrcUses) record(file, code string, segments []gradleDepend
 			imports[name] = m[1]
 		}
 	}
+	for _, m := range buildSrcShadow.FindAllStringSubmatch(code, -1) {
+		imports[m[1]] = ""
+	}
+	record := func(config, ref, module string) {
+		if !gradleVersionConfiguration.MatchString(config) && config != "androidTestUtil" && !strings.HasSuffix(config, "ForTest") {
+			return
+		}
+		first, tail, _ := strings.Cut(ref, ".")
+		if full, ok := imports[first]; ok {
+			if full == "" {
+				return
+			}
+			ref = full + "." + tail
+		}
+		uses[file] = append(uses[file], buildSrcUse{ref, module})
+	}
 	for _, segment := range segments {
 		for _, m := range buildSrcCall.FindAllStringSubmatch(segment.code, -1) {
-			if !gradleVersionConfiguration.MatchString(m[1]) && m[1] != "androidTestUtil" && !strings.HasSuffix(m[1], "ForTest") {
-				continue
-			}
-			ref := m[2]
-			first, tail, _ := strings.Cut(ref, ".")
-			if full, ok := imports[first]; ok {
-				if full == "" {
+			record(m[1], m[2], "")
+		}
+		if strings.Contains(segment.text, "${") {
+			for _, loc := range buildSrcInterpolation.FindAllStringSubmatchIndex(segment.text, -1) {
+				if segment.code[loc[2]:loc[3]] != segment.text[loc[2]:loc[3]] {
 					continue
 				}
-				ref = full + "." + tail
+				record(segment.text[loc[2]:loc[3]], segment.text[loc[6]:loc[7]], segment.text[loc[4]:loc[5]])
 			}
-			uses[file] = append(uses[file], ref)
 		}
 	}
 }
 
-func (uses gradleBuildSrcUses) byProject(files map[string]struct{}, catalogs []string) map[string]map[string]bool {
-	projects := map[string]map[string]bool{}
+func (uses gradleBuildSrcUses) byProject(files map[string]struct{}, catalogs []string) map[string]map[buildSrcUse]bool {
+	projects := map[string]map[buildSrcUse]bool{}
 	for _, catalog := range catalogs {
-		projects[buildSrcOwner(catalog)] = map[string]bool{}
+		projects[buildSrcOwner(catalog)] = map[buildSrcUse]bool{}
 	}
 	for file, refs := range uses {
 		for dir := path.Dir(file); ; dir = path.Dir(dir) {
@@ -75,7 +94,9 @@ func (uses gradleBuildSrcUses) byProject(files map[string]struct{}, catalogs []s
 	return projects
 }
 
-type gradleBuildSrcParser struct{ projects map[string]map[string]bool }
+type gradleBuildSrcParser struct {
+	deps map[string][]DependencyReference
+}
 
 func newGradleBuildSrcParser(gradleBuildMatcherConfig) (sourceAnalyzer, error) {
 	return gradleBuildSrcParser{}, nil
@@ -100,25 +121,60 @@ func (p gradleBuildSrcParser) AnalyzeInRoot(root, file string, content []byte) (
 	if !ok || !(strings.HasPrefix(sub, "java/") || strings.HasPrefix(sub, "kotlin/")) {
 		return sourceAnalyzerResult{}, nil
 	}
-	used := p.projects[buildSrcOwner(filepath.ToSlash(rel))]
-	if len(used) == 0 {
-		return sourceAnalyzerResult{}, nil
-	}
-	deps := gradleBuildSrcConstants(file, string(content), used)
+	deps := p.deps[filepath.ToSlash(rel)]
 	if len(deps) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
 	return semanticAnalyzerResult(deps, nil), nil
 }
 
-func gradleBuildSrcConstants(file, text string, used map[string]bool) []DependencyReference {
+type kotlinValue struct {
+	file, value, alias string
+	private            bool
+}
+type kotlinCatalog map[string]kotlinValue
+
+func (uses gradleBuildSrcUses) resolve(root *os.Root, files map[string]struct{}, catalogs []string) gradleBuildSrcParser {
+	projects := uses.byProject(files, catalogs)
+	indexes := map[string]kotlinCatalog{}
+	for _, rel := range catalogs {
+		owner := buildSrcOwner(rel)
+		if len(projects[owner]) == 0 {
+			continue
+		}
+		_, sub, _ := strings.Cut("/"+rel, "/buildSrc/src/main/")
+		if !strings.HasPrefix(sub, "java/") && !strings.HasPrefix(sub, "kotlin/") {
+			continue
+		}
+		text, err := readRegularFile(root, filepath.FromSlash(rel))
+		if err != nil {
+			continue
+		}
+		if indexes[owner] == nil {
+			indexes[owner] = kotlinCatalog{}
+		}
+		for key, v := range parseKotlinCatalog(rel, string(text)) {
+			if _, dup := indexes[owner][key]; dup {
+				v = kotlinValue{}
+			}
+			indexes[owner][key] = v
+		}
+	}
+	parser := gradleBuildSrcParser{deps: map[string][]DependencyReference{}}
+	for owner, index := range indexes {
+		index.resolve(projects[owner], parser.deps)
+	}
+	return parser
+}
+
+func parseKotlinCatalog(file, text string) kotlinCatalog {
 	clean, code, err := jvmBuildLexicalContent(file, text, "Kotlin")
 	if err != nil {
 		return nil
 	}
 	lines := strings.Split(clean, "\n")
-	var stack, keys []string
-	values := map[string]string{}
+	var stack []string
+	values := kotlinCatalog{}
 	pkg := ""
 	for i, line := range strings.Split(code, "\n") {
 		trimmed := strings.TrimSpace(line)
@@ -130,19 +186,19 @@ func gradleBuildSrcConstants(file, text string, used map[string]bool) []Dependen
 			continue
 		}
 		if len(stack) > 0 && stack[len(stack)-1] != "" && strings.Contains(trimmed, "val") {
-			if m := kotlinConstant.FindStringSubmatch(strings.TrimSpace(lines[i])); m != nil {
-				key := strings.Join(stack, ".") + "." + m[2]
+			if prop := buildSrcProperty.FindStringSubmatch(trimmed); prop != nil {
+				key := pkg + strings.Join(stack, ".") + "." + prop[1]
+				v := kotlinValue{file: file}
+				if m := kotlinConstant.FindStringSubmatch(strings.TrimSpace(lines[i])); m != nil {
+					v.value = m[3]
+					v.private = m[1] == "private"
+				} else if m := kotlinAlias.FindStringSubmatch(trimmed); m != nil {
+					v.alias = pkg + m[2]
+				}
 				if _, dup := values[key]; dup {
-					values[key] = ""
-					continue
+					v = kotlinValue{}
 				}
-				values[key] = m[3]
-				if m[1] != "private" && used[pkg+key] {
-					keys = append(keys, key)
-				}
-			} else if prop := buildSrcProperty.FindStringSubmatch(trimmed); prop != nil {
-				// An unsupported local value still shadows an outer constant.
-				values[strings.Join(stack, ".")+"."+prop[1]] = ""
+				values[key] = v
 			}
 		}
 		for _, c := range line {
@@ -160,35 +216,92 @@ func gradleBuildSrcConstants(file, text string, used map[string]bool) []Dependen
 	if len(stack) != 0 {
 		return nil
 	}
-	var deps []DependencyReference
-	for _, key := range keys {
-		raw := values[key]
+	return values
+}
+
+// Follow only qualified constant aliases. Missing, cyclic and ambiguous
+// declarations supply no version evidence.
+func (values kotlinCatalog) version(key, from string) (string, kotlinValue) {
+	for depth := 0; depth < 16; depth++ {
+		v := values[key]
+		if v.file == "" || v.private && v.file != from {
+			break
+		}
+		if v.alias == "" {
+			if kotlinVersion.MatchString(v.value) {
+				return key, v
+			}
+			break
+		}
+		key, from = v.alias, v.file
+	}
+	return "", kotlinValue{}
+}
+
+func (values kotlinCatalog) resolve(used map[buildSrcUse]bool, deps map[string][]DependencyReference) {
+	var refs []buildSrcUse
+	for u := range used {
+		refs = append(refs, u)
+	}
+	slices.SortFunc(refs, func(a, b buildSrcUse) int {
+		if a.key != b.key {
+			return strings.Compare(a.key, b.key)
+		}
+		return strings.Compare(a.module, b.module)
+	})
+	seen := map[buildSrcUse]bool{}
+	for _, u := range refs {
+		key, raw, name, ext := u.key, "", u.module, ""
+		file, version := "", ""
+		if name != "" {
+			owner, val := values.version(key, "")
+			if owner != "" {
+				addBuildSrcVersion(deps, seen, owner, name, val)
+			}
+			continue
+		}
+		v := values[key]
+		if v.private {
+			continue
+		}
+		raw, file = v.value, v.file
 		m := kotlinModule.FindStringSubmatch(raw)
 		if m == nil {
 			continue
 		}
-		version := m[2]
+		name, version, ext = m[1], m[2], m[3]
 		if strings.HasPrefix(version, "$") {
 			token := strings.Trim(version, "${}")
-			version = values[token]
-			if !strings.Contains(token, ".") {
-				for scope := key; strings.Contains(scope, "."); {
-					scope = scope[:strings.LastIndexByte(scope, '.')]
-					if v, ok := values[scope+"."+token]; ok {
-						version = v
-						break
-					}
+			for scope := key; strings.Contains(scope, "."); {
+				scope = scope[:strings.LastIndexByte(scope, '.')]
+				if _, ok := values[scope+"."+token]; ok {
+					token = scope + "." + token
+					break
 				}
 			}
-			if !kotlinVersion.MatchString(version) {
-				version = ""
+			owner, val := values.version(token, file)
+			version = val.value
+			if owner != "" && val.file != file {
+				addBuildSrcVersion(deps, seen, owner, name, val)
 			}
 		}
-		dep := DependencyReference{Name: m[1], Raw: raw, VersionConstraint: normalizeGradleMavenConstraint(version), SourceGroup: "buildSrc", Relationship: RelationshipInconclusive, Attributes: map[string]string{"gradle_constant": pkg + key}}
-		if m[3] != "" {
-			dep.Attributes["extension"] = m[3][1:]
+		dep := buildSrcDependency(key, name, raw, version)
+		if ext != "" {
+			dep.Attributes["extension"] = ext[1:]
 		}
-		deps = append(deps, dep)
+		deps[file] = append(deps[file], dep)
 	}
-	return deps
+}
+
+func addBuildSrcVersion(deps map[string][]DependencyReference, seen map[buildSrcUse]bool, key, name string, v kotlinValue) {
+	u := buildSrcUse{key, name}
+	if seen[u] {
+		return
+	}
+	seen[u] = true
+	deps[v.file] = append(deps[v.file], buildSrcDependency(key, name, v.value, v.value))
+}
+
+func buildSrcDependency(key, name, raw, version string) DependencyReference {
+	return DependencyReference{Name: name, Raw: raw, VersionConstraint: normalizeGradleMavenConstraint(version), SourceGroup: "buildSrc", Relationship: RelationshipInconclusive, Attributes: map[string]string{"gradle_constant": key}}
 }

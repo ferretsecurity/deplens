@@ -945,8 +945,13 @@ settings files. It reports the coordinate in the Kotlin file with source group
 `buildSrc`, relationship `inconclusive`, and the qualified name in
 `attributes.gradle_constant`. The catalog does not establish a single scope.
 
-Simple version constants resolve within the same file, including enclosing
-objects. An unresolved version leaves the constraint empty and the original
+Version constants resolve in enclosing objects and through qualified Kotlin
+constant aliases in the same build. For a call such as
+`implementation("example:json:${Versions.json}")`, the file defining the
+literal version reports the module with that literal in `raw` and
+`Versions.json` in `attributes.gradle_constant`. When a coordinate constant
+uses a version from another file, both files report the module. The
+coordinate retains its original expression. An unresolved version leaves the constraint empty and the original
 expression in `raw`. Unused entries, wildcard imports and computed calls
 are outside this extraction. Deplens never runs Gradle or Kotlin.
 
