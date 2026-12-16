@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"iter"
 	"maps"
 	"os"
 	"path/filepath"
@@ -25,6 +26,7 @@ type gradleLockParser struct{}
 type gradleVersionCatalogParser struct{}
 
 var (
+	gradleModuleVersion = regexp.MustCompile(`^([\w.-]+:[\w.-]+):([\w.+-]+|\$[a-zA-Z_]\w*(?:\.\w+)*|\$\{[a-zA-Z_]\w*(?:\.\w+)*\}[\w.-]*)$`)
 	// Limit partial extraction to dependency configurations. Other calls can
 	// contain interpolated coordinates as messages or metadata.
 	gradleVersionConfiguration = regexp.MustCompile(`^(?:classpath|provided|kapt|ksp|annotationProcessor|api|implementation|compile|compileOnly|compileOnlyApi|runtime|runtimeOnly|[a-zA-Z_]\w*(?:Api|Implementation|Compile|CompileOnly|Runtime|RuntimeOnly|AnnotationProcessor))$`)
@@ -68,7 +70,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		extraOnly = !strings.Contains(text, "dependencies") && !strings.Contains(text, "plugins")
 		hasExtraMap := strings.HasSuffix(path, ".gradle") && strings.Contains(text, "ext") && strings.Contains(text, "[")
 		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") ||
-			(extraOnly && !hasExtraMap && !strings.Contains(text, "resolutionStrategy") && !strings.Contains(text, "protobuf")) {
+			(extraOnly && !hasExtraMap && !strings.Contains(text, "resolutionStrategy") && !strings.Contains(text, "protobuf") && !strings.Contains(text, "mavenBom")) {
 			return sourceAnalyzerResult{}, nil
 		}
 	}
@@ -192,6 +194,13 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		}
 	}
 
+	if strings.Contains(code, "mavenBom") {
+		imports, partial := gradleBOMImports(cleaned, code, strings.HasSuffix(path, ".kts"))
+		dependencies = append(dependencies, imports...)
+		if partial {
+			incomplete = append(incomplete, "unsupported or dynamic Gradle mavenBom import")
+		}
+	}
 	if strings.Contains(code, "protobuf") && strings.Contains(code, "artifact") {
 		tools, partial := gradleProtobufArtifacts(cleaned, code, strings.HasSuffix(path, ".kts"))
 		dependencies = append(dependencies, tools...)
@@ -1101,6 +1110,35 @@ func gradleCatalogRichVersionAttributes(attributes map[string]string, version ma
 		encoded, err := json.Marshal(values)
 		if err == nil {
 			attributes["version_reject"] = string(encoded)
+		}
+	}
+}
+
+// Use the masked code to track braces, then read the original argument text.
+func gradleScopedStatements(text, code string, kotlin bool, block func(parent, statement, raw string, kotlin bool) string) iter.Seq2[string, string] {
+	return func(yield func(string, string) bool) {
+		stack := []string{"project"}
+		start := 0
+		for i := 0; i < len(code); i++ {
+			switch code[i] {
+			case '{', '}', ';', '\n':
+			default:
+				continue
+			}
+			group := stack[len(stack)-1]
+			statement := strings.TrimSpace(code[start:i])
+			raw := strings.TrimSpace(text[start:i])
+			start = i + 1
+			if code[i] == '{' {
+				stack = append(stack, block(group, statement, raw, kotlin))
+				continue
+			}
+			if code[i] == '}' && len(stack) > 1 {
+				stack = stack[:len(stack)-1]
+			}
+			if statement != "" && !yield(group, raw) {
+				return
+			}
 		}
 	}
 }

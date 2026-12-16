@@ -44,32 +44,14 @@ func gradleProtoBlock(parent, statement, raw string, kotlin bool) string {
 
 func gradleProtobufArtifacts(text, code string, kotlin bool) ([]DependencyReference, bool) {
 	var deps []DependencyReference
-	stack := []string{"project"}
 	seen := map[string]struct{}{}
 	partial := false
-	start := 0
-	for i := 0; i < len(code); i++ {
-		switch code[i] {
-		case '{', '}', ';', '\n':
-		default:
-			continue
-		}
-		group := stack[len(stack)-1]
-		statement := strings.TrimSpace(code[start:i])
-		raw := strings.TrimSpace(text[start:i])
-		start = i + 1
-		if code[i] == '{' {
-			stack = append(stack, gradleProtoBlock(group, statement, raw, kotlin))
-			continue
-		}
-		if code[i] == '}' && len(stack) > 1 {
-			stack = stack[:len(stack)-1]
-		}
+	for group, raw := range gradleScopedStatements(text, code, kotlin, gradleProtoBlock) {
 		if group != "protobuf.protoc" && !strings.HasPrefix(group, "protobuf.plugins.") {
 			continue
 		}
 		m := gradleProtoAssignment.FindStringSubmatch(raw)
-		if m == nil || !strings.HasPrefix(statement, "artifact") || kotlin && m[1][0] != '"' {
+		if m == nil || kotlin && m[1][0] != '"' {
 			continue
 		}
 		coordinate := m[1][1 : len(m[1])-1]

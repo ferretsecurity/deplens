@@ -454,6 +454,11 @@ An absent `relationship` means the analyzer did not classify it. It is distinct
 from `inconclusive`, which is an explicit classification based on limited source
 information.
 
+Spring Gradle imports in `dependencyManagement { imports { ... } }` use
+`source_group` of `dependencyManagement.imports.mavenBom`. Each imported BOM is a direct
+Maven build dependency. A literal version becomes an exact Maven constraint. An
+interpolated version preserves the static module name and marks extraction partial.
+
 Gradle references inside a `constraints` block within `dependencies` use
 `relationship: "inconclusive"`. A constraint applies if the module appears in
 the dependency graph, but does not introduce the module. The `source_group`

@@ -6,7 +6,6 @@ import (
 )
 
 var gradleForceCall = regexp.MustCompile(`^(?:resolutionStrategy\.)?force` + gradleQuotedArg + `$`)
-var gradleForceCoordinate = regexp.MustCompile(`^([\w.-]+:[\w.-]+):([\w.+-]+|\$[a-zA-Z_]\w*(?:\.\w+)*|\$\{[a-zA-Z_]\w*(?:\.\w+)*\}[\w.-]*)$`)
 
 // A force rule constrains resolution without declaring that the module is used.
 // Only a resolutionStrategy block supplies the receiver for a bare force call.
@@ -46,7 +45,7 @@ func gradleForcedVersions(text, code string, kotlin bool) ([]DependencyReference
 			continue
 		}
 		coordinate := arg[1 : len(arg)-1]
-		parts := gradleForceCoordinate.FindStringSubmatch(coordinate)
+		parts := gradleModuleVersion.FindStringSubmatch(coordinate)
 		if parts == nil || arg[0] == '\'' && strings.Contains(coordinate, "$") {
 			partial = true
 			continue
