@@ -195,3 +195,4 @@
 200,4632f6da,Extract Gradle Protobuf artifacts across 27 repositories v186,2,50,27,0,214896,0,35.85,3323
 201,8ba31036,Extract Spring Boot Maven image inputs across two repositories v187,0,9,6,0,214911,0,39.44,3384
 202,01f7b242,Resolve block-local Gradle plugin versions across four repositories v188,0,81,19,0,215011,0,38.02,3401
+203,27e621c9,Read Leiningen dependencies alongside Clojure regex literals v189,0,82,86,0,215179,0,37.52,3220
