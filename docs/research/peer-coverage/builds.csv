@@ -176,3 +176,4 @@
 181,c9305e16,Extract Gradle extra property map dependencies across six repositories v165,5,304,102,0,204903,0,31.73,3525
 182,86ec0fa1,Detect MSBuild SDK imports and CLI tools across 47 repositories v166,1,110,60,0,205074,0,33.16,3405
 183,0009de0e,Read Renovate JSON5 repository presets across 19 repositories v167,19,19,0,0,205112,0,31.0,3199
+184,64448e5e,Detect Dockerfile package installs after sudo across 39 repositories v168,0,295,0,0,205407,0,32.45,3287
