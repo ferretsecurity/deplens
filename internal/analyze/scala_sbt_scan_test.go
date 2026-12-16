@@ -83,3 +83,26 @@ func TestScanSBTSystemProperties(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestScanSBTSymbolicVersions(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "scala", "sbt-symbolic"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "build.sbt")
+	if len(s.Dependencies) != 2 {
+		t.Fatal(s)
+	}
+	for _, tc := range []struct {
+		name, raw string
+		scope     DependencyScope
+	}{
+		{"sample:client", `"sample" %% "client" % Versions.client`, ScopeRuntime},
+		{"sample:checks", `"sample" % "checks" % checksVersion.value % Test`, ScopeTest},
+	} {
+		d := dependencyByName(t, s.Dependencies, tc.name)
+		if d.Raw != tc.raw || d.Scope != tc.scope || d.VersionConstraint != "" || d.VERS != "" || d.Version != "" || d.PackageType != "maven" {
+			t.Fatal(d)
+		}
+	}
+}

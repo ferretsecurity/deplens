@@ -197,3 +197,30 @@ object BuildPlugin extends AutoPlugin {
 		}
 	}
 }
+
+func TestSBTSymbolicModules(t *testing.T) {
+	const module = `"org" %% "lib" % Versions.lib`
+	for _, tc := range []struct {
+		src   string
+		count int
+	}{
+		{"private val client = " + module, 1},
+		{"libraryDependencies += " + module, 1},
+		{"libraryDependencies ++= base ++ Seq(" + module + `, "org" % "api" % apiVersion)`, 2},
+		{"val testLibs = Seq(\n" + module + "\n)", 1},
+		{"libraryDependencies ++= Seq(\nwrap(\n" + module + "\n)\n)", 0},
+		{"libraryDependencies ++= Seq()\n" + module, 0},
+		{"libraryDependencySchemes += " + module, 0},
+		{"val scheme = \"org\" % \"api\" % VersionScheme.Always", 0},
+		{"val overrides = Seq(\n" + module + "\n)", 0},
+		{"val example = \"\"\"\nlibraryDependencies += " + module + "\n\"\"\"", 0},
+		{"libraryDependencies += " + module + "(key)", 0},
+		{"libraryDependencies += " + module + " + suffix", 0},
+		{"/* libraryDependencies += " + module + " */", 0},
+	} {
+		got, err := (scalaSBTBuildParser{}).Analyze("build.sbt", []byte(tc.src))
+		if err != nil || len(got.Dependencies) != tc.count {
+			t.Errorf("%s: %+v %v", tc.src, got, err)
+		}
+	}
+}

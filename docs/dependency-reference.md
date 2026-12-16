@@ -1987,6 +1987,12 @@ not establish a Scala library name or version.
 
 For a declaration such as `val release = "1.2.3"` followed by `"sample" %% "client" % release`, Deplens reports `sample:client` with constraint `[1.2.3]` and raw value `sample%%client@1.2.3`. The operator stays in the raw value. The scanner follows a single earlier literal binding within its enclosing braces. It skips forward references, repeated names and Scala 3 indentation-based object scopes.
 
+For `libraryDependencies += "sample" %% "client" % Versions.client`,
+Deplens reports `sample:client` and keeps the coordinate expression in
+`raw`. It leaves the version constraint and VERS empty when it cannot
+resolve the version. This also applies to direct module values declared
+with `val` and entries in a dependency `Seq`.
+
 In `build.sbt`, a literal `scalaVersion := "2.13.16"` or `ThisBuild / scalaVersion := "2.13.16"` yields `org.scala-lang:scala-library` with constraint `[2.13.16]`, runtime scope and source group `scalaVersion`. The relationship is inconclusive because the library is implicit. Deplens skips this inference for Scala 3, computed versions and scripts that assign `autoScalaLibrary`, `scalaOrganization`, `scalaHome` or `manageScalaInstance`.
 
 In `project/build.properties`, `sbt.version=1.10.7` yields a generic build dependency named `sbt`, with version `1.10.7` and source group `sbt.version`.

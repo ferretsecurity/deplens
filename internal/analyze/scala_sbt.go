@@ -13,7 +13,7 @@ type scalaSBTBuildParser struct{}
 const sbtCoordinate = `"([^"\r\n]+)"\s*(%%%|%%|%)\s*"([^"\r\n]+)"\s*%\s*`
 
 var scalaSBTDependencyDeclaration = regexp.MustCompile(sbtCoordinate + `"([^"\r\n]+)"(?:\s*%\s*"([^"\r\n]+)")?`)
-var sbtBoundCoordinate = regexp.MustCompile(sbtCoordinate + `([a-zA-Z_]\w*)(?:[ \t]*%[ \t]*("[^"\r\n]+"|[a-zA-Z_]\w*))?`)
+var sbtBoundCoordinate = regexp.MustCompile(sbtCoordinate + `([a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)*)(?:[ \t]*%[ \t]*("[^"\r\n]+"|[a-zA-Z_]\w*))?`)
 var sbtCoordinateModifier = regexp.MustCompile(`^(?:classifier[ \t]+"|exclude(?:All)?[ \t]*\(|intransitive[ \t]*\()`)
 var sbtVersionVal = regexp.MustCompile(`(?m)^[ \t]*(?:(?:private|lazy|final)[ \t]+)*val[ \t]+([a-zA-Z_]\w*)[ \t]*(?::[ \t]*String[ \t]*)?=[ \t]*"([a-zA-Z0-9._+,()\[\]-]+)"[ \t]*;?[ \t]*\r?$`)
 var sbtIndentedScope = regexp.MustCompile(`(?m)^[ \t]*(?:(?:private|final|sealed|abstract)[ \t]+)*(?:object|class|trait|enum|package)\b[^\n]*:[ \t]*\r?$`)
@@ -36,6 +36,7 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	seen := make(map[string]struct{})
 	plugins := filepath.Base(path) == "plugins.sbt"
 	versions := sbtVersionBindings(cleaned, code)
+	declarations := sbtModuleStarts(cleaned, code)
 	add := func(loc []int, bound bool) {
 		// The percent operator must be executable code, not text in a quoted example.
 		if code[loc[4]] != '%' || strings.HasPrefix(strings.TrimLeft(cleaned[loc[1]:], " \t"), "+") {
@@ -44,10 +45,16 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 		group, artifact, version := cleaned[loc[2]:loc[3]], cleaned[loc[6]:loc[7]], cleaned[loc[8]:loc[9]]
 		if bound {
 			binding, ok := versions[version]
-			if !ok || loc[0] < binding.start || loc[0] >= binding.end || !sbtVersionTail(cleaned[loc[1]:]) {
+			if !sbtVersionTail(cleaned[loc[1]:]) {
 				return
 			}
-			version = binding.value
+			if ok && loc[0] >= binding.start && loc[0] < binding.end {
+				version = binding.value
+			} else if declarations[loc[0]] && !strings.HasPrefix(version, "VersionScheme.") {
+				version = ""
+			} else {
+				return
+			}
 		}
 		if strings.ContainsAny(group+artifact+version, "$\\{}") {
 			return
@@ -57,6 +64,9 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 			config = strings.Trim(cleaned[loc[10]:loc[11]], `"`)
 		}
 		dependency := scalaSBTDependency(group, cleaned[loc[4]:loc[5]], artifact, version, config)
+		if version == "" {
+			dependency.Raw = cleaned[loc[0]:loc[1]]
+		}
 		if plugins || bound {
 			start := strings.LastIndexByte(cleaned[:loc[0]], '\n') + 1
 			prefix := strings.TrimSpace(cleaned[start:loc[0]])
@@ -76,7 +86,7 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	for _, loc := range scalaSBTDependencyDeclaration.FindAllStringSubmatchIndex(cleaned, -1) {
 		add(loc, false)
 	}
-	if len(versions) > 0 {
+	if len(versions) > 0 || len(declarations) > 0 {
 		for _, loc := range sbtBoundCoordinate.FindAllStringSubmatchIndex(cleaned, -1) {
 			add(loc, true)
 		}
@@ -103,6 +113,53 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, nil), nil
+}
+
+var sbtModulePrefix = regexp.MustCompile(`^(?:libraryDependencies\s*\+=|(?:(?:private|lazy|final)\s+)*val\s+\w+\s*=)\s*`)
+var sbtModuleList = regexp.MustCompile(`^(?:libraryDependencies\s*\+\+=|(?:(?:private|lazy|final)\s+)*val\s+\w+(?:Libs|Dependencies)\s*=)\s*(?:[\w.]+\s*\+\+\s*)*Seq\s*\(`)
+
+// Without a resolved version, require a declaration or a direct element
+// of a dependency sequence. Parentheses in strings and comments are masked.
+func sbtModuleStarts(cleaned, code string) map[int]bool {
+	starts := map[int]bool{}
+	offset, depth, list := 0, 0, -1
+	for line := range strings.SplitSeq(code, "\n") {
+		source := cleaned[offset : offset+len(line)]
+		trimmed := strings.TrimLeft(source, " \t")
+		start := offset + len(source) - len(trimmed)
+		if prefix := sbtModulePrefix.FindString(trimmed); prefix != "" {
+			starts[start+len(prefix)] = true
+		}
+		if list >= 0 && depth == list && strings.HasPrefix(trimmed, "\"") {
+			starts[start] = true
+		}
+		open := -1
+		if prefix := sbtModuleList.FindString(trimmed); prefix != "" {
+			open = start + len(prefix) - 1
+		}
+		for i, c := range line {
+			switch c {
+			case '(':
+				depth++
+				if offset+i == open {
+					list = depth
+				}
+			case ')':
+				if depth == list {
+					list = -1
+				}
+				depth--
+			}
+			if list >= 0 && depth == list && (c == ',' || offset+i == open) {
+				next := strings.TrimLeft(source[i+1:], " \t")
+				if strings.HasPrefix(next, "\"") {
+					starts[offset+len(source)-len(next)] = true
+				}
+			}
+		}
+		offset += len(line) + 1
+	}
+	return starts
 }
 
 type sbtVersionBinding struct {
