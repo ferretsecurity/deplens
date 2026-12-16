@@ -224,13 +224,15 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	var catalogs []string
 	uses := gradleBuildSrcUses{}
 	var catalogRules, propertyRules []int
-	var propertyFiles []string
+	var propertyFiles, gradleScripts []string
+	var hasScripts bool
 	properties := gradlePropertyUses{}
-	inheritance := &gradleInheritance{root: parentRoot, projects: make(map[string]gradleProjectExtras)}
+	inheritance := &gradleInheritance{root: parentRoot, projects: make(map[string]gradleProjectExtras), applied: map[string]map[gradlePropertyUse]gradleExtra{}}
 	ruleset.detectors = slices.Clone(ruleset.detectors)
 	for index := range ruleset.detectors {
 		switch parser := ruleset.detectors[index].Analyzer.(type) {
 		case gradleBuildParser:
+			hasScripts = hasScripts || parser.requireDependencies
 			parser.uses = uses
 			parser.properties = properties
 			parser.inheritance = inheritance
@@ -289,6 +291,10 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		relPath = normalizeRelativePath(relPath)
 		regularPath := d.Type().IsRegular() && slashPath == relPath
 		discoveredPaths[relPath] = struct{}{}
+		if regularPath && hasScripts && strings.HasSuffix(d.Name(), ".gradle") && d.Name() != "build.gradle" && d.Name() != "settings.gradle" {
+			gradleScripts = append(gradleScripts, relPath)
+			return nil
+		}
 		if regularPath && len(propertyRules) > 0 && d.Name() == "gradle.properties" {
 			propertyFiles = append(propertyFiles, relPath)
 			return nil
@@ -351,7 +357,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 			ruleset.detectors[index].Analyzer = parser
 		}
 	}
-	for _, rel := range append(catalogs, propertyFiles...) {
+	for _, rel := range append(append(catalogs, propertyFiles...), gradleScripts...) {
 		file := filepath.Join(absRoot, filepath.FromSlash(rel))
 		source, ok, _, err := ruleset.analyzeDependencySource(file, filepath.Base(file), rel)
 		if err != nil {

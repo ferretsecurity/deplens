@@ -17,7 +17,7 @@ var (
 // Index literal versions by the position of the consuming configuration.
 // A script may use the same interpolation before its declaration or in a
 // sibling block. Masked code keeps comments and strings out of scope tracking.
-func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[string]string) map[int]string {
+func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[string]gradleExtra, used map[int]gradleExtra) map[int]string {
 	if exports == nil && (!strings.Contains(text, "$") || (len(inherited) == 0 && !strings.Contains(code, "="))) {
 		return nil
 	}
@@ -43,11 +43,12 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 			indirect = true
 			// A write to a different named extra does not shadow a root version.
 			if inherited != nil {
-				m := gradleNamedExtraWrite.FindStringSubmatch(source)
-				if m == nil || len(gradleIndirectWrite.FindAllStringIndex(line, 2)) != 1 {
-					inherited = nil
-				} else {
+				if m := gradleBracketWrite.FindStringSubmatch(source); m != nil {
+					gradleCountBracketWrite(counts, m[1], line)
+				} else if m := gradleNamedExtraWrite.FindStringSubmatch(source); m != nil && len(gradleIndirectWrite.FindAllStringIndex(line, 2)) == 1 {
 					counts[m[1]]++
+				} else {
+					inherited = nil
 				}
 			}
 		}
@@ -61,14 +62,14 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 				case current.name == "ext" && kind == "" && !indirect:
 					stack[len(stack)-2].values[key] = value
 					if exports != nil {
-						exports[key] = value
+						exports[key] = gradleExtra{key: key, value: value, raw: source}
 					}
 				case current.name != "ext" && ((!kotlin && kind == "def") || (kotlin && kind == "val" && literal[0] == '"')):
 					current.values[key] = value
 				case !kotlin && !indirect && kind == "ext." && (current.name == "root" || current.name == "buildscript"):
 					current.values[key] = value
 					if exports != nil {
-						exports[key] = value
+						exports[key] = gradleExtra{key: key, value: value, raw: source}
 					}
 				}
 			}
@@ -83,7 +84,10 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 							value = stack[len(stack)-2].values[key]
 						}
 						if value == "" && len(stack) == 2 && counts[key] == 0 {
-							value = inherited[key]
+							value = inherited[key].value
+							if value != "" && used != nil {
+								used[offset+loc[2]] = inherited[key]
+							}
 						}
 						if value != "" {
 							versions[offset+loc[2]] = value

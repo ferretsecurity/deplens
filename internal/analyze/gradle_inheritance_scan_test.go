@@ -11,6 +11,14 @@ func TestGradleInheritedVersions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	script := sourceForPath(t, result, "versions.gradle")
+	if len(script.Dependencies) != 1 {
+		t.Fatal(script)
+	}
+	link := script.Dependencies[0]
+	if link.Name != "org.example:client" || link.SourceGroup != "clientVersion" || link.Raw != `clientVersion = "1.3.0"` || link.VersionConstraint != "[1.3.0]" || link.Relationship != RelationshipInconclusive {
+		t.Fatal(link)
+	}
 	s := sourceForPath(t, result, "app/build.gradle")
 	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 2 {
 		t.Fatal(s)
@@ -48,6 +56,11 @@ func TestGradleInheritanceBoundaries(t *testing.T) {
 		{"shadowed inherited extra", "app/build.gradle", "project.ext.set('codecVersion', lookup())\n" + use},
 		{"computed extra key", "app/build.gradle", "project.ext.set(key, lookup())\n" + use},
 		{"indirect write", "build.gradle", root + "ext['codecVersion'] = getVersion()"},
+		{"quoted root", "build.gradle", "apply from: '$rootDir/versions.gradle'"},
+		{"conditional root", "build.gradle", "if (enabled)\n" + `apply from: "$rootDir/versions.gradle"`},
+		{"duplicate root", "build.gradle", root + `apply from: "${rootDir}/versions.gradle"`},
+		{"local bracket override", "app/build.gradle", root + "ext['codecVersion'] = '8'\n" + use},
+		{"bracket override", "app/build.gradle", "ext['codecVersion'] = '8'\n" + use},
 		{"buildscript dependency", "app/build.gradle", "buildscript {\n" + use + "\n}"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -65,6 +78,11 @@ func TestGradleInheritanceBoundaries(t *testing.T) {
 			result, err := Scan(dir, nil, rules)
 			if err != nil {
 				t.Fatal(err)
+			}
+			for _, source := range result.Sources {
+				if source.Path == "versions.gradle" {
+					t.Fatal(source)
+				}
 			}
 			s := sourceForPath(t, result, "app/build.gradle")
 			if d := dependencyByName(t, s.Dependencies, "org.example:codec"); d.VersionConstraint != "" {

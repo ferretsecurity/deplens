@@ -12,18 +12,25 @@ import (
 type gradleInheritance struct {
 	root     *os.Root
 	projects map[string]gradleProjectExtras
+	applied  map[string]map[gradlePropertyUse]gradleExtra
+}
+
+type gradleExtra struct {
+	key, value, raw, script string
 }
 
 type gradleProjectExtras struct {
 	modules  map[string]bool
-	versions map[string]string
+	versions map[string]gradleExtra
 }
 
 var (
-	gradleInclude    = regexp.MustCompile(`^include\b\s*\(?\s*((?:["']:?[\w.:-]+["']\s*,\s*)*["']:?[\w.:-]+["'])\s*\)?\s*;?$`)
-	gradleApplyFile  = regexp.MustCompile(`^apply\s+from:\s*["']([\w.-]+\.gradle)["']\s*;?$`)
-	gradleRemapWrite = regexp.MustCompile(`\bprojectDir\s*=`)
-	gradleRemap      = regexp.MustCompile(`project\s*\(\s*["']:?([\w.:-]+)["']\s*\)\s*\.projectDir\s*=`)
+	gradleInclude      = regexp.MustCompile(`^include\b\s*\(?\s*((?:["']:?[\w.:-]+["']\s*,\s*)*["']:?[\w.:-]+["'])\s*\)?\s*;?$`)
+	gradleApplyFile    = regexp.MustCompile(`^apply\s+from:\s*["']([\w.-]+\.gradle)["']\s*;?$`)
+	gradleRootApply    = regexp.MustCompile(`^apply\s+from:\s*"\$(?:rootDir|\{rootDir\})/([\w.-]+\.gradle)"\s*;?$`)
+	gradleBracketWrite = regexp.MustCompile(`^ext\[["']([\w.-]+)["']\]\s*=\s*(?:\w+|"[\w.-]+"|'[\w.-]+')\s*;?$`)
+	gradleRemapWrite   = regexp.MustCompile(`\bprojectDir\s*=`)
+	gradleRemap        = regexp.MustCompile(`project\s*\(\s*["']:?([\w.:-]+)["']\s*\)\s*\.projectDir\s*=`)
 )
 
 func (g *gradleInheritance) exists(file string) bool {
@@ -49,7 +56,7 @@ func (g *gradleInheritance) script(file string) (string, string) {
 
 // Only the nearest settings file can include this consumer. An intervening
 // build or property file could supply its own value.
-func (g *gradleInheritance) versions(file string) map[string]string {
+func (g *gradleInheritance) versions(file string) map[string]gradleExtra {
 	dir := filepath.Dir(file)
 	owner, err := gradleBuildOwner(g.root, dir)
 	if err != nil || owner == dir {
@@ -149,25 +156,47 @@ func (g *gradleInheritance) load(dir string) gradleProjectExtras {
 	if code == "" {
 		return gradleProjectExtras{}
 	}
-	versions := map[string]string{}
+	versions := map[string]gradleExtra{}
 	counts := map[string]int{}
 	// A second definition or other use as an identifier may change the value.
-	collect := func(text, code string) {
+	collect := func(file, text, code string) {
+		local := map[string]gradleExtra{}
+		gradleBoundVersions(text, code, false, nil, local, nil)
+		for key, extra := range local {
+			if file != "" {
+				extra.script = filepath.Join(dir, file)
+			}
+			versions[key] = extra
+		}
 		for _, id := range gradleIdentifier.FindAllString(code, -1) {
 			counts[id]++
 		}
-		gradleBoundVersions(text, code, false, nil, versions)
 	}
 	if gradleIndirectWrite.MatchString(code) {
 		return gradleProjectExtras{}
 	}
-	collect(text, code)
-	for _, file := range gradleRootStatements(text, code, gradleApplyFile) {
+	collect("", text, code)
+	files := gradleRootStatements(text, code, gradleApplyFile)
+	for _, file := range append(files, gradleRootStatements(text, code, gradleRootApply)...) {
 		script, masked := g.script(filepath.Join(dir, file))
-		if masked == "" || gradleIndirectWrite.MatchString(masked) {
+		if masked == "" {
 			return gradleProjectExtras{}
 		}
-		collect(script, masked)
+		// A static bracket assignment can only override its named key.
+		if gradleIndirectWrite.MatchString(masked) {
+			offset := 0
+			for line := range strings.SplitSeq(masked, "\n") {
+				if gradleIndirectWrite.MatchString(line) {
+					m := gradleBracketWrite.FindStringSubmatch(strings.TrimSpace(script[offset : offset+len(line)]))
+					if m == nil {
+						return gradleProjectExtras{}
+					}
+					gradleCountBracketWrite(counts, m[1], line)
+				}
+				offset += len(line) + 1
+			}
+		}
+		collect(file, script, masked)
 	}
 	if file := filepath.Join(dir, "gradle.properties"); g.exists(file) {
 		g.excludeProperties(file, versions)
@@ -181,7 +210,7 @@ func (g *gradleInheritance) load(dir string) gradleProjectExtras {
 }
 
 // A property can shadow a root extra. Avoid interpreting Java property escapes.
-func (g *gradleInheritance) excludeProperties(file string, versions map[string]string) {
+func (g *gradleInheritance) excludeProperties(file string, versions map[string]gradleExtra) {
 	info, err := g.root.Lstat(file)
 	if err != nil || !info.Mode().IsRegular() {
 		clear(versions)
@@ -207,4 +236,15 @@ func (g *gradleInheritance) excludeProperties(file string, versions map[string]s
 		}
 		delete(versions, key)
 	}
+}
+
+// The masked assignment hides the quoted key but leaves the right-hand
+// identifier visible. Count only the write when checking for overrides.
+func gradleCountBracketWrite(counts map[string]int, key, line string) {
+	if _, rhs, ok := strings.Cut(line, "="); ok {
+		if id := gradleIdentifier.FindString(rhs); id != "" {
+			counts[id]--
+		}
+	}
+	counts[key]++
 }

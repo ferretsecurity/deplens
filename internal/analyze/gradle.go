@@ -66,12 +66,18 @@ func (p gradleBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 
 func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
 	extraOnly := false
+	var applied map[gradlePropertyUse]gradleExtra
+	if p.requireDependencies && p.inheritance != nil {
+		if rel, err := filepath.Rel(root, path); err == nil {
+			applied = p.inheritance.applied[rel]
+		}
+	}
 	if p.requireDependencies {
 		text := strings.TrimSpace(string(content))
 		extraOnly = !strings.Contains(text, "dependencies") && !strings.Contains(text, "plugins")
 		hasExtraMap := strings.HasSuffix(path, ".gradle") && strings.Contains(text, "ext") && strings.Contains(text, "[")
 		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") ||
-			(extraOnly && !hasExtraMap && !strings.Contains(text, "resolutionStrategy") && !strings.Contains(text, "protobuf") && !strings.Contains(text, "mavenBom")) {
+			(extraOnly && len(applied) == 0 && !hasExtraMap && !strings.Contains(text, "resolutionStrategy") && !strings.Contains(text, "protobuf") && !strings.Contains(text, "mavenBom")) {
 			return sourceAnalyzerResult{}, nil
 		}
 	}
@@ -92,13 +98,17 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 			p.uses.record(filepath.ToSlash(rel), code, segments)
 		}
 	}
-	var inherited map[string]string
+	var inherited map[string]gradleExtra
+	var used map[int]gradleExtra
 	if p.inheritance != nil && filepath.Base(path) == "build.gradle" && strings.Contains(cleaned, "$") {
 		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
 			inherited = p.inheritance.versions(rel)
+			if len(inherited) > 0 {
+				used = map[int]gradleExtra{}
+			}
 		}
 	}
-	literalVersions := gradleBoundVersions(cleaned, code, strings.HasSuffix(path, ".gradle.kts"), inherited, nil)
+	literalVersions := gradleBoundVersions(cleaned, code, strings.HasSuffix(path, ".gradle.kts"), inherited, nil, used)
 	var propertyUses []gradlePropertyUse
 	dependencies := gradlePlugins(cleaned, code, filepath.Base(path))
 	seen := make(map[string]struct{})
@@ -147,6 +157,13 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 					coordinate = declaration.staticName
 					if version := cmp.Or(segment.versions[declaration.versionKey], literalVersions[segment.start+declaration.offset]); version != "" {
 						coordinate += ":" + version
+						if extra := used[segment.start+declaration.offset]; extra.script != "" {
+							file := extra.script
+							if p.inheritance.applied[file] == nil {
+								p.inheritance.applied[file] = map[gradlePropertyUse]gradleExtra{}
+							}
+							p.inheritance.applied[file][gradlePropertyUse{key: extra.key, name: declaration.staticName}] = extra
+						}
 					} else {
 						if p.properties != nil && declaration.versionKey == "" {
 							key := strings.Trim(strings.TrimPrefix(declaration.coordinate, declaration.staticName+":$"), "{}")
@@ -232,6 +249,12 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		entries, messages := gradleExtraCatalogs(cleaned, code)
 		dependencies = append(dependencies, entries...)
 		incomplete = append(incomplete, messages...)
+	}
+	for use, extra := range applied {
+		dependencies = append(dependencies, DependencyReference{
+			Name: use.name, SourceGroup: use.key, Relationship: RelationshipInconclusive,
+			Raw: extra.raw, VersionConstraint: normalizeGradleMavenConstraint(extra.value),
+		})
 	}
 	if p.requireDependencies && len(dependencies) == 0 && (extraOnly || len(incomplete) == 0) {
 		return sourceAnalyzerResult{}, nil

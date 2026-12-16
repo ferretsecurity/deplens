@@ -854,6 +854,18 @@ supply the same constraint in `app/build.gradle`. This applies to project
 dependencies only. A nested build, a conflicting property or an ambiguous
 module mapping can prevent resolution.
 
+### Applied Gradle scripts
+
+When a root Groovy build uses `apply from: "$rootDir/versions.gradle"`
+or `apply from: 'versions.gradle'`, a literal extra property can supply
+a version to an explicitly included subproject. For example, an `ext`
+block with `clientVersion = "1.3.0"` and a consumer declaring
+`api "org.example:client:${clientVersion}"` produce a constraint
+`[1.3.0]` in both files. The applied script reports the assignment in
+`raw`, the property name in `source_group` and an inconclusive relationship.
+The consumer retains the original coordinate. Unused properties produce
+no references. Deplens reads these files without running Gradle.
+
 ### Gradle project properties
 
 A directory scan can link `codecVersion = 2.4.0` in the build root’s
