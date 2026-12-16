@@ -159,3 +159,4 @@
 164,6a5b745e,Name literal Pipfile registry dependencies and extract constraints v148,0,985,69,0,198044,0,25.55,2916
 165,a73eadb4,Read literal tool selectors and backend names from mise TOML files v149,98,283,145,0,198570,0,31.89,3253
 166,04eb6a4d,Read Maven artifact lists in Bazel module extensions v150,0,337,287,0,199194,0,35.89,3015
+167,a19928c6,Preserve extras and markers in Pipfile registry tables v151,0,45,6,0,199245,0,29.45,2878
