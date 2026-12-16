@@ -1587,6 +1587,16 @@ computed values and ambiguous assignments leave the version unresolved.
 For `${property("v")}` Deplens keeps the literal package name and reports
 partial extraction. It never invokes the lookup function.
 
+### Gradle Protobuf tools
+
+In a Gradle `protobuf` block, `protoc { artifact = "org:compiler:2" }`
+declares a build dependency with source group `protobuf.protoc`. Named
+generators under `plugins` use `protobuf.plugins.<name>`. For example,
+`io.grpc:protoc-gen-grpc-kotlin:1.4.1:jdk8@jar` has constraint `[1.4.1]`,
+classifier `jdk8` and extension `jar`. A simple version variable preserves
+the package name and raw coordinate with an empty constraint. Conditional
+declarations are inventoried without selecting a platform or running Gradle.
+
 ### Gradle forced versions
 
 A single quoted Maven coordinate in `resolutionStrategy.force("org.example:core:1.2")`

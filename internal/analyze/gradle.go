@@ -68,7 +68,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		extraOnly = !strings.Contains(text, "dependencies") && !strings.Contains(text, "plugins")
 		hasExtraMap := strings.HasSuffix(path, ".gradle") && strings.Contains(text, "ext") && strings.Contains(text, "[")
 		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") ||
-			(extraOnly && !hasExtraMap && !strings.Contains(text, "resolutionStrategy")) {
+			(extraOnly && !hasExtraMap && !strings.Contains(text, "resolutionStrategy") && !strings.Contains(text, "protobuf")) {
 			return sourceAnalyzerResult{}, nil
 		}
 	}
@@ -192,6 +192,13 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		}
 	}
 
+	if strings.Contains(code, "protobuf") && strings.Contains(code, "artifact") {
+		tools, partial := gradleProtobufArtifacts(cleaned, code, strings.HasSuffix(path, ".kts"))
+		dependencies = append(dependencies, tools...)
+		if partial {
+			incomplete = append(incomplete, "unsupported or dynamic Gradle Protobuf artifact")
+		}
+	}
 	if strings.Contains(code, "resolutionStrategy") {
 		forced, partial := gradleForcedVersions(cleaned, code, strings.HasSuffix(path, ".kts"))
 		dependencies = append(dependencies, forced...)
