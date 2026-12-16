@@ -183,3 +183,4 @@
 188,c77947f1,Read Gradle Kotlin dependency properties across three repositories v174,0,145,113,0,206551,0,39.73,3347
 189,de78e1fe,Recognize Dockerfile suffixes and dot Containerfile names across 29 repositories v175,90,417,23,0,207081,0,32.3,3525
 190,919b6ac1,Read literal apt packages after a guarded flag across 11 Dockerfiles in one repository v176,0,303,0,0,207384,0,33.79,3060
+191,c8ee63ff,Read Maven compiler annotation processors across 45 repositories v177,0,703,87,0,208174,0,31.99,3350
