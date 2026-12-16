@@ -3,6 +3,7 @@ package analyze
 import (
 	"fmt"
 	"maps"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -46,6 +47,14 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 			case block.Type == "data":
 				if kind == "docker_registry_image" {
 					addImage(block.Body, "data."+group, "name")
+				}
+			case kind == "helm_release":
+				dep, message := terraformHelmRelease(block.Body, group)
+				if dep.Name != "" {
+					deps = append(deps, dep)
+				}
+				if message != "" {
+					incomplete = append(incomplete, message)
 				}
 			case kind == "docker_container":
 				addImage(block.Body, group, "image")
@@ -126,6 +135,39 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 }
 
 // A build names its output image, not a registry dependency.
+var terraformChartName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]*$`)
+
+func terraformHelmRelease(body *hclsyntax.Body, group string) (DependencyReference, string) {
+	chart, repo := body.Attributes["chart"], body.Attributes["repository"]
+	if chart == nil || repo == nil || body.Attributes["name"] == nil {
+		return DependencyReference{}, ""
+	}
+	name, ok := terraformLiteralString(chart.Expr)
+	if !ok || !terraformChartName.MatchString(name) || strings.HasSuffix(name, ".tgz") {
+		return DependencyReference{}, group + ".chart is not a static chart name"
+	}
+	repository, ok := terraformLiteralString(repo.Expr)
+	u, err := url.Parse(repository)
+	if !ok || err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" ||
+		(u.Scheme != "https" && u.Scheme != "http" && u.Scheme != "oci") {
+		return DependencyReference{}, group + ".repository is not a static chart registry"
+	}
+	dep := DependencyReference{
+		PackageType: "generic", Name: name, Raw: name, SourceGroup: group + ".chart",
+		OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime,
+		Attributes: map[string]string{"source_url": repository},
+	}
+	if attr := body.Attributes["version"]; attr != nil {
+		version, ok := terraformLiteralString(attr.Expr)
+		if !ok || strings.TrimSpace(version) == "" {
+			return dep, group + ".version is not a static version constraint"
+		}
+		dep.VersionConstraint = strings.TrimSpace(version)
+		dep.Raw += "@" + dep.VersionConstraint
+	}
+	return dep, ""
+}
+
 func terraformImageBuild(body *hclsyntax.Body) bool {
 	if body.Attributes["build"] != nil {
 		return true

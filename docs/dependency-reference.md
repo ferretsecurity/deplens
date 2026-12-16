@@ -110,6 +110,8 @@ For a `docker_container` resource, a static `image` such as `ubuntu:22.04` adds 
 
 The same image fields apply to `docker_image.<label>.name`, `data.docker_registry_image.<label>.name` and `docker_service.<label>.task_spec.container_spec.image`. For `docker_image` resources with a build configuration, the name identifies a local output and is skipped.
 
+For a Terraform or OpenTofu `helm_release` resource, `name` identifies the chart and `source_group` is `helm_release.<label>.chart`. The generic runtime reference records the static HTTP(S) or OCI repository in `attributes.source_url`. A static version becomes `version_constraint` and appears in `raw` as `chart@constraint`. A dynamic version leaves the chart unversioned and extraction partial. Local chart paths and repositories with embedded credentials are skipped.
+
 Terraform and OpenTofu also report literal images from `container` and `init_container` blocks in Kubernetes pods, deployments, stateful sets, daemon sets, replication controllers, jobs and cron jobs, including their `_v1` forms. The source group follows the pod specification, for example `kubernetes_deployment_v1.web.spec.template.spec.container[0].image`. Each container type has its own zero-based index. Dynamic image expressions remain unresolved.
 
 A module call has `source_group` of `module`, the source string in `raw`

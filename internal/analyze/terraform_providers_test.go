@@ -159,3 +159,36 @@ resource "docker_service" "web" {
 		t.Fatal(images)
 	}
 }
+
+func TestTerraformHelmReleaseContext(t *testing.T) {
+	got, err := (terraformProvidersParser{}).Analyze("charts.tofu", []byte(`
+resource "helm_release" "oci" {
+ name = var.release
+ chart = "remote"
+ repository = "oci://registry.example/charts"
+ version = var.constraint
+}
+resource "helm_release" "local" {
+ name = "test"
+ chart = "./local"
+ repository = "https://example.org"
+}
+resource "helm_release" "private" {
+ name = "test"
+ chart = "private"
+ repository = "https://token@example.org"
+}
+data "helm_release" "lookup" {
+ name = "test"
+ chart = "lookup"
+ repository = "https://example.org"
+}
+`))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 2 {
+		t.Fatal(got, err)
+	}
+	d := dependencyByName(t, got.Dependencies, "remote")
+	if d.Raw != "remote" || d.VersionConstraint != "" || d.Attributes["source_url"] != "oci://registry.example/charts" {
+		t.Fatal(d)
+	}
+}

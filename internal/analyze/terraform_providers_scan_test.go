@@ -169,3 +169,19 @@ func TestScanTerraformDockerPulls(t *testing.T) {
 		}
 	}
 }
+
+func TestScanTerraformHelmRelease(t *testing.T) {
+	result, err := Scan("../../testdata/terraform/helm-release", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "main.tf")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 2 {
+		t.Fatal(s)
+	}
+	dependencyByName(t, s.Dependencies, "hashicorp/helm")
+	d := dependencyByName(t, s.Dependencies, "nginx")
+	if d.Raw != "nginx@v1.2.3" || d.VersionConstraint != "v1.2.3" || d.SourceGroup != "helm_release.web.chart" || d.Attributes["source_url"] != "https://charts.example.org/stable" || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect || d.PackageType != "generic" {
+		t.Fatal(d)
+	}
+}
