@@ -12,7 +12,7 @@ func TestScanMiseTools(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := sourceForPath(t, result, "mise.toml")
-	if s.Detector != "mise-tools" || len(s.Dependencies) != 3 || s.Analysis.Extraction != ExtractionComplete {
+	if s.Detector != "mise-tools" || len(s.Dependencies) != 4 || s.Analysis.Extraction != ExtractionComplete {
 		t.Fatal(s)
 	}
 	d := dependencyByName(t, s.Dependencies, "@example/cli")
@@ -21,6 +21,10 @@ func TestScanMiseTools(t *testing.T) {
 	}
 	if dependencyByName(t, s.Dependencies, "example.org/tools/cmd/demo").PackageType != "golang" {
 		t.Fatal(s)
+	}
+	tool := dependencyByName(t, s.Dependencies, "ruff")
+	if tool.PackageType != "pypi" || tool.Attributes["backend"] != "pipx" || tool.VersionConstraint != "0.12.1" || tool.Raw != `pipx:ruff.version = "0.12.1"` {
+		t.Fatal(tool)
 	}
 	root := t.TempDir()
 	for _, file := range []string{".mise.toml", "othermise.toml", "mise.toml.bak"} {

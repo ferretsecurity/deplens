@@ -252,7 +252,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `tool-version-file` | `tool-config` | `configuration, constraint` | `tool-version-file` | select, recognize, extract numeric Node, Python, Ruby, Bun, Terraform and Bazel versions plus Rust toolchain channels |
 | [`jenkins-plugins`](docs/dependency-reference.md#jenkins-plugins) | `manifest` | `declaration, constraint` | `jenkins-plugins` | select, recognize and extract Jenkins plugin lists |
 | [`asdf-tools`](docs/dependency-reference.md#asdf-tools) | `tool-config` | `configuration, constraint` | `asdf-tools` | select, recognize and extract literal tool selectors |
-| [`mise-tools`](docs/dependency-reference.md#mise-tools) | `tool-config` | `configuration, constraint` | `mise-tools` | select, recognize and extract literal tool selectors |
+| [`mise-tools`](docs/dependency-reference.md#mise-tools) | `tool-config` | `configuration, constraint` | `mise-tools` | select, recognize and extract literal string and table version selectors |
 | `terraform-lock` | `lockfile` | `resolution, integrity` | `terraform-lock` | select, recognize, extract, normalize, relate |
 | `unity-packages-manifest` | `manifest` | `declaration, constraint` | `json` | select, recognize, assess-presence |
 | `unity-packages-lock` | `lockfile` | `resolution, integrity` | — | select |

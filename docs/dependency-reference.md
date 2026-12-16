@@ -1586,7 +1586,12 @@ top-level `[tools]` table as direct build dependencies. It keeps selectors such
 as `22`, `v1.2.3` and `latest` in `version_constraint`. For `"npm:prettier" = "3"`,
 the name is `prettier` and `attributes.backend` is `npm`. Unqualified tools
 keep their declared names and use the generic package type. Deplens does
-not resolve aliases or run mise. Arrays, inline tables, templates and
+not resolve aliases or run mise.
+
+A table such as `rust = { version = "1.90.0", profile = "minimal" }` or a
+`[tools.rust]` section with that version produces the same selector as a
+plain string. Its `raw` field reads `rust.version = "1.90.0"`. Tables with
+`path`, `ref`, `url`, `prefix` or `source` overrides, arrays, templates and
 `system` selectors are left unexpanded.
 
 ## Dart SDK requirements

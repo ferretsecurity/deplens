@@ -30,6 +30,17 @@ func (miseParser) Analyze(path string, content []byte) (sourceAnalyzerResult, er
 	var notes []string
 	for _, key := range slices.Sorted(maps.Keys(tools)) {
 		selector, _ := tools[key].(string)
+		field := key
+		if table, ok := tools[key].(map[string]any); ok {
+			selector, _ = table["version"].(string)
+			for _, override := range []string{"path", "ref", "url", "prefix", "source"} {
+				if _, exists := table[override]; exists {
+					selector = ""
+					break
+				}
+			}
+			field += ".version"
+		}
 		backend, name, qualified := strings.Cut(key, ":")
 		if !qualified {
 			name = key
@@ -41,7 +52,7 @@ func (miseParser) Analyze(path string, content []byte) (sourceAnalyzerResult, er
 			}
 			continue
 		}
-		dep := DependencyReference{Raw: fmt.Sprintf("%s = %q", key, selector), Name: name, VersionConstraint: selector, PackageType: "generic", SourceGroup: "tools", Scope: ScopeBuild, Relationship: RelationshipDirect}
+		dep := DependencyReference{Raw: fmt.Sprintf("%s = %q", field, selector), Name: name, VersionConstraint: selector, PackageType: "generic", SourceGroup: "tools", Scope: ScopeBuild, Relationship: RelationshipDirect}
 		if qualified {
 			dep.Attributes = map[string]string{"backend": backend}
 			switch backend {
