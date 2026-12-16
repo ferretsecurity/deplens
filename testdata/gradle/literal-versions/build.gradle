@@ -1,0 +1,9 @@
+ext {
+    codecVersion = '2.4.0'
+}
+
+dependencies {
+    def apiVersion = "1.3.0"
+    implementation "org.example:codec:$codecVersion"
+    api "org.example:client:${apiVersion}"
+}

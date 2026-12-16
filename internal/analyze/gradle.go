@@ -91,6 +91,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 			p.uses.record(filepath.ToSlash(rel), code, segments)
 		}
 	}
+	literalVersions := gradleBoundVersions(cleaned, code, strings.HasSuffix(path, ".gradle.kts"))
 	var propertyUses []gradlePropertyUse
 	dependencies := gradlePlugins(cleaned, code, strings.HasSuffix(path, ".gradle.kts"))
 	seen := make(map[string]struct{})
@@ -132,7 +133,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 				coordinate := declaration.coordinate
 				if declaration.staticName != "" && gradleVersionConfiguration.MatchString(configuration) {
 					coordinate = declaration.staticName
-					if version := segment.versions[declaration.versionKey]; version != "" {
+					if version := cmp.Or(segment.versions[declaration.versionKey], literalVersions[segment.start+declaration.offset]); version != "" {
 						coordinate += ":" + version
 					} else {
 						if p.properties != nil && declaration.versionKey == "" {
@@ -354,6 +355,7 @@ const (
 )
 
 type gradleDeclaration struct {
+	offset        int
 	configuration string
 	form          gradleDeclarationForm
 	coordinate    string
@@ -389,6 +391,7 @@ func gradleDeclarationsInExtractionOrder(content, code string, kotlin bool) ([]g
 			cursor = end + 1
 		}
 		if declaration.form != gradleLocalDeclaration {
+			declaration.offset = location[2]
 			declaration.configuration = configuration
 			declarations = append(declarations, declaration)
 		}
@@ -637,6 +640,7 @@ const (
 )
 
 type gradleDependencySegment struct {
+	start    int
 	text     string
 	code     string
 	context  gradleDependencyContext
@@ -680,7 +684,7 @@ func gradleDependencySegments(path, content, code string) ([]gradleDependencySeg
 		}
 		if context != nextContext {
 			if context != gradleOutsideDependencies {
-				segments = append(segments, gradleDependencySegment{text: content[start:index], code: code[start:index], context: context, versions: versions})
+				segments = append(segments, gradleDependencySegment{start: start, text: content[start:index], code: code[start:index], context: context, versions: versions})
 			}
 			start = index + 1
 		}

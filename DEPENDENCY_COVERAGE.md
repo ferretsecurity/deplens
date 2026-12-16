@@ -148,8 +148,8 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `js-importmap` | `manifest` | `declaration, constraint` | `importmap` | select, recognize, extract, normalize, relate |
 | `java` | `manifest` | `declaration, constraint` | `maven-pom` | select, recognize, extract, normalize, relate |
 | `java-gradle-lockfile` | `lockfile` | `resolution, integrity` | `gradle-lock` | select, recognize, extract, normalize, relate |
-| `java-gradle` | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
-| `java-gradle-kts` | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
+| [`java-gradle`](docs/dependency-reference.md#gradle-version-variables) | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
+| [`java-gradle-kts`](docs/dependency-reference.md#gradle-version-variables) | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
 | `java-gradle-settings` | `workspace-definition` | `workspace, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
 | `java-gradle-settings-kts` | `workspace-definition` | `workspace, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
 | `java-gradle-script` | `build-definition` | `declaration, constraint, configuration` | `gradle-script` | select, recognize, extract, normalize, relate |

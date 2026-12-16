@@ -1,0 +1,123 @@
+package analyze
+
+import (
+	"regexp"
+	"strings"
+)
+
+var (
+	gradleLiteralBinding       = regexp.MustCompile(`^(def\s+|val\s+|ext\.)?([a-zA-Z_]\w*)\s*=\s*("[0-9][\w.-]*"|'[0-9][\w.-]*')\s*;?$`)
+	gradleIndirectWrite        = regexp.MustCompile(`\bsetProperty\s*\(|(?:^|[^.\w])(?:set|put)\s*\(|\b(?:ext|extra)\s*(?:\[|\.\s*(?:set|put)\s*\()`)
+	gradleAssignedDependencies = regexp.MustCompile(`^val\s+\w+\s*=\s*dependencies$`)
+	gradleControlStart         = regexp.MustCompile(`\b(?:if|for|while)\s*\(`)
+	gradleControlLine          = regexp.MustCompile(`(?:\b(?:if|for|while)\s*\([^{}]*\)|\belse|\bdo)$`)
+)
+
+// Index literal versions by the position of the consuming configuration.
+// A script may use the same interpolation before its declaration or in a
+// sibling block. Masked code keeps comments and strings out of scope tracking.
+func gradleBoundVersions(text, code string, kotlin bool) map[int]string {
+	if !strings.Contains(text, "$") || !strings.Contains(code, "=") {
+		return nil
+	}
+	counts := map[string]int{}
+	for _, id := range gradleIdentifier.FindAllString(code, -1) {
+		counts[id]++
+	}
+	type scope struct {
+		name   string
+		values map[string]string
+	}
+	stack := []scope{{"root", map[string]string{}}}
+	versions := map[int]string{}
+	indirect := false
+	conditional := false
+	parens := 0
+	control := false
+	offset := 0
+	for line := range strings.SplitSeq(code, "\n") {
+		source := strings.TrimSpace(text[offset : offset+len(line)])
+		trimmed := strings.TrimSpace(line)
+		if !kotlin && gradleIndirectWrite.MatchString(line) {
+			indirect = true
+		}
+
+		current := stack[len(stack)-1]
+		if trimmed != "" && current.name != "" && !conditional {
+			if m := gradleLiteralBinding.FindStringSubmatch(source); m != nil && counts[m[2]] == 1 && !gradleBindingContinues(text[offset+len(line):]) {
+				kind, key, literal := strings.TrimSpace(m[1]), m[2], m[3]
+				value := literal[1 : len(literal)-1]
+				switch {
+				case current.name == "ext" && kind == "" && !indirect:
+					stack[len(stack)-2].values[key] = value
+				case current.name != "ext" && ((!kotlin && kind == "def") || (kotlin && kind == "val" && literal[0] == '"')):
+					current.values[key] = value
+				case !kotlin && !indirect && kind == "ext." && (current.name == "root" || current.name == "buildscript"):
+					current.values[key] = value
+				}
+			}
+			if current.name == "dependencies" && strings.Contains(source, "$") {
+				if loc := gradleDeclarationHead.FindStringSubmatchIndex(line); loc != nil {
+					arg, _, _ := gradleDeclarationArgument(text[offset:offset+len(line)], line, loc[3])
+					decl := classifyGradleDeclaration(arg, kotlin)
+					if decl.staticName != "" && decl.versionKey == "" {
+						key := strings.Trim(strings.TrimPrefix(decl.coordinate, decl.staticName+":$"), "{}")
+						value := current.values[key]
+						if value == "" && (!indirect || kotlin) {
+							value = stack[len(stack)-2].values[key]
+						}
+						if value != "" {
+							versions[offset+loc[2]] = value
+						}
+					}
+				}
+			}
+		}
+		for i, ch := range line {
+			switch ch {
+			case '(':
+				parens++
+			case ')':
+				parens--
+			case '{':
+				parent := stack[len(stack)-1].name
+				child := scope{}
+				header := strings.TrimSpace(line[:i])
+				if header == "project.ext" {
+					header = "ext"
+				}
+				if kotlin && gradleAssignedDependencies.MatchString(header) {
+					header = "dependencies"
+				}
+				if !conditional {
+					switch {
+					case parent == "root" && header == "buildscript",
+						(parent == "root" || parent == "buildscript") && (header == "dependencies" || (!kotlin && header == "ext")):
+						child = scope{header, map[string]string{}}
+					}
+				}
+				stack = append(stack, child)
+			case '}':
+				if len(stack) == 1 {
+					return nil
+				}
+				stack = stack[:len(stack)-1]
+			}
+		}
+		if trimmed != "" {
+			conditional = gradleControlLine.MatchString(trimmed) || parens > 0 || (control && strings.HasSuffix(trimmed, ")"))
+			control = parens > 0 && (control || gradleControlStart.MatchString(trimmed))
+		}
+		offset += len(line) + 1
+	}
+	if len(stack) != 1 {
+		return nil
+	}
+	return versions
+}
+
+// A following method chain or operator can change an apparent literal.
+func gradleBindingContinues(rest string) bool {
+	rest = strings.TrimSpace(rest)
+	return rest != "" && strings.ContainsRune(".+*/?:-%", rune(rest[0]))
+}

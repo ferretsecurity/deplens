@@ -827,6 +827,15 @@ If GitHub's parser rejects the file, deplens reports the error and emits no pins
 Several workflows can share a pin. Deplens reports it once and leaves its
 relationship to individual workflows unclassified.
 
+### Gradle version variables
+
+In a Gradle script, a literal such as `def codecVersion = '2.4.0'` followed
+by `implementation "org.example:codec:$codecVersion"` produces the constraint
+`[2.4.0]`. The original coordinate stays in `raw`. Deplens checks simple
+Groovy `def`, `ext.key` and `ext { ... }` assignments and Kotlin `val`
+declarations in the same file. It keeps buildscript and project dependencies
+separate. Computed or ambiguous assignments leave the version unresolved.
+
 ### Gradle project properties
 
 A directory scan can link `codecVersion = 2.4.0` in the build root’s
