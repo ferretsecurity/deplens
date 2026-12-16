@@ -1837,7 +1837,7 @@ actions and does not evaluate conditions. These dependencies may be conditional.
 
 For `RUN apt-get install jq=${JQ_VERSION}`, Deplens reports `jq` as a Debian build dependency, preserves the variable in `raw` and leaves both version fields empty. An unquoted trailing glob such as `git=1:2.*` also preserves the name and raw text without assigning a version or constraint. A quoted pattern such as `'curl=7.88.*'` gives `version_constraint` the value `=7.88.*`. Neither declaration establishes a resolved version.
 
-For `RUN apt-get install clang-$LLVM_VER cmake`, Deplens reports `cmake` and skips the computed package name. This also applies to `apk add` and unquoted patterns such as `libflac*`. A standalone variable like `$OPTIONS` can supply flags, so extraction stops there while options are allowed. The scanner reads shell words as written and does not simulate field splitting or pathname expansion at runtime.
+For `RUN apt-get install clang-$LLVM_VER cmake`, Deplens reports `cmake` and skips the computed package name. This also applies to `apk add` and unquoted patterns such as `libflac*`. A bare variable can supply a flag that consumes the following word. In `RUN apt-get install $OPTIONS release curl`, Deplens skips `release` because it may be a flag value and reports `curl`. If another variable or a flag immediately follows `$OPTIONS`, extraction stops. After `--`, the first literal package remains visible. The scanner reads shell words as written and does not simulate field splitting or pathname expansion at runtime.
 
 For a stage selected by `FROM base-${TARGETARCH}`, Deplens checks all
 matching stage aliases declared earlier in the file. If each sets a numeric

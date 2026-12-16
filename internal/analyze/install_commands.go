@@ -17,7 +17,7 @@ var apkInstallPackage = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9+_.-]*)(?:@[A
 // Skip the unresolved operand without assigning it a package name.
 var systemPackagePattern = regexp.MustCompile(`^"?[a-zA-Z0-9][a-zA-Z0-9+.:_=-]*(?:(?:\*|\$[a-zA-Z_]\w*|\$\{[a-zA-Z_]\w*\})[a-zA-Z0-9+.:_=-]*)+"?$`)
 
-var debVersionVariable = regexp.MustCompile(`^\$(?:[a-zA-Z_][a-zA-Z0-9_]*|\{[a-zA-Z_][a-zA-Z0-9_]*\})$`)
+var bareShellVariable = regexp.MustCompile(`^\$(?:[a-zA-Z_][a-zA-Z0-9_]*|\{[a-zA-Z_][a-zA-Z0-9_]*\})$`)
 
 var debVersionGlob = regexp.MustCompile(`^[0-9][a-zA-Z0-9.+:~_-]*\*$`)
 
@@ -31,7 +31,7 @@ func debUnresolvedPin(raw string) string {
 		return s
 	}
 	name, version, ok := strings.Cut(unquote(raw), "=")
-	if !ok || !debInstallPackage.MatchString(name) || (!debVersionVariable.MatchString(unquote(version)) && !debVersionGlob.MatchString(version)) {
+	if !ok || !debInstallPackage.MatchString(name) || (!bareShellVariable.MatchString(unquote(version)) && !debVersionGlob.MatchString(version)) {
 		return ""
 	}
 	return name + "=" + unquote(version)
@@ -183,10 +183,22 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 		} else if !word.literal && installed && word.packagePattern && (packageType == "deb" || packageType == "apk") {
 			continue
 		} else if !word.literal {
-			// An expansion can supply a flag that consumes the next operand.
-			if options {
+			if !options {
+				continue
+			}
+			// A bare variable may end with a flag that takes one argument.
+			// Skip that possible value only if it cannot itself be a flag.
+			if !word.bareVariable || !installed || packageType == "pypi" || i+2 >= len(words) {
 				return dependencies
 			}
+			next := words[i+1]
+			if !next.literal || strings.HasPrefix(next.value, "-") {
+				return dependencies
+			}
+			if _, ok := installPackage(packageType, next.value); !ok {
+				return dependencies
+			}
+			i++
 			continue
 		}
 		value := word.value

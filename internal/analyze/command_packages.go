@@ -12,6 +12,7 @@ type shellWord struct {
 	debPin          string
 	packagePattern  bool
 	optionalAptFlag bool
+	bareVariable    bool
 }
 
 type commandSet uint8
@@ -95,6 +96,7 @@ func (commands commandSet) shellPackagesWithPins(script, group string, pins map[
 					}
 					arg.optionalAptFlag = bound && (raw == "$"+flagName || raw == "${"+flagName+"}")
 					arg.debPin = debUnresolvedPin(raw)
+					arg.bareVariable = bareShellVariable.MatchString(raw)
 					arg.packagePattern = systemPackagePattern.MatchString(raw)
 					if pinned && strings.HasPrefix(raw, "${") && strings.HasSuffix(raw, "}") && pins[raw[2:len(raw)-1]] {
 						arg.packagePattern = true
