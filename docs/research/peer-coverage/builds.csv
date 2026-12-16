@@ -215,3 +215,4 @@
 220,e396dd2a,Detect Flutter SDK versions and channels in FVM configuration v206,15,15,11,0,228984,0,41.3,3503
 221,9c92a43c,Read Maven wrapperVersion when the wrapper download URL is absent v207,0,67,1,0,229052,0,50.32,3493
 222,788b6ce6,Recognize Apache archive binary ZIPs in Maven wrapper distributions v208,0,2,2,0,229056,0,49.53,3786
+223,38668299,Extract container and init images from Terraform Kubernetes pod specs v210,1,62,15,0,229134,0,46.97,4184
