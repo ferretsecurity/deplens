@@ -489,3 +489,37 @@ func TestScanMavenDependencyExecutionArtifact(t *testing.T) {
 		t.Fatal(dep)
 	}
 }
+
+func TestScanNamedMavenPOM(t *testing.T) {
+	result, err := Scan("../../testdata/java/maven-named", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "release.bundle.pom.xml")
+	if s.Detector != "java" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "example:codec" || d.PackageType != "maven" || d.VersionConstraint != "[2.3]" || d.VERS != "vers:maven/2.3" {
+		t.Fatal(d)
+	}
+}
+
+func TestScanNamedMavenPOMBoundaries(t *testing.T) {
+	root := t.TempDir()
+	for _, file := range []string{"notpom.xml", "example.pom.xml.bak", ".pom.xml", "example.pomx.xml", "pom.xml.disabled"} {
+		mustWriteFile(t, filepath.Join(root, file), "<project><modelVersion>4.0.0</modelVersion></project>")
+	}
+	mustWriteFile(t, filepath.Join(root, "broken.pom.xml"), "<project>")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 {
+		t.Fatal(result.Sources)
+	}
+	s := sourceForPath(t, result, "broken.pom.xml")
+	if s.Analysis.Extraction != ExtractionFailed || len(s.Dependencies) != 0 || len(s.Diagnostics) == 0 {
+		t.Fatal(s)
+	}
+}

@@ -432,7 +432,7 @@ rules:
     package-type: maven
     form: manifest
     roles: [declaration, constraint]
-    filename-regex: '^(pom\.xml|.*\.pom)$'
+    filename-regex: '^(pom\.xml|.*\.pom|.+\.pom\.xml)$'
     analyzer:
       type: maven-pom
   - id: java-gradle-lockfile

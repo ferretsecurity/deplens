@@ -609,7 +609,8 @@ declarations; the store can include packages used by other importers.
 
 ### Maven profiles
 
-Maven POM references use the following source groups. Profile declarations add
+The default Maven rule reads `pom.xml`, `*.pom` and named POMs such as
+`release.bundle.pom.xml`. All three use the following source groups. Profile declarations add
 a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
 
 | Source group | Relationship | Scope |
