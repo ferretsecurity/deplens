@@ -40,11 +40,29 @@ func (p htmlExternalScriptsParser) Analyze(path string, content []byte) (sourceA
 		}
 	}
 
+	scanHTMLAssets(content, true, add)
+	if len(dependencies) == 0 {
+		return sourceAnalyzerResult{}, nil
+	}
+	return semanticAnalyzerResult(dependencies, nil), nil
+}
+
+// IE hid some conditional markup inside comments. The tokenizer already
+// reads tags in the alternative form that exposes markup to other browsers.
+var ieCondition = regexp.MustCompile(`(?is)^<!--\[if\s+(?:IE|(?:(?:lt|lte|gt|gte)\s+)?IE\s+(?:[5-9]|10)(?:\.\d+)?)\s*\]>(.*)<!\[endif\]-->$`)
+
+func scanHTMLAssets(content []byte, allowConditions bool, add func(string, bool)) {
 	tokens := html.NewTokenizer(bytes.NewReader(content))
 	for {
 		kind := tokens.Next()
 		if kind == html.ErrorToken {
 			break
+		}
+		if allowConditions && kind == html.CommentToken {
+			if match := ieCondition.FindSubmatch(tokens.Raw()); match != nil {
+				scanHTMLAssets(match[1], false, add)
+			}
+			continue
 		}
 		if kind != html.StartTagToken && kind != html.SelfClosingTagToken {
 			continue
@@ -98,10 +116,6 @@ func (p htmlExternalScriptsParser) Analyze(path string, content []byte) (sourceA
 			add(item[1]+item[2], false)
 		}
 	}
-	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{}, nil
-	}
-	return semanticAnalyzerResult(dependencies, nil), nil
 }
 
 var cdnjsAssetPath = regexp.MustCompile(`^/ajax/libs/([a-zA-Z0-9_][a-zA-Z0-9_.+-]*)/([a-zA-Z0-9][a-zA-Z0-9_.+-]*)/[^/].*$`)

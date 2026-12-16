@@ -23,3 +23,20 @@ func TestScanCDNJSAssets(t *testing.T) {
 		t.Fatalf("%+v", js)
 	}
 }
+
+func TestScanHTMLConditionalAssets(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "html", "conditional"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "index.html")
+	if len(s.Dependencies) != 2 || s.Detector != "html-external-scripts" {
+		t.Fatalf("%+v", s)
+	}
+	for name, version := range map[string]string{"html5shiv": "3.7.3", "github-fork-ribbon-css": "0.2.0"} {
+		dep := dependencyByName(t, s.Dependencies, name)
+		if dep.Version != version || dep.SourceGroup != "cdnjs" || dep.Attributes["source_url"] != dep.Raw {
+			t.Fatalf("%+v", dep)
+		}
+	}
+}

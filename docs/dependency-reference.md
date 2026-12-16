@@ -1603,6 +1603,12 @@ the library name and version from the URL, with `source_group` set to
 `cdnjs`. For example, `jquery/3.7.1/jquery.min.js` identifies `jquery`
 version `3.7.1`. The filename and query string stay in `attributes.source_url`.
 
+Deplens also reads assets inside Internet Explorer conditional comments
+such as `<!--[if lt IE 9]><script src="https://example.org/legacy.js"></script><![endif]-->`.
+The same URL rules apply inside these blocks. The scanner recognizes simple
+IE conditions and version comparisons. It skips ordinary HTML comments
+and does not evaluate browser conditions.
+
 ## Gradle wrapper distributions
 
 The Gradle wrapper detector reads the version from the `gradle-<version>-bin.zip`

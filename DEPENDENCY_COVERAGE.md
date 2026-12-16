@@ -351,7 +351,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `js-banner-multiline-preserved` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
 | `js-banner-line-comment` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
 | `js-banner-version-tagged` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
-| `html-external-scripts` | `markup` | `usage` | `html` | select, recognize, extract, normalize, relate |
+| [`html-external-scripts`](docs/dependency-reference.md#cdnjs-assets-in-html) | `markup` | `usage` | `html` | select, recognize, extract, normalize, relate |
 | [`azure-bicep`](docs/dependency-reference.md#azure-bicep-resources) | `manifest` | `declaration, constraint` | `azure-bicep` | select, recognize and extract literal resource types and API versions |
 | [`terragrunt`](docs/dependency-reference.md#terragrunt-modules) | `manifest` | `declaration, constraint` | `terragrunt` | select, recognize, extract, normalize, relate |
 | [`terraform-providers`](docs/dependency-reference.md#terraform-and-opentofu-providers-modules-and-tools) | `manifest` | `declaration, constraint` | `terraform-providers` | select, recognize, extract, normalize, relate |

@@ -32,3 +32,27 @@ func TestHTMLAssetSelection(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestHTMLConditionalComments(t *testing.T) {
+	const script = `<script src="https://example.com/legacy.js"></script>`
+	for _, tc := range []struct {
+		html  string
+		count int
+	}{
+		{"<!--[if IE]>" + script + "<![endif]-->", 1},
+		{"<!--[if LTE ie 5.5 ]>" + script + "<![ENDIF]-->", 1},
+		{"<!--[if lt IE]>" + script + "<![endif]-->", 0},
+		{"<!--[if IE 8]>" + script + "<![endif]-->", 1},
+		{"<!--[if gt IE 8]><!-->" + script + "<!--<![endif]-->", 1},
+		{"<!--[if preview]>" + script + "<![endif]-->", 0},
+		{"<!--[if IE]>" + script + "-->", 0},
+		{"<!--[if IE]>" + script + "<![endif]", 0},
+		{"<!-- " + script + " -->", 0},
+		{"<textarea><!--[if IE]>" + script + "<![endif]--></textarea>", 0},
+	} {
+		got, err := (htmlExternalScriptsParser{}).Analyze("index.html", []byte(tc.html))
+		if err != nil || len(got.Dependencies) != tc.count {
+			t.Errorf("%s: got %+v, %v", tc.html, got, err)
+		}
+	}
+}
