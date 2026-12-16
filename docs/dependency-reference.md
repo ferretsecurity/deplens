@@ -1522,6 +1522,16 @@ a flat `versions += [...]` immediately before the catalog when a top-level
 unresolved variables leave the constraint empty. Computed names and complex
 expressions are skipped.
 
+### Gradle forced versions
+
+A single quoted Maven coordinate in `resolutionStrategy.force("org.example:core:1.2")`
+or a direct `force` call inside `resolutionStrategy { ... }` has source group
+`resolutionStrategy.force` and constraint `[1.2]`. The relationship is
+`inconclusive` because the rule only applies if the module is selected.
+Simple version variables in double-quoted coordinates preserve the name and
+raw expression with an empty constraint. Groovy also supports the call without
+parentheses. Multi-argument calls and computed names are skipped.
+
 ### Gradle plugin requests
 
 A literal `id("org.example.tool") version "1.2"` in a `plugins` block produces a generic build dependency named `org.example.tool`, with `source_group` set to `plugins` and `version_constraint` set to `1.2`. This uses the same ID as a version catalog. Deplens includes `apply false` declarations and skips unversioned IDs and computed versions.

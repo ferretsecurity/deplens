@@ -62,7 +62,9 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	if p.requireDependencies {
 		text := strings.TrimSpace(string(content))
 		extraOnly = !strings.Contains(text, "dependencies") && !strings.Contains(text, "plugins")
-		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") || (extraOnly && (!strings.HasSuffix(path, ".gradle") || !strings.Contains(text, "ext") || !strings.Contains(text, "["))) {
+		hasExtraMap := strings.HasSuffix(path, ".gradle") && strings.Contains(text, "ext") && strings.Contains(text, "[")
+		if strings.HasPrefix(text, "--- ") || strings.HasPrefix(text, "diff --git ") ||
+			(extraOnly && !hasExtraMap && !strings.Contains(text, "resolutionStrategy")) {
 			return sourceAnalyzerResult{}, nil
 		}
 	}
@@ -170,6 +172,13 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		}
 	}
 
+	if strings.Contains(code, "resolutionStrategy") {
+		forced, partial := gradleForcedVersions(cleaned, code, strings.HasSuffix(path, ".kts"))
+		dependencies = append(dependencies, forced...)
+		if partial {
+			incomplete = append(incomplete, "unsupported or dynamic Gradle resolutionStrategy.force constraint")
+		}
+	}
 	if strings.HasSuffix(path, ".gradle") {
 		entries, messages := gradleExtraCatalogs(cleaned, code)
 		dependencies = append(dependencies, entries...)
@@ -182,11 +191,11 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
-const gradlePluginArg = `(?:\s*\(\s*("[^"]+"|'[^']+')\s*\)|\s+("[^"]+"|'[^']+'))`
+const gradleQuotedArg = `(?:\s*\(\s*("[^"]+"|'[^']+')\s*\)|\s+("[^"]+"|'[^']+'))`
 
 var (
 	gradlePluginBlock = regexp.MustCompile(`(?m)(?:^|;)[ \t]*(plugins|pluginManagement)\s*\{$`)
-	gradlePluginLine  = regexp.MustCompile(`^id` + gradlePluginArg + `(?:\s*\.\s*|\s+)version` + gradlePluginArg + `(?:\s+apply\s+(?:true|false))?$`)
+	gradlePluginLine  = regexp.MustCompile(`^id` + gradleQuotedArg + `(?:\s*\.\s*|\s+)version` + gradleQuotedArg + `(?:\s+apply\s+(?:true|false))?$`)
 )
 
 // Walk masked code for block boundaries and read arguments from comment-free text.
