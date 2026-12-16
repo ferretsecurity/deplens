@@ -167,3 +167,4 @@
 172,799f7f2b,Read literal versions from mise tool tables v156,0,85,55,0,201798,0,32.58,3205
 173,dbb1c30d,Detect environment files and scoped mise configuration v157,8,53,38,0,201897,0,31.7,3252
 174,fe80107a,"Detect Woodpecker step, service and clone images v158",78,154,63,0,202192,0,36.59,3241
+175,ab515cdb,Detect Quadlet image and local unit references (318 of 350 gains in one fixture set) v159,174,174,2,0,202542,0,29.77,3464
