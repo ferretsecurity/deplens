@@ -95,3 +95,36 @@ func TestGitlabCIMixedInstallCommands(t *testing.T) {
 		delete(want, dep.Name)
 	}
 }
+
+func TestGitlabCIComponentScan(t *testing.T) {
+	result, err := Scan("../../testdata/gitlab-ci", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "component.gitlab-ci.yml")
+	d := dependencyByName(t, s.Dependencies, "team/ci")
+	if d.Raw != "$CI_SERVER_FQDN/team/ci/build@1.2.3" || d.PackageType != "generic" || d.OriginKind != OriginGit || d.SourceGroup != "include.component" || d.Version != "" || d.VersionConstraint != "1.2.3" || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect {
+		t.Fatal(d)
+	}
+}
+
+func TestGitlabComponentFallback(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	result, err := Scan("../../testdata/gitlab-ci", nil, rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{"ci", "gitlab-ci-config"} {
+		s := sourceForPath(t, result, dir+"/component.yml")
+		if len(s.Dependencies) != 1 || s.Dependencies[0].Name != "team/project" {
+			t.Fatal(s)
+		}
+	}
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "ci", "other.yml"), "image: alpine:3\ncomponent: local")
+	mustWriteFile(t, filepath.Join(root, "gitlab-ci-config", "broken.yml"), "component: [")
+	result, err = Scan(root, nil, rules)
+	if err != nil || len(result.Sources) != 0 {
+		t.Fatal(result, err)
+	}
+}

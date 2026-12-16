@@ -1596,3 +1596,17 @@ named `dart` with package type `generic`. Deplens keeps exact, caret and
 comparison constraints such as `>=3.0.0 <4.0.0` in `version_constraint` and
 leaves `version` empty. An SDK requirement alone counts as dependency presence.
 Package entries under `dependencies` and `dev_dependencies` keep their Pub type.
+
+## GitLab CI components
+
+A top-level `include.component` such as `gitlab.example/team/ci/lint@1.2.3`
+declares a direct Git build dependency named `team/ci` with package type
+`generic`. The selector goes in `version_constraint` and `attributes.source_ref`.
+The original address stays in `raw`. The component name is in
+`attributes.component` and a literal host is in `attributes.host`.
+The scanner accepts `$CI_SERVER_FQDN` and `${CI_SERVER_FQDN}` without resolving
+the host. If a separate job fails YAML decoding, valid component includes
+can still be reported with partial extraction and a diagnostic.
+
+In `ci/` and `gitlab-ci-config/`, fallback rules require a valid component
+before treating other YAML filenames as GitLab CI pipelines.

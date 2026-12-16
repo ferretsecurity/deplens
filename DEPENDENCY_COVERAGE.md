@@ -276,8 +276,10 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `github-actions-lock` | `lockfile` | `resolution, integrity` | `github-actions-lock` | select, recognize, extract, normalize |
 | `circleci` | `automation-definition` | `configuration, usage` | `circleci` | select, recognize, extract Docker images and external orbs |
 | `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract npm commands and Node.js selectors |
-| `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
-| `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract images, installs and [component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
+| `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract images, installs and [component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
+| `gitlab-ci-config` | `automation-definition` | `configuration, usage` | `gitlab-ci` | require a valid component under `gitlab-ci-config/`, extract images, installs and [component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
+| `gitlab-ci-components` | `automation-definition` | `configuration, usage` | `gitlab-ci` | require a valid component under `ci/`, extract images, installs and [component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
 | `bazel-workspace` | `workspace-definition` | `workspace, configuration` | `bazel-workspace` | select, recognize, extract literal GitHub archives and Maven artifacts |
 | `bazel-module` | `manifest` | `declaration, constraint` | `bazel-module` | select, recognize, extract, normalize, relate |
 | `bazel-module-lock` | `lockfile` | `resolution, integrity` | — | select |

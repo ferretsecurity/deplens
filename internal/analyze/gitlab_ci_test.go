@@ -52,3 +52,35 @@ func TestGitlabCIMalformed(t *testing.T) {
 		t.Fatal("expected syntax error")
 	}
 }
+
+func TestGitlabComponentIncludes(t *testing.T) {
+	got, err := (gitlabCIParser{}).Analyze(".gitlab-ci.yml", []byte(`include:
+  - component: gitlab.example:8443/group/sub/project/lint@feature/test
+  - component: ${CI_SERVER_FQDN}/org/publish/release@~latest
+  - local: /other.yml
+  - component: gitlab.com/group/name/task@$VAR
+job:
+  include: {component: gitlab.com/org/nested/job@v1}
+`))
+	if err != nil || len(got.Dependencies) != 2 || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 {
+		t.Fatal(got, err)
+	}
+	d := dependencyByName(t, got.Dependencies, "group/sub/project")
+	if d.Attributes["host"] != "gitlab.example:8443" || d.Attributes["component"] != "lint" || d.VersionConstraint != "feature/test" || d.Attributes["source_ref"] != d.VersionConstraint {
+		t.Fatal(d)
+	}
+	local := dependencyByName(t, got.Dependencies, "org/publish")
+	if local.Attributes["host"] != "" || local.VersionConstraint != "~latest" {
+		t.Fatal(local)
+	}
+}
+
+func TestGitlabComponentSurvivesInvalidJob(t *testing.T) {
+	got, err := (gitlabCIParser{}).Analyze(".gitlab-ci.yml", []byte("include: {component: gitlab.example/org/project/task@v1}\njob: {image: a, image: b}"))
+	if err != nil || len(got.Dependencies) != 1 || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 || !strings.Contains(got.Diagnostics[0].Message, "mapping key") {
+		t.Fatal(got, err)
+	}
+	if _, err := (gitlabCIParser{}).Analyze(".gitlab-ci.yml", []byte("job: {image: a, image: b}")); err == nil {
+		t.Fatal("expected invalid job error")
+	}
+}

@@ -1587,6 +1587,24 @@ rules:
     analyzer:
       type: py-requirements
       require-compiled-lock: true
+  - id: gitlab-ci-components
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/ci/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
+      require-component: true
+  - id: gitlab-ci-config
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/gitlab-ci-config/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
+      require-component: true
 
 checks:
   - id: javascript-npm-lockfile-missing
