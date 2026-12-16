@@ -241,3 +241,4 @@
 246,e7c413fa,"Detect Bazel module fragments, Rust crates and container image pulls v241",8,118,95,0,246921,0,56.5,4095
 247,a80e75fc,Recognize Gradle version catalogs outside the gradle directory v242,5,146,133,0,247205,0,56.32,4072
 248,5e83aade,Read Gradle dependency coordinates in extra properties and exported maps v243,2,140,129,0,247476,0,60.99,3988
+249,e1b38819,Recognize Homebrew source archives with case and filename variations v244,0,272,0,0,247748,0,63.42,4160
