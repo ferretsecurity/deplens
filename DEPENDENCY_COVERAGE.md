@@ -18,6 +18,8 @@ pip syntax throughout the file and a registry pin with a pip-compile or
 `uv pip compile` header, or a pin carrying a pip SHA-256 hash. The source
 uses the existing pip requirements parser.
 
+`python-setup-py` extracts fixed package names with formatted versions and literal requirements returned by simple local helpers.
+
 `python-setup-cfg` reads inline semicolon-separated requirements and indented continuation values. It normalizes supported package names, constraints, extras, and multiline environment markers. It does not expand `file:` directives or interpolation.
 
 `python-uv` and `dotnet-deps-json` report [project identities](docs/dependency-reference.md#project-identities) separately from dependencies. These include versioned uv editable roots, virtual projects, explicit workspace entries and .NET project libraries. An editable root also appears as a path dependency when a resolved edge from another package uniquely selects it.

@@ -2,7 +2,9 @@ package analyze
 
 import (
 	"maps"
+	"regexp"
 	"slices"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	python "github.com/tree-sitter/tree-sitter-python/bindings/go"
@@ -164,6 +166,7 @@ func pythonFragmentBindings(block, stmt *sitter.Node, source []byte) func(*sitte
 	// in a keyword argument is a label, not a read of the local variable.
 	uses := map[string]int{}
 	values := map[string]*sitter.Node{}
+	helpers := map[string]*sitter.Node{}
 	for _, s := range namedChildren(block) {
 		if s.StartByte() > stmt.StartByte() {
 			break
@@ -184,6 +187,9 @@ func pythonFragmentBindings(block, stmt *sitter.Node, source []byte) func(*sitte
 			}
 			return true
 		})
+		if s.Kind() == "function_definition" {
+			helpers[s.ChildByFieldName("name").Utf8Text(source)] = s
+		}
 		if s.Kind() == "expression_statement" && s.NamedChildCount() == 1 && s.NamedChild(0).Kind() == "assignment" {
 			a := s.NamedChild(0)
 			if left := a.ChildByFieldName("left"); left != nil && left.Kind() == "identifier" && a.ChildByFieldName("type") == nil {
@@ -192,6 +198,12 @@ func pythonFragmentBindings(block, stmt *sitter.Node, source []byte) func(*sitte
 		}
 	}
 	return func(n *sitter.Node) *sitter.Node {
+		if n != nil && n.Kind() == "call" && n.ChildByFieldName("arguments").NamedChildCount() == 0 {
+			name := n.ChildByFieldName("function").Utf8Text(source)
+			if fn := helpers[name]; uses[name] == 2 && fn != nil && fn.EndByte() < n.StartByte() {
+				return pythonLiteralReturn(fn)
+			}
+		}
 		if n != nil && n.Kind() == "identifier" {
 			key := n.Utf8Text(source)
 			if v := values[key]; uses[key] == 2 && v != nil && v.EndByte() < n.StartByte() {
@@ -201,4 +213,99 @@ func pythonFragmentBindings(block, stmt *sitter.Node, source []byte) func(*sitte
 		}
 		return n
 	}
+}
+
+// A final literal return can be a fallback. Retain the partial diagnostic
+// and never evaluate the helper or follow other calls inside it.
+func pythonLiteralReturn(fn *sitter.Node) *sitter.Node {
+	if fn.Child(0).Kind() != "def" || fn.ChildByFieldName("parameters").NamedChildCount() != 0 {
+		return nil
+	}
+	body := fn.ChildByFieldName("body")
+	generator := false
+	walkNamedNodes(body, func(n *sitter.Node) bool {
+		if n.Kind() == "yield" {
+			generator = true
+		}
+		return !generator
+	})
+	if generator {
+		return nil
+	}
+	var result *sitter.Node
+	for _, child := range namedChildren(body) {
+		if child.Kind() == "comment" {
+			continue
+		}
+		if result != nil {
+			return nil
+		}
+		switch child.Kind() {
+		case "expression_statement":
+		case "if_statement":
+			if child.ChildByFieldName("alternative") != nil {
+				return nil
+			}
+			switch child.ChildByFieldName("condition").Kind() {
+			case "call", "not_operator", "comparison_operator":
+			default:
+				return nil
+			}
+		case "return_statement":
+			if child.NamedChildCount() != 1 {
+				return nil
+			}
+			result = child.NamedChild(0)
+			if result.Kind() != "list" && result.Kind() != "tuple" {
+				return nil
+			}
+		default:
+			return nil
+		}
+	}
+	return result
+}
+
+// The expression stays in raw. Parse only the literal name and extras.
+const pythonRequirementBase = `([a-zA-Z0-9][a-zA-Z0-9_.-]*(?:\[[\w.-]+(?:,[\w.-]+)*\])?)`
+const pythonComparison = `\s*(?:==|>=|<=|~=|!=|>|<)\s*`
+const pythonVersionExpr = `[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)*(?:\(\))?`
+const pythonFStringPin = pythonComparison + `\{` + pythonVersionExpr + `\}`
+
+var pythonFStringRequirement = regexp.MustCompile(`^[fF](['"])` + pythonRequirementBase + pythonFStringPin + `(?:\s*,` + pythonFStringPin + `)*(['"])$`)
+var pythonFormattedPin = regexp.MustCompile(`^(['"])` + pythonRequirementBase + pythonComparison + `(%s|\{\w*\})(['"])(.*)$`)
+var pythonFormatArg = regexp.MustCompile(`^` + pythonVersionExpr + `$`)
+
+func pythonFormattedRequirement(expr string) string {
+	if m := pythonFStringRequirement.FindStringSubmatch(expr); m != nil && m[1] == m[3] {
+		return m[2]
+	}
+	m := pythonFormattedPin.FindStringSubmatch(expr)
+	if m == nil || m[1] != m[4] {
+		return ""
+	}
+	tail := strings.TrimSpace(m[5])
+	var arg string
+	if m[3] == "%s" {
+		if !strings.HasPrefix(tail, "%") {
+			return ""
+		}
+		arg = tail[1:]
+	} else {
+		if !strings.HasPrefix(tail, ".format(") || !strings.HasSuffix(tail, ")") {
+			return ""
+		}
+		arg = tail[8 : len(tail)-1]
+		if key := strings.Trim(m[3], "{}"); key != "" {
+			label, value, ok := strings.Cut(arg, "=")
+			if !ok || strings.TrimSpace(label) != key {
+				return ""
+			}
+			arg = value
+		}
+	}
+	if !pythonFormatArg.MatchString(strings.TrimSpace(arg)) {
+		return ""
+	}
+	return m[2]
 }

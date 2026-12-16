@@ -493,6 +493,14 @@ For example, given `pins = {"http": "httpx>=0.27"}` and `core = {pins["http"]}`,
 expressions and unpacked extra groups are reported as partial even when
 their literal requirements can be read.
 
+For a formatted version such as `f"client[cli]>={minimum}"`,
+`"client=={}".format(version)` or `"client>=%s" % version`, Deplens keeps
+the expression in `raw` and extracts the fixed name and extras. It leaves
+the version constraint and VERS empty. A local helper called once without
+arguments can also supply a final literal list or tuple. This can be a
+fallback after a conditional return. These declarations remain partial.
+Deplens does not select a runtime branch or execute the helper.
+
 Some setup scripts index a literal `_deps` list by package name using a
 `re.findall` comprehension. For recognized mappings and a simple `deps_list`
 lookup helper, Deplens follows literal keys in install lists and extra groups.

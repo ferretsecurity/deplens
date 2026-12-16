@@ -67,3 +67,77 @@ func TestSetupFragmentBindings(t *testing.T) {
 		})
 	}
 }
+
+func TestSetupFormattedRequirements(t *testing.T) {
+	result, err := Scan("../../testdata/python/setup-formatted", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := sourceForPath(t, result, "setup.py")
+	if len(src.Dependencies) != 5 || src.Analysis.Extraction != ExtractionPartial || len(src.Diagnostics) == 0 {
+		t.Fatal(src)
+	}
+	if d := dependencyByName(t, src.Dependencies, "click"); d.VersionConstraint != ">=8" {
+		t.Fatal(d)
+	}
+	for _, tc := range []struct {
+		name, raw, group string
+		scope            DependencyScope
+	}{
+		{"sphinx", `f"sphinx[docs]>={minimum},<{maximum}"`, "", ""},
+		{"wheel", `"wheel=={}".format(version)`, "setup_requires", ScopeBuild},
+		{"pytest", `"pytest>=%s" % release`, "tests_require", ScopeTest},
+	} {
+		d := dependencyByName(t, src.Dependencies, tc.name)
+		if d.Raw != tc.raw || d.VersionConstraint != "" || d.VERS != "" || d.Scope != tc.scope || d.SourceGroup != tc.group {
+			t.Fatal(d)
+		}
+	}
+	if d := dependencyByName(t, src.Dependencies, "sphinx"); d.Attributes["extras"] != "docs" {
+		t.Fatal(d)
+	}
+}
+
+func TestSetupHelperGuards(t *testing.T) {
+	const call = "\nsetup(install_requires=deps())"
+	for _, src := range []string{
+		"def deps(): return ['ghost']\ndeps = other",
+		"def deps(): return ['ghost']\ndef deps(): return []",
+		"async def deps(): return ['ghost']",
+		"@replace\ndef deps(): return ['ghost']",
+		"def deps(x): return ['ghost']",
+		"def deps():\n    return []\n    return ['ghost']",
+		"def deps():\n    yield 'other'\n    return ['ghost']",
+		"def deps():\n    if True: return []\n    return ['ghost']",
+		"def deps():\n    if check(): return []\n    else: return []\n    return ['ghost']",
+	} {
+		dir := t.TempDir()
+		mustWriteFile(t, dir+"/setup.py", "from setuptools import setup\n"+src+call+"\n")
+		result, err := Scan(dir, nil, mustLoadDefaultRules(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s := sourceForPath(t, result, "setup.py"); len(s.Dependencies) != 0 {
+			t.Fatalf("%s: %+v", src, s.Dependencies)
+		}
+	}
+}
+
+func TestPythonFormattedRequirement(t *testing.T) {
+	for _, tc := range []struct{ expr, want string }{
+		{`'a>={version}'.format(version=info.VERSION)`, "a"},
+		{`"client[cli]=={}".format(get_version())`, "client[cli]"},
+		{`f"app=={v}"`, "app"},
+		{`f"app-{suffix}=={v}"`, ""},
+		{`f"app{v}"`, ""},
+		{`"app=={v}".format(other=v)`, ""},
+		{`"app=={}".format(v) + suffix`, ""},
+		{`"app==%s" % v if enabled else other`, ""},
+		{`"app==%s" % (x + y)`, ""},
+		{`f"app @ {url}"`, ""},
+	} {
+		if got := pythonFormattedRequirement(tc.expr); got != tc.want {
+			t.Errorf("%s: %q", tc.expr, got)
+		}
+	}
+}

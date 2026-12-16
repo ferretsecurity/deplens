@@ -467,6 +467,13 @@ func (m pythonCallMatcher) extractWithOptions(args, source string, start int, op
 		}
 		return getBindings().resolve(name)
 	}
+	var formatted []string
+	readList := func(value string) ([]string, bool) {
+		if setup {
+			return pythonListItems(value, &formatted)
+		}
+		return pythonStringListLiteral(value)
+	}
 	readSequence := func(value string) ([]string, bool) {
 		expr := strings.TrimSpace(value)
 		if setup && strings.HasPrefix(expr, "list(") && strings.HasSuffix(expr, ")") {
@@ -478,14 +485,15 @@ func (m pythonCallMatcher) extractWithOptions(args, source string, start int, op
 			}
 			inner := expr[1 : len(expr)-1]
 			if strings.TrimSpace(inner) == "" || topLevelRuneIndex(inner, ',') >= 0 {
-				return pythonStringListLiteral("[" + inner + "]")
+				return readList("[" + inner + "]")
 			}
 			return nil, false
 		}
-		return pythonStringListLiteral(expr)
+		return readList(expr)
 	}
 	seen := make(map[string]struct{})
 	for _, extract := range m.extract {
+		formatted = nil
 		value, ok := pythonKeywordArgumentValue(args, extract.keyword)
 		if !ok {
 			for _, raw := range options[extract.keyword] {
@@ -541,6 +549,15 @@ func (m pythonCallMatcher) extractWithOptions(args, source string, start int, op
 			unresolved = append(unresolved, extract.keyword+" contains an unsupported expression; only literal dependency strings are extracted")
 		}
 
+		for _, expr := range formatted {
+			if base := pythonFormattedRequirement(expr); base != "" {
+				dep := m.dependencyReference(extract.keyword, base)
+				if dep.Name != "" {
+					dep.Raw = expr
+					dependencies = appendUniqueDependency(dependencies, seen, dep.SourceGroup+"\x00"+expr, dep)
+				}
+			}
+		}
 		for _, raw := range extracted {
 			dep := m.dependencyReference(extract.keyword, raw)
 			key := dep.SourceGroup + "\x00" + raw
@@ -881,6 +898,10 @@ func resolvePythonStringValue(source string, expr string, before int) (string, b
 }
 
 func pythonStringListLiteral(expr string) ([]string, bool) {
+	return pythonListItems(expr, nil)
+}
+
+func pythonListItems(expr string, expressions *[]string) ([]string, bool) {
 	value := strings.TrimSpace(expr)
 	if value == "" || value[0] != '[' {
 		return nil, false
@@ -896,6 +917,9 @@ func pythonStringListLiteral(expr string) ([]string, bool) {
 	for _, item := range items {
 		resolved, ok := pythonDependencyStringLiteral(item)
 		if !ok {
+			if expressions != nil {
+				*expressions = append(*expressions, strings.TrimSpace(item))
+			}
 			complete = false
 			continue
 		}
