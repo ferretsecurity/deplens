@@ -88,6 +88,14 @@ rules:
     filename-regex: '\.ya?ml$'
     analyzer:
       type: woodpecker
+  - id: buildkite-pipeline
+    package-type: github
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.buildkite/**/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: buildkite-pipeline
   - id: circleci
     form: automation-definition
     roles: [configuration, usage]

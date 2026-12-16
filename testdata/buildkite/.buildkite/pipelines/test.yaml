@@ -1,0 +1,8 @@
+steps:
+  - group: Checks
+    steps:
+      - command: go test ./...
+        plugins:
+          - docker#v5.12.0:
+              image: golang:1.25
+          - example/checks#v1

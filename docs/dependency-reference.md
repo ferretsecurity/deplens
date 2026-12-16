@@ -188,6 +188,12 @@ For the official Node.js, Python, Go and Ruby features under `ghcr.io/devcontain
 
 For roles with `scm: git` or a `git+` source, Deplens uses the repository in `src` as the dependency name. A collection with `type: git` uses its `name` URL. The original source stays in `raw`. The name and `attributes.source_url` omit the `git+` prefix. A literal `version` becomes `attributes.source_ref` with `source_ref_kind` set to `revision`. Deplens does not resolve the revision or open the referenced repository. URLs with user information, queries or fragments are skipped.
 
+## Buildkite plugins
+
+In YAML files under `.buildkite/`, Deplens reads plugin lists on pipeline steps, including steps inside groups. It also reads `initial_step_plugins` from the pipeline implementation of a Backstage `buildkite-pipeline` resource using `buildkite.elastic.dev/v1`. Each YAML document is checked separately.
+
+For `docker#v5.12.0`, the GitHub repository is `buildkite-plugins/docker-buildkite-plugin`. For `team/check#v1`, it is `team/check-buildkite-plugin`. These direct build dependencies keep the shorthand in `attributes.alias`, the original declaration in `raw`, and the ref in `version_constraint` and `attributes.source_ref`. The plugin location appears in `source_group`. Full commit hashes have ref kind `revision`. Version labels have ref kind `tag`. Local paths and computed refs are unsupported.
+
 ## CircleCI images and orbs
 
 In `.circleci/config.yml` and `.circleci/config.yaml` version 2 configs, Deplens reads Docker images from job and executor `docker` lists. Image tags appear in `version` and digests in `attributes.digest`. External orbs such as `circleci/node@5.1.0` produce generic build references named `circleci/node` with `version_constraint` set to `5.1.0`. The `source_group` identifies the orb alias or image field. Inline orbs are local definitions. Deplens does not evaluate pipeline parameters or fetch orbs.

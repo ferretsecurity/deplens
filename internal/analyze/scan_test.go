@@ -4065,6 +4065,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("makefile-go-install"),
 		DetectorID("woodpecker"),
 		DetectorID("woodpecker-workflow"),
+		DetectorID("buildkite-pipeline"),
 		DetectorID("circleci"),
 		DetectorID("travis-ci"),
 		DetectorID("python-requirements"),
