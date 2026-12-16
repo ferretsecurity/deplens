@@ -1,3 +1,14 @@
 dependencies {
     implementation enforcedPlatform("${bomGroup}:${bomName}:${bomVersion}")
 }
+
+dependencyManagement {
+    dependencies {
+        dependency "org.example:managed:$managedVersion"
+    }
+}
+configurations.all {
+    resolutionStrategy {
+        force "org.example:forced:${managedVersion}"
+    }
+}

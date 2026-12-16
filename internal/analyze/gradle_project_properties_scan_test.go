@@ -50,12 +50,13 @@ func TestScanGradleExplicitPropertyConsumers(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := sourceForPath(t, result, "gradle.properties")
-	if len(s.Dependencies) != 3 {
+	if len(s.Dependencies) != 6 {
 		t.Fatal(s)
 	}
 	for name, version := range map[string]string{
 		"org.example.tool:org.example.tool.gradle.plugin": "[2.1]",
-		"org.example:codec":    "[3.0]",
+		"org.example:codec":   "[3.0]",
+		"org.example:managed": "[4.2]", "org.example:forced": "[4.2]", "org.example:shared": "[3.0]",
 		"org.example:platform": "",
 	} {
 		d := dependencyByName(t, s.Dependencies, name)

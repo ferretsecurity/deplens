@@ -1,6 +1,9 @@
 package analyze
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestGradlePropertyScope(t *testing.T) {
 	for _, tc := range []struct {
@@ -57,6 +60,47 @@ func TestGradleSettingsPropertyGuards(t *testing.T) {
 		uses.recordExplicit(file, text, code)
 		if (len(uses[file]) > 0) != tc.want {
 			t.Errorf("%s: %v", script, uses)
+		}
+	}
+}
+
+func TestGradleConstraintPropertyScope(t *testing.T) {
+	const managed = "dependencyManagement {\ndependencies {\n" + `dependency "org:api:$v"` + "\n}\n}"
+	const forced = "configurations.all {\nresolutionStrategy {\n" + `force "org:api:${v}"` + "\n}\n}"
+	const lookup = "dependencies {\n" + `implementation("org:api:${properties["v"]}")` + "\n}"
+	for _, tc := range []struct {
+		script string
+		want   bool
+	}{
+		{managed, true},
+		{"subprojects {\n" + managed + "\n}", true},
+		{"buildscript {\n" + forced + "\n}", true},
+		{"def v = 'local'\n" + managed, false},
+		{`ext[key] = "local"` + "\n" + managed, false},
+		{`ext["v"] = "local"` + "\n" + forced, false},
+		{`ext["other"] = v` + "\ndetails.useVersion v\n" + forced, true},
+		{"if (enabled) {\n" + forced + "\n}", false},
+		{"dependencies {\n" + `force "org:api:$v"` + "\n}", false},
+		{"dependencyManagement {\ndependencies {\nif (active)\n" + `dependency "org:api:$v"` + "\n}\n}", false},
+		{`compileSdk((properties["sdk"] as String).toInt())` + "\n" + lookup, true},
+		{`val properties = mapOf("v" to "2")` + "\n" + lookup, false},
+		{`properties["v"] = "2"` + "\n" + lookup, false},
+		{"kotlin {\nsourceSets {\nval jsMain by getting {\n" + lookup + "\n}\n}\n}", true},
+		{"other {\nsourceSets {\ncommonMain {\n" + lookup + "\n}\n}\n}", false},
+	} {
+		file := "build.gradle"
+		if strings.Contains(tc.script, lookup) {
+			file += ".kts"
+		}
+		text, code, err := jvmBuildLexicalContent(file, tc.script, "Gradle build")
+		if err != nil {
+			t.Fatal(err)
+		}
+		uses := gradlePropertyUses{}
+		uses.recordExplicit(file, text, code)
+		got := uses[file]
+		if len(got) > 1 || (len(got) == 1) != tc.want || len(got) == 1 && (got[0].name != "org:api" || got[0].key != "v") {
+			t.Errorf("%s: %v", tc.script, got)
 		}
 	}
 }

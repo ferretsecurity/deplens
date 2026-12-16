@@ -13,8 +13,31 @@ var (
 	gradleSettingsPlugin     = regexp.MustCompile(`^id` + gradleQuotedArg + `\s+version\s+(\w+)\s*;?$`)
 	gradlePropertyLookup     = regexp.MustCompile(`^(\w+)\s*\("([\w.-]+:[\w.-]+):\$\{properties\["([\w.-]+)"\]\}"\)\s*;?$`)
 	gradlePlatformProperties = regexp.MustCompile(`^(?:implementation|api)\s+(?:enforcedPlatform|platform)\("\$\{(\w+)\}:\$\{(\w+)\}:\$\{(\w+)\}"\)\s*;?$`)
+	gradleManagedProperty    = regexp.MustCompile(`^(dependency|force)\s+"([\w.-]+:[\w.-]+):\$(?:\{([a-zA-Z_]\w*)\}|([a-zA-Z_]\w*))"\s*;?$`)
+	gradleKotlinSourceSet    = regexp.MustCompile(`^(?:\w+(?:Main|Test)|val\s+\w+(?:Main|Test)\s+by\s+getting)$`)
+	gradlePropertyRead       = regexp.MustCompile(`\bproperties\s*\[\s*\]\s*(?:\)|,|\bas\b)`)
+	gradleVersionRead        = regexp.MustCompile(`(?m)^[ \t]*(?:ext\[ *\] *=[ \t]*|\w+\.useVersion[ \t]+)([a-zA-Z_]\w*)[ \t]*;?[ \t]*\r?$`)
+	gradleExtraWrite         = regexp.MustCompile(`\bext\s*\[\s*["']([\w.-]+)["']\s*\]\s*=`)
+	gradleIndexedWrite       = regexp.MustCompile(`\bext\s*\[[^\]\n]*\]\s*=`)
 	gradleScopedRemap        = regexp.MustCompile(`if\s*\(\s*requested\.id\.id\s*==\s*"([\w.-]+)"\s*\)\s*\{\s*useModule\s*\(`)
 )
+
+func kotlinDependencyBlock(stack []string) bool {
+	return slices.Equal(stack, []string{"dependencies"}) ||
+		slices.Equal(stack, []string{"buildscript", "dependencies"}) ||
+		len(stack) == 4 && stack[0] == "kotlin" && stack[1] == "sourceSets" &&
+			gradleKotlinSourceSet.MatchString(stack[2]) && stack[3] == "dependencies"
+}
+
+func gradleConstraintBlock(stack []string, method string) bool {
+	if len(stack) == 3 && (stack[0] == "subprojects" || stack[0] == "allprojects" || (method == "force" && stack[0] == "buildscript")) {
+		stack = stack[1:]
+	}
+	if method == "force" {
+		return slices.Equal(stack, []string{"configurations.all", "resolutionStrategy"})
+	}
+	return slices.Equal(stack, []string{"dependencyManagement", "dependencies"})
+}
 
 // Only literal property reads in known Gradle blocks link to a property file.
 // The masked code keeps braces in strings and commented declarations out.
@@ -26,13 +49,18 @@ func (uses gradlePropertyUses) recordExplicit(file, text, code string) {
 		if !strings.Contains(code, "pluginManagement") {
 			return
 		}
-	} else if (base != "build.gradle" && base != "build.gradle.kts") || !strings.Contains(text, "${") {
+	} else if (base != "build.gradle" && base != "build.gradle.kts") || !strings.Contains(text, "$") {
 		return
 	}
 
 	counts := map[string]int{}
 	for _, word := range gradleIdentifier.FindAllString(code, -1) {
 		counts[word]++
+	}
+	// A separate indexed read (for example an SDK setting) does not
+	// shadow Kotlin's properties map. Leave writes and bindings counted.
+	if kotlin && !settings && counts["properties"] > 0 {
+		counts["properties"] -= len(gradlePropertyRead.FindAllStringIndex(code, -1))
 	}
 	remapped := map[string]bool{}
 	if settings {
@@ -52,7 +80,20 @@ func (uses gradlePropertyUses) recordExplicit(file, text, code string) {
 	bindings := map[string]string{}
 	var refs []gradlePropertyUse
 	var stack []string
+	managed := !settings && !kotlin && counts["setProperty"] == 0
 	if !settings && !kotlin {
+		// Assigning a value to a different extra property or passing
+		// it to useVersion reads the key without defining it.
+		for _, m := range gradleVersionRead.FindAllStringSubmatch(code, -1) {
+			counts[m[1]]--
+		}
+		writes := gradleExtraWrite.FindAllStringSubmatch(text, -1)
+		if len(writes) != len(gradleIndexedWrite.FindAllStringIndex(code, -1)) {
+			managed = false
+		}
+		for _, m := range writes {
+			counts[m[1]]++
+		}
 		for _, reserved := range []string{"name", "group", "version", "project", "description"} {
 			counts[reserved]++
 		}
@@ -101,13 +142,20 @@ func (uses gradlePropertyUses) recordExplicit(file, text, code string) {
 					refs = append(refs, gradlePropertyUse{key: key, name: id + ":" + id + ".gradle.plugin"})
 				}
 			}
-		case !settings && kotlin && (slices.Equal(stack, []string{"buildscript", "dependencies"}) || slices.Equal(stack, []string{"dependencies"})):
+		case !settings && kotlin && kotlinDependencyBlock(stack):
 			if m := gradlePropertyLookup.FindStringSubmatch(source); m != nil && gradleVersionConfiguration.MatchString(m[1]) && counts["properties"] == 0 {
 				refs = append(refs, gradlePropertyUse{key: m[3], name: m[2]})
 			}
 		case !settings && !kotlin && (slices.Equal(stack, []string{"dependencies"}) || slices.Equal(stack, []string{"subprojects", "dependencies"}) || slices.Equal(stack, []string{"dependencies", "constraints"})):
 			if m := gradlePlatformProperties.FindStringSubmatch(source); m != nil && counts[m[1]] == 0 && counts[m[2]] == 0 && counts[m[3]] == 0 {
 				refs = append(refs, gradlePropertyUse{groupKey: m[1], artifactKey: m[2], key: m[3]})
+			}
+		case managed:
+			if m := gradleManagedProperty.FindStringSubmatch(source); m != nil && gradleConstraintBlock(stack, m[1]) {
+				key := m[3] + m[4]
+				if counts[key] == 0 {
+					refs = append(refs, gradlePropertyUse{key: key, name: m[2]})
+				}
 			}
 		}
 		for i, ch := range line {
