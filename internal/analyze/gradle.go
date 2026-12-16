@@ -106,7 +106,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		}
 		segment.text = string(masked)
 
-		declarations, err := gradleDeclarationsInExtractionOrder(segment.text, string(maskedCode))
+		declarations, err := gradleDeclarationsInExtractionOrder(segment.text, string(maskedCode), strings.HasSuffix(path, ".gradle.kts"))
 		if err != nil {
 			return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle build %q: %w", path, err)
 		}
@@ -119,9 +119,13 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 			case gradleDoubleQuotedDeclaration, gradleSingleQuotedDeclaration, gradlePlatformDeclaration:
 				coordinate := declaration.coordinate
 				if declaration.staticName != "" && gradleVersionConfiguration.MatchString(configuration) {
-					message := fmt.Sprintf("dynamic Gradle version in configuration %s could not be extracted", configuration)
-					incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
 					coordinate = declaration.staticName
+					if version := segment.versions[declaration.versionKey]; version != "" {
+						coordinate += ":" + version
+					} else {
+						message := fmt.Sprintf("dynamic Gradle version in configuration %s could not be extracted", configuration)
+						incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
+					}
 				} else if strings.Contains(coordinate, "$") {
 					message := fmt.Sprintf("dynamic Gradle dependency in configuration %s could not be extracted: %s", configuration, coordinate)
 					incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
@@ -273,12 +277,13 @@ type gradleDeclaration struct {
 	form          gradleDeclarationForm
 	coordinate    string
 	staticName    string
+	versionKey    string
 	mapValues     map[string]string
 	alias         string
 	aliasComplete bool
 }
 
-func gradleDeclarationsInExtractionOrder(content, code string) ([]gradleDeclaration, error) {
+func gradleDeclarationsInExtractionOrder(content, code string, kotlin bool) ([]gradleDeclaration, error) {
 	var declarations []gradleDeclaration
 	cursor := 0
 	for _, location := range gradleDeclarationHead.FindAllStringSubmatchIndex(code, -1) {
@@ -290,7 +295,7 @@ func gradleDeclarationsInExtractionOrder(content, code string) ([]gradleDeclarat
 			continue
 		}
 		argument, end, closure := gradleDeclarationArgument(content, code, location[3])
-		declaration := classifyGradleDeclaration(argument)
+		declaration := classifyGradleDeclaration(argument, kotlin)
 		if declaration.form == gradleUnknownDeclaration {
 			continue
 		}
@@ -313,7 +318,7 @@ func gradleDeclarationsInExtractionOrder(content, code string) ([]gradleDeclarat
 	return declarations, nil
 }
 
-func classifyGradleDeclaration(argument string) gradleDeclaration {
+func classifyGradleDeclaration(argument string, kotlin bool) gradleDeclaration {
 	argument = strings.TrimSpace(argument)
 	if gradleLocalDependency.MatchString(argument) {
 		return gradleDeclaration{form: gradleLocalDeclaration}
@@ -321,6 +326,11 @@ func classifyGradleDeclaration(argument string) gradleDeclaration {
 	platform := gradlePlatformArgument.FindStringIndex(argument)
 	if platform != nil {
 		argument = argument[platform[1]:]
+	}
+	if kotlin {
+		if decl, ok := kotlinPropertyCoordinate(argument, platform != nil); ok {
+			return decl
+		}
 	}
 	if match := gradleQuotedArgument.FindStringSubmatch(argument); match != nil {
 		coordinate := strings.TrimSpace(match[1][1 : len(match[1])-1])
@@ -530,9 +540,10 @@ const (
 )
 
 type gradleDependencySegment struct {
-	text    string
-	code    string
-	context gradleDependencyContext
+	text     string
+	code     string
+	context  gradleDependencyContext
+	versions map[string]string
 }
 
 var gradleContextBlock = regexp.MustCompile(`\b(dependencies|constraints)\s*$`)
@@ -540,6 +551,7 @@ var gradleContextBlock = regexp.MustCompile(`\b(dependencies|constraints)\s*$`)
 func gradleDependencySegments(path, content, code string) ([]gradleDependencySegment, error) {
 	segments := make([]gradleDependencySegment, 0)
 	stack := []gradleDependencyContext{gradleOutsideDependencies}
+	var versions map[string]string
 	start := 0
 	for index := 0; index < len(code); index++ {
 		current := code[index]
@@ -554,6 +566,9 @@ func gradleDependencySegments(path, content, code string) ([]gradleDependencySeg
 				case "dependencies":
 					if context == gradleOutsideDependencies {
 						nextContext = gradleDirectDependencies
+						if strings.HasSuffix(path, ".gradle.kts") {
+							versions = kotlinExtraVersions(content, code, index)
+						}
 					}
 				case "constraints":
 					if context != gradleOutsideDependencies {
@@ -568,7 +583,7 @@ func gradleDependencySegments(path, content, code string) ([]gradleDependencySeg
 		}
 		if context != nextContext {
 			if context != gradleOutsideDependencies {
-				segments = append(segments, gradleDependencySegment{text: content[start:index], code: code[start:index], context: context})
+				segments = append(segments, gradleDependencySegment{text: content[start:index], code: code[start:index], context: context, versions: versions})
 			}
 			start = index + 1
 		}

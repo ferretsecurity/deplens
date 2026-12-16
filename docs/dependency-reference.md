@@ -1522,6 +1522,16 @@ a flat `versions += [...]` immediately before the catalog when a top-level
 unresolved variables leave the constraint empty. Computed names and complex
 expressions are skipped.
 
+### Kotlin DSL version lookups
+
+For `implementation("org.example:codec:${project.ext["v"]}")` in a Gradle
+Kotlin build, a preceding sibling `ext { set("v", "2.3") }` supplies the
+constraint `[2.3]`. Deplens keeps the raw expression. It accepts a flat block
+of literal-key setters immediately before `dependencies`. Duplicate keys,
+computed values and ambiguous assignments leave the version unresolved.
+For `${property("v")}` Deplens keeps the literal package name and reports
+partial extraction. It never invokes the lookup function.
+
 ### Gradle forced versions
 
 A single quoted Maven coordinate in `resolutionStrategy.force("org.example:core:1.2")`
