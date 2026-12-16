@@ -188,6 +188,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `dotnet-directory-build` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
 | `dotnet-msbuild-packages` | `build-definition` | `declaration, constraint, configuration` | `dotnet-central-packages` | select, recognize, extract, normalize, relate |
 | `dotnet-paket-references` | `requirements` | `declaration, constraint` | `dotnet-paket-references` | select, recognize, extract, normalize, relate |
+| [`dotnet-global-json`](docs/dependency-reference.md#dotnet-globaljson) | `tool-config` | `configuration, constraint` | `dotnet-global-json` | extract .NET SDK and MSBuild SDK constraints |
 | `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | — | select |
 | `go-mod` | `manifest` | `declaration, constraint, resolution` | `go-mod` | select, recognize, extract, normalize |
 | `go-sum` | `checksum-file` | `integrity` | `go-sum` | select, recognize, extract, normalize |

@@ -4163,6 +4163,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("dotnet-directory-build"),
 		DetectorID("dotnet-msbuild-packages"),
 		DetectorID("dotnet-paket-references"),
+		DetectorID("dotnet-global-json"),
 		DetectorID("dotnet-tools-manifest"),
 		DetectorID("go-mod"),
 		DetectorID("go-sum"),

@@ -789,6 +789,13 @@ rules:
     filename-regex: '^paket\.references$'
     analyzer:
       type: dotnet-paket-references
+  - id: dotnet-global-json
+    package-type: generic
+    form: tool-config
+    roles: [configuration, constraint]
+    filename-regex: '^global[.]json$'
+    analyzer:
+      type: dotnet-global-json
   - id: dotnet-tools-manifest
     form: manifest
     roles: [declaration, constraint]

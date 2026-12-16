@@ -1659,3 +1659,12 @@ For `github>team/config:base#v1.2.3`, the name is `team/config`, with `platform=
 `preset=base` and `source_ref=v1.2.3`. A `//path` selector sets `source_path`.
 GitLab subgroups are preserved. A `local>` selector keeps `platform=local` without assuming a host.
 These are direct development references. Built-in presets, nested rules and shell commands are outside this detector.
+
+## Dotnet global.json
+
+In `global.json`, `sdk.version` selects the build toolchain. It produces a direct
+`dotnet-sdk` reference with package type `generic`. Each `msbuild-sdks` entry
+sets a NuGet package constraint. Its relationship is `inconclusive` because
+a project might never request that SDK. Both use build scope and keep complete
+three-part versions, including prerelease suffixes, in `version_constraint`.
+The scanner does not resolve installed SDKs or apply roll-forward settings.

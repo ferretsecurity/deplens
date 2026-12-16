@@ -10,8 +10,8 @@ func TestDefaultRulesUseCompleteDependencySourceMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadDefaultRules failed: %v", err)
 	}
-	if len(ruleset.detectors) != 236 {
-		t.Fatalf("expected 236 built-in detectors, got %d", len(ruleset.detectors))
+	if len(ruleset.detectors) != 237 {
+		t.Fatalf("expected 237 built-in detectors, got %d", len(ruleset.detectors))
 	}
 	if len(ruleset.checks) != 10 {
 		t.Fatalf("expected 10 built-in checks, got %d", len(ruleset.checks))
@@ -181,6 +181,7 @@ func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 		"java-ivy",
 		"cargo-manifest",
 		"composer-manifest",
+		"dotnet-global-json",
 		"dotnet-project",
 		"dotnet-central-packages",
 		"dotnet-packages-config",
