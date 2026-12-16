@@ -201,3 +201,4 @@
 206,3cdd95a7,Resolve indexed Gradle versions from literal maps v192,0,8,65,0,218015,0,38.11,3306
 207,5f9d2de4,Read Babashka dependencies and task extra-deps in bb.edn v193,13,16,12,0,218056,0,39.79,3663
 208,cf1bcb71,Read literal Ruby runtime requirements from Gemfiles v194,0,120,11,0,218187,0,33.93,3280
+209,f73b7579,Read Python runtime requirements from Poetry dependency tables v195,23,578,0,0,218788,0,46.25,3612
