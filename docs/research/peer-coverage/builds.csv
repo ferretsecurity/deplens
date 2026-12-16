@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,42.94,3155
+0,503f47b7,Baseline v1,0,0,0,0,0,0,46.64,3083
 2,576fec80,Kubernetes v1,10555,11512,1839,0,23906,0,14.33,1709
 3,0f507088,Pulumi v2,3538,24,0,0,27468,0,14.36,1704
 4,b38cbf4c,Compose variants v3,403,926,265,0,29062,0,16.01,1660
@@ -228,4 +228,5 @@
 233,056698ec,Link Gradle settings plugins and Maven platforms to project properties v221,104,116,0,0,235241,0,54.45,4136
 234,1ff016cd,Identify Gradle plugins with interpolated settings and Kotlin template versions v222,0,350,0,0,235591,0,56.11,4003
 235,0f30ff4f,Read Homebrew stable URLs and PyPI and Cargo source archives v223,0,503,117,0,236211,0,51.48,4071
-236,42b7589a,Read apt package pins after inherited Dockerfile package variables v225,0,346,0,0,236557,0,48.68,4163
+236,42b7589a,Read apt package pins after inherited Dockerfile package variables v225,0,346,0,0,236557,0,69.08,4380
+237,10b3c614,Read Python setup dependency tables and combined extras v228,0,326,0,0,236883,0,49.61,4146
