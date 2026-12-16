@@ -42,3 +42,25 @@ func TestScanSBTScalaVersion(t *testing.T) {
 	}
 	t.Fatalf("missing Scala library in %+v", s)
 }
+
+func TestScanSBTVersionValues(t *testing.T) {
+	result, err := Scan("../../testdata/scala/sbt-versions", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		path, name, raw, version, group string
+		scope                           DependencyScope
+	}{
+		{"build.sbt", "example:client", "example%%client@1.7.0", "[1.7.0]", "libraryDependencies", ScopeRuntime},
+		{"build.sbt", "example:client-tests", "example%%client-tests@1.7.0", "[1.7.0]", "libraryDependencies", ScopeTest},
+		{"project/Dependencies.scala", "example:codec", "example%codec@2.3.1", "[2.3.1]", "libraryDependencies", ScopeRuntime},
+		{"project/plugins.sbt", "example:sbt-tool", "example%sbt-tool@3.2.1", "[3.2.1]", "addSbtPlugin", ScopeBuild},
+	} {
+		s := sourceForPath(t, result, tc.path)
+		d := dependencyByName(t, s.Dependencies, tc.name)
+		if d.Raw != tc.raw || d.Scope != tc.scope || d.VersionConstraint != tc.version || d.SourceGroup != tc.group {
+			t.Errorf("%s: %+v", tc.path, d)
+		}
+	}
+}

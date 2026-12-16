@@ -618,8 +618,8 @@ func jvmBuildLexicalContent(path, content, format string) (string, string, error
 			return string(source[:index]), string(code[:index]), nil
 		case strings.HasPrefix(content[index:], "/*"):
 			index += 2
-			// Kotlin block comments can nest. Groovy comments end at the first closing marker.
-			nested := strings.HasSuffix(path, ".kts") || strings.HasSuffix(path, ".kt")
+			// Scala and Kotlin block comments can nest. Groovy comments end at the first closing marker.
+			nested := strings.HasSuffix(path, ".sbt") || strings.HasSuffix(path, ".scala") || strings.HasSuffix(path, ".kts") || strings.HasSuffix(path, ".kt")
 			for depth := 1; depth > 0; {
 				switch {
 				case index >= len(content):

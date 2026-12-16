@@ -56,7 +56,7 @@ The `js-pnpm-lock` analyzer extracts package-store references using lockfile sch
 
 The `js-bun-lock` analyzer extracts package tuples from Bun text lockfiles with an explicit `lockfileVersion` from 0 through 3. It reads names and selected versions from the first tuple value, including scoped names and nested package keys. Workspace and tarball references retain their locator in the version field. Root workspace declarations supply source groups. Binary `bun.lockb` files are selector-only.
 
-In `build.sbt`, literal Scala 2 version settings identify the implicit Scala library when no custom library or distribution setting is present.
+In sbt builds, plugin files and `project/Dependencies.scala`, a dependency version can refer to an earlier literal `val` in the same file. In `build.sbt`, literal Scala 2 version settings identify the implicit Scala library when no custom library or distribution setting is present.
 
 The Clojure reader treats regex literals as opaque values and skips forms discarded with `#_`. It reads annotated dependency forms while ignoring the metadata itself.
 

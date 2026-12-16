@@ -121,3 +121,39 @@ func TestSBTScalaVersion(t *testing.T) {
 		}
 	}
 }
+
+func TestSBTVersionValues(t *testing.T) {
+	const bind = "val release = \"1.2.3\"\n"
+	const use = `"example" % "library" % release`
+	for _, tc := range []struct {
+		name, src string
+		want      int
+	}{
+		{"literal", bind + use, 1},
+		{"typed", "final val release: String = \"1.2.3\" // comment\n" + use, 1},
+		{"classifier", bind + use + ` % Provided classifier "shaded"`, 1},
+		{"exclude", bind + use + ` % "test" excludeAll (rule)`, 1},
+		{"indentation scope", "object A:\n  " + bind + "object B:\n  " + use, 0},
+		{"forward", use + "\n" + bind, 0},
+		{"sibling", "object A {\n" + bind + "}\nobject B {\n" + use + "\n}", 0},
+		{"shadow", bind + "object A {\n" + bind + use + "\n}", 0},
+		{"parameter", bind + "def other(release: String) = " + use, 0},
+		{"lambda", bind + "items.map { release => " + use + " }", 0},
+		{"mutable", "var release = \"1\"\n" + use, 0},
+		{"interpolation", "val release = s\"1.$patch\"\n" + use, 0},
+		{"computed", "val release = \"1\" + suffix\n" + use, 0},
+		{"continued", bind + " + suffix\n" + use, 0},
+		{"method", bind + use + ".value", 0},
+		{"concatenation", bind + use + " + suffix", 0},
+		{"scheme", bind + "libraryDependencySchemes += " + use, 0},
+		{"example", "val doc = \"\"\"\n" + bind + use + "\n\"\"\"", 0},
+		{"nested comment", "/*\n/* ignored */\n" + bind + use + "\n*/", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := (scalaSBTBuildParser{}).Analyze("build.sbt", []byte(tc.src))
+			if err != nil || len(result.Dependencies) != tc.want {
+				t.Fatalf("%+v %v", result.Dependencies, err)
+			}
+		})
+	}
+}

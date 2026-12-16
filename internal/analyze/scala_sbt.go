@@ -10,7 +10,14 @@ type scalaSBTBuildMatcherConfig struct{}
 
 type scalaSBTBuildParser struct{}
 
-var scalaSBTDependencyDeclaration = regexp.MustCompile(`"([^"\r\n]+)"\s*(%%%|%%|%)\s*"([^"\r\n]+)"\s*%\s*"([^"\r\n]+)"(?:\s*%\s*"([^"\r\n]+)")?`)
+const sbtCoordinate = `"([^"\r\n]+)"\s*(%%%|%%|%)\s*"([^"\r\n]+)"\s*%\s*`
+
+var scalaSBTDependencyDeclaration = regexp.MustCompile(sbtCoordinate + `"([^"\r\n]+)"(?:\s*%\s*"([^"\r\n]+)")?`)
+var sbtBoundCoordinate = regexp.MustCompile(sbtCoordinate + `([a-zA-Z_]\w*)(?:[ \t]*%[ \t]*("[^"\r\n]+"|[a-zA-Z_]\w*))?`)
+var sbtCoordinateModifier = regexp.MustCompile(`^(?:classifier[ \t]+"|exclude(?:All)?[ \t]*\(|intransitive[ \t]*\()`)
+var sbtVersionVal = regexp.MustCompile(`(?m)^[ \t]*(?:(?:private|lazy|final)[ \t]+)*val[ \t]+([a-zA-Z_]\w*)[ \t]*(?::[ \t]*String[ \t]*)?=[ \t]*"([a-zA-Z0-9._+,()\[\]-]+)"[ \t]*;?[ \t]*\r?$`)
+var sbtIndentedScope = regexp.MustCompile(`(?m)^[ \t]*(?:(?:private|final|sealed|abstract)[ \t]+)*(?:object|class|trait|enum|package)\b[^\n]*:[ \t]*\r?$`)
+var sbtBinding = regexp.MustCompile(`\b(?:val|var|def|object)[ \t]+([a-zA-Z_]\w*)\b|\b([a-zA-Z_]\w*)[ \t]*(?::[^=]|=>)`)
 
 var sbtScalaVersion = regexp.MustCompile(`(?m)^[ \t]*(?:ThisBuild[ \t]*/[ \t]*)?(scalaVersion)[ \t]*:=[ \t]*"(2\.[0-9]+\.[0-9]+(?:[-+][\w.-]+)?)"[ \t]*[,;]?[ \t]*\r?$`)
 var sbtLibraryOverride = regexp.MustCompile(`\b(?:autoScalaLibrary|scalaOrganization|scalaHome|manageScalaInstance)\s*:=`)
@@ -28,33 +35,51 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	dependencies := make([]DependencyReference, 0)
 	seen := make(map[string]struct{})
 	plugins := filepath.Base(path) == "plugins.sbt"
-	for _, loc := range scalaSBTDependencyDeclaration.FindAllStringSubmatchIndex(cleaned, -1) {
+	versions := sbtVersionBindings(cleaned, code)
+	add := func(loc []int, bound bool) {
 		// The percent operator must be executable code, not text in a quoted example.
 		if code[loc[4]] != '%' || strings.HasPrefix(strings.TrimLeft(cleaned[loc[1]:], " \t"), "+") {
-			continue
+			return
 		}
 		group, artifact, version := cleaned[loc[2]:loc[3]], cleaned[loc[6]:loc[7]], cleaned[loc[8]:loc[9]]
+		if bound {
+			binding, ok := versions[version]
+			if !ok || loc[0] < binding.start || loc[0] >= binding.end || !sbtVersionTail(cleaned[loc[1]:]) {
+				return
+			}
+			version = binding.value
+		}
 		if strings.ContainsAny(group+artifact+version, "$\\{}") {
-			continue
+			return
 		}
 		config := ""
 		if loc[10] >= 0 {
-			config = cleaned[loc[10]:loc[11]]
+			config = strings.Trim(cleaned[loc[10]:loc[11]], `"`)
 		}
 		dependency := scalaSBTDependency(group, cleaned[loc[4]:loc[5]], artifact, version, config)
-		if plugins {
-			dependency.Scope = ScopeBuild
+		if plugins || bound {
 			start := strings.LastIndexByte(cleaned[:loc[0]], '\n') + 1
 			prefix := strings.TrimSpace(cleaned[start:loc[0]])
-			if strings.HasPrefix(prefix, "libraryDependencySchemes") {
-				continue
+			if strings.Contains(prefix, "libraryDependencySchemes") {
+				return
 			}
-			if strings.HasPrefix(prefix, "addSbtPlugin") {
+			if plugins {
+				dependency.Scope = ScopeBuild
+			}
+			if plugins && strings.HasPrefix(prefix, "addSbtPlugin") {
 				dependency.SourceGroup = "addSbtPlugin"
 			}
 		}
 		key := dependency.Raw + "\x00" + string(dependency.Scope)
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
+	}
+	for _, loc := range scalaSBTDependencyDeclaration.FindAllStringSubmatchIndex(cleaned, -1) {
+		add(loc, false)
+	}
+	if len(versions) > 0 {
+		for _, loc := range sbtBoundCoordinate.FindAllStringSubmatchIndex(cleaned, -1) {
+			add(loc, true)
+		}
 	}
 
 	// Scala 2 builds normally include scala-library. A custom distribution or
@@ -75,6 +100,69 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	}
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, nil), nil
+}
+
+type sbtVersionBinding struct {
+	value      string
+	start, end int
+}
+
+// Restrict each literal to its enclosing block. Repeated names and
+// parameter shadowing are ambiguous without evaluating the build.
+func sbtVersionBindings(cleaned, code string) map[string]sbtVersionBinding {
+	matches := sbtVersionVal.FindAllStringSubmatchIndex(cleaned, -1)
+	if len(matches) == 0 || sbtIndentedScope.MatchString(code) {
+		return nil
+	}
+	counts := map[string]int{}
+	for _, loc := range sbtBinding.FindAllStringSubmatchIndex(code, -1) {
+		i := 2
+		if loc[i] < 0 {
+			i = 4
+		}
+		counts[code[loc[i]:loc[i+1]]]++
+	}
+	bindings := map[string]sbtVersionBinding{}
+	// Walk backwards so the next closing brace of every enclosing block is known.
+	ends := []int{len(code)}
+	pos := len(code)
+	for i := len(matches) - 1; i >= 0; i-- {
+		loc := matches[i]
+		for pos > loc[0] {
+			pos--
+			switch code[pos] {
+			case '}':
+				ends = append(ends, pos)
+			case '{':
+				if len(ends) == 1 {
+					return nil
+				}
+				ends = ends[:len(ends)-1]
+			}
+		}
+		name := cleaned[loc[2]:loc[3]]
+		if code[loc[2]:loc[3]] != name || counts[name] != 1 {
+			continue
+		}
+		next := strings.TrimSpace(cleaned[loc[1]:])
+		if strings.HasPrefix(next, "+") || strings.HasPrefix(next, ".") {
+			continue
+		}
+		bindings[name] = sbtVersionBinding{cleaned[loc[4]:loc[5]], loc[1], ends[len(ends)-1]}
+	}
+	return bindings
+}
+
+func sbtVersionTail(rest string) bool {
+	tail := strings.TrimLeft(rest, " \t")
+	if tail == "" || sbtCoordinateModifier.MatchString(tail) {
+		return true
+	}
+	if tail[0] == '\n' || tail[0] == '\r' {
+		next := strings.TrimSpace(tail)
+		return !strings.HasPrefix(next, "+") && !strings.HasPrefix(next, ".")
+	}
+	return strings.ContainsRune(",;)}", rune(tail[0]))
 }
 
 func scalaSBTDependency(group, crossVersion, artifact, version, configuration string) DependencyReference {
