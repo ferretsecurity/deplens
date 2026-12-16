@@ -1,6 +1,9 @@
 package analyze
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func TestScanGradleExtraMaps(t *testing.T) {
 	result, err := Scan("../../testdata/gradle-extra", nil, mustLoadDefaultRules(t))
@@ -27,6 +30,29 @@ func TestScanGradleMapVersions(t *testing.T) {
 	}
 	d := dependencyByName(t, result.Sources[0].Dependencies, "org.example:client")
 	if d.VersionConstraint != "[2.4.0]" || d.Version != "" || d.Raw != "org.example:client:$versions.api" || d.Attributes["alias"] != "client" {
+		t.Fatal(d)
+	}
+}
+
+func TestScanRootProjectGradleCatalog(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "catalog.gradle"), `rootProject.ext.V = "2.1"
+rootProject.ext.D = "3"
+rootProject.ext.D = "4"
+rootProject.ext.deps = [
+ api: "org:api:$V",
+ ambiguous: "org:other:$D",
+]`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "catalog.gradle")
+	d := dependencyByName(t, s.Dependencies, "org:api")
+	if d.PackageType != "maven" || d.SourceGroup != "ext.deps" || d.VersionConstraint != "[2.1]" || d.VERS != "vers:maven/2.1" {
+		t.Fatal(d)
+	}
+	if d := dependencyByName(t, s.Dependencies, "org:other"); d.VersionConstraint != "" {
 		t.Fatal(d)
 	}
 }

@@ -1543,7 +1543,7 @@ In Groovy builds, literal Maven coordinates in `ext.dependencies`,
 the `ext.` prefix. The entry key becomes `attributes.alias`. The relationship
 is `inconclusive` because a declaration alone does not establish usage.
 The parser reads one entry per line. It also recognizes maps directly inside
-Groovy `ext { ... }` blocks, including `libs`, `library` and names ending in
+Groovy `ext { ... }` blocks, including `lib`, `libs`, `library` and names ending in
 `Library` or `Dependencies`. A top-level `libs += [...]` can extend an earlier
 top-level extra property. For a double-quoted coordinate such as
 `org.example:api:$versions.api`, the name and raw expression are retained
@@ -1553,6 +1553,13 @@ a flat `versions += [...]` immediately before the catalog when a top-level
 `ext` block can also supply a scalar such as `${apiVersion}`. Ambiguous or
 unresolved variables leave the constraint empty. Computed names and complex
 expressions are skipped.
+
+A top-level assignment such as `ext.deps = core + tools` exports local
+Groovy maps declared with `def`. Deplens reports their entries under
+`ext.deps`. A `rootProject.ext.deps` map can use unique literal versions
+declared at the start of the script as `rootProject.ext.apiVersion = "2.4"`.
+For an indexed lookup such as `org.example:api:${versions["api"]}`, Deplens
+keeps the name and raw expression and leaves the version unresolved.
 
 ### Kotlin DSL version lookups
 

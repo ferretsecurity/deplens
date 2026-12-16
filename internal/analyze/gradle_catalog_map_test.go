@@ -72,3 +72,53 @@ func TestGradleVersionsMapAmbiguity(t *testing.T) {
 		}
 	}
 }
+
+func TestGradleExportedMaps(t *testing.T) {
+	script := `
+def core = [
+ api: 'org:api:1',
+]
+def tools = [
+ cli: 'org:cli:2',
+]
+def privateData = [secret: 'bad:private:3']
+ext.deps = core + tools
+ext {
+ lib = [
+ "json": "org:json:${versions["json"]}",
+ ]
+}
+`
+	got, err := (gradleBuildParser{}).Analyze("build.gradle", []byte(script))
+	if err != nil || len(got.Dependencies) != 3 || got.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(got, err)
+	}
+	for _, name := range []string{"org:api", "org:cli"} {
+		d := dependencyByName(t, got.Dependencies, name)
+		if d.SourceGroup != "ext.deps" || d.Relationship != RelationshipInconclusive {
+			t.Fatal(d)
+		}
+	}
+	d := dependencyByName(t, got.Dependencies, "org:json")
+	if d.SourceGroup != "ext.lib" || d.Raw != `org:json:${versions["json"]}` || d.VersionConstraint != "" || d.Attributes["alias"] != "json" {
+		t.Fatal(d)
+	}
+}
+
+func TestGradleMapExportScope(t *testing.T) {
+	const local = "def items = [lib: 'bad:item:1']\n"
+	for _, script := range []string{
+		local + "// ext.deps = items",
+		local + "ext.docs = items",
+		local + "if (enabled) {\n ext.deps = items\n}",
+		local + "items = compute()\next.deps = items",
+		"ext.deps = items\n" + local,
+		local + "ext.deps = items.collect()",
+		local + "ext.deps = items\next.libs = items",
+	} {
+		got, err := (gradleBuildParser{}).Analyze("build.gradle", []byte(script))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Fatal(script, got, err)
+		}
+	}
+}

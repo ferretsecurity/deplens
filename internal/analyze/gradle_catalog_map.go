@@ -5,13 +5,16 @@ import (
 	"strings"
 )
 
-var gradleExtraMap = regexp.MustCompile(`(?m)^[ \t]*((?:project\.)?ext\.)?([A-Za-z_]\w*)\s*(\+?=)\s*\[`)
+var gradleExtraMap = regexp.MustCompile(`(?m)^[ \t]*((?:(?:project|rootProject)\.)?ext\.|def[ \t]+)?([A-Za-z_]\w*)\s*(\+?=)\s*\[`)
 var gradleExtraEntry = regexp.MustCompile(`^([\w.-]+|'[\w.-]+'|"[\w.-]+")\s*:\s*('[\w.-]+:[\w.-]+(?::[\w.+-]+)?'|"[\w.-]+:[\w.-]+(?::[\w.+-]+|:\$[\w.{}]+)?")\s*,?$`)
+var gradleIndexedEntry = regexp.MustCompile(`^([\w.-]+|'[\w.-]+'|"[\w.-]+")\s*:\s*"(([\w.-]+:[\w.-]+):\$\{\w+\[(?:"[\w.-]+"|'[\w.-]+')\]\})",?$`)
+var gradleCatalogExport = regexp.MustCompile(`^(?:rootProject\.)?ext\.(\w+)\s*=\s*(\w+(?:\s*\+\s*\w+)*)\s*;?$`)
+var gradleMapAssignment = regexp.MustCompile(`^(def\s+)?(\w+)\s*\+?=[^=]`)
 var gradleExtBlock = regexp.MustCompile(`^(?:project\.)?ext\s*$`)
 
 func gradleDependencyMapName(group string) bool {
 	switch strings.ToLower(group) {
-	case "dependencies", "externaldependency", "externaldependencies", "dependencystrings", "deps", "libraries", "libs", "library":
+	case "dependencies", "externaldependency", "externaldependencies", "dependencystrings", "deps", "lib", "libraries", "libs", "library":
 		return true
 	}
 	return strings.HasSuffix(group, "Dependencies") || strings.HasSuffix(group, "Library")
@@ -28,6 +31,8 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 	var mapEnd int
 	var identifiers map[string]int
 	declared := map[string]bool{}
+	var exports map[string]string
+	var rootVersions map[string]string
 	cursor, lineStart := 0, 0
 	for _, loc := range gradleExtraMap.FindAllStringSubmatchIndex(code, -1) {
 		for ; cursor < loc[0]; cursor++ {
@@ -41,7 +46,7 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 							identifiers[word]++
 						}
 					}
-					scalarVersions = gradleScalarVersions(cleaned[cursor+1:], code[cursor+1:], identifiers)
+					scalarVersions = gradleScalarVersions(cleaned[cursor+1:], code[cursor+1:], identifiers, "")
 				}
 				blocks = append(blocks, isExt)
 			case '}':
@@ -56,6 +61,19 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 			}
 		}
 		group := code[loc[4]:loc[5]]
+		prefix := ""
+		if loc[2] >= 0 {
+			prefix = strings.TrimSpace(code[loc[2]:loc[3]])
+		}
+		if prefix == "def" {
+			if len(blocks) != 0 || code[loc[6]:loc[7]] != "=" {
+				continue
+			}
+			if exports == nil {
+				exports = gradleCatalogExports(code)
+			}
+			group = exports[group]
+		}
 		if group != "versions" && !gradleDependencyMapName(group) {
 			continue
 		}
@@ -87,6 +105,11 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 		var versions map[string]string
 		if inExt && len(blocks) == 1 {
 			versions = scalarVersions
+		} else if prefix == "rootProject.ext." && len(blocks) == 0 {
+			if rootVersions == nil {
+				rootVersions = gradleRootVersions(cleaned, code, loc[0])
+			}
+			versions = rootVersions
 		} else if appendMap && len(blocks) == 0 && mapVersions != nil && mapEnd <= loc[0] && strings.TrimSpace(cleaned[mapEnd:loc[0]]) == "" {
 			versions = mapVersions
 		}
@@ -106,6 +129,15 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 			}
 			line = strings.TrimSpace(line)
 			if line == "" || line == ":" {
+				continue
+			}
+			if indexed := gradleIndexedEntry.FindStringSubmatch(line); indexed != nil {
+				deps = append(deps, DependencyReference{
+					Name: indexed[3], Raw: indexed[2], SourceGroup: "ext." + group,
+					Relationship: RelationshipInconclusive,
+					Attributes:   map[string]string{"alias": strings.Trim(indexed[1], `"'`)},
+				})
+				partial = true
 				continue
 			}
 			m := gradleExtraEntry.FindStringSubmatch(line)
@@ -173,7 +205,7 @@ var gradleVersionsWrite = regexp.MustCompile(`\bversions\s*\+?=[^=]`)
 // Only leading, unambiguous declarations in this ext block can supply a
 // scalar. Interpolations are masked in code, so a second use of the name
 // outside a string may be a reassignment or shadowing declaration.
-func gradleScalarVersions(cleaned, code string, identifiers map[string]int) map[string]string {
+func gradleScalarVersions(cleaned, code string, identifiers map[string]int, prefix string) map[string]string {
 	result := map[string]string{}
 	for line := range strings.SplitSeq(cleaned, "\n") {
 		syntax := strings.TrimSpace(code[:len(line)])
@@ -183,8 +215,9 @@ func gradleScalarVersions(cleaned, code string, identifiers map[string]int) map[
 		if line == "" {
 			continue
 		}
+		line, ok := strings.CutPrefix(line, prefix)
 		m := gradleScalar.FindStringSubmatch(line)
-		if m == nil || syntax == "" {
+		if !ok || m == nil || syntax == "" {
 			break
 		}
 		if value := m[2] + m[3]; identifiers[m[1]] == 1 && len(value) > 0 && value[0] >= '0' && value[0] <= '9' {
@@ -219,4 +252,48 @@ func gradleLiteralVersions(body string) map[string]string {
 		result["versions."+key] = value
 	}
 	return result
+}
+
+// Only promote a local map when a top-level extra property explicitly
+// exports it, either alone or as part of a sum of named maps.
+func gradleCatalogExports(code string) map[string]string {
+	exports := map[string]string{}
+	locals := map[string]bool{}
+	depth := 0
+	previous := ""
+	for line := range strings.SplitSeq(code, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if m := gradleMapAssignment.FindStringSubmatch(line); m != nil {
+			_, seen := locals[m[2]]
+			locals[m[2]] = depth == 0 && !seen && m[1] != ""
+		}
+		if depth == 0 && !gradleConditional.MatchString(previous) {
+			if m := gradleCatalogExport.FindStringSubmatch(line); m != nil && gradleDependencyMapName(m[1]) {
+				for name := range strings.SplitSeq(m[2], "+") {
+					name = strings.TrimSpace(name)
+					if _, exists := exports[name]; exists || !locals[name] {
+						exports[name] = ""
+					} else {
+						exports[name] = m[1]
+					}
+				}
+			}
+		}
+		depth += strings.Count(line, "{") - strings.Count(line, "}")
+		previous = line
+	}
+	return exports
+}
+
+// A rootProject catalog can interpolate preceding extra properties. Restrict
+// these to an uninterrupted prefix of unique literal assignments.
+func gradleRootVersions(cleaned, code string, end int) map[string]string {
+	counts := map[string]int{}
+	for _, word := range gradleIdentifier.FindAllString(code, -1) {
+		counts[word]++
+	}
+	return gradleScalarVersions(cleaned[:end], code[:end], counts, "rootProject.ext.")
 }
