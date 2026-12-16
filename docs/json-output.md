@@ -192,6 +192,8 @@ Codes marked "warning or error" are `warning` when the analyzer extracted some r
 | `dependency-extraction-incomplete` | warning | The analyzer skipped part of the file. Examples: a variable or unknown option in an install command, an unresolved Gradle catalog alias, a missing local parent POM. See [Scan and extraction notes](extraction-notes.md). |
 | `included-requirement-unreadable` | warning or error | A file that a requirements file includes with `-r` cannot be read. |
 | `unsupported-python-requirement` | warning | A requirements line has a syntax that deplens cannot classify. The reference keeps only `raw`. |
+| `unsupported-lockfile-version` | warning | A lockfile declares a format version that deplens does not support. See [Lockfile version compatibility](lockfile-version-compatibility.md). |
+| `unsupported-manifest-version` | warning | A `buf.yaml` declares a version other than `v1beta1`, `v1`, or `v2`. |
 | `python-pyproject-incomplete` | warning or error | `pyproject.toml` has a `project.dynamic` value that deplens cannot follow. |
 | `python-call-incomplete` | warning or error | A `setup()` call uses a value that is not a literal, for example `install_requires=requirements`. |
 | `javascript-catalog-unresolved` | warning | deplens cannot resolve a `catalog:` reference in `package.json`, for example because no catalog configuration owns the manifest. |
