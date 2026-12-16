@@ -1819,6 +1819,10 @@ can still be reported with partial extraction and a diagnostic.
 In `ci/` and `gitlab-ci-config/`, fallback rules require a valid component
 before treating other YAML filenames as GitLab CI pipelines.
 
+## Drone CI
+
+In `.drone.yml` and `.drone.yaml`, Deplens reads Docker images from pipeline steps, services and clone jobs. It also reads older `pipeline`, `build` and `compose` definitions. Each YAML document is checked separately. For `image: redis:7` on the first step, the direct build dependency has `name` of `redis`, `version` of `7`, and `source_group` of `steps[0].image`. A digest appears in `attributes.digest`. Variable-based images remain unresolved.
+
 ## Woodpecker CI
 
 Deplens reads `.woodpecker.yml`, `.woodpecker.yaml` and YAML files directly

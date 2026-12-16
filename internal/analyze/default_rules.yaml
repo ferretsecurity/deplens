@@ -73,6 +73,13 @@ rules:
     filename-regex: '^(GNUmakefile|[Mm]akefile|.+\.mk)$'
     analyzer:
       type: makefile-go-install
+  - id: droneci
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    filename-regex: '^\.drone\.ya?ml$'
+    analyzer:
+      type: droneci
   - id: woodpecker
     package-type: docker
     form: automation-definition

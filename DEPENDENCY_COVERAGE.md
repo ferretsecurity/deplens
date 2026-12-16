@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 245 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 209 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 246 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 210 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 MSBuild files also expose [versioned SDKs and CLI tools](docs/dependency-reference.md#nuget-msbuild-files).
 
@@ -299,6 +299,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `github-actions-nested` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |
 | `github-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |
 | `github-actions-lock` | `lockfile` | `resolution, integrity` | `github-actions-lock` | select, recognize, extract, normalize |
+| [`droneci`](docs/dependency-reference.md#drone-ci) | `automation-definition` | `configuration, usage` | `droneci` | extract pipeline container images |
 | [`woodpecker`](docs/dependency-reference.md#woodpecker-ci) | `automation-definition` | `configuration, usage` | `woodpecker` | extract workflow container images |
 | [`woodpecker-workflow`](docs/dependency-reference.md#woodpecker-ci) | `automation-definition` | `configuration, usage` | `woodpecker` | extract images from files in `.woodpecker/` |
 | `buildkite-pipeline` | `automation-definition` | `configuration, usage` | `buildkite-pipeline` | select, recognize, extract GitHub plugin references |

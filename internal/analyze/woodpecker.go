@@ -14,6 +14,24 @@ type woodpeckerParser struct{}
 func newWoodpeckerParser(struct{}) (sourceAnalyzer, error) { return woodpeckerParser{}, nil }
 
 func (woodpeckerParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	return parseCIImages(path, content, "Woodpecker")
+}
+
+type droneCIParser struct{}
+
+func newDroneCIParser(struct{}) (sourceAnalyzer, error) { return droneCIParser{}, nil }
+
+func (droneCIParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	return parseCIImages(path, content, "Drone")
+}
+
+func parseCIImages(path string, content []byte, platform string) (sourceAnalyzerResult, error) {
+	sections := []string{"steps", "pipeline", "services"}
+	if platform == "Drone" {
+		sections = append(sections, "compose")
+	} else {
+		sections = append(sections, "clone")
+	}
 	var deps []DependencyReference
 	var notes []string
 	// Decode only the image field. Conditions can contain unrelated YAML merges.
@@ -23,7 +41,7 @@ func (woodpeckerParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		}
 		var step struct{ Image any }
 		if err := job.Decode(&step); err != nil {
-			notes = append(notes, fmt.Sprintf("invalid Woodpecker job %s: %v", group, err))
+			notes = append(notes, fmt.Sprintf("invalid %s job %s: %v", platform, group, err))
 			return
 		}
 		if step.Image == nil {
@@ -32,7 +50,7 @@ func (woodpeckerParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		raw, _ := step.Image.(string)
 		d, ok := dockerImageDependency(raw)
 		if _, err := reference.Parse(raw); err != nil || !ok {
-			notes = append(notes, "unresolved Woodpecker image in "+group)
+			notes = append(notes, "unresolved "+platform+" image in "+group)
 			return
 		}
 		d.SourceGroup = group + ".image"
@@ -47,9 +65,19 @@ func (woodpeckerParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			if err == io.EOF {
 				break
 			}
-			return sourceAnalyzerResult{}, fmt.Errorf("parse Woodpecker workflow %q: %w", path, err)
+			return sourceAnalyzerResult{}, fmt.Errorf("parse %s workflow %q: %w", platform, path, err)
 		}
-		for _, section := range []string{"steps", "pipeline", "services", "clone"} {
+		if platform == "Drone" {
+			if kind, ok := root["kind"]; ok && kind.Value != "pipeline" {
+				continue
+			}
+			// Legacy Drone puts the image directly on build and clone.
+			for _, section := range []string{"build", "clone"} {
+				job := root[section]
+				addJob(&job, section)
+			}
+		}
+		for _, section := range sections {
 			jobs := root[section]
 			if jobs.Kind == yaml.AliasNode {
 				jobs = *jobs.Alias

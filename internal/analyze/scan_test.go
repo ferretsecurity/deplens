@@ -4063,6 +4063,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("gitlab-ci"),
 		DetectorID("gitlab-ci-fragment"),
 		DetectorID("makefile-go-install"),
+		DetectorID("droneci"),
 		DetectorID("woodpecker"),
 		DetectorID("woodpecker-workflow"),
 		DetectorID("buildkite-pipeline"),

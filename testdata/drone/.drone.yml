@@ -1,0 +1,12 @@
+kind: pipeline
+type: docker
+name: build
+steps:
+  - name: test
+    image: golang:1.24
+services:
+  - name: cache
+    image: redis:7
+---
+kind: signature
+hmac: example
