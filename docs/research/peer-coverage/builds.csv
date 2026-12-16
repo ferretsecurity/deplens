@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,50.05,3404
+0,503f47b7,Baseline v1,0,0,0,0,0,0,45.27,3219
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,28.39,3064
 4,b38cbf4c,Compose variants v3,1359,3167,756,0,32792,0,29.25,3276
@@ -238,4 +238,5 @@
 243,6dbdf58f,Read literal Python setup requirements from local lists and keyword mappings v237,6,188,7,0,245773,0,68.66,4083
 244,85f23fc5,Resolve literal Scala val versions in sbt dependency declarations v238,0,347,243,0,246363,0,54.36,3819
 245,2d3cb6f0,Read literal apt and apk packages after an ambiguous option argument v240,0,337,0,0,246700,0,57.44,4414
-246,e7c413fa,"Detect Bazel module fragments, Rust crates and container image pulls v241",8,118,95,0,246921,0,54.34,4218
+246,e7c413fa,"Detect Bazel module fragments, Rust crates and container image pulls v241",8,118,95,0,246921,0,56.5,4095
+247,a80e75fc,Recognize Gradle version catalogs outside the gradle directory v242,5,146,133,0,247205,0,58.64,3801
