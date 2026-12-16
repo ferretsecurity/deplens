@@ -1,0 +1,8 @@
+- name: Start cache
+  community.docker.docker_container:
+    name: cache
+    image: redis:7
+- block:
+    - awx.awx.execution_environment:
+        name: Example
+        image: quay.io/example/runner:2.1

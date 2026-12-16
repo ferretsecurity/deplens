@@ -184,6 +184,12 @@ In `devcontainer.json` and `.devcontainer.json`, Deplens reads the top-level `im
 
 For the official Node.js, Python, Go and Ruby features under `ghcr.io/devcontainers/features/`, a numeric `version` string or `latest` adds a separate generic tool reference. Node.js also accepts `lts`. The selector appears in `version_constraint`. The OCI feature tag only versions the feature itself.
 
+## Ansible task images
+
+In YAML task lists under `tasks/`, Deplens reads the `image` argument of `docker_container`, `docker_swarm_service` and `execution_environment`. It also accepts their `community.docker` and `awx.awx` qualified names. It follows nested `block`, `rescue` and `always` lists.
+
+Each literal image becomes a direct runtime dependency. For example, `redis:7` yields `name` of `redis` and `version` of `7`. The task location appears in `source_group`, and an optional digest appears in `attributes.digest`. A variable such as `{{ image }}` identifies an unresolved source without supplying a package name.
+
 ## Ansible Git requirements
 
 For roles with `scm: git` or a `git+` source, Deplens uses the repository in `src` as the dependency name. A collection with `type: git` uses its `name` URL. The original source stays in `raw`. The name and `attributes.source_url` omit the `git+` prefix. A literal `version` becomes `attributes.source_ref` with `source_ref_kind` set to `revision`. Deplens does not resolve the revision or open the referenced repository. URLs with user information, queries or fragments are skipped.

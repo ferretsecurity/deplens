@@ -1222,6 +1222,14 @@ rules:
     filename-regex: '^Chart\.yaml$'
     analyzer:
       type: helm-chart
+  - id: ansible-tasks
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/tasks/**/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: ansible-tasks
   - id: ansible-requirements
     package-type: generic
     form: requirements

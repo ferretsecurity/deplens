@@ -76,6 +76,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newGithubActionsLockParser)
 	case "github-actions-action":
 		return decodeAndCreate(raw.Analyzer, newGithubActionsActionParser)
+	case "ansible-tasks":
+		return decodeAndCreate(raw.Analyzer, newAnsibleTasksParser)
 	case "ansible-galaxy":
 		return decodeAndCreate(raw.Analyzer, newAnsibleParser)
 	case "puppet-puppetfile":
