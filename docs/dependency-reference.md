@@ -818,6 +818,8 @@ overrides and dynamic module declarations produce diagnostics.
 
 ## Dockerfile syntax images
 
+Names such as `ci.Containerfile`, `DockerfileDev` and `Containerfile2` require a parsed `FROM` instruction. Only comments, blank lines and `ARG` instructions may precede the first stage. This keeps embedded examples in source files out of the scan.
+
 A Dockerfile with build instructions and a leading `# syntax=docker/dockerfile:1`
 directive reports `docker/dockerfile` as a direct build dependency in the
 `syntax` group. The tag is stored in `version` and an optional digest in

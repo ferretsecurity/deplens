@@ -1,0 +1,4 @@
+# build image
+ARG BASE=alpine:3.20
+FROM ${BASE}
+RUN apk add curl

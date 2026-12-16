@@ -17,7 +17,12 @@ func TestDockerfileBasenames(t *testing.T) {
 		{"api.build.dOcKeRfIlE", true},
 		{"Containerfile", true},
 		{"containerFILE.dev", true},
-		{"api.Containerfile", false},
+		{"api.Containerfile", true},
+		{"ci.containerfile", true},
+		{"DockerfileBackendTests", true},
+		{"Dockerfile2.alpine", true},
+		{"Containerfile1", true},
+		{"DockerfileBackend.dockerignore", false},
 		{"Dockerfile-dev", true},
 		{"Dockerfile_build", true},
 		{"Containerfile_test", true},
@@ -348,6 +353,25 @@ func TestDockerfileFrontendSurvivesParseError(t *testing.T) {
 		got, err := (dockerfileParser{}).Analyze("Dockerfile", []byte(prefix+"FROM invalid extra"))
 		if err == nil || len(got.Dependencies) != 0 {
 			t.Errorf("%q: %+v %v", prefix, got, err)
+		}
+	}
+}
+
+func TestDockerfileVariantsRequireStage(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	for name, text := range map[string]string{
+		"DockerfileBuilder.cs": "namespace Example;\nFROM ubuntu:24.04\n",
+		"DockerfileStage.py":   "from os import path\n",
+		"Dockerfile21.ftl":     "<#-- template -->\nFROM alpine\n",
+		"ci.Containerfile":     "# syntax=docker/dockerfile:1\nARG BASE=alpine\n",
+		"DockerfileTest":       "RUN apt-get install fake\nFROM alpine\n",
+		"DockerfileCode":       "example " + `\` + "\n",
+		"Containerfile2":       "# only comments\n",
+	} {
+		path := filepath.Join(t.TempDir(), name)
+		mustWriteFile(t, path, text)
+		if source, found, err := rules.AnalyzeDependencySource(path, name); err != nil || found {
+			t.Errorf("%s: %+v %v", name, source, err)
 		}
 	}
 }

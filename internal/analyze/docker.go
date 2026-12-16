@@ -21,6 +21,12 @@ import (
 type dockerfileParser struct{}
 type dockerComposeParser struct{ requireServiceImage bool }
 
+// Attached suffixes also match names like DockerfileBuilderTests.cs.
+// Require a parsed build stage for these names and for *.Containerfile.
+var dockerfileVariant = regexp.MustCompile(`^(?:Dockerfile|Containerfile)[A-Z0-9]|(?i:\.containerfile)$`)
+
+var standardDockerfileName = regexp.MustCompile(`(?i)^((Dockerfile|Containerfile)([._-].+)?|.+\.Dockerfile)$`)
+
 var dockerVariable = regexp.MustCompile(`\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))`)
 
 func newDockerfileParser(dockerfileMatcherConfig) (sourceAnalyzer, error) {
@@ -38,14 +44,22 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			return sourceAnalyzerResult{}, nil
 		}
 	}
+	base := filepath.Base(path)
+	requireStage := dockerfileVariant.MatchString(base) && !standardDockerfileName.MatchString(base)
 	tree, err := parser.Parse(bytes.NewReader(content))
 	if err != nil {
+		if requireStage {
+			return sourceAnalyzerResult{}, nil
+		}
 		if err.Error() == "file with no instructions" && len(lastDockerfileLine(content)) == 0 {
 			return semanticAnalyzerResult(nil, nil), nil
 		}
 		return dockerfileParseFailure(content, fmt.Errorf("parse Dockerfile %q: %w", path, err))
 	}
 	if dockerfileHasTrailingContinuation(tree, content) {
+		if requireStage {
+			return sourceAnalyzerResult{}, nil
+		}
 		return dockerfileParseFailure(content, fmt.Errorf("parse Dockerfile %q: unterminated line continuation", path))
 	}
 
@@ -65,7 +79,11 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 
 	for _, node := range tree.AST.Children {
 		var imageFlag string
-		switch strings.ToUpper(node.Value) {
+		command := strings.ToUpper(node.Value)
+		if requireStage && command != "ARG" && command != "FROM" {
+			return sourceAnalyzerResult{}, nil
+		}
+		switch command {
 		case "FROM":
 			imageFlag = "--platform="
 		case "COPY":
@@ -109,6 +127,9 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		}
 		instruction, err := instructions.ParseInstructionWithLinter(&imageNode, lint)
 		if err != nil {
+			if requireStage {
+				return sourceAnalyzerResult{}, nil
+			}
 			return dockerfileParseFailure(content, fmt.Errorf("parse Dockerfile %q line %d: %w", path, node.StartLine, err))
 		}
 		switch cmd := instruction.(type) {
@@ -119,6 +140,7 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				}
 			}
 		case *instructions.Stage:
+			requireStage = false
 			rawImage, platform, stage := cmd.BaseName, cmd.Platform, ""
 			if cmd.Name != "" {
 				stage = node.Next.Next.Next.Value
@@ -201,6 +223,9 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		}
 	}
 
+	if requireStage {
+		return sourceAnalyzerResult{}, nil
+	}
 	if finalImageIndex >= 0 {
 		images[finalImageIndex].Scope = ScopeRuntime
 	}
