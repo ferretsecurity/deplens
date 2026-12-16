@@ -13,7 +13,8 @@ import (
 type pythonPyprojectParserConfig struct{}
 
 type pythonPyprojectParser struct {
-	static tomlQueryParser
+	static      tomlQueryParser
+	development []tomlQuery
 }
 
 func newPythonPyprojectParser(pythonPyprojectParserConfig) (sourceAnalyzer, error) {
@@ -36,7 +37,20 @@ func newPythonPyprojectParser(pythonPyprojectParserConfig) (sourceAnalyzer, erro
 		}
 		queries = append(queries, query)
 	}
-	return pythonPyprojectParser{static: tomlQueryParser{queries: queries}}, nil
+	parser := pythonPyprojectParser{static: tomlQueryParser{queries: queries}}
+	for _, path := range []string{
+		"tool.uv.dev-dependencies",
+		"tool.pdm.dev-dependencies.*",
+		"tool.hatch.envs.*.dependencies",
+		"tool.hatch.envs.*.extra-dependencies",
+	} {
+		query, err := compileTOMLQuery(path)
+		if err != nil {
+			return nil, err
+		}
+		parser.development = append(parser.development, query)
+	}
+	return parser, nil
 }
 
 func (p pythonPyprojectParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
@@ -52,6 +66,26 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 		parsePoetryDeclaration(dependency, key, value, document)
 	})
 	var incomplete []string
+	for _, query := range p.development {
+		for _, node := range evalTOMLQuery([]tomlMatchedValue{{value: document}}, query) {
+			entries, ok := node.value.([]any)
+			if !ok {
+				incomplete = append(incomplete, node.sourceGroup+" must be an array of requirements")
+				continue
+			}
+			for index, value := range entries {
+				raw, _ := value.(string)
+				dep, err := parseDevelopmentRequirement(strings.TrimSpace(raw))
+				if err != nil {
+					incomplete = append(incomplete, fmt.Sprintf("%s[%d]: %v", node.sourceGroup, index, err))
+					continue
+				}
+				dep.Scope = ScopeDevelopment
+				dep.SourceGroup = node.sourceGroup
+				result.Dependencies = append(result.Dependencies, dep)
+			}
+		}
+	}
 	addRuntime := func(group, constraint string) {
 		result.Dependencies = append(result.Dependencies, DependencyReference{
 			PackageType: "generic", Raw: constraint, Name: "python", VersionConstraint: constraint,
@@ -133,10 +167,27 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 			return pythonExtractionResult(result.Dependencies, incomplete, "python-pyproject-incomplete"), nil
 		}
 	}
-	if requirement != nil || poetryRuntime != nil || declared["dependencies"] || declared["optional-dependencies"] || len(incomplete) > 0 {
+	if len(result.Dependencies) > 0 || requirement != nil || poetryRuntime != nil || declared["dependencies"] || declared["optional-dependencies"] || len(incomplete) > 0 {
 		return pythonExtractionResult(result.Dependencies, incomplete, "python-pyproject-incomplete"), nil
 	}
 	return result, nil
+}
+
+// Keep direct PEP 508 references as written, including Hatch root paths.
+// Reading an environment declaration never requires expanding its variables.
+func parseDevelopmentRequirement(raw string) (DependencyReference, error) {
+	dep, err := parsePythonRequirement(raw)
+	if err == nil || !strings.Contains(raw, "@") {
+		return dep, err
+	}
+	parsed := parsePEP508Dep(raw)
+	if parsed.name == "" || parsed.originKind == "" || !pythonRequirementPattern.MatchString(parsed.name) {
+		return dep, err
+	}
+	if marker := parsed.attributes["marker"]; marker != "" && validatePEP508Marker(marker) != nil {
+		return dep, err
+	}
+	return DependencyReference{PackageType: "pypi", Raw: raw, Name: parsed.name, OriginKind: parsed.originKind, Attributes: parsed.attributes, Relationship: RelationshipDirect}, nil
 }
 
 func pyprojectValue(document map[string]any, path ...string) any {

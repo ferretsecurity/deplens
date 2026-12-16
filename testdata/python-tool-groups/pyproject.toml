@@ -1,0 +1,9 @@
+[tool.uv]
+dev-dependencies = ["pytest>=8"]
+
+[tool.pdm.dev-dependencies]
+docs = ["sphinx==7.0"]
+
+[tool.hatch.envs.test]
+dependencies = ["httpx[http2]; python_version >= '3.10'"]
+extra-dependencies = ["example @ {root:uri}/../example"]

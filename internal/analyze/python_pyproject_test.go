@@ -174,3 +174,25 @@ func TestPoetryInterpreterRequirements(t *testing.T) {
 		}
 	}
 }
+
+func TestPyprojectDevelopmentRequirements(t *testing.T) {
+	parser, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := parser.Analyze("pyproject.toml", []byte(`
+[tool.uv]
+dev-dependencies = ["pytest>=8", 1, "{env:UNKNOWN}"]
+[tool.hatch.envs.test]
+dependencies = "bad"
+scripts = ["ignore"]
+[tool.other]
+dependencies = ["unrelated"]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis.Extraction != ExtractionPartial || !slices.Equal(dependencyNames(result.Dependencies), []string{"pytest>=8"}) {
+		t.Fatalf("unexpected result: %+v", result)
+	}
+}

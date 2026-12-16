@@ -58,6 +58,9 @@ func readUVProject(input policyInput) (uvProject, lockfileTOMLProject, error) {
 	if !ok {
 		return project, membership, fmt.Errorf("tool.uv must be a table")
 	}
+	if dev, ok := uv["dev-dependencies"].([]any); ok && len(dev) > 0 {
+		project.hasDeps = true
+	}
 	project.managed = true
 	if value, exists := uv["managed"]; exists {
 		managed, ok := value.(bool)

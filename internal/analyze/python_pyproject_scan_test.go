@@ -352,3 +352,45 @@ func TestScanSetupBuildAndTestRequirements(t *testing.T) {
 		t.Fatal(sk)
 	}
 }
+
+func TestScanPyprojectToolGroups(t *testing.T) {
+	source := scanPythonSource(t, "../../testdata/python-tool-groups", "python-pyproject")
+	assertPythonAnalysis(t, source, PresencePresent, ExtractionComplete)
+	groups := map[string]string{
+		"pytest":  "tool.uv.dev-dependencies",
+		"sphinx":  "tool.pdm.dev-dependencies.docs",
+		"httpx":   "tool.hatch.envs.test.dependencies",
+		"example": "tool.hatch.envs.test.extra-dependencies",
+	}
+	for _, dep := range source.Dependencies {
+		if group, ok := groups[dep.Name]; !ok || dep.SourceGroup != group || dep.Scope != ScopeDevelopment || dep.Relationship != RelationshipDirect || dep.PackageType != "pypi" {
+			t.Fatalf("unexpected dependency: %+v", dep)
+		}
+		delete(groups, dep.Name)
+		if dep.Name == "pytest" && dep.VersionConstraint != ">=8" || dep.Name == "httpx" && dep.Attributes["marker"] == "" || dep.Name == "example" && dep.Raw != "example @ {root:uri}/../example" {
+			t.Fatalf("lost requirement metadata: %+v", dep)
+		}
+	}
+	if len(groups) > 0 {
+		t.Fatalf("missing dependencies: %v", groups)
+	}
+}
+
+func TestScanPyprojectDevelopmentLockfile(t *testing.T) {
+	for manifest, want := range map[string]int{
+		"tool.uv.dev-dependencies = ['pytest']":                          1,
+		"tool.uv.managed = false\ntool.uv.dev-dependencies = ['pytest']": 0,
+		"tool.hatch.envs.test.dependencies = ['pytest']":                 0,
+		"tool.pdm.dev-dependencies.test = ['pytest']":                    0,
+	} {
+		root := t.TempDir()
+		mustWriteFile(t, filepath.Join(root, "pyproject.toml"), manifest)
+		result, err := Scan(root, nil, mustLoadDefaultRules(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(findingsForCheck(result.Findings, "python-uv-lockfile-missing")); got != want {
+			t.Errorf("%s: got %d findings, want %d", manifest, got, want)
+		}
+	}
+}

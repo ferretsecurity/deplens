@@ -544,6 +544,15 @@ environment markers in `attributes.marker` and pip artifact hashes in
 `attributes.hashes` as comma-separated `algorithm:digest` values. Direct
 references keep their URL, Git, or local path origin.
 
+### Python development requirements
+
+In `pyproject.toml`, Deplens reads `tool.uv.dev-dependencies`, named lists in
+`tool.pdm.dev-dependencies`, and `dependencies` and `extra-dependencies` in
+each `tool.hatch.envs` environment. Each requirement keeps its table and field
+path in `source_group` and uses direct relationship and development scope.
+Hatch paths such as `{root:uri}/../example` stay literal. A nonempty uv
+development list counts toward the missing lockfile check for managed uv projects.
+
 ### Poetry declarations
 
 The built-in `python-pyproject` detector keeps the serialized assignment in
