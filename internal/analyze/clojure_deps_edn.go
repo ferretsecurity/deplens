@@ -137,7 +137,7 @@ func clojureDepsEDNDependency(name string, node clojureNode, group string, scope
 
 	coordinates := make(map[string]string, len(entries))
 	for _, entry := range entries {
-		value := clojureNodeValue(unwrapClojureReaderMacros(entry.value))
+		value := clojureNodeValue(entry.value)
 		if value != "" {
 			coordinates[entry.key] = value
 		}

@@ -98,3 +98,47 @@ func TestClojureDepsEDNAcceptsLiteralNewlinesInStrings(t *testing.T) {
 		t.Fatalf("forms = %#v", forms)
 	}
 }
+
+func TestClojureMetadataForms(t *testing.T) {
+	forms, err := parseClojureForms([]byte(`[^:private ^{:tag String} name #_^:skip [discarded] ^:keep #_ignored [kept]]`))
+	if err != nil || len(forms) != 1 || len(forms[0].children) != 2 {
+		t.Fatalf("forms=%+v err=%v", forms, err)
+	}
+	items := forms[0].children
+	if clojureNodeValue(items[0]) != "name" || items[1].kind != clojureVector || len(items[1].children) != 1 || clojureNodeValue(items[1].children[0]) != "kept" {
+		t.Fatalf("items=%+v", items)
+	}
+	for _, bad := range []string{"^", "^:tag", "[^:tag]", "^[:invalid] x", "^{:key} x"} {
+		if _, err := parseClojureForms([]byte(bad)); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}
+
+func TestClojureMetadataDoesNotDeclareDependencies(t *testing.T) {
+	result, err := (clojureDepsEDNParser{}).Analyze("deps.edn", []byte(`^{:deps {hidden/lib {:mvn/version "9"}}} {:deps {real/lib ^{:mvn/version "8"} {:mvn/version ~computed}}}`))
+	if err != nil || len(result.Dependencies) != 0 || result.Analysis.Extraction != ExtractionUnsupported {
+		t.Fatalf("%+v %v", result, err)
+	}
+}
+
+func TestScanClojureDepsEDNMetadata(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "clojure", "deps-edn-metadata"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "deps.edn")
+	want := map[string]string{"example/core": "[1.2.3]", "example/util": "[4.5.6]", "example/test": "[7.0]"}
+	if s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	for _, d := range s.Dependencies {
+		if v, ok := want[d.Name]; !ok || v != d.VersionConstraint {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}

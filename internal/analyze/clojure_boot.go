@@ -44,6 +44,7 @@ const (
 	clojureTokenReaderMacro
 	clojureTokenRegex
 	clojureTokenDiscard
+	clojureTokenMetadata
 )
 
 type clojureToken struct {
@@ -201,6 +202,17 @@ func parseClojureForms(content []byte) ([]clojureNode, error) {
 	return forms, nil
 }
 
+// A discard consumes a form without supplying a value to a reader macro.
+func readClojureValue(tokens []clojureToken, index int) (clojureNode, int, error) {
+	for {
+		child, next, err := parseClojureForm(tokens, index)
+		if err != nil || child.kind != clojureDiscarded {
+			return child, next, err
+		}
+		index = next
+	}
+}
+
 func parseClojureForm(tokens []clojureToken, index int) (clojureNode, int, error) {
 	if index >= len(tokens) {
 		return clojureNode{}, index, fmt.Errorf("unexpected end of file")
@@ -211,12 +223,19 @@ func parseClojureForm(tokens []clojureToken, index int) (clojureNode, int, error
 		return clojureNode{kind: clojureScalar, value: token.value}, index + 1, nil
 	case clojureTokenRegex:
 		return clojureNode{kind: clojureRegex}, index + 1, nil
-	case clojureTokenReaderMacro, clojureTokenDiscard:
-		child, next, err := parseClojureForm(tokens, index+1)
-		// A nested discard consumes a form without supplying a value to its parent.
-		for err == nil && child.kind == clojureDiscarded {
-			child, next, err = parseClojureForm(tokens, next)
+	case clojureTokenMetadata:
+		// Metadata describes the following form. Its own keys and values must
+		// never become entries in the surrounding map or dependency vector.
+		metadata, next, err := readClojureValue(tokens, index+1)
+		if err != nil {
+			return clojureNode{}, index, fmt.Errorf("metadata at byte %d: %w", token.pos, err)
 		}
+		if metadata.kind != clojureScalar && (metadata.kind != clojureMap || len(metadata.children)%2 != 0) {
+			return clojureNode{}, index, fmt.Errorf("invalid metadata at byte %d", token.pos)
+		}
+		return readClojureValue(tokens, next)
+	case clojureTokenReaderMacro, clojureTokenDiscard:
+		child, next, err := readClojureValue(tokens, index+1)
 		if err != nil {
 			return clojureNode{}, index, fmt.Errorf("reader macro at byte %d: %w", token.pos, err)
 		}
@@ -410,7 +429,9 @@ func clojurePunctuationToken(value byte) (clojureTokenKind, bool) {
 		return clojureTokenCloseVector, true
 	case '}':
 		return clojureTokenCloseMap, true
-	case '\'', '`', '@', '^', '~':
+	case '^':
+		return clojureTokenMetadata, true
+	case '\'', '`', '@', '~':
 		return clojureTokenReaderMacro, true
 	default:
 		return 0, false
