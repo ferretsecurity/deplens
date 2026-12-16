@@ -165,3 +165,4 @@
 170,654d21ff,Read Jenkins plugin lists in text and YAML v154,5,75,62,0,201434,0,31.47,3200
 171,0ad02718,Extract GitLab CI component projects and selectors v155,29,110,85,0,201658,0,35.86,3271
 172,799f7f2b,Read literal versions from mise tool tables v156,0,85,55,0,201798,0,32.58,3205
+173,dbb1c30d,Detect environment files and scoped mise configuration v157,8,53,38,0,201897,0,31.7,3252
