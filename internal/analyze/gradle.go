@@ -16,7 +16,10 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-type gradleBuildParser struct{ requireDependencies bool }
+type gradleBuildParser struct {
+	requireDependencies bool
+	uses                gradleBuildSrcUses
+}
 type gradleLockParser struct{}
 type gradleVersionCatalogParser struct{}
 
@@ -79,6 +82,11 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	segments, err := gradleDependencySegments(path, cleaned, code)
 	if err != nil {
 		return sourceAnalyzerResult{}, err
+	}
+	if p.uses != nil {
+		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
+			p.uses.record(filepath.ToSlash(rel), code, segments)
+		}
 	}
 	dependencies := gradlePlugins(cleaned, code)
 	seen := make(map[string]struct{})

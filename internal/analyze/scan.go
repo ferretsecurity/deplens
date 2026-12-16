@@ -221,8 +221,18 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	parents := mavenParentResolver{root: parentRoot, ignored: ignoreSet, models: make(map[string]mavenParentModelResult)}
 	vela := &velaDefinitions{root: parentRoot, ignored: ignoreSet, cache: make(map[string]map[string]bool)}
 	var providerRules Ruleset
+	var catalogs []string
+	uses := gradleBuildSrcUses{}
+	var catalogRules []int
 	ruleset.detectors = slices.Clone(ruleset.detectors)
 	for index := range ruleset.detectors {
+		switch parser := ruleset.detectors[index].Analyzer.(type) {
+		case gradleBuildParser:
+			parser.uses = uses
+			ruleset.detectors[index].Analyzer = parser
+		case gradleBuildSrcParser:
+			catalogRules = append(catalogRules, index)
+		}
 		if _, ok := ruleset.detectors[index].Analyzer.(terraformProvidersParser); ok {
 			providerRules.detectors = append(providerRules.detectors, ruleset.detectors[index])
 		}
@@ -272,6 +282,10 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		relPath = normalizeRelativePath(relPath)
 		regularPath := d.Type().IsRegular() && slashPath == relPath
 		discoveredPaths[relPath] = struct{}{}
+		if regularPath && len(catalogRules) > 0 && strings.HasSuffix(d.Name(), ".kt") && strings.Contains("/"+relPath, "/buildSrc/src/main/") {
+			catalogs = append(catalogs, relPath)
+			return nil
+		}
 
 		var source DependencySourceResult
 		var content []byte
@@ -314,6 +328,22 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		return ScanResult{}, fmt.Errorf("walk root: %w", err)
 	}
 
+	if len(catalogs) > 0 {
+		parser := gradleBuildSrcParser{projects: uses.byProject(discoveredPaths, catalogs)}
+		for _, index := range catalogRules {
+			ruleset.detectors[index].Analyzer = parser
+		}
+		for _, rel := range catalogs {
+			file := filepath.Join(absRoot, filepath.FromSlash(rel))
+			source, ok, _, err := ruleset.analyzeDependencySource(file, filepath.Base(file), rel)
+			if err != nil {
+				return ScanResult{}, err
+			}
+			if ok {
+				result.Sources = append(result.Sources, source)
+			}
+		}
+	}
 	slices.SortFunc(result.Sources, func(a, b DependencySourceResult) int {
 		if a.Path == b.Path {
 			return compareDetectorID(a.Detector, b.Detector)

@@ -756,6 +756,20 @@ If GitHub's parser rejects the file, deplens reports the error and emits no pins
 Several workflows can share a pin. Deplens reports it once and leaves its
 relationship to individual workflows unclassified.
 
+### Gradle buildSrc Kotlin constants
+
+During a directory scan, a dependency call such as `implementation(Deps.json)`
+can identify a Kotlin `const val json = "example:json:$version"` inside
+`object Deps`. Deplens checks explicit imports and separates builds at Gradle
+settings files. It reports the coordinate in the Kotlin file with source group
+`buildSrc`, relationship `inconclusive`, and the qualified name in
+`attributes.gradle_constant`. The catalog does not establish a single scope.
+
+Simple version constants resolve within the same file, including enclosing
+objects. An unresolved version leaves the constraint empty and the original
+expression in `raw`. Unused entries, wildcard imports and computed calls
+are outside this extraction. Deplens never runs Gradle or Kotlin.
+
 ### Gradle version catalogs
 
 Gradle version catalogs preserve rich version fields as `version_require`,

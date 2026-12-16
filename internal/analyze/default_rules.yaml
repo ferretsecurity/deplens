@@ -477,6 +477,14 @@ rules:
     filename-regex: '^.+\.gradle(\.kts)?$'
     analyzer:
       type: gradle-script
+  - id: java-gradle-buildsrc
+    package-type: maven
+    form: version-catalog
+    roles: [declaration, constraint]
+    filename-regex: '\.kt$'
+    path-glob: '**/buildSrc/src/main/**/*.kt'
+    analyzer:
+      type: gradle-buildsrc
   - id: java-gradle-verification-metadata
     package-type: maven
     form: checksum-file
