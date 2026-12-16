@@ -20,6 +20,8 @@ uses the existing pip requirements parser.
 
 `python-uv` and `dotnet-deps-json` report [project identities](docs/dependency-reference.md#project-identities) separately from dependencies. These include versioned uv editable roots, virtual projects, explicit workspace entries and .NET project libraries. An editable root also appears as a path dependency when a resolved edge from another package uniquely selects it.
 
+Babashka `bb.edn` shares the Clojure EDN detector for top-level dependencies and task-specific extra dependencies.
+
 Gradle inventories named `gradle/*.versions.toml` catalogs and dependency maps in Groovy extra properties and scoped `ext` blocks. It also recognizes `rootProject.ext` catalogs and local maps exported to dependency properties. It resolves simple literal version variables in these maps. Indexed versions can come from an earlier literal map in the same top-level `ext` block. It also retains literal Maven names when the version is a variable in a standard dependency configuration. Gradle resolution strategies expose forced Maven versions as constraints. Kotlin DSL builds can also reference versions in an adjacent extra properties block. See [shared Gradle scripts](docs/dependency-reference.md#shared-gradle-scripts).
 
 Terraform and OpenTofu scans also extract static image references from `docker_container` resources.

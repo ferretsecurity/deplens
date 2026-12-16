@@ -142,3 +142,24 @@ func TestScanClojureDepsEDNMetadata(t *testing.T) {
 		t.Fatal(want)
 	}
 }
+
+func TestBabashkaTaskDependencies(t *testing.T) {
+	input := []byte(`{:tasks {:init {:extra-deps {fake/init {:mvn/version "1"}}}
+                      run (println {:extra-deps {fake/code {:mvn/version "1"}}})
+                      check {:extra-deps {#_ignored/name #_{:mvn/version "1"}
+                                          example/tool {:local/root "../tool"}}}}
+           :aliases {:test {:extra-deps {example/test {:mvn/version "2"}}}}}`)
+	parser := clojureDepsEDNParser{}
+	for path, want := range map[string]string{"sub/bb.edn": "example/tool", "deps.edn": "example/test"} {
+		got, err := parser.Analyze(path, input)
+		if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Name != want {
+			t.Fatal(path, got, err)
+		}
+	}
+	for _, raw := range []string{`{:tasks []}`, `{:tasks {build {:extra-deps}}}`, `{:tasks {build {:extra-deps []}}}`} {
+		got, err := parser.Analyze("bb.edn", []byte(raw))
+		if err != nil || len(got.Dependencies) != 0 || got.Analysis.Extraction != ExtractionUnsupported {
+			t.Fatal(raw, got, err)
+		}
+	}
+}

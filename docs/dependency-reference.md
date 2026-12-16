@@ -609,6 +609,8 @@ declarations; the store can include packages used by other importers.
 
 ### Clojure reader forms
 
+In Babashka `bb.edn`, top-level `:deps` use runtime scope. A task named `check` can declare `:extra-deps` with Maven, Git or local coordinates. These have build scope and source group `tasks.check.extra-deps`. Deplens skips task bodies and never evaluates Clojure code.
+
 In `deps.edn`, a dependency such as `example/core ^:antq/exclude {:mvn/version "1.2.3"}` retains its name and version. Metadata maps and shorthand annotations do not contribute dependency fields. A computed Maven version such as `~computed` produces an unsupported coordinate diagnostic.
 
 In `project.clj`, regex literals such as `#"\.jar$"` do not supply a dependency name or version. Deplens skips forms discarded with `#_` and continues reading the surrounding dependency vectors without evaluating Clojure code. For a computed version such as `~tool-version`, the static name is retained with an empty constraint and extraction is partial.

@@ -673,7 +673,7 @@ rules:
     package-type: maven
     form: manifest
     roles: [declaration, constraint]
-    filename-regex: '^deps\.edn$'
+    filename-regex: '^(deps|bb)\.edn$'
     analyzer:
       type: clojure-deps-edn
   - id: clojure-project-clj
