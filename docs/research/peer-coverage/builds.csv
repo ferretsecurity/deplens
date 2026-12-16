@@ -202,3 +202,4 @@
 207,5f9d2de4,Read Babashka dependencies and task extra-deps in bb.edn v193,13,16,12,0,218056,0,39.79,3663
 208,cf1bcb71,Read literal Ruby runtime requirements from Gemfiles v194,0,120,11,0,218187,0,33.93,3280
 209,f73b7579,Read Python runtime requirements from Poetry dependency tables v195,23,578,0,0,218788,0,46.25,3612
+210,b5638233,Detect build and test dependencies in setup.py v196,3,24,0,0,218815,0,41.48,3497
