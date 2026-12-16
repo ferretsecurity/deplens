@@ -1560,7 +1560,10 @@ In `project/build.properties`, `sbt.version=1.10.7` yields a generic build depen
 
 ### Dockerfile apt version operands
 
-In Dockerfile `RUN` instructions, plain `sudo` before apt, apt-get, apk or pip preserves the same package references and build scope as a direct command. For example, `RUN sudo apt-get install -y git` reports `git` as a Debian dependency. Options and variable assignments between `sudo` and the installer are unsupported.
+In Dockerfile `RUN` instructions, plain `sudo` before apt, apt-get, apk or pip preserves the same package references and build scope as a direct command. For example, `RUN sudo apt-get install -y git` reports `git` as a Debian dependency. The same rule applies to `eatmydata` and to `env` with zero or more literal
+`NAME=value` assignments. For example, `RUN env LANG=C eatmydata apt install jq`
+reports only `jq`. Deplens skips wrapper options, dynamic assignments and
+assignments directly after `sudo`. It never reads the host environment.
 
 For `RUN apt-get install jq=${JQ_VERSION}`, Deplens reports `jq` as a Debian build dependency, preserves the variable in `raw` and leaves both version fields empty. A quoted pattern such as `'curl=7.88.*'` gives `version_constraint` the value `=7.88.*`. Neither declaration establishes a resolved version.
 

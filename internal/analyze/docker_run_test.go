@@ -13,6 +13,11 @@ func TestDockerfileRunPackages(t *testing.T) {
 		name, recipe string
 		want         []string
 	}{
+		{"env assignments", `RUN env A= B='two words' _X3=a=b apt-get install -y curl; env apk add git; env LANG=C python3 -m pip install wheel`, []string{"apk:git", "deb:curl", "pypi:wheel"}},
+		{"wrapped exec", `RUN ["env","LANG=C","eatmydata","apt","install","git"]`, []string{"deb:git"}},
+		{"wrapped shell", `RUN sudo env DEBIAN_FRONTEND=noninteractive eatmydata apt-get install --no-install-recommends jq`, []string{"deb:jq"}},
+		{"unsupported wrappers", `RUN env; env KEY=val; env -i apt install wrong; env --help=1 apt install wrong; env K=$VAR apt install wrong; env $CMD apt install wrong; eatmydata --help apt install wrong; eatmydata apt remove wrong; ./env apt install wrong`, nil},
+		{"shadowed wrappers", `RUN env() { echo "$@"; }; eatmydata() { :; }; env apt install wrong; eatmydata apt install wrong`, nil},
 		{"sudo installers", `RUN sudo apt install -y jq; sudo /usr/bin/apt-get install curl=8.0; sudo apk add bash; sudo pip install requests`, []string{"apk:bash", "deb:curl=8.0", "deb:jq", "pypi:requests"}},
 		{"sudo exec", `RUN ["sudo","apt-get","install","git"]`, []string{"deb:git"}},
 		{"sudo noncommands", `RUN echo sudo apt install fake; sudo -u root apt install fake; sudo "$cmd" install fake; sudo ./apt install fake; sudo; sudo apt remove fake; sudo apt install $FLAGS fake`, nil},
@@ -199,6 +204,23 @@ func TestScanDockerSudo(t *testing.T) {
 			t.Fatal(d)
 		}
 		if name == "curl" && d.Raw != "curl=$CURL_VERSION" {
+			t.Fatal(d)
+		}
+	}
+}
+
+func TestScanDockerWrappedInstallers(t *testing.T) {
+	result, err := Scan("../../testdata/docker-wrappers", nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatal(result, err)
+	}
+	deps := sourceForPath(t, result, "Dockerfile").Dependencies
+	if len(deps) != 2 {
+		t.Fatal(deps)
+	}
+	for _, name := range []string{"git", "curl"} {
+		d := dependencyByName(t, deps, name)
+		if d.PackageType != "deb" || d.Scope != ScopeBuild || d.SourceGroup != "RUN" || d.Raw != name || d.Relationship != RelationshipDirect {
 			t.Fatal(d)
 		}
 	}

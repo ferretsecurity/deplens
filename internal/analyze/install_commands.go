@@ -97,17 +97,33 @@ var installOptions = map[string]commandOptions{
 	},
 }
 
+var dockerEnvAssignment = regexp.MustCompile(`^[a-zA-Z_]\w*=`)
+
+// Only unwrap literal commands. Options and expansions can change which
+// word is the executable, so leave those forms to the normal rejection path.
+func dockerInstallerWords(words []shellWord) []shellWord {
+	for len(words) > 0 && words[0].literal {
+		switch words[0].value {
+		case "sudo", "eatmydata":
+			words = words[1:]
+		case "env":
+			words = words[1:]
+			for len(words) > 0 && words[0].literal && dockerEnvAssignment.MatchString(words[0].value) {
+				words = words[1:]
+			}
+		default:
+			return words
+		}
+	}
+	return nil
+}
+
 func installCommandDependencies(words []shellWord, group string, commands commandSet) []DependencyReference {
+	if commands&commandSystemPackages != 0 {
+		words = dockerInstallerWords(words)
+	}
 	if len(words) == 0 || !words[0].literal {
 		return nil
-	}
-	// In Docker RUN, plain sudo puts the executable in the next word.
-	// Leave sudo options and environment assignments uninterpreted.
-	if commands&commandSystemPackages != 0 && words[0].value == "sudo" {
-		if len(words) < 2 || !words[1].literal {
-			return nil
-		}
-		words = words[1:]
 	}
 	executable := words[0].value
 	if strings.Contains(executable, "/") && !strings.HasPrefix(executable, "/") {
