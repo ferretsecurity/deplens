@@ -650,6 +650,14 @@ A dependency declared inside a build plugin carries the owning plugin's
 `groupId:artifactId` in `attributes.maven_plugin`. Its normalized scope is
 `build` even when the dependency declares a Maven scope such as `test`.
 
+The Spring Boot Maven plugin reports `image.builder`, `image.runImage` and
+`image.buildpacks` under the build plugin group, including execution settings.
+These build references retain `attributes.maven_plugin` and the original `raw`
+value. Docker images use `docker` with the tag in `version` and the digest in
+`attributes.digest`. Buildpack IDs such as `example/java@1.2.3` use
+`buildpacks-registry`. Unresolved properties and unsupported paths make
+extraction partial. The output image and `urn:cnb:builder:` selections are skipped.
+
 For the Maven Dependency Plugin, Deplens reads `artifactItems/artifactItem`
 from plugin and execution configurations. Each item retains the plugin name,
 type and classifier under the same rules as a plugin dependency. An explicit

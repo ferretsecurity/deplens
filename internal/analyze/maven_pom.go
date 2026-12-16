@@ -71,6 +71,8 @@ type mavenProcessorPaths struct {
 }
 
 type mavenBuildDeclaration struct {
+	Images                 []mavenBootImage      `xml:"configuration>image"`
+	ExecutionImages        []mavenBootImage      `xml:"executions>execution>configuration>image"`
 	ArtifactItems          []mavenDependency     `xml:"configuration>artifactItems>artifactItem"`
 	ExecutionArtifactItems []mavenDependency     `xml:"executions>execution>configuration>artifactItems>artifactItem"`
 	Processors             []mavenProcessorPaths `xml:"configuration>annotationProcessorPaths"`
@@ -410,6 +412,10 @@ func appendMavenBuildReferences(dependencies []DependencyReference, incomplete [
 		plugin := dependencies[start].Name
 		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, value.Dependencies, group+".dependencies", relationship, plugin, properties, nil)
 		switch plugin {
+		case "org.springframework.boot:spring-boot-maven-plugin":
+			for _, image := range slices.Concat(value.Images, value.ExecutionImages) {
+				dependencies, incomplete = appendMavenBootImage(dependencies, incomplete, image, group, relationship, plugin, properties)
+			}
 		case "org.apache.maven.plugins:maven-dependency-plugin":
 			items := slices.Concat(value.ArtifactItems, value.ExecutionArtifactItems)
 			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, items, group+".artifactItems", relationship, plugin, properties, nil)
