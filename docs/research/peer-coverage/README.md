@@ -8,7 +8,9 @@ Close every verified dependency source, named reference and package-version gap 
 
 ### Discovery
 
-Group every unresolved record by file format, declaration syntax, observed parser failures, version expressions, variable or property resolution, package identity and workspace or cross-file relationships. Keep unknown causes explicit. Use samples to check hypotheses. Maintain at least 20 ranked opportunities while enough distinct problems remain.
+Group every unresolved record by file format, declaration syntax, observed parser failures, version expressions, variable or property resolution, package identity and workspace or cross-file relationships. Keep unknown causes explicit. Use samples to check hypotheses. Search across categories for shared causes, even when the previous category still has open records.
+
+Aim to keep at least 20 independently checked batches ranked by expected gains. Only batches with evidence for their estimates count toward the queue thresholds. For example, seven estimated batches and 1,668 unverified leads still trigger more discovery. Continue checking leads alongside implementation of the highest-ranked batch.
 
 Keep discovery volume separate from estimated gains. A large group can contain aliases, peer errors or records that earlier builds already covered. Verify pinned declarations against the original peer results before estimating a batch. Record confidence, total expected hours, repository count, the largest repository’s share and the potential outside it.
 
@@ -40,7 +42,7 @@ Track both rates over the last five experiments and cumulatively since #134. Div
 |---|---|
 | Five-experiment detector pace below 500 gains/hour | Run dedicated discovery across the full remaining inventory |
 | Three consecutive experiments below 50 gains each | Suspend small standalone experiments |
-| Fewer than 10 ranked opportunities | Replenish the queue toward 20 |
+| Fewer than 10 batches with evidence for their estimates | Replenish the queue toward 20 |
 | No verified opportunity of 200 or more | Investigate shared parser architecture and normalization |
 
 ### Reading version counts
