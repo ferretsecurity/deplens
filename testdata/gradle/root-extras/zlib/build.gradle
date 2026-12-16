@@ -1,0 +1,5 @@
+dependencies {
+    implementation "org.example:codec:" + rootProject.codecVersion
+    testImplementation "org.example:codec:" + rootProject.codecVersion
+    api "org.example:shared:$sharedVersion"
+}

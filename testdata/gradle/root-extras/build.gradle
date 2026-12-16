@@ -1,0 +1,8 @@
+ext {
+    codecVersion = "1.5"
+}
+allprojects {
+    ext {
+        sharedVersion = '2.0'
+    }
+}

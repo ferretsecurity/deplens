@@ -91,3 +91,63 @@ func TestGradleInheritanceBoundaries(t *testing.T) {
 		})
 	}
 }
+
+func TestGradleRootExtraConsumers(t *testing.T) {
+	result, err := Scan("../../testdata/gradle/root-extras", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := sourceForPath(t, result, "build.gradle")
+	child := sourceForPath(t, result, "zlib/build.gradle")
+	if len(root.Dependencies) != 2 || len(child.Dependencies) != 3 {
+		t.Fatal(root, child)
+	}
+	for _, tc := range []struct{ name, key, value, raw string }{
+		{"org.example:codec", "codecVersion", "[1.5]", `codecVersion = "1.5"`},
+		{"org.example:shared", "sharedVersion", "[2.0]", "sharedVersion = '2.0'"},
+	} {
+		d := dependencyByName(t, root.Dependencies, tc.name)
+		if d.SourceGroup != tc.key || d.VersionConstraint != tc.value || d.Raw != tc.raw || d.Relationship != RelationshipInconclusive {
+			t.Fatal(d)
+		}
+		for _, dep := range child.Dependencies {
+			if dep.Name == tc.name && dep.VersionConstraint != tc.value {
+				t.Fatal(dep)
+			}
+		}
+	}
+	if got := dependencyByName(t, child.Dependencies, "org.example:codec").Raw; got != `"org.example:codec:" + rootProject.codecVersion` {
+		t.Fatal(got)
+	}
+}
+
+func TestGradleRootExtraGuards(t *testing.T) {
+	const use = `implementation "org:api:" + rootProject.rev`
+	const root = "ext.rev = '2'"
+	for _, tc := range []struct{ settings, build, child string }{
+		{"include 'other',\n dynamic", root, use},
+		{"if (flag)\ninclude 'other',\n 'app'", root, use},
+		{"include 'app'", "subprojects {\next {\nrev = '2'\n}\n}", use},
+		{"include 'app'", "if (flag) {\nallprojects {\next {\nrev = '2'\n}\n}\n}", use},
+		{"include 'app'", root, "def rootProject = other\n" + use},
+		{"include 'app'", root, "ext.rev = '8'\n" + use},
+		{"include 'app'", root, use + "\n + suffix"},
+		{"include 'app'", root, use + ".trim()"},
+	} {
+		dir := t.TempDir()
+		mustWriteFile(t, filepath.Join(dir, "settings.gradle"), tc.settings)
+		mustWriteFile(t, filepath.Join(dir, "build.gradle"), tc.build)
+		mustWriteFile(t, filepath.Join(dir, "app/build.gradle"), "dependencies {\n"+tc.child+"\n}")
+		result, err := Scan(dir, nil, mustLoadDefaultRules(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range result.Sources {
+			for _, d := range s.Dependencies {
+				if d.VersionConstraint != "" || s.Path == "build.gradle" {
+					t.Fatalf("%+v: %+v", tc, d)
+				}
+			}
+		}
+	}
+}

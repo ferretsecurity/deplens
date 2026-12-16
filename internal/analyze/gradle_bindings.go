@@ -6,6 +6,7 @@ import (
 )
 
 var (
+	gradleRootRead             = regexp.MustCompile(`(?m)[+=][ \t]*rootProject\.(\w+)[ \t]*(?:\)[ \t]*\{?|;?)[ \t]*\r?$`)
 	gradleLiteralBinding       = regexp.MustCompile(`^(def\s+|val\s+|ext\.)?([a-zA-Z_]\w*)\s*=\s*("[0-9][\w.-]*"|'[0-9][\w.-]*')\s*;?$`)
 	gradleIndirectWrite        = regexp.MustCompile(`\bsetProperty\s*\(|(?:^|[^.\w])(?:set|put)\s*\(|\b(?:ext|extra)\s*(?:\[|\.\s*(?:set|put)\s*\()`)
 	gradleNamedExtraWrite      = regexp.MustCompile(`^(?:project\.)?ext\.set\(\s*["'](\w+)["']\s*,`)
@@ -18,12 +19,18 @@ var (
 // A script may use the same interpolation before its declaration or in a
 // sibling block. Masked code keeps comments and strings out of scope tracking.
 func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[string]gradleExtra, used map[int]gradleExtra) map[int]string {
-	if exports == nil && (!strings.Contains(text, "$") || (len(inherited) == 0 && !strings.Contains(code, "="))) {
+	if exports == nil && ((!strings.Contains(text, "$") && !strings.Contains(code, "rootProject")) || (len(inherited) == 0 && !strings.Contains(code, "="))) {
 		return nil
 	}
 	counts := map[string]int{}
 	for _, id := range gradleIdentifier.FindAllString(code, -1) {
 		counts[id]++
+	}
+	if inherited != nil && counts["rootProject"] > 0 {
+		for _, m := range gradleRootRead.FindAllStringSubmatch(code, -1) {
+			counts[m[1]]--
+			counts["rootProject"]--
+		}
 	}
 	type scope struct {
 		name   string
@@ -73,17 +80,22 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 					}
 				}
 			}
-			if current.name == "dependencies" && strings.Contains(source, "$") {
+			if current.name == "dependencies" && (strings.Contains(source, "$") || strings.Contains(line, "rootProject")) {
 				if loc := gradleDeclarationHead.FindStringSubmatchIndex(line); loc != nil {
 					arg, _, _ := gradleDeclarationArgument(text[offset:offset+len(line)], line, loc[3])
 					decl := classifyGradleDeclaration(arg, kotlin)
 					if decl.staticName != "" && decl.versionKey == "" {
-						key := strings.Trim(strings.TrimPrefix(decl.coordinate, decl.staticName+":$"), "{}")
-						value := current.values[key]
-						if value == "" && (!indirect || kotlin) {
-							value = stack[len(stack)-2].values[key]
+						key := decl.rootKey
+						var value string
+						if key == "" {
+							key = strings.Trim(strings.TrimPrefix(decl.coordinate, decl.staticName+":$"), "{}")
+							value = current.values[key]
+							if value == "" && (!indirect || kotlin) {
+								value = stack[len(stack)-2].values[key]
+							}
 						}
-						if value == "" && len(stack) == 2 && counts[key] == 0 {
+						allowRoot := decl.rootKey == "" || counts["rootProject"] == 0 && !gradleBindingContinues(text[offset+len(line):])
+						if allowRoot && value == "" && len(stack) == 2 && counts[key] == 0 {
 							value = inherited[key].value
 							if value != "" && used != nil {
 								used[offset+loc[2]] = inherited[key]
@@ -114,6 +126,10 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 				}
 				if !conditional {
 					switch {
+					case exports != nil && parent == "root" && header == "allprojects":
+						child = scope{"projects", map[string]string{}}
+					case parent == "projects" && header == "ext":
+						child = scope{"ext", map[string]string{}}
 					case parent == "root" && header == "buildscript",
 						(parent == "root" || parent == "buildscript") && (header == "dependencies" || (!kotlin && header == "ext")):
 						child = scope{header, map[string]string{}}

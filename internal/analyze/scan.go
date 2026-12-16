@@ -224,14 +224,15 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	var catalogs []string
 	uses := gradleBuildSrcUses{}
 	var catalogRules, propertyRules []int
-	var propertyFiles, gradleScripts []string
-	var hasScripts bool
+	var propertyFiles, gradleScripts, gradleRoots []string
+	var hasScripts, hasGradle bool
 	properties := gradlePropertyUses{}
 	inheritance := &gradleInheritance{root: parentRoot, projects: make(map[string]gradleProjectExtras), applied: map[string]map[gradlePropertyUse]gradleExtra{}}
 	ruleset.detectors = slices.Clone(ruleset.detectors)
 	for index := range ruleset.detectors {
 		switch parser := ruleset.detectors[index].Analyzer.(type) {
 		case gradleBuildParser:
+			hasGradle = true
 			hasScripts = hasScripts || parser.requireDependencies
 			parser.uses = uses
 			parser.properties = properties
@@ -291,6 +292,15 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		relPath = normalizeRelativePath(relPath)
 		regularPath := d.Type().IsRegular() && slashPath == relPath
 		discoveredPaths[relPath] = struct{}{}
+		// A root script may supply version constraints to child projects.
+		// Read it after the children, before processing property files.
+		if regularPath && hasGradle && d.Name() == "build.gradle" {
+			settings := filepath.Join(filepath.Dir(relPath), "settings.gradle")
+			if inheritance.exists(settings) || inheritance.exists(settings+".kts") {
+				gradleRoots = append(gradleRoots, relPath)
+				return nil
+			}
+		}
 		if regularPath && hasScripts && strings.HasSuffix(d.Name(), ".gradle") && d.Name() != "build.gradle" && d.Name() != "settings.gradle" {
 			gradleScripts = append(gradleScripts, relPath)
 			return nil
@@ -345,6 +355,22 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		return ScanResult{}, fmt.Errorf("walk root: %w", err)
 	}
 
+	scanDeferred := func(files []string) error {
+		for _, rel := range files {
+			file := filepath.Join(absRoot, filepath.FromSlash(rel))
+			source, ok, _, err := ruleset.analyzeDependencySource(file, filepath.Base(file), rel)
+			if err != nil {
+				return err
+			}
+			if ok {
+				result.Sources = append(result.Sources, source)
+			}
+		}
+		return nil
+	}
+	if err := scanDeferred(gradleRoots); err != nil {
+		return ScanResult{}, err
+	}
 	if len(catalogs) > 0 {
 		parser := gradleBuildSrcParser{projects: uses.byProject(discoveredPaths, catalogs)}
 		for _, index := range catalogRules {
@@ -357,15 +383,8 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 			ruleset.detectors[index].Analyzer = parser
 		}
 	}
-	for _, rel := range append(append(catalogs, propertyFiles...), gradleScripts...) {
-		file := filepath.Join(absRoot, filepath.FromSlash(rel))
-		source, ok, _, err := ruleset.analyzeDependencySource(file, filepath.Base(file), rel)
-		if err != nil {
-			return ScanResult{}, err
-		}
-		if ok {
-			result.Sources = append(result.Sources, source)
-		}
+	if err := scanDeferred(append(append(catalogs, propertyFiles...), gradleScripts...)); err != nil {
+		return ScanResult{}, err
 	}
 	slices.SortFunc(result.Sources, func(a, b DependencySourceResult) int {
 		if a.Path == b.Path {

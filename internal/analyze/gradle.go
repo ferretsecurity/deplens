@@ -31,6 +31,7 @@ var (
 	// Limit partial extraction to dependency configurations. Other calls can
 	// contain interpolated coordinates as messages or metadata.
 	gradleVersionConfiguration = regexp.MustCompile(`^(?:classpath|provided|kapt|ksp|annotationProcessor|api|implementation|compile|compileOnly|compileOnlyApi|runtime|runtimeOnly|[a-zA-Z_]\w*(?:Api|Implementation|Compile|CompileOnly|Runtime|RuntimeOnly|AnnotationProcessor))$`)
+	gradleRootCoordinate       = regexp.MustCompile(`^["']([\w.-]+:[\w.-]+):["']\s*\+\s*rootProject\.(\w+)$`)
 	gradleInterpolatedVersion  = regexp.MustCompile(`^([\w.-]+:[\w.-]+):\$(?:[a-zA-Z_]\w*(?:\.\w+)*|\{[a-zA-Z_]\w*(?:\.\w+)*\})$`)
 
 	validGradlePluginID    = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
@@ -67,7 +68,7 @@ func (p gradleBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
 	extraOnly := false
 	var applied map[gradlePropertyUse]gradleExtra
-	if p.requireDependencies && p.inheritance != nil {
+	if p.inheritance != nil {
 		if rel, err := filepath.Rel(root, path); err == nil {
 			applied = p.inheritance.applied[rel]
 		}
@@ -100,7 +101,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	}
 	var inherited map[string]gradleExtra
 	var used map[int]gradleExtra
-	if p.inheritance != nil && filepath.Base(path) == "build.gradle" && strings.Contains(cleaned, "$") {
+	if p.inheritance != nil && filepath.Base(path) == "build.gradle" && (strings.Contains(cleaned, "$") || strings.Contains(code, "rootProject")) {
 		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
 			inherited = p.inheritance.versions(rel)
 			if len(inherited) > 0 {
@@ -153,7 +154,7 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 			switch declaration.form {
 			case gradleDoubleQuotedDeclaration, gradleSingleQuotedDeclaration, gradlePlatformDeclaration:
 				coordinate := declaration.coordinate
-				if declaration.staticName != "" && gradleVersionConfiguration.MatchString(configuration) {
+				if declaration.staticName != "" && (gradleVersionConfiguration.MatchString(configuration) || declaration.rootKey != "" && configuration == "androidTestUtil") {
 					coordinate = declaration.staticName
 					if version := cmp.Or(segment.versions[declaration.versionKey], literalVersions[segment.start+declaration.offset]); version != "" {
 						coordinate += ":" + version
@@ -174,6 +175,8 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 						message := fmt.Sprintf("dynamic Gradle version in configuration %s could not be extracted", configuration)
 						incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
 					}
+				} else if declaration.rootKey != "" {
+					coordinate = declaration.staticName
 				} else if strings.Contains(coordinate, "$") {
 					message := fmt.Sprintf("dynamic Gradle dependency in configuration %s could not be extracted: %s", configuration, coordinate)
 					incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
@@ -410,6 +413,7 @@ type gradleDeclaration struct {
 	coordinate    string
 	staticName    string
 	versionKey    string
+	rootKey       string
 	mapValues     map[string]string
 	alias         string
 	aliasComplete bool
@@ -463,6 +467,11 @@ func classifyGradleDeclaration(argument string, kotlin bool) gradleDeclaration {
 	if kotlin {
 		if decl, ok := kotlinPropertyCoordinate(argument, platform != nil); ok {
 			return decl
+		}
+	}
+	if !kotlin && platform == nil {
+		if m := gradleRootCoordinate.FindStringSubmatch(argument); m != nil {
+			return gradleDeclaration{form: gradleDoubleQuotedDeclaration, coordinate: argument, staticName: m[1], rootKey: m[2]}
 		}
 	}
 	if match := gradleQuotedArgument.FindStringSubmatch(argument); match != nil {

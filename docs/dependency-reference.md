@@ -850,7 +850,13 @@ separate. Computed or ambiguous assignments leave the version unresolved.
 Directory scans also resolve literal Groovy extra properties from the root
 `build.gradle` or a directly applied sibling script. For example, when
 `settings.gradle` includes `:app`, a root `ext.codecVersion = '2.4.0'` can
-supply the same constraint in `app/build.gradle`. This applies to project
+supply the same constraint in `app/build.gradle`. The child can use either
+`implementation "org.example:codec:$codecVersion"` or
+`implementation "org.example:codec:" + rootProject.codecVersion`.
+The child keeps the version expression in `raw`. The root reports one
+constraint per property and package, with the original assignment in
+`raw` and the property key in `source_group`. A top-level `allprojects`
+block can also supply literal values through `ext`. This applies to project
 dependencies only. A nested build, a conflicting property or an ambiguous
 module mapping can prevent resolution.
 

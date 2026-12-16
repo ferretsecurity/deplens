@@ -94,19 +94,27 @@ func (g *gradleInheritance) versions(file string) map[string]gradleExtra {
 	return versions
 }
 
-// Restrict include and apply to unconditional, single-line statements.
+// Restrict include and apply to unconditional statements. Allow an include
+// list to continue after a comma.
 // The masked code preserves offsets but hides comments and quoted braces.
 func gradleRootStatements(text, code string, pattern *regexp.Regexp) []string {
 	var result []string
-	depth, offset := 0, 0
+	depth, offset, includeStart := 0, 0, -1
 	conditional, buildscript := false, false
 	for line := range strings.SplitSeq(code, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if depth == 0 && trimmed != "" {
 			buildscript = pattern == gradleApplyFile && trimmed == "buildscript {" && !conditional
 		}
-		if (depth == 0 || depth == 1 && buildscript) && !conditional && trimmed != "" {
-			if m := pattern.FindStringSubmatch(strings.TrimSpace(text[offset : offset+len(line)])); m != nil {
+		if (depth == 0 || depth == 1 && buildscript) && !conditional && (trimmed != "" || includeStart >= 0) {
+			start := offset
+			if includeStart >= 0 {
+				start = includeStart
+				includeStart = -1
+			}
+			if pattern == gradleInclude && strings.HasSuffix(strings.TrimSpace(text[offset:offset+len(line)]), ",") && (start < offset || strings.HasPrefix(trimmed, "include")) {
+				includeStart = start
+			} else if m := pattern.FindStringSubmatch(strings.TrimSpace(text[start : offset+len(line)])); m != nil {
 				result = append(result, m[1])
 			}
 		}
@@ -137,7 +145,7 @@ func (g *gradleInheritance) load(dir string) gradleProjectExtras {
 	modules := map[string]bool{}
 	for _, args := range gradleRootStatements(text, code, gradleInclude) {
 		for arg := range strings.SplitSeq(args, ",") {
-			modules[strings.TrimPrefix(strings.Trim(arg, " \t\"'"), ":")] = true
+			modules[strings.TrimPrefix(strings.Trim(arg, " \t\r\n\"'"), ":")] = true
 		}
 	}
 	if strings.Contains(code, "projectDir") {
@@ -163,9 +171,7 @@ func (g *gradleInheritance) load(dir string) gradleProjectExtras {
 		local := map[string]gradleExtra{}
 		gradleBoundVersions(text, code, false, nil, local, nil)
 		for key, extra := range local {
-			if file != "" {
-				extra.script = filepath.Join(dir, file)
-			}
+			extra.script = filepath.Join(dir, file)
 			versions[key] = extra
 		}
 		for _, id := range gradleIdentifier.FindAllString(code, -1) {
@@ -175,7 +181,7 @@ func (g *gradleInheritance) load(dir string) gradleProjectExtras {
 	if gradleIndirectWrite.MatchString(code) {
 		return gradleProjectExtras{}
 	}
-	collect("", text, code)
+	collect("build.gradle", text, code)
 	files := gradleRootStatements(text, code, gradleApplyFile)
 	for _, file := range append(files, gradleRootStatements(text, code, gradleRootApply)...) {
 		script, masked := g.script(filepath.Join(dir, file))
