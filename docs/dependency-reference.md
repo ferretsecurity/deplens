@@ -461,6 +461,13 @@ For example, given `pins = {"http": "httpx>=0.27"}` and `core = {pins["http"]}`,
 expressions and unpacked extra groups are reported as partial even when
 their literal requirements can be read.
 
+Some setup scripts index a literal `_deps` list by package name using a
+`re.findall` comprehension. For recognized mappings and a simple `deps_list`
+lookup helper, Deplens follows literal keys in install lists and extra groups.
+Unused entries receive no dependency reference. Readable extras can also
+survive a separate group built from the existing values. These results
+remain partial. Deplens does not run the script or its regular expressions.
+
 ### Relationship
 
 - `direct`: declared or referenced directly by the project or source.

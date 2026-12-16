@@ -501,8 +501,8 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 					}
 					return readSequence(value)
 				}
-				if pythonIdentifierRegexp.MatchString(value) && resolve(value) == "" && bindings.updatedExtrasOK {
-					extracted, complete = bindings.updatedExtras, true
+				if pythonIdentifierRegexp.MatchString(value) && resolve(value) == "" && (bindings.updatedExtrasOK || len(bindings.updatedExtras) > 0) {
+					extracted, complete = bindings.updatedExtras, bindings.updatedExtrasOK
 					break
 				}
 				if tail, ok := strings.CutPrefix(value, "dict"); ok && strings.HasPrefix(strings.TrimSpace(tail), "(") {
@@ -513,6 +513,9 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 			extracted, complete = pythonDictStringListsLiteral(resolve(value), resolve, readValue)
 		}
 		if !complete {
+			if setup && extract.keyword == "install_requires" && strings.Contains(source, "deps_list") {
+				extracted = append(extracted, getBindings().tableInstall...)
+			}
 			if setup && strings.Contains(value, "list(") {
 				extracted = append(extracted, getBindings().setRequirements[extract.keyword]...)
 			}

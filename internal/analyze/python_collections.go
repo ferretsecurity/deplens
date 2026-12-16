@@ -14,6 +14,7 @@ type pythonCollectionBindings struct {
 	sets            map[string]bool
 	updatedExtras   []string
 	updatedExtrasOK bool
+	tableInstall    []string
 	setRequirements map[string][]string
 }
 
@@ -182,8 +183,41 @@ func readPythonCollectionBindings(text string, start int, extrasName string, set
 		}
 		result.setRequirements = pythonSetupSetRequirements(source, call, definitions)
 	}
-	if call != nil && !root.HasError() && pythonIdentifierRegexp.MatchString(extrasName) && result.resolve(extrasName) == "" {
-		result.updatedExtras, result.updatedExtrasOK = pythonUpdatedExtras(statements, call, source, extrasName)
+	if setup && call != nil && !root.HasError() {
+		var table pythonRequirementTable
+		if strings.Contains(text, "deps_list") {
+			table = pythonSetupTable(statements, source)
+		}
+		if table != nil && !pythonTableReadsOnly(call, source, true) {
+			table = nil
+		}
+		if table != nil {
+			for _, arg := range namedChildren(call.ChildByFieldName("arguments")) {
+				if arg.Kind() != "keyword_argument" || arg.ChildByFieldName("name").Utf8Text(source) != "install_requires" {
+					continue
+				}
+				v := arg.ChildByFieldName("value").Utf8Text(source)
+				if result.builtinList && strings.HasPrefix(v, "list(") && strings.HasSuffix(v, ")") {
+					v = strings.TrimSpace(v[5 : len(v)-1])
+				}
+				if def := definitions[v]; def != nil && def.Kind() == "list" && bindings[v] != "" && !pythonOtherArgumentAccess(call, arg, source, v) {
+					result.tableInstall = table.lookups(def, source)
+				}
+			}
+		}
+		if pythonIdentifierRegexp.MatchString(extrasName) {
+			for _, stmt := range append(statements, call) {
+				if !pythonNamespaceSafe(stmt, source, "") {
+					delete(bindings, extrasName)
+				}
+			}
+			if result.resolve(extrasName) == "" {
+				result.updatedExtras, result.updatedExtrasOK = pythonUpdatedExtras(statements, call, source, extrasName)
+				if !result.updatedExtrasOK {
+					result.updatedExtras = pythonPartialExtras(statements, call, source, extrasName, table)
+				}
+			}
+		}
 	}
 	return result
 }
@@ -275,7 +309,7 @@ func pythonUsesBuiltin(root *sitter.Node, source []byte, name string) bool {
 // zero. The first call inside a module-level __main__ guard can also use them.
 func pythonPrecedingStatements(root *sitter.Node, source []byte, start int, allowMainGuard bool) ([]*sitter.Node, *sitter.Node) {
 	line := bytes.LastIndexByte(source[:start], '\n') + 1
-	var call *sitter.Node
+	var call, guard *sitter.Node
 	if args := root.NamedDescendantForByteRange(uint(start), uint(start+1)); args != nil && args.Kind() == "argument_list" && args.StartByte() == uint(start) {
 		call = args.Parent()
 	}
@@ -284,7 +318,7 @@ func pythonPrecedingStatements(root *sitter.Node, source []byte, start int, allo
 			if !allowMainGuard || root.HasError() {
 				return nil, nil
 			}
-			guard := pythonSetupMainGuard(call, source)
+			guard = pythonSetupMainGuard(call, source)
 			if guard == nil {
 				return nil, nil
 			}
@@ -301,6 +335,16 @@ func pythonPrecedingStatements(root *sitter.Node, source []byte, start int, allo
 			preceding = append(preceding, stmt)
 		}
 	}
+	if guard != nil {
+		for _, stmt := range namedChildren(guard.ChildByFieldName("consequence")) {
+			if stmt.StartByte() >= call.StartByte() {
+				break
+			}
+			if stmt.Kind() != "comment" {
+				preceding = append(preceding, stmt)
+			}
+		}
+	}
 	return preceding, call
 }
 
@@ -313,7 +357,7 @@ func pythonSetupMainGuard(call *sitter.Node, source []byte) *sitter.Node {
 		return nil
 	}
 	block := stmt.Parent()
-	if block == nil || block.Kind() != "block" || !block.NamedChild(0).Equals(*stmt) {
+	if block == nil || block.Kind() != "block" {
 		return nil
 	}
 	guard := block.Parent()
@@ -325,6 +369,30 @@ func pythonSetupMainGuard(call *sitter.Node, source []byte) *sitter.Node {
 		return nil
 	}
 	if value, ok := pythonDependencyStringLiteral(cond.Child(2).Utf8Text(source)); ok && value == "__main__" {
+		// Do not accept a guarded call after writes to its arguments.
+		names := []string{call.ChildByFieldName("function").Utf8Text(source)}
+		for _, arg := range namedChildren(call.ChildByFieldName("arguments")) {
+			if arg.Kind() != "keyword_argument" {
+				continue
+			}
+			switch arg.ChildByFieldName("name").Utf8Text(source) {
+			case "install_requires", "extras_require", "setup_requires", "tests_require":
+				walkNamedNodes(arg.ChildByFieldName("value"), func(n *sitter.Node) bool {
+					if n.Kind() == "identifier" {
+						names = append(names, n.Utf8Text(source))
+					}
+					return true
+				})
+			}
+		}
+		for _, prior := range namedChildren(block) {
+			if prior.StartByte() >= stmt.StartByte() {
+				break
+			}
+			if pythonMayAccessExtraGroups(prior, source, names, false) {
+				return nil
+			}
+		}
 		return guard
 	}
 	return nil
