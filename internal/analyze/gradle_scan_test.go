@@ -501,3 +501,37 @@ func TestScanGradleInterpolatedVersions(t *testing.T) {
 		}
 	}
 }
+
+func TestGradleCatalogDiscoveryOutsideGradleDirectory(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{
+		"buildSrc/deps.versions.toml": "[versions]\ncore = '1.2'\n[libraries]\nclient = { group='org.example', name='core', version.ref='core' }\n",
+		"libs.versions.toml":          "[libraries]\napi = 'org.example:not-default:3'\n",
+		"tools/plugins.versions.toml": "[plugins]\nlint = { id='org.example.lint', version='2' }\n",
+		"build.gradle":                "dependencies { implementation(libs.api) }\n",
+		"docs/libs.versions.toml":     "[unrelated]\nfoo = 'bar'\n",
+		"tools/empty.versions.toml":   "[libraries]\n",
+		"other.versions.toml":         "[libraries]\ncore = 'https://example.org/package'\n",
+		"broken.versions.toml":        "invalid = [\n",
+		"tools/versions.toml":         "[libraries]\napi = 'org.example:wrong:1'\n",
+	}
+	for path, content := range files {
+		mustWriteFile(t, filepath.Join(root, path), content)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 4 {
+		t.Fatalf("%v: %+v", err, result)
+	}
+	client := dependencyByName(t, sourceForPath(t, result, "buildSrc/deps.versions.toml").Dependencies, "org.example:core")
+	if client.Attributes["version_ref"] != "core" || client.VersionConstraint != "[1.2]" || client.Relationship != RelationshipInconclusive {
+		t.Fatal(client)
+	}
+	plugin := dependencyByName(t, sourceForPath(t, result, "tools/plugins.versions.toml").Dependencies, "org.example.lint")
+	if plugin.SourceGroup != "plugins" || plugin.VersionConstraint != "2" {
+		t.Fatal(plugin)
+	}
+	dependencyByName(t, sourceForPath(t, result, "libs.versions.toml").Dependencies, "org.example:not-default")
+	if build := sourceForPath(t, result, "build.gradle"); len(build.Dependencies) != 0 {
+		t.Fatal(build)
+	}
+}

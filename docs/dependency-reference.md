@@ -1709,8 +1709,11 @@ Deplens keeps the Maven name in `"org.example:lib:$version"` or
 the version and constraint empty, and reports partial extraction. It never
 evaluates Gradle expressions.
 
-Gradle catalogs under `gradle/*.versions.toml` can declare libraries and
-plugins. Automatic `libs` accessor resolution uses `libs.versions.toml`.
+Deplens recognizes `*.versions.toml` outside `gradle/` when the TOML contains
+a recognizable library or plugin declaration. For example, a library in
+`buildSrc/deps.versions.toml` can use a version from the same file.
+Automatic `libs` accessor resolution still uses `gradle/libs.versions.toml`.
+Catalog entries alone do not establish which dependencies a build uses.
 In Groovy builds, literal Maven coordinates in `ext.dependencies`,
 `ext.externalDependency`, `ext.externalDependencies`, `ext.dependencyStrings`,
 `ext.deps` and `ext.libraries` use the map name as `source_group` with

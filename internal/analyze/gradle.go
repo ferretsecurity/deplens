@@ -1021,15 +1021,22 @@ func gradleBuildOwner(root *os.Root, buildDir string) (string, error) {
 	}
 }
 
+var gradleCatalogModule = regexp.MustCompile(`^[\w.-]+:[\w.-]+$`)
+
 func (gradleVersionCatalogParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	conventional := filepath.Base(filepath.Dir(path)) == "gradle"
 	var catalog gradleVersionCatalogFile
 	if err := toml.Unmarshal(content, &catalog); err != nil {
+		if !conventional {
+			return sourceAnalyzerResult{}, nil
+		}
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle version catalog %q: %w", path, err)
 	}
 
 	if filepath.Base(path) != "libs.versions.toml" && catalog.Libraries == nil && catalog.Plugins == nil {
 		return sourceAnalyzerResult{}, nil
 	}
+	hasLibrary := false
 	dependencies := make([]DependencyReference, 0, len(catalog.Libraries)+len(catalog.Plugins))
 	var incomplete []string
 	for _, section := range []struct {
@@ -1037,7 +1044,16 @@ func (gradleVersionCatalogParser) Analyze(path string, content []byte) (sourceAn
 		entries map[string]any
 	}{{"libraries", catalog.Libraries}, {"plugins", catalog.Plugins}} {
 		for _, alias := range slices.Sorted(maps.Keys(section.entries)) {
-			dep, message, err := catalog.reference(section.group, alias, section.entries[alias])
+			entry := section.entries[alias]
+			if !conventional && section.group == "libraries" {
+				name, _, ok := gradleCatalogCoordinates(section.group, entry)
+				if !ok || !gradleCatalogModule.MatchString(name) {
+					incomplete = append(incomplete, fmt.Sprintf("Gradle version-catalog libraries alias %s has an invalid module", alias))
+					continue
+				}
+				hasLibrary = true
+			}
+			dep, message, err := catalog.reference(section.group, alias, entry)
 			if err != nil {
 				return sourceAnalyzerResult{}, fmt.Errorf("assemble Gradle version-catalog alias %s in %q: %w", alias, path, err)
 			}
@@ -1048,6 +1064,10 @@ func (gradleVersionCatalogParser) Analyze(path string, content []byte) (sourceAn
 				dependencies = append(dependencies, dep)
 			}
 		}
+	}
+	// Outside gradle/, a filename and section names alone are weak evidence.
+	if !conventional && len(dependencies) == 0 && !hasLibrary {
+		return sourceAnalyzerResult{}, nil
 	}
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }

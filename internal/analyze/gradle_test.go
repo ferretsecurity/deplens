@@ -987,3 +987,14 @@ plugins {
 		}
 	}
 }
+
+func TestGradleCatalogDiscoveryPreservesConventionalDiagnostics(t *testing.T) {
+	parser := gradleVersionCatalogParser{}
+	if _, err := parser.Analyze("gradle/libs.versions.toml", []byte("broken = [")); err == nil {
+		t.Fatal("missing catalog parse error")
+	}
+	result, err := parser.Analyze("tools/custom.versions.toml", []byte("[libraries]\nvalid = 'org.example:one:2'\nother = 'not-a-coordinate'\nurl = 'https://example.org/lib'"))
+	if err != nil || len(result.Dependencies) != 1 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%v: %+v", err, result)
+	}
+}
