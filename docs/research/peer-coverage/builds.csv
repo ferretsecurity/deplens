@@ -189,3 +189,4 @@
 194,8cc21ab2,Read Maven Dependency Plugin artifact items across 23 repositories v180,0,140,93,0,208662,0,32.22,3241
 195,395f1674,Detect Gradle dependencies using Kotlin buildSrc constants across three repositories v181,6,139,139,0,208946,0,30.19,3513
 196,b4217e32,Read Groovy dependency maps exported by five Gradle projects v182,1,169,141,0,209257,0,38.55,3216
+197,a750b935,Detect named Maven POM files across six repositories v183,43,120,90,0,209510,0,42.79,3318
