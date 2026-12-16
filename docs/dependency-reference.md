@@ -1589,7 +1589,10 @@ Groovy maps declared with `def`. Deplens reports their entries under
 `ext.deps`. A `rootProject.ext.deps` map can use unique literal versions
 declared at the start of the script as `rootProject.ext.apiVersion = "2.4"`.
 For an indexed lookup such as `org.example:api:${versions["api"]}`, Deplens
-keeps the name and raw expression and leaves the version unresolved.
+keeps the name and raw expression. A prior flat literal `versions`, `version`
+or `android` map in the same top-level `ext` block can supply a numeric-leading
+version. Ambiguous bindings stay unresolved. In `ext.support`, only entries
+with a resolved indexed `versions` lookup qualify.
 
 ### Kotlin DSL version lookups
 

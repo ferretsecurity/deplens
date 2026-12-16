@@ -1,0 +1,8 @@
+ext {
+    versions = [
+        "ui-core": "1.2.3",
+    ]
+    support = [
+        ui: "org.example:ui:${versions["ui-core"]}",
+    ]
+}

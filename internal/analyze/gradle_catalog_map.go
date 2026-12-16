@@ -7,7 +7,7 @@ import (
 
 var gradleExtraMap = regexp.MustCompile(`(?m)^[ \t]*((?:(?:project|rootProject)\.)?ext\.|def[ \t]+)?([A-Za-z_]\w*)\s*(\+?=)\s*\[`)
 var gradleExtraEntry = regexp.MustCompile(`^([\w.-]+|'[\w.-]+'|"[\w.-]+")\s*:\s*('[\w.-]+:[\w.-]+(?::[\w.+-]+)?'|"[\w.-]+:[\w.-]+(?::[\w.+-]+|:\$[\w.{}]+)?")\s*,?$`)
-var gradleIndexedEntry = regexp.MustCompile(`^([\w.-]+|'[\w.-]+'|"[\w.-]+")\s*:\s*"(([\w.-]+:[\w.-]+):\$\{\w+\[(?:"[\w.-]+"|'[\w.-]+')\]\})",?$`)
+var gradleIndexedEntry = regexp.MustCompile(`^([\w.-]+|'[\w.-]+'|"[\w.-]+")\s*:\s*"(([\w.-]+:[\w.-]+):\$\{(\w+)\[("[\w.-]+"|'[\w.-]+')\]\})",?$`)
 var gradleCatalogExport = regexp.MustCompile(`^(?:rootProject\.)?ext\.(\w+)\s*=\s*(\w+(?:\s*\+\s*\w+)*)\s*;?$`)
 var gradleMapAssignment = regexp.MustCompile(`^(def\s+)?(\w+)\s*\+?=[^=]`)
 var gradleExtBlock = regexp.MustCompile(`^(?:project\.)?ext\s*$`)
@@ -28,6 +28,7 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 	// code masks comments and strings while preserving offsets into cleaned.
 	var blocks []bool
 	var scalarVersions, mapVersions map[string]string
+	var indexedVersions map[string]map[string]string
 	var mapEnd int
 	var identifiers map[string]int
 	declared := map[string]bool{}
@@ -54,6 +55,7 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 					blocks = blocks[:len(blocks)-1]
 					if len(blocks) == 0 {
 						scalarVersions = nil
+						indexedVersions = nil
 					}
 				}
 			case '\n', ';':
@@ -74,7 +76,20 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 			}
 			group = exports[group]
 		}
-		if group != "versions" && !gradleDependencyMapName(group) {
+		direct := len(blocks) == 1 && blocks[0] && prefix == ""
+		if direct && (group == "versions" || group == "version" || group == "android") && identifiers[group] == 1 && code[loc[6]:loc[7]] == "=" {
+			if end := gradleMapEnd(code, loc[1]); end >= 0 {
+				tail, _, _ := strings.Cut(cleaned[end+1:], "\n")
+				if strings.TrimSpace(tail) == "" {
+					if indexedVersions == nil {
+						indexedVersions = make(map[string]map[string]string)
+					}
+					indexedVersions[group] = gradleIndexedVersions(cleaned[loc[1]:end])
+				}
+			}
+		}
+		support := direct && group == "support" && indexedVersions["versions"] != nil
+		if group != "versions" && !gradleDependencyMapName(group) && !support {
 			continue
 		}
 		explicit := loc[2] >= 0
@@ -132,12 +147,25 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 				continue
 			}
 			if indexed := gradleIndexedEntry.FindStringSubmatch(line); indexed != nil {
-				deps = append(deps, DependencyReference{
+				d := DependencyReference{
 					Name: indexed[3], Raw: indexed[2], SourceGroup: "ext." + group,
 					Relationship: RelationshipInconclusive,
 					Attributes:   map[string]string{"alias": strings.Trim(indexed[1], `"'`)},
-				})
-				partial = true
+				}
+				if direct && !appendMap {
+					key := strings.Trim(indexed[5], `"'`)
+					if v := indexedVersions[indexed[4]][key]; v != "" {
+						d.VersionConstraint = normalizeGradleMavenConstraint(v)
+					}
+				}
+				if support && (indexed[4] != "versions" || d.VersionConstraint == "") {
+					continue
+				}
+				deps = append(deps, d)
+				partial = partial || d.VersionConstraint == ""
+				continue
+			}
+			if support {
 				continue
 			}
 			m := gradleExtraEntry.FindStringSubmatch(line)
@@ -171,7 +199,7 @@ func gradleExtraCatalogs(cleaned, code string) ([]DependencyReference, []string)
 			dep.SourceGroup = "ext." + group
 			deps = append(deps, dep)
 		}
-		if partial {
+		if partial && !support {
 			incomplete = append(incomplete, "non-literal or unsupported entries in Gradle dependency map ext."+group)
 		}
 	}
@@ -296,4 +324,27 @@ func gradleRootVersions(cleaned, code string, end int) map[string]string {
 		counts[word]++
 	}
 	return gradleScalarVersions(cleaned[:end], code[:end], counts, "rootProject.ext.")
+}
+
+var gradleIndexedScalar = regexp.MustCompile(`^([a-zA-Z_]\w*|"[\w.-]+"|'[\w.-]+')\s*:\s*("[\w.-]+"|'[\w.-]+'|[0-9]+)$`)
+
+// A computed key or a duplicate could override any earlier entry.
+func gradleIndexedVersions(body string) map[string]string {
+	result := map[string]string{}
+	for entry := range strings.SplitSeq(strings.TrimSuffix(strings.TrimSpace(body), ","), ",") {
+		m := gradleIndexedScalar.FindStringSubmatch(strings.TrimSpace(entry))
+		if m == nil {
+			return nil
+		}
+		key := strings.Trim(m[1], `"'`)
+		if _, ok := result[key]; ok {
+			return nil
+		}
+		v := strings.Trim(m[2], `"'`)
+		if v[0] < '0' || v[0] > '9' {
+			v = ""
+		}
+		result[key] = v
+	}
+	return result
 }

@@ -56,3 +56,14 @@ rootProject.ext.deps = [
 		t.Fatal(d)
 	}
 }
+
+func TestScanGradleIndexedVersions(t *testing.T) {
+	result, err := Scan("../../testdata/gradle-indexed", nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatal(result, err)
+	}
+	d := dependencyByName(t, sourceForPath(t, result, "config.gradle").Dependencies, "org.example:ui")
+	if d.VersionConstraint != "[1.2.3]" || d.SourceGroup != "ext.support" || d.Attributes["alias"] != "ui" || d.Raw != `org.example:ui:${versions["ui-core"]}` {
+		t.Fatal(d)
+	}
+}

@@ -122,3 +122,23 @@ func TestGradleMapExportScope(t *testing.T) {
 		}
 	}
 }
+
+func TestGradleIndexedVersions(t *testing.T) {
+	for _, tc := range []struct{ binding, want string }{
+		{"android = [sdk: 31, api: '2.0']", "[2.0]"},
+		{"android = [api:'2', 'api':'3']", ""},
+		{"android = [api:'2'] + overrides", ""},
+		{"android = [api:'2', other: compute()]", ""},
+		{"android = [api:'2']\nandroid.api = '3'", ""},
+		{"android = [api:'2']\n}\next {", ""},
+	} {
+		script := "ext {\n" + tc.binding + "\n" + `dependencies = [
+  api: "org.example:api:${android['api']}"
+ ]
+}`
+		got, err := (gradleBuildParser{}).Analyze("config.gradle", []byte(script))
+		if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].VersionConstraint != tc.want {
+			t.Errorf("%s: %v %v", tc.binding, got, err)
+		}
+	}
+}
