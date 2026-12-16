@@ -8,6 +8,7 @@ import (
 var (
 	gradleLiteralBinding       = regexp.MustCompile(`^(def\s+|val\s+|ext\.)?([a-zA-Z_]\w*)\s*=\s*("[0-9][\w.-]*"|'[0-9][\w.-]*')\s*;?$`)
 	gradleIndirectWrite        = regexp.MustCompile(`\bsetProperty\s*\(|(?:^|[^.\w])(?:set|put)\s*\(|\b(?:ext|extra)\s*(?:\[|\.\s*(?:set|put)\s*\()`)
+	gradleNamedExtraWrite      = regexp.MustCompile(`^(?:project\.)?ext\.set\(\s*["'](\w+)["']\s*,`)
 	gradleAssignedDependencies = regexp.MustCompile(`^val\s+\w+\s*=\s*dependencies$`)
 	gradleControlStart         = regexp.MustCompile(`\b(?:if|for|while)\s*\(`)
 	gradleControlLine          = regexp.MustCompile(`(?:\b(?:if|for|while)\s*\([^{}]*\)|\belse|\bdo)$`)
@@ -16,8 +17,8 @@ var (
 // Index literal versions by the position of the consuming configuration.
 // A script may use the same interpolation before its declaration or in a
 // sibling block. Masked code keeps comments and strings out of scope tracking.
-func gradleBoundVersions(text, code string, kotlin bool) map[int]string {
-	if !strings.Contains(text, "$") || !strings.Contains(code, "=") {
+func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[string]string) map[int]string {
+	if exports == nil && (!strings.Contains(text, "$") || (len(inherited) == 0 && !strings.Contains(code, "="))) {
 		return nil
 	}
 	counts := map[string]int{}
@@ -40,6 +41,15 @@ func gradleBoundVersions(text, code string, kotlin bool) map[int]string {
 		trimmed := strings.TrimSpace(line)
 		if !kotlin && gradleIndirectWrite.MatchString(line) {
 			indirect = true
+			// A write to a different named extra does not shadow a root version.
+			if inherited != nil {
+				m := gradleNamedExtraWrite.FindStringSubmatch(source)
+				if m == nil || len(gradleIndirectWrite.FindAllStringIndex(line, 2)) != 1 {
+					inherited = nil
+				} else {
+					counts[m[1]]++
+				}
+			}
 		}
 
 		current := stack[len(stack)-1]
@@ -50,10 +60,16 @@ func gradleBoundVersions(text, code string, kotlin bool) map[int]string {
 				switch {
 				case current.name == "ext" && kind == "" && !indirect:
 					stack[len(stack)-2].values[key] = value
+					if exports != nil {
+						exports[key] = value
+					}
 				case current.name != "ext" && ((!kotlin && kind == "def") || (kotlin && kind == "val" && literal[0] == '"')):
 					current.values[key] = value
 				case !kotlin && !indirect && kind == "ext." && (current.name == "root" || current.name == "buildscript"):
 					current.values[key] = value
+					if exports != nil {
+						exports[key] = value
+					}
 				}
 			}
 			if current.name == "dependencies" && strings.Contains(source, "$") {
@@ -65,6 +81,9 @@ func gradleBoundVersions(text, code string, kotlin bool) map[int]string {
 						value := current.values[key]
 						if value == "" && (!indirect || kotlin) {
 							value = stack[len(stack)-2].values[key]
+						}
+						if value == "" && len(stack) == 2 && counts[key] == 0 {
+							value = inherited[key]
 						}
 						if value != "" {
 							versions[offset+loc[2]] = value
@@ -99,6 +118,7 @@ func gradleBoundVersions(text, code string, kotlin bool) map[int]string {
 				stack = append(stack, child)
 			case '}':
 				if len(stack) == 1 {
+					clear(exports)
 					return nil
 				}
 				stack = stack[:len(stack)-1]
@@ -109,6 +129,9 @@ func gradleBoundVersions(text, code string, kotlin bool) map[int]string {
 			control = parens > 0 && (control || gradleControlStart.MatchString(trimmed))
 		}
 		offset += len(line) + 1
+	}
+	if indirect || len(stack) != 1 || parens != 0 {
+		clear(exports)
 	}
 	if len(stack) != 1 {
 		return nil

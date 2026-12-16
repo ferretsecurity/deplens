@@ -226,12 +226,14 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	var catalogRules, propertyRules []int
 	var propertyFiles []string
 	properties := gradlePropertyUses{}
+	inheritance := &gradleInheritance{root: parentRoot, projects: make(map[string]gradleProjectExtras)}
 	ruleset.detectors = slices.Clone(ruleset.detectors)
 	for index := range ruleset.detectors {
 		switch parser := ruleset.detectors[index].Analyzer.(type) {
 		case gradleBuildParser:
 			parser.uses = uses
 			parser.properties = properties
+			parser.inheritance = inheritance
 			ruleset.detectors[index].Analyzer = parser
 		case gradlePropertiesParser:
 			propertyRules = append(propertyRules, index)

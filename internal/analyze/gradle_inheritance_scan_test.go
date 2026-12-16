@@ -1,0 +1,75 @@
+package analyze
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestGradleInheritedVersions(t *testing.T) {
+	result, err := Scan("../../testdata/gradle/inheritance", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "app/build.gradle")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 2 {
+		t.Fatal(s)
+	}
+	for _, tc := range []struct{ name, raw, version string }{
+		{"org.example:codec", "org.example:codec:$codecVersion", "[2.4.0]"},
+		{"org.example:client", "org.example:client:${clientVersion}", "[1.3.0]"},
+	} {
+		d := dependencyByName(t, s.Dependencies, tc.name)
+		if d.Raw != tc.raw || d.VersionConstraint != tc.version {
+			t.Fatal(d)
+		}
+	}
+}
+
+func TestGradleInheritanceBoundaries(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	const use = "dependencies {\n implementation \"org.example:codec:$codecVersion\"\n}"
+	const root = "ext.codecVersion = '2.4.0'\n"
+	for _, tc := range []struct{ name, path, content string }{
+		{"other project", "settings.gradle", "include ':other'"},
+		{"comment", "settings.gradle", "// include ':app'"},
+		{"conditional", "settings.gradle", "if (enabled)\ninclude ':app'"},
+		{"remapped", "settings.gradle", "include ':app'\nproject(':app').projectDir=file('other')"},
+		{"nested build", "app/settings.gradle", ""},
+		{"local properties", "app/gradle.properties", "codecVersion=3.0"},
+		{"escaped property key", "gradle.properties", "codec\\u0056ersion=3.0"},
+		{"root properties", "gradle.properties", "codecVersion=3.0"},
+		{"local variable", "app/build.gradle", "def codecVersion = lookup()\n" + use},
+		{"private variable", "build.gradle", "def codecVersion = '2.4.0'"},
+		{"conflict", "build.gradle", root + "apply from: 'versions.gradle'"},
+		{"conditional definition", "build.gradle", "if (enabled)\n" + root},
+		{"conditional application", "build.gradle", "if (enabled) {\napply from: 'versions.gradle'\n}"},
+		{"computed", "build.gradle", root + " + suffix"},
+		{"shadowed inherited extra", "app/build.gradle", "project.ext.set('codecVersion', lookup())\n" + use},
+		{"computed extra key", "app/build.gradle", "project.ext.set(key, lookup())\n" + use},
+		{"indirect write", "build.gradle", root + "ext['codecVersion'] = getVersion()"},
+		{"buildscript dependency", "app/build.gradle", "buildscript {\n" + use + "\n}"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.Mkdir(filepath.Join(dir, "app"), 0755); err != nil {
+				t.Fatal(err)
+			}
+			files := map[string]string{"settings.gradle": "include ':app'", "build.gradle": root, "app/build.gradle": use, "versions.gradle": "ext.codecVersion = '3.0'"}
+			files[tc.path] = tc.content
+			for p, body := range files {
+				if err := os.WriteFile(filepath.Join(dir, p), []byte(body), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			result, err := Scan(dir, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s := sourceForPath(t, result, "app/build.gradle")
+			if d := dependencyByName(t, s.Dependencies, "org.example:codec"); d.VersionConstraint != "" {
+				t.Fatal(d)
+			}
+		})
+	}
+}

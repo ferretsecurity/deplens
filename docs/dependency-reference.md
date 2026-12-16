@@ -836,6 +836,13 @@ Groovy `def`, `ext.key` and `ext { ... }` assignments and Kotlin `val`
 declarations in the same file. It keeps buildscript and project dependencies
 separate. Computed or ambiguous assignments leave the version unresolved.
 
+Directory scans also resolve literal Groovy extra properties from the root
+`build.gradle` or a directly applied sibling script. For example, when
+`settings.gradle` includes `:app`, a root `ext.codecVersion = '2.4.0'` can
+supply the same constraint in `app/build.gradle`. This applies to project
+dependencies only. A nested build, a conflicting property or an ambiguous
+module mapping can prevent resolution.
+
 ### Gradle project properties
 
 A directory scan can link `codecVersion = 2.4.0` in the build root’s

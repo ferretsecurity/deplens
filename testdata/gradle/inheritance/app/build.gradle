@@ -1,0 +1,5 @@
+project.ext.set("archivesBaseName", name)
+dependencies {
+    implementation "org.example:codec:$codecVersion"
+    api "org.example:client:${clientVersion}"
+}

@@ -21,6 +21,7 @@ type gradleBuildParser struct {
 	requireDependencies bool
 	uses                gradleBuildSrcUses
 	properties          gradlePropertyUses
+	inheritance         *gradleInheritance
 }
 type gradleLockParser struct{}
 type gradleVersionCatalogParser struct{}
@@ -91,7 +92,13 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 			p.uses.record(filepath.ToSlash(rel), code, segments)
 		}
 	}
-	literalVersions := gradleBoundVersions(cleaned, code, strings.HasSuffix(path, ".gradle.kts"))
+	var inherited map[string]string
+	if p.inheritance != nil && filepath.Base(path) == "build.gradle" && strings.Contains(cleaned, "$") {
+		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) {
+			inherited = p.inheritance.versions(rel)
+		}
+	}
+	literalVersions := gradleBoundVersions(cleaned, code, strings.HasSuffix(path, ".gradle.kts"), inherited, nil)
 	var propertyUses []gradlePropertyUse
 	dependencies := gradlePlugins(cleaned, code, strings.HasSuffix(path, ".gradle.kts"))
 	seen := make(map[string]struct{})
