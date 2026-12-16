@@ -1760,6 +1760,11 @@ paths and requires the version directory and filename to agree. Each direct buil
 reference records its property in `source_group` and the URL in `attributes.source_url`.
 The scanner never downloads the artifacts.
 
+When `wrapperUrl` is absent or empty, a literal `wrapperVersion=3.3.4` declares
+a direct build dependency on `org.apache.maven.wrapper:maven-wrapper`. Its
+`raw` and `version` fields contain `3.3.4`, and `source_group` is `wrapperVersion`.
+A nonempty `wrapperUrl` takes precedence even if its format is unsupported.
+
 ## Pipenv manifests
 
 In a `Pipfile`, literal package names with string version constraints in

@@ -22,3 +22,21 @@ func TestScanMavenWrapper(t *testing.T) {
 		delete(want, d.Name)
 	}
 }
+
+func TestScanMavenWrapperScriptOnlyProperties(t *testing.T) {
+	result, err := Scan("../../testdata/java/maven-tool/script-only", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, ".mvn/wrapper/maven-wrapper.properties")
+	if len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatal(s)
+	}
+	d := dependencyByName(t, s.Dependencies, "org.apache.maven.wrapper:maven-wrapper")
+	if d.Version != "3.3.4" || d.Raw != d.Version || d.PackageType != "maven" || d.SourceGroup != "wrapperVersion" || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect || d.Attributes["source_url"] != "" {
+		t.Fatal(d)
+	}
+	if dependencyByName(t, s.Dependencies, "org.apache.maven:apache-maven").Version != "3.9.9" {
+		t.Fatal(s)
+	}
+}

@@ -15,3 +15,28 @@ func TestMavenWrapperCoordinates(t *testing.T) {
 		}
 	}
 }
+
+func TestMavenWrapperVersionProperty(t *testing.T) {
+	for _, tc := range []struct{ body, want string }{
+		{"wrapperVersion=3.3.4", "3.3.4"},
+		{"wrapperVersion=3.3.1\nwrapperVersion : 3.3.\\\n 2", "3.3.2"},
+		{"wrapperVersion 3.3.4\n# wrapperUrl=ignored", "3.3.4"},
+		{"wrapperVersion=3.3.4\nwrapperUrl=custom.jar", ""},
+		{"wrapperVersion=3.3.4\nwrapperVersion=${version}", ""},
+		{"wrapperVersion=3.3.4-preview.1", "3.3.4-preview.1"},
+		{"wrapperVersion=latest", ""},
+		{"!wrapperVersion=3.3.2", ""},
+	} {
+		got, err := (mavenWrapperParser{}).Analyze("", []byte(tc.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.want == "" {
+			if len(got.Dependencies) != 0 {
+				t.Fatal(tc, got)
+			}
+		} else if len(got.Dependencies) != 1 || got.Dependencies[0].Version != tc.want {
+			t.Fatal(tc, got)
+		}
+	}
+}

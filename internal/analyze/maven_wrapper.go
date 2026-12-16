@@ -14,6 +14,7 @@ func newMavenWrapperParser(mavenWrapperConfig) (sourceAnalyzer, error) {
 }
 
 var mavenWrapperProperty = regexp.MustCompile(`^wrapperUrl(?:[ \t]*[=:][ \t]*|[ \t]+)(.*)$`)
+var mavenWrapperVersionProperty = regexp.MustCompile(`^wrapperVersion(?:[ \t]*[=:][ \t]*|[ \t]+)(.*)$`)
 var mavenWrapperVersion = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?$`)
 
 func (mavenWrapperParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
@@ -24,6 +25,15 @@ func (mavenWrapperParser) Analyze(_ string, content []byte) (sourceAnalyzerResul
 		pattern *regexp.Regexp
 	}{{"distributionUrl", wrapperDistributionProperty}, {"wrapperUrl", mavenWrapperProperty}} {
 		raw := strings.ReplaceAll(javaProperty(content, prop.pattern), `\:`, ":")
+		if prop.key == "wrapperUrl" && raw == "" {
+			version := javaProperty(content, mavenWrapperVersionProperty)
+			if mavenWrapperVersion.MatchString(version) {
+				deps = append(deps, DependencyReference{
+					Name: "org.apache.maven.wrapper:maven-wrapper", Raw: version, Version: version,
+					SourceGroup: "wrapperVersion", Scope: ScopeBuild, Relationship: RelationshipDirect,
+				})
+			}
+		}
 		if raw == "" {
 			continue
 		}

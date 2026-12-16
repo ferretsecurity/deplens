@@ -158,7 +158,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `java-gradle-buildsrc` | `version-catalog` | `declaration, constraint` | `gradle-buildsrc` | select, recognize, extract, normalize, relate |
 | `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
 | `java-gradle-wrapper` | `tool-config` | `configuration` | `gradle-wrapper` | select, recognize, extract, normalize, relate |
-| `java-maven-wrapper` | `tool-config` | `configuration` | `maven-wrapper` | select, recognize, extract, normalize, relate |
+| `java-maven-wrapper` | `tool-config` | `configuration` | `maven-wrapper` | select, recognize, extract Maven and wrapper URLs and literal wrapper versions, normalize, relate |
 | `java-maven-wrapper-script` | `tool-config` | `configuration` | `maven-wrapper-script` | select, recognize, extract Maven Wrapper script version |
 | `meteor-package` | `manifest` | `declaration, constraint` | `meteor-package` | select, recognize, extract npm dependencies from Meteor package definitions |
 | `kotlin-script` | `manifest` | `declaration, constraint` | `kotlin-script` | select, recognize, extract Maven dependencies from Kotlin script annotations |
