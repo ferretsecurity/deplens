@@ -266,6 +266,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `skaffold-images` | `deployment-definition` | `declaration, configuration` | `skaffold-images` | select, recognize, extract, normalize, relate |
 | `kubernetes-images` | `deployment-definition` | `declaration, configuration` | `kubernetes-images` | select, recognize, extract, normalize, relate |
 | `helm-values` | `deployment-definition` | `declaration, configuration` | `helm-values` | select, recognize, extract, normalize, relate |
+| [`devbox`](docs/dependency-reference.md#devbox) | `tool-config` | `configuration, constraint` | `devbox` | extract Devbox packages and literal flake selectors |
 | [`quadlet`](docs/dependency-reference.md#podman-quadlet) | `deployment-definition` | `declaration, configuration` | `quadlet` | extract container images and local unit references |
 | `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |
 | `docker-compose-directory` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |

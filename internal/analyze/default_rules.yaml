@@ -1205,6 +1205,13 @@ rules:
     filename-regex: '(?i)^((Dockerfile|Containerfile)([._-].+)?|.+\.Dockerfile)$'
     analyzer:
       type: dockerfile
+  - id: devbox
+    package-type: generic
+    form: tool-config
+    roles: [configuration, constraint]
+    filename-regex: '^devbox[.]json$'
+    analyzer:
+      type: devbox
   - id: quadlet
     package-type: docker
     form: deployment-definition

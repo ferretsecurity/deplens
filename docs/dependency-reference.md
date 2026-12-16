@@ -1641,3 +1641,12 @@ A local unit name such as `cache.build` or `base.image` produces a generic
 runtime dependency with path origin and `attributes.source_path`. Deplens
 does not follow the link or infer an image from it. Dynamic and multiline
 image values produce diagnostics.
+
+## Devbox
+
+In `devbox.json`, the `packages` list or object declares direct development dependencies.
+A list entry such as `python@3.12` and an object entry such as `"python": {"version": "3.12"}`
+both produce the name `python`, raw value `python@3.12` and version constraint `3.12`.
+An empty or omitted version leaves the constraint unset. Literal `path:` and `github:` flake
+selectors retain their full names including the output fragment. The path or Git source
+before the fragment appears in `source_path` or `source_url`. No flakes or shell hooks run.
