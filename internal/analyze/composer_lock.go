@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 type composerLockParser struct{}
@@ -33,43 +34,17 @@ func (p composerLockParser) Analyze(path string, content []byte) (sourceAnalyzer
 		return sourceAnalyzerResult{}, nil
 	}
 
-	dependencies := composerLockDependencies(
-		composerLockDependencyGroup{Name: "packages", Packages: file.Packages},
-		composerLockDependencyGroup{Name: "packages-dev", Packages: file.PackagesDev},
-	)
-	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete},
-		}, nil
+	groups := []composerLockDependencyGroup{
+		{Name: "packages", Packages: file.Packages},
+		{Name: "packages-dev", Packages: file.PackagesDev},
 	}
-
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Recognized:   true,
-		Analysis:     SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
-	}, nil
-}
-
-type composerLockDependencyGroup struct {
-	Name     string
-	Packages []composerLockPackage
-}
-
-func composerLockDependencies(groups ...composerLockDependencyGroup) []DependencyReference {
-	if len(groups) == 0 {
-		return nil
-	}
-
-	values := make([]DependencyReference, 0)
+	var values []DependencyReference
+	var incomplete []string
 	for _, group := range groups {
-		if group.Name == "" {
-			continue
-		}
-
 		seen := make(map[string]struct{})
-		for _, pkg := range group.Packages {
-			if pkg.Name == "" {
+		for i, pkg := range group.Packages {
+			if strings.TrimSpace(pkg.Name) == "" {
+				incomplete = append(incomplete, fmt.Sprintf("%s[%d]: missing package name", group.Name, i))
 				continue
 			}
 
@@ -94,10 +69,6 @@ func composerLockDependencies(groups ...composerLockDependencyGroup) []Dependenc
 		}
 	}
 
-	if len(values) == 0 {
-		return nil
-	}
-
 	slices.SortFunc(values, func(a, b DependencyReference) int {
 		if a.SourceGroup == b.SourceGroup {
 			switch {
@@ -114,5 +85,10 @@ func composerLockDependencies(groups ...composerLockDependencyGroup) []Dependenc
 		}
 		return 1
 	})
-	return values
+	return semanticAnalyzerResult(values, incomplete), nil
+}
+
+type composerLockDependencyGroup struct {
+	Name     string
+	Packages []composerLockPackage
 }
