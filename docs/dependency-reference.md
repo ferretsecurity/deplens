@@ -1618,3 +1618,13 @@ can still be reported with partial extraction and a diagnostic.
 
 In `ci/` and `gitlab-ci-config/`, fallback rules require a valid component
 before treating other YAML filenames as GitLab CI pipelines.
+
+## Woodpecker CI
+
+Deplens reads `.woodpecker.yml`, `.woodpecker.yaml` and YAML files directly
+inside `.woodpecker/`. It extracts Docker images from jobs in `steps`,
+`services`, `clone` and the older `pipeline` section. These are direct build
+dependencies. The `source_group` identifies the field, for example
+`steps[0].image` or `services.db.image`. Tags stay in `version` and digests
+in `attributes.digest`. A variable in an image produces a diagnostic and no
+inferred package name or version.
