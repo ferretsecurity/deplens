@@ -171,3 +171,4 @@
 176,bd2ca511,Detect Devbox packages and flake selectors (222 of 277 gains in one repository) v160,64,179,34,0,202819,0,30.51,3193
 177,aee9096e,Detect repository presets in Renovate extends arrays across 109 repositories v161,109,112,1,0,203041,0,35.11,3331
 178,3a018e5d,Detect .NET and MSBuild SDK constraints in global.json across 116 repositories v162,210,265,185,0,203701,0,26.65,3202
+179,53bd1793,Extract .NET tool constraints from 58 manifests across 50 repositories v163,6,108,104,0,203919,0,25.38,3297
