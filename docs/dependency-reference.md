@@ -1009,6 +1009,23 @@ Both analyzers report registry declarations as direct runtime references.
 They preserve constraints without resolving versions. Unsupported Git
 overrides and dynamic module declarations produce diagnostics.
 
+## Partial Dockerfile declarations
+
+For `FROM registry.example.org/team/app:${RELEASE}-slim` with an unknown
+`RELEASE`, Deplens reports `registry.example.org/team/app` and keeps the original
+expression in `raw`. It leaves the version empty and reports incomplete
+extraction. A variable in the repository name or registry port prevents
+this inference. A literal repository in a leading `COPY --from=` flag with a
+Jinja tag such as `tool:{{ release.tag }}` also retains its name and raw
+expression without a version.
+
+If a Mustache environment placeholder or a Jinja conditional inside a
+continued `ENV` breaks parsing, Deplens retries without those template lines.
+It can read literal package names before a Mustache list section in a
+`RUN` command. Bare image names in recovered Jinja fragments may refer to
+stages in another file, so Deplens skips them. It never renders templates
+or executes shell commands.
+
 ## Dockerfile syntax images
 
 Names such as `ci.Containerfile`, `DockerfileDev` and `Containerfile2` require a parsed `FROM` instruction. Only comments, blank lines and `ARG` instructions may precede the first stage. This keeps embedded examples in source files out of the scan.

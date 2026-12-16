@@ -57,6 +57,13 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		compact := dockerTemplateValue.ReplaceAll(content, []byte("{{$1}}"))
 		tree, err = parser.Parse(bytes.NewReader(compact))
 	}
+	recovered := false
+	if err != nil && (bytes.Contains(content, []byte("{{")) || bytes.Contains(content, []byte("{%"))) {
+		if clean := dockerTemplateEnvironment(content); !bytes.Equal(clean, content) {
+			tree, err = parser.Parse(bytes.NewReader(clean))
+			recovered = true
+		}
+	}
 	if err != nil {
 		if requireStage {
 			return sourceAnalyzerResult{}, nil
@@ -73,6 +80,9 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		return dockerfileParseFailure(content, fmt.Errorf("parse Dockerfile %q: unterminated line continuation", path))
 	}
 
+	// A Jinja fragment can inherit stages from a different template.
+	// Treat bare names as ambiguous when recovering from a parse failure.
+	fragment := recovered && bytes.Contains(content, []byte("{%"))
 	args := make(map[string]string)
 	stages := make(map[string]struct{})
 	images := make([]DependencyReference, 0)
@@ -87,6 +97,9 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	customShell := false
 	stageShells := make(map[string]bool)
 	incomplete := make([]string, 0)
+	if recovered {
+		incomplete = append(incomplete, "Dockerfile ENV contains template fields")
+	}
 	finalImageIndex := -1
 	// BuildKit merges per-instruction check directives into this configuration.
 	lint := linter.New(&linter.Config{})
@@ -99,25 +112,43 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		}
 		switch command {
 		case "FROM":
-			// A simple Go template field identifies a stage boundary without
+			// A simple template field identifies a stage boundary without
 			// identifying the image. Keep the alias for later COPY instructions.
+			var stageMatch []string
 			if template {
-				if m := dockerTemplateStage.FindStringSubmatch(node.Original); m != nil {
-					requireStage = false
-					currentStage = strings.ToLower(m[1])
-					if currentStage != "" {
-						stages[currentStage] = struct{}{}
-					}
-					customShell = false
-					stageShells[currentStage] = false
-					packageStages = dockerPackageStages{}
-					finalImageIndex = -1
-					incomplete = append(incomplete, fmt.Sprintf("Dockerfile FROM line %d contains a template field", node.StartLine))
-					continue
+				stageMatch = dockerTemplateStage.FindStringSubmatch(node.Original)
+			}
+			if stageMatch == nil && strings.Contains(node.Original, "{{") {
+				stageMatch = dockerJinjaStage.FindStringSubmatch(node.Original)
+			}
+			if stageMatch != nil {
+				requireStage = false
+				currentStage = strings.ToLower(stageMatch[1])
+				if currentStage != "" {
+					stages[currentStage] = struct{}{}
 				}
+				customShell = false
+				stageShells[currentStage] = false
+				packageStages = dockerPackageStages{}
+				finalImageIndex = -1
+				incomplete = append(incomplete, fmt.Sprintf("Dockerfile FROM line %d contains a template field", node.StartLine))
+				continue
 			}
 			imageFlag = "--platform="
 		case "COPY":
+			if strings.Contains(node.Original, "{{") && slices.ContainsFunc(node.Flags, func(f string) bool { return strings.HasPrefix(f, "--from=") && strings.Contains(f, "{{") }) {
+				incomplete = append(incomplete, "Dockerfile COPY contains a template field")
+				// BuildKit splits a spaced template tag at the first blank.
+				if m := dockerJinjaCopy.FindStringSubmatch(node.Original); m != nil && dockerValidRepository(m[2]) != "" {
+					dep, _ := dockerImageDependency(m[2])
+					dep.Raw = m[1]
+					dep.SourceGroup = "COPY --from"
+					dep.Relationship = RelationshipDirect
+					dep.Scope = ScopeBuild
+					copyImages = append(copyImages, dep)
+				}
+				continue
+			}
 			imageFlag = "--from="
 		case "ENV":
 			packageStages.env(node.Original)
@@ -128,9 +159,16 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			stageShells[currentStage] = customShell
 			continue
 		case "RUN":
-			if template && strings.Contains(node.Original, "{{") {
+			if (template || recovered) && strings.Contains(node.Original, "{{") {
 				incomplete = append(incomplete, fmt.Sprintf("Dockerfile RUN line %d contains a template action", node.StartLine))
-				continue
+				if !recovered || node.Next == nil || node.Attributes["json"] || len(node.Heredocs) > 0 {
+					continue
+				}
+				prefix := dockerRunPrefix(node.Next.Value)
+				if prefix == "" {
+					continue
+				}
+				node.Next.Value = prefix
 			}
 			if customShell && !node.Attributes["json"] {
 				if npmCommandWarningHint.MatchString(node.Original) {
@@ -194,22 +232,26 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			packageStages.from(rawImage, currentStage)
 			customShell = stageShells[strings.ToLower(image)]
 			stageShells[currentStage] = customShell
-			if unresolved {
-				finalImageIndex = -1
+			if unresolved || recovered && strings.Contains(rawImage, "{{") {
+				unresolved = true
 				incomplete = append(incomplete, fmt.Sprintf("Dockerfile FROM image contains unresolved interpolation: %s", rawImage))
-				if stage != "" {
-					stages[strings.ToLower(stage)] = struct{}{}
+				image = dockerLiteralRepository(rawImage)
+				if image == "" {
+					finalImageIndex = -1
+					if stage != "" {
+						stages[strings.ToLower(stage)] = struct{}{}
+					}
+					continue
 				}
-				continue
 			}
-			if strings.EqualFold(image, "scratch") {
+			if strings.EqualFold(image, "scratch") || fragment && !unresolved && !strings.ContainsAny(image, "/:@") {
 				finalImageIndex = -1
 				if stage != "" {
 					stages[strings.ToLower(stage)] = struct{}{}
 				}
 				continue
 			}
-			if _, isPriorStage := stages[strings.ToLower(image)]; isPriorStage {
+			if _, isPriorStage := stages[strings.ToLower(image)]; !unresolved && isPriorStage {
 				finalImageIndex = -1
 				if stage != "" {
 					stages[strings.ToLower(stage)] = struct{}{}
@@ -221,6 +263,9 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				finalImageIndex = -1
 				incomplete = append(incomplete, fmt.Sprintf("Dockerfile FROM image could not be parsed: %s", rawImage))
 				continue
+			}
+			if unresolved {
+				dependency.Raw = rawImage
 			}
 			dependency.SourceGroup = "FROM"
 			dependency.Relationship = RelationshipDirect
@@ -242,7 +287,7 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			finalImageIndex = len(images) - 1
 		case *instructions.CopyCommand:
 			rawSource := strings.Trim(cmd.From, `"'`)
-			if rawSource == "" {
+			if rawSource == "" || fragment && !strings.ContainsAny(rawSource, "/:@") {
 				continue
 			}
 			source, unresolved := resolveDockerVariables(rawSource, args)

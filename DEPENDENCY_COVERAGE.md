@@ -30,7 +30,7 @@ Terraform and OpenTofu scans recognize static Helm chart names and optional vers
 
 The gemspec detector reads literal dependency names including Ruby `%q` forms and skips commands and file globs. See [Ruby gemspec literals](docs/dependency-reference.md#ruby-gemspec-literals).
 
-Deplens recognizes `*.Containerfile` and attached uppercase or numeric suffixes such as `DockerfileBuilder` and `Containerfile2` when they contain a build stage. The Dockerfile detector reports literal BuildKit syntax images as build dependencies and accepts instruction-level check directives. Files ending in `.go` with a Go package declaration are skipped even when their names match a Dockerfile pattern.
+Deplens recognizes `*.Containerfile` and attached uppercase or numeric suffixes such as `DockerfileBuilder` and `Containerfile2` when they contain a build stage. Deplens keeps [literal image names and package declarations](docs/dependency-reference.md#partial-dockerfile-declarations) when some Dockerfile values are dynamic. The Dockerfile detector reports literal BuildKit syntax images as build dependencies and accepts instruction-level check directives. Files ending in `.go` with a Go package declaration are skipped even when their names match a Dockerfile pattern.
 
 For GitHub Actions files with multiple YAML documents, deplens analyzes the first workflow normally and reports literal step actions from later documents with a partial extraction warning.
 
