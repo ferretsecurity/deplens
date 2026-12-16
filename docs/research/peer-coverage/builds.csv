@@ -187,3 +187,4 @@
 192,42f661a5,Read apt packages after standalone shell comments across two repositories v178,0,133,0,0,208315,0,32.28,3221
 193,c1230348,Read chronic package commands in one Dockerfile v179,0,114,0,0,208429,0,29.08,3220
 194,8cc21ab2,Read Maven Dependency Plugin artifact items across 23 repositories v180,0,140,93,0,208662,0,32.22,3241
+195,395f1674,Detect Gradle dependencies using Kotlin buildSrc constants across three repositories v181,6,139,139,0,208946,0,30.19,3513
