@@ -269,7 +269,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `skaffold-images` | `deployment-definition` | `declaration, configuration` | `skaffold-images` | select, recognize, extract, normalize, relate |
 | `kubernetes-images` | `deployment-definition` | `declaration, configuration` | `kubernetes-images` | select, recognize, extract, normalize, relate |
 | `helm-values` | `deployment-definition` | `declaration, configuration` | `helm-values` | select, recognize, extract, normalize, relate |
-| [`renovate-config`](docs/dependency-reference.md#renovate-presets) | `tool-config` | `configuration, declaration` | `renovate-config` | extract Git repository presets from extends |
+| [`renovate-config`](docs/dependency-reference.md#renovate-presets) | `tool-config` | `configuration, declaration` | `renovate-config` | extract Git repository presets from extends in JSON, JSONC and a JSON5 subset |
 | [`devbox`](docs/dependency-reference.md#devbox) | `tool-config` | `configuration, constraint` | `devbox` | extract Devbox packages and literal flake selectors |
 | [`quadlet`](docs/dependency-reference.md#podman-quadlet) | `deployment-definition` | `declaration, configuration` | `quadlet` | extract container images and local unit references |
 | `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | extract images and [conditional defaults](docs/dependency-reference.md#compose-variants) |

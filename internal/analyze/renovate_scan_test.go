@@ -24,3 +24,14 @@ func TestScanRenovatePresets(t *testing.T) {
 		t.Fatal(local)
 	}
 }
+
+func TestScanRenovateJSON5(t *testing.T) {
+	result, err := Scan("../../testdata/renovate-json5", nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatal(result, err)
+	}
+	s := sourceForPath(t, result, "renovate.json5")
+	if s.Detector != "renovate-config" || len(s.Dependencies) != 2 || dependencyByName(t, s.Dependencies, "team/config").Attributes["preset"] != "base" || dependencyByName(t, s.Dependencies, "org/config").Attributes["source_path"] != "go" {
+		t.Fatal(s)
+	}
+}

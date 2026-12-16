@@ -12,8 +12,8 @@ func newRenovateParser(struct{}) (sourceAnalyzer, error) { return renovateParser
 
 var renovatePreset = regexp.MustCompile(`^(github|gitlab|local)>([a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)+)(?::([a-zA-Z0-9_.-]+)|//([a-zA-Z0-9_./-]+))?(?:#([a-zA-Z0-9_./+-]+))?$`)
 
-func (renovateParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
-	data, err := normalizeJSONC(content)
+func (renovateParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	data, err := normalizeJSONConfig(content, strings.HasSuffix(path, ".json5"))
 	var config map[string]json.RawMessage
 	var presets []any
 	if err != nil || json.Unmarshal(data, &config) != nil || json.Unmarshal(config["extends"], &presets) != nil {
