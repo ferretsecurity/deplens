@@ -64,7 +64,15 @@ type mavenCoordinate struct {
 	Version    string `xml:"version"`
 }
 
+type mavenProcessorPaths struct {
+	Paths                    []mavenDependency `xml:"path"`
+	ProcessorPaths           []mavenDependency `xml:"processorPath"`
+	AnnotationProcessorPaths []mavenDependency `xml:"annotationProcessorPath"`
+}
+
 type mavenBuildDeclaration struct {
+	Processors          []mavenProcessorPaths `xml:"configuration>annotationProcessorPaths"`
+	ExecutionProcessors []mavenProcessorPaths `xml:"executions>execution>configuration>annotationProcessorPaths"`
 	mavenCoordinate
 	Dependencies []mavenDependency `xml:"dependencies>dependency"`
 }
@@ -394,8 +402,16 @@ func appendMavenBuildReferences(dependencies []DependencyReference, incomplete [
 		}
 		start := len(dependencies)
 		dependencies, incomplete = appendMavenReference(dependencies, incomplete, value.mavenCoordinate, dependency, properties)
-		if includeDependencies && len(value.Dependencies) > 0 && len(dependencies) > start {
-			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, value.Dependencies, group+".dependencies", relationship, dependencies[start].Name, properties, nil)
+		if !includeDependencies || len(dependencies) == start {
+			continue
+		}
+		plugin := dependencies[start].Name
+		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, value.Dependencies, group+".dependencies", relationship, plugin, properties, nil)
+		if plugin == "org.apache.maven.plugins:maven-compiler-plugin" {
+			for _, paths := range slices.Concat(value.Processors, value.ExecutionProcessors) {
+				processors := slices.Concat(paths.Paths, paths.ProcessorPaths, paths.AnnotationProcessorPaths)
+				dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, processors, group+".annotationProcessorPaths", relationship, plugin, properties, nil)
+			}
 		}
 	}
 	return dependencies, incomplete

@@ -622,6 +622,8 @@ a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
 | `build.pluginManagement` | `inconclusive` | `build` |
 | `build.plugins.dependencies` | `direct` | `build` |
 | `build.pluginManagement.dependencies` | `inconclusive` | `build` |
+| `build.plugins.annotationProcessorPaths` | `direct` | `build` |
+| `build.pluginManagement.annotationProcessorPaths` | `inconclusive` | `build` |
 | `reporting.plugins` | `direct` | `build` |
 | `build.extensions` (project only) | `direct` | `build` |
 
@@ -644,6 +646,12 @@ only to project and profile dependencies.
 A dependency declared inside a build plugin carries the owning plugin's
 `groupId:artifactId` in `attributes.maven_plugin`. Its normalized scope is
 `build` even when the dependency declares a Maven scope such as `test`.
+
+For the Maven Compiler Plugin, Deplens also reads `annotationProcessorPaths`
+from plugin and execution configurations. It recognizes `path`, `processorPath`
+and `annotationProcessorPath` entries. Each processor carries the owning plugin
+in `attributes.maven_plugin`. Explicit versions use the current profile and
+project properties. Omitted versions remain unspecified.
 
 For plugins, an omitted `groupId` defaults to `org.apache.maven.plugins`.
 A plugin without a declared version has no version constraint. Deplens reports

@@ -448,3 +448,34 @@ func TestMavenParentBuildReference(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestMavenCompilerProcessorContexts(t *testing.T) {
+	const config = `<configuration><annotationProcessorPaths>
+ <processorPath><groupId>demo</groupId><artifactId>proc</artifactId><version>${v}</version><classifier>extra</classifier></processorPath>
+ <annotationProcessorPath><groupId>demo</groupId><artifactId>bare</artifactId></annotationProcessorPath>
+ <ignored><groupId>demo</groupId><artifactId>wrong</artifactId></ignored>
+ </annotationProcessorPaths></configuration>`
+	const compiler = "<artifactId>maven-compiler-plugin</artifactId>"
+	plugins := "<plugin>" + compiler + config + "</plugin><plugin><groupId>other</groupId>" + compiler + config + "</plugin><plugin><artifactId>other</artifactId>" + config + "</plugin>"
+	pom := `<project><properties><v>1</v></properties><profiles><profile><id>docs</id><properties><v>2</v></properties><build><pluginManagement><plugins>` + plugins + `</plugins></pluginManagement></build></profile></profiles><reporting><plugins><plugin>` + compiler + config + `</plugin></plugins></reporting></project>`
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+	if err != nil || len(result.Dependencies) != 6 {
+		t.Fatal(result, err)
+	}
+	got := map[string]string{}
+	for _, d := range result.Dependencies {
+		if !strings.HasPrefix(d.Name, "demo:") {
+			continue
+		}
+		if d.Relationship != RelationshipInconclusive || d.Scope != ScopeBuild || d.SourceGroup != "profiles.docs.build.pluginManagement.annotationProcessorPaths" || d.Attributes["conditional"] != "true" || d.Attributes["maven_plugin"] != "org.apache.maven.plugins:maven-compiler-plugin" {
+			t.Fatal(d)
+		}
+		if d.Name == "demo:proc" && d.Attributes["classifier"] != "extra" {
+			t.Fatal(d)
+		}
+		got[d.Name] = d.VersionConstraint
+	}
+	if !reflect.DeepEqual(got, map[string]string{"demo:proc": "[2]", "demo:bare": ""}) {
+		t.Fatal(got)
+	}
+}

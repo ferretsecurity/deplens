@@ -467,3 +467,14 @@ func TestScanMavenMissingGrandparentKeepsParentDependencies(t *testing.T) {
 		t.Fatalf("unavailable parent = %+v", empty)
 	}
 }
+
+func TestScanMavenCompilerExecutionProcessor(t *testing.T) {
+	result, err := Scan("../../testdata/java/maven-processors", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dep := dependencyByName(t, sourceForPath(t, result, "pom.xml").Dependencies, "example:processor")
+	if dep.SourceGroup != "build.plugins.annotationProcessorPaths" || dep.Relationship != RelationshipDirect || dep.Scope != ScopeBuild || dep.VersionConstraint != "[1.0]" || dep.Raw != "example:processor:${project.version}" {
+		t.Fatal(dep)
+	}
+}
