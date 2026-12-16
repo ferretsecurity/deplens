@@ -172,6 +172,13 @@ rules:
     filename-regex: '^\.?devcontainer\.json$'
     analyzer:
       type: devcontainer
+  - id: unity-editor
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    path-glob: "**/ProjectSettings/ProjectVersion.txt"
+    analyzer:
+      type: unity-editor
   - id: tool-version-file
     form: tool-config
     roles: [configuration, constraint]

@@ -56,6 +56,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newNixFlakeLockParser)
 	case "woodpecker":
 		return decodeAndCreate(raw.Analyzer, newWoodpeckerParser)
+	case "unity-editor":
+		return decodeAndCreate(raw.Analyzer, newUnityEditorParser)
 	case "buildkite-pipeline":
 		return decodeAndCreate(raw.Analyzer, newBuildkiteParser)
 	case "circleci":

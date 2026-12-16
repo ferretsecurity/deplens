@@ -188,6 +188,10 @@ For the official Node.js, Python, Go and Ruby features under `ghcr.io/devcontain
 
 For roles with `scm: git` or a `git+` source, Deplens uses the repository in `src` as the dependency name. A collection with `type: git` uses its `name` URL. The original source stays in `raw`. The name and `attributes.source_url` omit the `git+` prefix. A literal `version` becomes `attributes.source_ref` with `source_ref_kind` set to `revision`. Deplens does not resolve the revision or open the referenced repository. URLs with user information, queries or fragments are skipped.
 
+## Unity Editor
+
+In `ProjectSettings/ProjectVersion.txt`, a literal `m_EditorVersion` such as `2022.3.11f1` produces one direct build dependency named `unity-editor`. The value appears in `raw` and `version_constraint`, with `m_EditorVersion` in `source_group`. When `m_EditorVersionWithRevision` repeats that version followed by a 12-digit lowercase hexadecimal revision in parentheses, `attributes.revision` stores the hash.
+
 ## Buildkite plugins
 
 In YAML files under `.buildkite/`, Deplens reads plugin lists on pipeline steps, including steps inside groups. It also reads `initial_step_plugins` from the pipeline implementation of a Backstage `buildkite-pipeline` resource using `buildkite.elastic.dev/v1`. Each YAML document is checked separately.

@@ -1,6 +1,6 @@
 # Dependency coverage
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 240 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 204 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 241 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 205 have content analyzers and 36 are selector-only. The YAML file remains the source of truth for selectors and analyzer configuration.
 
 MSBuild files also expose [versioned SDKs and CLI tools](docs/dependency-reference.md#nuget-msbuild-files).
 
@@ -264,6 +264,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `jsonnet-bundler` | `manifest` | `declaration, constraint` | `jsonnet-bundler` | select, recognize, extract, normalize, relate |
 | `google-cloud-build` | `automation-definition` | `configuration, usage` | `google-cloud-build` | select, recognize, extract literal step images, normalize |
 | `devcontainer` | `tool-config` | `configuration, usage` | `devcontainer` | select, recognize, extract images, OCI features and explicit tool versions |
+| `unity-editor` | `tool-config` | `configuration, constraint` | `unity-editor` | select, recognize, extract Unity Editor version and matching revision |
 | `tool-version-file` | `tool-config` | `configuration, constraint` | `tool-version-file` | select, recognize, extract numeric Node, Python, Ruby, Bun, Terraform and Bazel versions plus Rust toolchain channels |
 | [`jenkins-plugins`](docs/dependency-reference.md#jenkins-plugins) | `manifest` | `declaration, constraint` | `jenkins-plugins` | select, recognize and extract Jenkins plugin lists |
 | [`asdf-tools`](docs/dependency-reference.md#asdf-tools) | `tool-config` | `configuration, constraint` | `asdf-tools` | select, recognize and extract literal tool selectors |
