@@ -251,4 +251,4 @@
 256,94cfaff7,"Read Python development requirements from uv, Hatch and PDM across 24 repositories v256",4,205,0,0,253659,0,62.23,4061
 257,7c40ec63,Read Gradle tool versions from plugin settings across 75 repositories v257,18,94,85,0,253856,0,62.27,4468
 258,9457e234,Identify 217 Homebrew release archive names without guessing versions v261,0,221,0,0,254077,0,58.71,4243
-259,b9c55817,Read Gradle dependency arguments and guard against conflicting force versions v264,0,162,59,0,254298,0,63.59,4155
+259,b9c55817,Read Gradle dependency arguments and guard against conflicting force versions v264,0,181,82,0,254340,0,63.59,4155
