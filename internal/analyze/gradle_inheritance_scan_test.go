@@ -151,3 +151,53 @@ func TestGradleRootExtraGuards(t *testing.T) {
 		}
 	}
 }
+
+func TestGradleMappedRootVersions(t *testing.T) {
+	const include = "include ':app'\n"
+	const mapping = "project(':app').projectDir = file('apps/mobile')"
+	for _, tc := range []struct {
+		settings, preamble string
+		resolve            bool
+	}{
+		{include + mapping, "kotlinCompilerExtensionVersion rev", true},
+		{include + mapping + "\ninclude ':lib'; project(':lib').projectDir = new File('./libs/lib')", "", true},
+		{include + "project(':app').projectDir = new File(rootDir, 'apps/mobile')", "", true},
+		{mapping, "", false},
+		{include + "if (enabled)\n" + mapping, "", false},
+		{include + "if (enabled) {\n" + mapping + "\n}", "", false},
+		{include + mapping + "\n" + mapping, "", false},
+		{include + "include ':apps:mobile'\n" + mapping, "", false},
+		{include + "project(':app').projectDir = file(target)", "", false},
+		{include + mapping, "def rootProject = other", false},
+		{include + mapping, "rootProject.ext.rev = '3'", false},
+	} {
+		dir := t.TempDir()
+		mustWriteFile(t, filepath.Join(dir, "settings.gradle"), tc.settings)
+		mustWriteFile(t, filepath.Join(dir, "build.gradle"), "ext.rev = '2'")
+		mustWriteFile(t, filepath.Join(dir, "apps/mobile/build.gradle"), tc.preamble+`
+dependencies {
+    implementation "org:api:${rootProject.ext.rev}"
+    api "org:lib:$rootProject.rev"
+}`)
+		result, err := Scan(dir, nil, mustLoadDefaultRules(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := ""
+		if tc.resolve {
+			want = "[2]"
+		}
+		child := sourceForPath(t, result, "apps/mobile/build.gradle")
+		for _, name := range []string{"org:api", "org:lib"} {
+			if dep := dependencyByName(t, child.Dependencies, name); dep.VersionConstraint != want {
+				t.Fatalf("%+v: %+v", tc, dep)
+			}
+			if tc.resolve {
+				root := sourceForPath(t, result, "build.gradle")
+				if dep := dependencyByName(t, root.Dependencies, name); dep.SourceGroup != "rev" || dep.VersionConstraint != want {
+					t.Fatal(dep)
+				}
+			}
+		}
+	}
+}

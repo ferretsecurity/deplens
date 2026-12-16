@@ -26,12 +26,14 @@ type gradleProjectExtras struct {
 }
 
 var (
-	gradleInclude      = regexp.MustCompile(`^include\b\s*\(?\s*((?:["']:?[\w.:-]+["']\s*,\s*)*["']:?[\w.:-]+["'])\s*\)?\s*;?$`)
-	gradleApplyFile    = regexp.MustCompile(`^apply\s+from:\s*["']([\w.-]+\.gradle)["']\s*;?$`)
-	gradleRootApply    = regexp.MustCompile(`^apply\s+from:\s*"\$(?:rootDir|\{rootDir\})/([\w.-]+\.gradle)"\s*;?$`)
-	gradleBracketWrite = regexp.MustCompile(`^ext\[["']([\w.-]+)["']\]\s*=\s*(?:\w+|"[\w.-]+"|'[\w.-]+')\s*;?$`)
-	gradleRemapWrite   = regexp.MustCompile(`\bprojectDir\s*=`)
-	gradleRemap        = regexp.MustCompile(`project\s*\(\s*["']:?([\w.:-]+)["']\s*\)\s*\.projectDir\s*=`)
+	gradleInclude             = regexp.MustCompile(`^include\b\s*\(?\s*((?:["']:?[\w.:-]+["']\s*,\s*)*["']:?[\w.:-]+["'])\s*\)?\s*;?$`)
+	gradleApplyFile           = regexp.MustCompile(`^apply\s+from:\s*["']([\w.-]+\.gradle)["']\s*;?$`)
+	gradleRootApply           = regexp.MustCompile(`^apply\s+from:\s*"\$(?:rootDir|\{rootDir\})/([\w.-]+\.gradle)"\s*;?$`)
+	gradleBracketWrite        = regexp.MustCompile(`^ext\[["']([\w.-]+)["']\]\s*=\s*(?:\w+|"[\w.-]+"|'[\w.-]+')\s*;?$`)
+	gradleRemapWrite          = regexp.MustCompile(`\bprojectDir\s*=`)
+	gradleRemap               = regexp.MustCompile(`project\s*\(\s*["']:?([\w.:-]+)["']\s*\)\s*\.projectDir\s*=`)
+	gradleDirectoryAssignment = regexp.MustCompile(`^(project\s*\(.*\.projectDir\s*=.*)$`)
+	gradleModuleDir           = regexp.MustCompile(`^(?:file\(\s*|new\s+File\(\s*rootDir\s*,\s*)["']([\w.-]+(?:/[\w.-]+)*)["']\s*\)\s*;?$`)
 )
 
 func (g *gradleInheritance) exists(file string) bool {
@@ -249,14 +251,37 @@ func gradleIncludedModules(text, code string) map[string]bool {
 			modules[strings.TrimPrefix(strings.Trim(arg, " \t\r\n\"'"), ":")] = true
 		}
 	}
-	if strings.Contains(code, "projectDir") {
-		remaps := gradleRemap.FindAllStringSubmatch(text, -1)
-		if len(remaps) != len(gradleRemapWrite.FindAllStringIndex(code, -1)) {
-			return nil
+	if !gradleRemapWrite.MatchString(code) {
+		return modules
+	}
+	// Always remove the default directory on reassignment. Only trust a
+	// single unconditional literal mapping for an explicitly included module.
+	remaps := gradleRemap.FindAllStringSubmatch(text, -1)
+	if len(remaps) != len(gradleRemapWrite.FindAllStringIndex(code, -1)) {
+		return nil
+	}
+	writes := map[string]int{}
+	for _, m := range remaps {
+		writes[m[1]]++
+	}
+	destinations := map[string]string{}
+	for _, line := range gradleRootStatements(text, code, gradleDirectoryAssignment) {
+		name := gradleRemap.FindStringSubmatch(line)
+		if name == nil || !modules[name[1]] || !strings.HasPrefix(line, name[0]) {
+			continue
 		}
-		for _, m := range remaps {
-			delete(modules, m[1])
+		path := gradleModuleDir.FindStringSubmatch(strings.TrimSpace(line[len(name[0]):]))
+		if path != nil && filepath.IsLocal(path[1]) && path[1] != "." &&
+			filepath.ToSlash(filepath.Clean(path[1])) == path[1] {
+			destinations[name[1]] = strings.ReplaceAll(path[1], "/", ":")
 		}
+	}
+	for name := range writes {
+		delete(modules, name)
+	}
+	for name, dir := range destinations {
+		_, collision := modules[dir]
+		modules[dir] = writes[name] == 1 && !collision
 	}
 	return modules
 }

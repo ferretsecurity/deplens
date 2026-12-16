@@ -906,9 +906,14 @@ separate. Computed or ambiguous assignments leave the version unresolved.
 Directory scans also resolve literal Groovy extra properties from the root
 `build.gradle` or a directly applied sibling script. For example, when
 `settings.gradle` includes `:app`, a root `ext.codecVersion = '2.4.0'` can
-supply the same constraint in `app/build.gradle`. The child can use either
-`implementation "org.example:codec:$codecVersion"` or
+supply the same constraint in `app/build.gradle`. The child can use a form such as
+`implementation "org.example:codec:$codecVersion"`,
+`implementation "org.example:codec:${rootProject.ext.codecVersion}"` or
 `implementation "org.example:codec:" + rootProject.codecVersion`.
+A single unconditional mapping such as
+`project(':app').projectDir = file('apps/mobile')` or
+`project(':app').projectDir = new File(rootDir, 'apps/mobile')`
+moves the lookup to `apps/mobile/build.gradle`.
 The child keeps the version expression in `raw`. The root reports one
 constraint per property and package, with the original assignment in
 `raw` and the property key in `source_group`. A top-level `allprojects`

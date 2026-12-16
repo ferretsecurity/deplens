@@ -6,6 +6,8 @@ import (
 )
 
 var (
+	gradleComposeRead          = regexp.MustCompile(`(?m)^[ \t]*kotlinCompilerExtensionVersion[ \t]+(\w+)[ \t]*\r?$`)
+	gradleRootSelector         = regexp.MustCompile(`\brootProject\.`)
 	gradleRootRead             = regexp.MustCompile(`(?m)[+=][ \t]*rootProject\.(\w+)[ \t]*(?:\)[ \t]*\{?|;?)[ \t]*\r?$`)
 	gradleLiteralBinding       = regexp.MustCompile(`^(def\s+|val\s+|ext\.)?([a-zA-Z_]\w*)\s*=\s*("[0-9][\w.-]*"|'[0-9][\w.-]*')\s*;?$`)
 	gradleIndirectWrite        = regexp.MustCompile(`\bsetProperty\s*\(|(?:^|[^.\w])(?:set|put)\s*\(|\b(?:ext|extra)\s*(?:\[|\.\s*(?:set|put)\s*\()`)
@@ -26,6 +28,13 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 	for _, id := range gradleIdentifier.FindAllString(code, -1) {
 		counts[id]++
 	}
+	// A Compose compiler option reads its argument without rebinding it.
+	if inherited != nil {
+		for _, m := range gradleComposeRead.FindAllStringSubmatch(code, -1) {
+			counts[m[1]]--
+		}
+	}
+	rootReads := inherited != nil && counts["rootProject"] == len(gradleRootSelector.FindAllStringIndex(code, -1))
 	if inherited != nil && counts["rootProject"] > 0 {
 		for _, m := range gradleRootRead.FindAllStringSubmatch(code, -1) {
 			counts[m[1]]--
@@ -95,6 +104,9 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 							}
 						}
 						allowRoot := decl.rootKey == "" || counts["rootProject"] == 0 && !gradleBindingContinues(text[offset+len(line):])
+						if rootReads && strings.HasPrefix(key, "rootProject.") && !gradleBindingContinues(text[offset+len(line):]) {
+							key = strings.TrimPrefix(strings.TrimPrefix(key, "rootProject."), "ext.")
+						}
 						if allowRoot && value == "" && len(stack) == 2 && counts[key] == 0 {
 							value = inherited[key].value
 							if value != "" && used != nil {
