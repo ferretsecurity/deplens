@@ -88,6 +88,20 @@ dependency entries.
 
 In `.bicep` files, Deplens reads literal Microsoft and Radius resource types and dated API versions, including preview versions and `existing` declarations. For example, `resource store 'Microsoft.Storage/storageAccounts@2023-05-01' = {` produces a direct generic reference named `Microsoft.Storage/storageAccounts` with `source_group` set to `resource.store`. For Microsoft Graph resources, Deplens also accepts `v1.0`. The declared API version goes in `version_constraint`, including the leading `v` for Graph. The `raw` field preserves the type and version joined by `@`. Deplens does not resolve relative child types, evaluate expressions or contact Azure.
 
+## Terragrunt modules
+
+In `terragrunt.hcl`, a top-level `terraform` block can declare a module via
+`source`. Deplens reports a direct runtime reference with `source_group`
+set to `terraform.source`. Relative paths beginning with `./` or `../` retain
+their spelling in `attributes.source_path` and have no package name.
+
+For `tfr:///acme/network/aws//modules/vpc?version=1.2.3`, the registry name
+is `acme/network/aws`, the source path is `modules/vpc` and the version
+constraint is `1.2.3`. Private registry names include the hostname.
+Deplens preserves the full address in `raw`. It never loads the module or
+executes Terragrunt functions. Dynamic and unsupported sources produce a
+diagnostic without a package reference.
+
 ## Terraform and OpenTofu providers, modules and tools
 
 The `terraform-providers` rule reads native HCL in `.tf` and `.tofu` files.

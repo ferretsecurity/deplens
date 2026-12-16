@@ -4302,6 +4302,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("html-external-scripts"),
 		DetectorID("terraform.aws_glue_job.python"),
 		DetectorID("azure-bicep"),
+		DetectorID("terragrunt"),
 		DetectorID("terraform-providers"),
 		DetectorID("databricks.bundle.task.python"),
 		DetectorID("typescript.cdk.aws_glue_job.python"),

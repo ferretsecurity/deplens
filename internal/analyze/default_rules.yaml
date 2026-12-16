@@ -1687,6 +1687,13 @@ rules:
     filename-regex: '^.+\.bicep$'
     analyzer:
       type: azure-bicep
+  - id: terragrunt
+    form: manifest
+    roles: [declaration, constraint]
+    package-type: generic
+    filename-regex: '^terragrunt\.hcl$'
+    analyzer:
+      type: terragrunt
   - id: terraform-providers
     form: manifest
     roles: [declaration, constraint]
