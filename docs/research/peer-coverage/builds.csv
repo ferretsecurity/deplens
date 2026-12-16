@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,52.14,3218
+0,503f47b7,Baseline v1,0,0,0,0,0,0,45.01,3204
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,28.39,3064
 4,b38cbf4c,Compose variants v3,1359,3167,756,0,32792,0,29.25,3276
@@ -13,235 +13,235 @@
 14,7bccffee,Homebrew formulae v5,8654,5296,5245,0,126612,0,15.73,2139
 15,add09aa4,Gradle scripts v6,238,600,380,0,127830,0,15.64,2082
 16,2d1b3e76,BuildKit stability v6 and github-05557,0,0,0,0,127830,0,15.81,1988
-17,83e2f72b,Terraform modules and CLI v7,113,835,48,0,128826,0,35.7,3451
-18,1676e630,Helm values v7,912,1882,901,0,132521,0,64.8,3480
-20,53d6d129,Maven parent v7,0,13958,2179,0,148658,0,15.34,2030
-21,0c50ccf6,Go language and toolchain v7,0,5660,125,0,154443,0,16.04,2177
-22,63ab26fc,Ansible and Puppet registries v7,3,60,26,0,154532,0,16.08,2289
-23,aa003d4f,Home Assistant v8,1165,1292,1199,0,158188,0,15.7,2099
-24,61ae5fbb,Python runtime v8,125,4231,0,0,162544,0,42.43,3687
-25,ff650de2,Docker frontend v8,0,1144,534,0,164222,0,29.74,3583
-26,f8f03474,Gradle maps and named catalogs v8,1,164,155,0,164542,0,15.98,1999
-27,4ff960cd,Volta and devEngines v9,0,146,94,0,164782,0,15.07,2098
-28,36780953,JavaScript plugin hosts v10,0,715,2,0,165499,0,15.19,2255
-29,d2ee88d2,Skip manager redirects v10,0,0,0,0,165499,0,15.62,2327
-30,41158364,Yarn patch resolutions v11,0,197,0,0,165696,0,15.5,2294
-31,e14a1b1d,Local Yarn and pnpm replacements v12,0,270,0,0,165966,0,15.34,2293
-32,70387201,Catalog replacements v13,0,113,0,0,166079,0,14.85,2159
-33,7b623909,Plugin hosts and Git v14,0,207,4,0,166290,0,14.66,2107
-34,484b7869,Host requirements and vlt v15,0,22,2,0,166314,0,14.26,2289
-35,9e7194f5,Registry protocol ranges v16,0,5,0,0,166319,0,15.36,2104
-36,6995e0f4,Legacy Corepack integrity v17,0,0,9,0,166328,0,15.67,2186
-37,becc0c20,Yarn patch descriptors v18,0,5,0,0,166333,0,14.82,2108
-38,40aa1667,Yarn catalog ownership v19,0,8,0,0,166341,0,14.64,2115
-39,fea4f55d,pnpm convergence selectors v20,0,5,1,0,166347,0,14.34,2192
-40,46190c04,Partial manager requirements v20,0,15,0,0,166362,0,14.53,2185
-41,a401a2a7,Corepack development manager integrity v21,0,0,1,0,166363,0,14.31,2169
-42,93f0b599,nub and aube requirements v23,0,3,2,0,166368,0,14.29,2207
-43,41df3a03,Firefox extension engine constraints v23,0,2,0,0,166370,0,14.84,2178
-44,354bcc40,Yarn workspace resolution paths v23,0,1,0,0,166371,0,14.58,2264
-45,44e1417c,esy Git manifest resolutions v23,0,2,0,0,166373,0,14.66,2099
-46,298305b7,Incomplete manager metadata v23,0,4,0,0,166377,0,14.61,2179
-47,ea3248f7,pnpm tarball templates v24,0,1,0,0,166378,0,15.17,2088
-48,ce74e023,Exact Yarn patch aliases v24,0,1,0,0,166379,0,15.11,2099
-49,5cbda318,Bare Yarn workspace members v24,0,1,0,0,166380,0,15.03,2288
-50,8d3ce6b9,Six additional setup tools v26,0,462,318,0,167160,0,26.72,2707
-51,36c46f7c,Forgejo and Gitea workflows v28,168,480,237,0,168045,0,19.06,2664
-52,be091275,GitHub workflow templates and nested definitions v30,45,146,44,0,168280,0,19.4,2701
-53,da1e68bf,Anchored GitHub setup steps v30,0,2,0,0,168282,0,19.13,2736
-54,1db5f63b,Numeric GitHub setup ranges v31,0,246,0,0,168528,0,18.82,2693
-55,dcfe97c7,Explicit Rust setup inputs v33,0,520,72,0,169120,0,19.51,2719
-56,3c6fac15,Setup channels for Node.js Go Bun and uv v34,0,1086,0,0,170206,0,19.33,2723
-57,a76a9248,Multiline Java Python and .NET setup inputs v35,0,74,0,0,170280,0,20.28,2679
-58,0545e5ec,Multiple setup tools per action v36,0,625,304,0,171209,0,19.72,2839
-59,048db2a6,Rust toolchain action revisions v37,0,366,0,0,171575,0,22.95,2852
-60,e7915733,Structured SHA pin annotations v38,0,0,169,0,171744,0,19.82,2769
-61,2e6f3915,Docker action registry images v39,0,9,6,0,171759,0,23.44,2728
-62,120e896b,Action examples and template modules v40,2,2,1,0,171764,0,19.84,2849
-63,00c7a31e,Node runtime selectors in pnpm and Vite+ setup v41,0,90,23,0,171877,0,19.58,2614
-64,be4efaf9,Explicit latest setup selectors v42,0,224,0,0,172101,0,19.49,2751
-65,afd0c961,Parallel steps and setup inputs v43,0,181,86,0,172368,0,19.73,2792
-66,00b4dff5,Kind and Renovate images and tool selectors v44,0,48,45,0,172461,0,19.66,2760
-67,62ebb608,Cargo installer crate names and selectors v45,0,91,12,0,172564,0,19.93,2749
-68,2783d09e,Rust relative and target selectors v46,0,6,0,0,172570,0,20.67,2796
-69,9ef08399,Setup runtimes and release selectors v47,0,120,25,0,172715,0,19.91,2763
-70,b78add45,Forge composite actions and duplicate step env recovery v48,0,15,0,0,172730,0,19.71,3027
-71,5d022f65,Unverified labels on pinned actions v49,0,0,79,0,172809,0,19.89,2766
-72,b39c7556,Release installers and Flutter channels v50,0,34,4,0,172847,0,19.99,2598
-73,cafb2b4d,Docker scheme in job and service images v51,0,12,5,0,172864,0,24.36,3030
-74,4ac6b8c3,Cookiecutter workflow step actions v52,0,82,13,0,172959,0,22.14,2709
-75,4f249281,Annotated SHA version labels v53,0,0,11,0,172970,0,20.0,2764
-76,a7285c30,Docker setup image tag v54,0,5,0,0,172975,0,20.47,2864
-77,083b45bc,Python equality and hyphen ranges v55,0,2,1,0,172978,0,20.2,2792
-78,256db0b8,Workflow template action recovery v56,0,20,9,0,173007,0,23.46,2783
-79,760c9f33,Tool-specific channels and hashes v57,0,13,1,0,173021,0,22.61,2766
-80,9ed297f1,Java runtime and mise minimum v58,0,8,1,0,173030,0,20.81,2931
-81,d243e5a3,Local runtime input forwarding v59,0,12,7,0,173049,0,20.16,2898
-82,fa28450f,Java early access and local JDK inputs v60,0,4,0,0,173053,0,19.67,2670
-83,a8874160,Malformed workflow blocks v61,0,14,5,0,173072,0,19.53,2753
-84,e2c09429,Additional workflow documents v62,0,2,0,0,173074,0,21.31,2997
-85,448b5324,Annotated action pins v63,0,0,3,0,173077,0,20.36,2810
-86,f88e39c3,Vendored pnpm setup v64,0,1,1,0,173079,0,21.23,3022
-87,9da260be,Fast .NET SDK setup v65,0,2,0,0,173081,0,20.11,2860
-88,05913a1e,Terraform container images v65,0,1,2,0,173084,0,19.52,2823
-89,b684df18,Bare runtime and channel inputs v66,0,2,0,0,173086,0,23.4,3045
-90,4f2cc8e2,Misindented shell steps v67,0,2,0,0,173088,0,19.79,2874
-91,f75d0e92,Embedded workflow steps v68,0,4,0,0,173092,0,19.96,3000
-92,359ef8e1,Forgejo and local setup calls v69,0,2,0,0,173094,0,20.51,2790
-93,c73cdeb7,Argo workflow template images v75,808,886,23,0,174811,0,21.09,2795
-94,7e5ad27b,Kubernetes JSON manifests v76,183,342,59,0,175395,0,21.08,2815
-95,1a46c6b5,Dynamo and Grove workload images v77,542,704,86,0,176727,0,21.36,2932
-96,cdcfcc74,OpenShift and PodTemplate images v78,208,218,37,0,177190,0,22.05,3098
-97,39ba7fe1,Skaffold image inputs v79,28,38,1,0,177257,0,21.98,2859
-98,ec322e3c,KubeVela component images v80,123,140,19,0,177539,0,21.6,2777
-99,9302d6cd,Tekton task and pipeline images v81,158,195,27,0,177919,0,22.56,2768
-100,d3022c59,Agent Sandbox and Argo Rollout pod images v82,152,176,13,0,178260,0,23.46,2778
-101,27205bfa,kind nodes and operator images v83,44,101,112,0,178517,0,24.54,2995
-102,3c64dee3,Rendered Kubernetes workloads and resource lists v84,333,456,43,0,179349,0,22.01,2604
-103,04a45fb8,Talos machine and component images v85,65,248,34,0,179696,0,27.47,2848
-104,4721a453,Kubernetes component and Scorecard test images v86,61,73,37,0,179867,0,24.76,2890
-105,98e95217,KubeVirt container disks and OpenSandbox release images v88,63,280,0,0,180210,0,22.36,2847
-106,69accd98,"Ray, Numaflow, Agones and MinIO workload images v89",65,114,12,0,180401,0,28.23,2851
-107,f84f9272,Literal Kubernetes images in Go templates and Helm test hooks v90,218,226,51,0,180896,0,24.12,2913
-108,1a076451,Crossplane provider packages and Kubernetes operator images v92,114,74,16,0,181100,0,22.49,2838
-109,ba0924db,Operator Pod templates and KubeVela trait images v93,76,98,17,0,181291,0,24.98,2682
-110,0cadb662,"Images in embedded manifests, KRM functions and policy templates v94",56,70,43,0,181460,0,22.38,2792
-111,32d60a66,Recognize workload sources with templated images v96,190,0,0,0,181650,0,22.26,2862
-112,5872c7a0,Recover Kubernetes template branches and bracket placeholders v98,140,55,18,0,181863,0,22.21,2875
-113,3d16955e,"Extract operator images, OCI imports and inline workflow containers v99",86,65,16,0,182030,0,21.72,3026
-114,3afc9a81,"Resolve Skaffold build, test and Helm workspace images v100",16,22,0,0,182068,0,23.34,2881
-115,74ae9a3b,Detect Flux and Rancher Helm dependency sources v101,85,0,0,0,182153,0,22.3,2966
-116,a802243c,"Recognize ko build inputs, Flux buckets and templated Git and Helm sources v102",12,22,0,0,182187,0,21.81,2981
-117,e408db01,Scan KubeVela workloads and Nocalhost development images v103,7,13,6,0,182213,0,23.02,2755
-118,dd3caaa5,Read OLM ConfigMap catalogs and parameterized OpenShift pod templates v104,14,20,8,0,182255,0,23.24,2863
-119,35e54ea0,Retain Kubernetes image names with variable tags v107,0,46,0,0,182301,0,24.81,2897
-120,607c1c7a,Retain image names with incomplete digests and placeholder tags v108,0,27,0,0,182328,0,22.83,2745
-121,150bc377,Extract operator image fields and nested pod templates v109,27,29,12,0,182396,0,25.59,2937
-122,595e791b,Resolve KubeVela images from local Deployment definitions v110,13,13,0,0,182422,0,22.25,2928
-123,674f85c6,"Extract cluster, virtual machine and build images from typed manifests v111",24,31,16,0,182493,0,22.9,2765
-124,1a85f1e0,"Read Argo plugin images, workflow labels and Chainsaw test resources v112",7,8,1,0,182509,0,22.19,2675
-125,b54b2e4e,Keep literal image names when dotted template fields supply tags v113,3,11,0,0,182523,0,23.3,2765
-126,ceb676cb,Read conditional Helm CronJobs and exclude Istio proxy placeholders v114,23,11,7,0,182564,0,21.65,2943
-127,64f9ceb0,Read service images from custom YAML files in compose directories v115,1,13,13,0,182591,0,28.48,2913
-128,237d86fd,Recognize default and conditional Kubernetes workload kinds v116,2,0,0,0,182593,0,27.58,2913
-130,d0756518,Trace custom KubeVela images and preserve split workload definitions v117,8,9,4,0,182614,0,21.81,2932
-131,4524ee99,Read literal container images in KubeVela component and trait outputs v118,5,5,0,0,182624,0,23.33,2907
-132,fe3bef8d,Read KubeVela workflow images and Nocalhost development presets v119,5,8,1,0,182638,0,23.75,2871
-133,d80acad8,Read Airflow Spark images and nested YAML mappings in Helm workloads v120,2,1,0,0,182641,0,30.28,2769
-136,00e277c0,Read versioned Gradle plugins in Groovy and Kotlin build and settings scripts v121,5,2030,1197,0,185873,0,23.97,2974
-137,a20bf97b,Extract direct Bazel module requests and development dependencies v122,0,1885,1502,0,189260,0,29.99,3052
-138,c302832d,"Read sbt plugins, Scala project dependencies and the sbt build version v123",0,623,403,0,190286,0,27.17,2897
-139,54774afd,"Read apt package names with variable versions, quoted patterns and grouped Bash options v124",0,1848,0,0,192134,0,26.62,2978
-140,fdd4678b,Read Pixi Conda and PyPI dependencies in standalone and embedded manifests v125,122,1409,176,0,193841,0,29.1,2894
-141,f7f7f56d,"Read numeric versions from Node, Ruby, Bun, Terraform and Bazel files v126",1294,1294,607,0,197036,0,24.6,2785
-142,e864e5d6,Read Travis CI Node.js selectors including 385 partial versions and 26 full pins v127,0,269,411,0,197716,0,29.25,2891
-143,390dc5c9,Read explicit Git repositories and revisions for Ansible roles and collections v128,0,41,35,0,197792,0,29.9,3101
-144,7867984f,"Read Dev Container images, OCI features and explicit runtime selectors v129",451,1105,894,0,200242,0,31.92,2988
-145,5bbaee0f,Read setup.py tuple requirements and list conversions of bound collections v130,0,163,2,0,200407,0,25.96,2904
-146,33bd8b2e,Extract GitHub archive references and revisions from Bazel workspaces v131,0,417,405,0,201229,0,26.83,2931
-147,71c3cea6,Extract Google Cloud Build step images and digests v132,169,238,23,0,201659,0,30.41,2996
-148,ad1d988f,Keep literal Gradle module names with interpolated versions v133,0,3288,0,0,204947,0,28.06,3013
-149,3c24af8e,Detect NuGet packages in shared MSBuild props and targets v134,139,520,178,0,205784,0,28.13,3149
-150,8ca65e45,Keep literal apt and apk names after unresolved package patterns v135,0,489,0,0,206273,0,26.15,2939
-151,dd0397d2,Read Alpine package commands under grouped ash shell options v136,0,164,0,0,206437,0,30.15,3035
-152,a24a63f3,Read gemspec dependency names around Ruby globs and percent literals v137,0,281,0,0,206718,0,41.87,3098
-153,ec408909,Recover literal Go headers in partially invalid manifests v137,0,9,1,0,206728,0,43.25,2816
-154,d52fd27f,Detect GitHub archives declared in Bazel Starlark macros v138,68,313,282,0,207391,0,27.72,2900
-155,e2f3762d,Read Maven coordinates in Bazel workspaces and macros v139,4,269,242,0,207906,0,26.13,2743
-156,2ebe9625,Read numeric releases and dated Rust toolchain channels v140,502,502,230,0,209140,0,29.22,2907
-157,10d2a5d7,Detect imported skbuild setup calls and PyPI requirements v141,1,30,0,0,209171,0,26.98,3170
-158,7325e70b,Detect Docker images and external orbs in CircleCI configurations v142,197,355,315,0,210038,0,25.94,2980
-159,dbee1ab8,Read Azure resource types and API versions in Bicep files v143,1828,5302,1407,0,218575,0,26.14,2936
-160,1cfcca2d,Read numeric Python interpreter selectors in .python-version files v144,600,600,250,0,220025,0,42.35,3273
-161,58e1876a,Read Maven distribution ZIPs and wrapper JARs in Maven Wrapper properties v145,328,372,158,0,220883,0,28.13,3025
-162,43880426,Read Microsoft Graph v1.0 and Radius API declarations in Bicep v146,0,192,16,0,221091,0,25.68,2933
-163,445362ae,Preserve Dockerfile frontend declarations after instruction parse errors v147,0,2,1,0,221094,0,24.6,2870
-164,6a5b745e,Name literal Pipfile registry dependencies and extract constraints v148,0,985,69,0,222148,0,25.55,2916
-165,a73eadb4,Read literal tool selectors and backend names from mise TOML files v149,108,709,439,0,223404,0,31.89,3253
-166,04eb6a4d,Read Maven artifact lists in Bazel module extensions v150,0,337,287,0,224028,0,35.89,3015
-167,a19928c6,Preserve extras and markers in Pipfile registry tables v151,0,45,6,0,224079,0,29.45,2878
-168,06928474,Read Dart SDK constraints from pubspec environments v152,0,1330,0,0,225409,0,25.52,3211
-169,236e8db2,Read literal asdf tool selectors and fallbacks v153,133,296,242,0,226080,0,28.5,3190
-170,654d21ff,Read Jenkins plugin lists in text and YAML v154,5,75,62,0,226222,0,31.47,3200
-171,0ad02718,Extract GitLab CI component projects and selectors v155,29,110,85,0,226446,0,35.86,3271
-172,799f7f2b,Read literal versions from mise tool tables v156,0,85,55,0,226586,0,32.58,3205
-173,dbb1c30d,Detect environment files and scoped mise configuration v157,8,53,38,0,226685,0,31.7,3252
-174,fe80107a,"Detect Woodpecker step, service and clone images v158",78,154,63,0,226980,0,36.59,3241
-175,ab515cdb,Detect Quadlet image and local unit references (318 of 350 gains in one fixture set) v159,174,174,2,0,227330,0,29.77,3464
-176,bd2ca511,Detect Devbox packages and flake selectors (222 of 277 gains in one repository) v160,64,179,34,0,227607,0,30.51,3193
-177,aee9096e,Detect repository presets in Renovate extends arrays across 109 repositories v161,109,112,1,0,227829,0,35.11,3331
-178,3a018e5d,Detect .NET and MSBuild SDK constraints in global.json across 116 repositories v162,210,265,185,0,228489,0,26.65,3202
-179,53bd1793,Extract .NET tool constraints from 58 manifests across 50 repositories v163,6,108,104,0,228707,0,25.38,3297
-180,d0135d78,Detect conditional Docker Compose image defaults across 112 repositories v164,0,388,97,0,229192,0,31.51,3208
-181,c9305e16,Extract Gradle extra property map dependencies across six repositories v165,5,304,102,0,229603,0,31.73,3525
-182,86ec0fa1,Detect MSBuild SDK imports and CLI tools across 47 repositories v166,1,110,60,0,229774,0,33.16,3405
-183,0009de0e,Read Renovate JSON5 repository presets across 19 repositories v167,19,19,0,0,229812,0,31.0,3199
-184,64448e5e,Detect Dockerfile package installs after sudo across 39 repositories v168,0,391,0,0,230203,0,32.45,3287
-185,401d419c,Resolve Gradle dependency map versions across four repositories v169,0,0,243,0,230446,0,36.05,3253
-186,85e0a0d1,Detect Gradle forced Maven constraints across 26 repositories v170,0,222,123,0,230791,0,35.14,3440
-187,2d3cd7fc,Detect Dockerfile package installs through env and eatmydata across six repositories v173,0,299,0,0,231090,0,35.98,3195
-188,c77947f1,Read Gradle Kotlin dependency properties across three repositories v174,0,145,113,0,231348,0,39.73,3347
-189,de78e1fe,Recognize Dockerfile suffixes and dot Containerfile names across 29 repositories v175,90,417,23,0,231878,0,32.3,3525
-190,919b6ac1,Read literal apt packages after a guarded flag across 11 Dockerfiles in one repository v176,0,303,0,0,232181,0,33.79,3060
-191,c8ee63ff,Read Maven compiler annotation processors across 45 repositories v177,0,703,87,0,232971,0,31.99,3350
-192,42f661a5,Read apt packages after standalone shell comments across two repositories v178,0,133,0,0,233104,0,32.28,3221
-193,c1230348,Read chronic package commands in one Dockerfile v179,0,114,0,0,233218,0,29.08,3220
-194,8cc21ab2,Read Maven Dependency Plugin artifact items across 23 repositories v180,0,140,93,0,233451,0,32.22,3241
-195,395f1674,Detect Gradle dependencies using Kotlin buildSrc constants across three repositories v181,6,139,139,0,233735,0,30.19,3513
-196,b4217e32,Read Groovy dependency maps exported by five Gradle projects v182,1,169,141,0,234046,0,38.55,3216
-197,a750b935,Detect named Maven POM files across six repositories v183,43,120,90,0,234299,0,42.79,3318
-198,406eb865,Trace Gradle project properties to dependency constraints across 45 repositories v184,61,306,301,0,234967,0,27.11,3285
-199,5206fafc,Recognize Kotlin DSL plugin shorthand across 65 repositories v185,0,343,114,0,235424,0,35.02,3410
-200,4632f6da,Extract Gradle Protobuf artifacts across 27 repositories v186,2,50,27,0,235503,0,35.85,3323
-201,8ba31036,Extract Spring Boot Maven image inputs across two repositories v187,0,9,6,0,235518,0,39.44,3384
-202,01f7b242,Resolve block-local Gradle plugin versions across four repositories v188,0,81,19,0,235618,0,38.02,3401
-203,27e621c9,Read Leiningen dependencies alongside Clojure regex literals v189,0,82,86,0,235786,0,37.52,3220
-204,d8c6183e,Read annotated Clojure dependency maps and profiles v190,0,88,86,0,235960,0,39.41,3566
-205,b53fdb27,Infer Scala 2 library dependencies in sbt builds v191,0,197,43,0,236200,0,40.45,3566
-206,3cdd95a7,Resolve indexed Gradle versions from literal maps v192,0,8,65,0,236273,0,38.11,3306
-207,5f9d2de4,Read Babashka dependencies and task extra-deps in bb.edn v193,13,16,12,0,236314,0,39.79,3663
-208,cf1bcb71,Read literal Ruby runtime requirements from Gemfiles v194,0,120,11,0,236445,0,33.93,3280
-209,f73b7579,Read Python runtime requirements from Poetry dependency tables v195,23,578,0,0,237046,0,46.25,3612
-210,b5638233,Detect build and test dependencies in setup.py v196,3,24,0,0,237073,0,41.48,3497
-211,a76e567f,Detect Buildkite plugin references in pipelines and Backstage resources v197,100,125,31,0,237329,0,45.05,3631
-212,1e078b61,Read Unity Editor versions and matching revisions in ProjectSettings v198,93,130,38,0,237590,0,41.82,3492
-213,4442c391,Read Apache Maven Wrapper versions from shell and Windows launchers v199,215,215,61,0,238081,0,35.8,3515
-214,71265f63,Extract Maven coordinates from Kotlin script file annotations v200,35,63,39,0,238218,0,43.97,3505
-215,df2cfd20,Extract literal npm dependencies from Meteor package definitions v201,61,146,97,0,238522,0,37.04,3603
-216,209c96df,Read local and remote Swift packages from XcodeGen projects v202,44,84,29,0,238679,0,39.23,3506
-217,3c2c38bb,Extract Docker images from Drone CI pipelines and legacy jobs v203,20,56,26,0,238781,0,34.52,3428
-218,beabc05d,Identify Docker and AWX images in Ansible task lists v204,53,59,5,0,238898,0,46.54,3733
-219,c765b762,Detect literal Scalafmt versions in .scalafmt.conf v205,32,32,21,0,238983,0,32.92,3457
-220,e396dd2a,Detect Flutter SDK versions and channels in FVM configuration v206,15,15,11,0,239024,0,41.3,3503
-221,9c92a43c,Read Maven wrapperVersion when the wrapper download URL is absent v207,0,67,1,0,239092,0,50.32,3493
-222,788b6ce6,Recognize Apache archive binary ZIPs in Maven wrapper distributions v208,0,2,2,0,239096,0,49.53,3786
-223,38668299,Extract container and init images from Terraform Kubernetes pod specs v210,1,62,15,0,239174,0,46.97,4184
-224,2c7cea9e,"Detect Docker pulls, registry lookups and service images in Terraform v211",0,10,1,0,239185,0,45.79,3868
-225,6f77015e,Extract remote charts from Terraform Helm releases v212,5,30,7,0,239227,0,53.26,4057
-226,cf017264,Detect Spring Maven BOM imports in Gradle Groovy and Kotlin scripts v213,0,9,5,0,239241,0,59.85,4041
-227,19c9ee69,Detect images in legacy Compose files with top-level services v214,19,148,28,0,239436,0,37.33,3901
-228,04b04bf7,Detect local and registry module sources in Terragrunt v215,223,43,8,0,239710,0,60.1,4049
-229,e214070b,Detect assets in Internet Explorer conditional comments v217,69,130,44,0,239953,0,59.79,4196
-230,bebb64d9,Resolve literal Gradle dependency version variables v218,0,0,848,0,240801,0,54.83,3947
-231,8a1cf41c,Resolve inherited Gradle extra property versions v219,0,0,307,0,241108,0,49.52,4212
-232,cefe97a6,Extract Python setup requirements from nested sets and extra mappings v220,0,327,0,0,241435,0,50.86,4054
-233,056698ec,Link Gradle settings plugins and Maven platforms to project properties v221,104,116,0,0,241655,0,54.45,4136
-234,1ff016cd,Identify Gradle plugins with interpolated settings and Kotlin template versions v222,0,350,0,0,242005,0,56.11,4003
-235,0f30ff4f,Read Homebrew stable URLs and PyPI and Cargo source archives v223,0,503,117,0,242625,0,51.48,4071
-236,42b7589a,Read apt package pins after inherited Dockerfile package variables v225,0,346,0,0,242971,0,69.08,4380
-237,10b3c614,Read Python setup dependency tables and combined extras v228,0,326,0,0,243297,0,62.08,4064
-238,8a90df43,Link applied Gradle version scripts to included subprojects v230,13,194,113,0,243617,0,67.42,3978
-239,0315995b,Identify Homebrew release archives by class and filename v231,4,1141,1,0,244763,0,56.64,4063
-240,53fabd3f,"Read Dockerfile installer options, APK repository tags and APT wildcard pins v233",0,245,0,0,245008,0,53.09,4229
-241,50dffa80,"Link Gradle managed dependencies, forced versions and Kotlin source sets to root properties v234",1,108,108,0,245225,0,55.6,4417
-242,c814c0e4,Link Gradle root extra versions to child projects using interpolation and concatenation v236,0,268,79,0,245572,0,53.91,3780
-243,6dbdf58f,Read literal Python setup requirements from local lists and keyword mappings v237,6,188,7,0,245773,0,68.66,4083
-244,85f23fc5,Resolve literal Scala val versions in sbt dependency declarations v238,0,347,243,0,246363,0,54.36,3819
-245,2d3cb6f0,Read literal apt and apk packages after an ambiguous option argument v240,0,337,0,0,246700,0,57.44,4414
-246,e7c413fa,"Detect Bazel module fragments, Rust crates and container image pulls v241",8,118,95,0,246921,0,56.5,4095
-247,a80e75fc,Recognize Gradle version catalogs outside the gradle directory v242,5,146,133,0,247205,0,56.32,4072
-248,5e83aade,Read Gradle dependency coordinates in extra properties and exported maps v243,2,140,129,0,247476,0,60.99,3988
-249,e1b38819,Recognize Homebrew source archives with case and filename variations v244,0,272,0,0,247748,0,59.86,4130
-250,45c22e41,Read pinned Homebrew Git sources and nested GitHub archive tags v245,0,211,0,0,247959,0,57.23,4076
-251,0435e0a7,Resolve Maven versions from applied Gradle scripts and exported catalogs v246,9,115,107,0,248190,0,58.5,4109
-252,11c1b061,Recognize sbt JVM AutoPlugin settings and plugin names with runtime versions v247,153,95,0,0,248438,0,64.73,4428
+17,83e2f72b,Terraform modules and CLI v7,553,835,48,0,129266,0,35.7,3451
+18,1676e630,Helm values v7,912,1882,901,0,132961,0,64.8,3480
+20,53d6d129,Maven parent v7,0,13958,2179,0,149098,0,15.34,2030
+21,0c50ccf6,Go language and toolchain v7,0,5660,125,0,154883,0,16.04,2177
+22,63ab26fc,Ansible and Puppet registries v7,3,60,26,0,154972,0,16.08,2289
+23,aa003d4f,Home Assistant v8,1165,1292,1199,0,158628,0,15.7,2099
+24,61ae5fbb,Python runtime v8,125,4231,0,0,162984,0,42.43,3687
+25,ff650de2,Docker frontend v8,0,1144,534,0,164662,0,29.74,3583
+26,f8f03474,Gradle maps and named catalogs v8,1,164,155,0,164982,0,15.98,1999
+27,4ff960cd,Volta and devEngines v9,0,146,94,0,165222,0,15.07,2098
+28,36780953,JavaScript plugin hosts v10,0,715,2,0,165939,0,15.19,2255
+29,d2ee88d2,Skip manager redirects v10,0,0,0,0,165939,0,15.62,2327
+30,41158364,Yarn patch resolutions v11,0,197,0,0,166136,0,15.5,2294
+31,e14a1b1d,Local Yarn and pnpm replacements v12,0,270,0,0,166406,0,15.34,2293
+32,70387201,Catalog replacements v13,0,113,0,0,166519,0,14.85,2159
+33,7b623909,Plugin hosts and Git v14,0,207,4,0,166730,0,14.66,2107
+34,484b7869,Host requirements and vlt v15,0,22,2,0,166754,0,14.26,2289
+35,9e7194f5,Registry protocol ranges v16,0,5,0,0,166759,0,15.36,2104
+36,6995e0f4,Legacy Corepack integrity v17,0,0,9,0,166768,0,15.67,2186
+37,becc0c20,Yarn patch descriptors v18,0,5,0,0,166773,0,14.82,2108
+38,40aa1667,Yarn catalog ownership v19,0,8,0,0,166781,0,14.64,2115
+39,fea4f55d,pnpm convergence selectors v20,0,5,1,0,166787,0,14.34,2192
+40,46190c04,Partial manager requirements v20,0,15,0,0,166802,0,14.53,2185
+41,a401a2a7,Corepack development manager integrity v21,0,0,1,0,166803,0,14.31,2169
+42,93f0b599,nub and aube requirements v23,0,3,2,0,166808,0,14.29,2207
+43,41df3a03,Firefox extension engine constraints v23,0,2,0,0,166810,0,14.84,2178
+44,354bcc40,Yarn workspace resolution paths v23,0,1,0,0,166811,0,14.58,2264
+45,44e1417c,esy Git manifest resolutions v23,0,2,0,0,166813,0,14.66,2099
+46,298305b7,Incomplete manager metadata v23,0,4,0,0,166817,0,14.61,2179
+47,ea3248f7,pnpm tarball templates v24,0,1,0,0,166818,0,15.17,2088
+48,ce74e023,Exact Yarn patch aliases v24,0,1,0,0,166819,0,15.11,2099
+49,5cbda318,Bare Yarn workspace members v24,0,1,0,0,166820,0,15.03,2288
+50,8d3ce6b9,Six additional setup tools v26,0,462,318,0,167600,0,26.72,2707
+51,36c46f7c,Forgejo and Gitea workflows v28,168,480,237,0,168485,0,19.06,2664
+52,be091275,GitHub workflow templates and nested definitions v30,45,146,44,0,168720,0,19.4,2701
+53,da1e68bf,Anchored GitHub setup steps v30,0,2,0,0,168722,0,19.13,2736
+54,1db5f63b,Numeric GitHub setup ranges v31,0,246,0,0,168968,0,18.82,2693
+55,dcfe97c7,Explicit Rust setup inputs v33,0,520,72,0,169560,0,19.51,2719
+56,3c6fac15,Setup channels for Node.js Go Bun and uv v34,0,1086,0,0,170646,0,19.33,2723
+57,a76a9248,Multiline Java Python and .NET setup inputs v35,0,74,0,0,170720,0,20.28,2679
+58,0545e5ec,Multiple setup tools per action v36,0,625,304,0,171649,0,19.72,2839
+59,048db2a6,Rust toolchain action revisions v37,0,366,0,0,172015,0,22.95,2852
+60,e7915733,Structured SHA pin annotations v38,0,0,169,0,172184,0,19.82,2769
+61,2e6f3915,Docker action registry images v39,0,9,6,0,172199,0,23.44,2728
+62,120e896b,Action examples and template modules v40,2,2,1,0,172204,0,19.84,2849
+63,00c7a31e,Node runtime selectors in pnpm and Vite+ setup v41,0,90,23,0,172317,0,19.58,2614
+64,be4efaf9,Explicit latest setup selectors v42,0,224,0,0,172541,0,19.49,2751
+65,afd0c961,Parallel steps and setup inputs v43,0,181,86,0,172808,0,19.73,2792
+66,00b4dff5,Kind and Renovate images and tool selectors v44,0,48,45,0,172901,0,19.66,2760
+67,62ebb608,Cargo installer crate names and selectors v45,0,91,12,0,173004,0,19.93,2749
+68,2783d09e,Rust relative and target selectors v46,0,6,0,0,173010,0,20.67,2796
+69,9ef08399,Setup runtimes and release selectors v47,0,120,25,0,173155,0,19.91,2763
+70,b78add45,Forge composite actions and duplicate step env recovery v48,0,15,0,0,173170,0,19.71,3027
+71,5d022f65,Unverified labels on pinned actions v49,0,0,79,0,173249,0,19.89,2766
+72,b39c7556,Release installers and Flutter channels v50,0,34,4,0,173287,0,19.99,2598
+73,cafb2b4d,Docker scheme in job and service images v51,0,12,5,0,173304,0,24.36,3030
+74,4ac6b8c3,Cookiecutter workflow step actions v52,0,82,13,0,173399,0,22.14,2709
+75,4f249281,Annotated SHA version labels v53,0,0,11,0,173410,0,20.0,2764
+76,a7285c30,Docker setup image tag v54,0,5,0,0,173415,0,20.47,2864
+77,083b45bc,Python equality and hyphen ranges v55,0,2,1,0,173418,0,20.2,2792
+78,256db0b8,Workflow template action recovery v56,0,20,9,0,173447,0,23.46,2783
+79,760c9f33,Tool-specific channels and hashes v57,0,13,1,0,173461,0,22.61,2766
+80,9ed297f1,Java runtime and mise minimum v58,0,8,1,0,173470,0,20.81,2931
+81,d243e5a3,Local runtime input forwarding v59,0,12,7,0,173489,0,20.16,2898
+82,fa28450f,Java early access and local JDK inputs v60,0,4,0,0,173493,0,19.67,2670
+83,a8874160,Malformed workflow blocks v61,0,14,5,0,173512,0,19.53,2753
+84,e2c09429,Additional workflow documents v62,0,2,0,0,173514,0,21.31,2997
+85,448b5324,Annotated action pins v63,0,0,3,0,173517,0,20.36,2810
+86,f88e39c3,Vendored pnpm setup v64,0,1,1,0,173519,0,21.23,3022
+87,9da260be,Fast .NET SDK setup v65,0,2,0,0,173521,0,20.11,2860
+88,05913a1e,Terraform container images v65,0,1,2,0,173524,0,19.52,2823
+89,b684df18,Bare runtime and channel inputs v66,0,2,0,0,173526,0,23.4,3045
+90,4f2cc8e2,Misindented shell steps v67,0,2,0,0,173528,0,19.79,2874
+91,f75d0e92,Embedded workflow steps v68,0,4,0,0,173532,0,19.96,3000
+92,359ef8e1,Forgejo and local setup calls v69,0,2,0,0,173534,0,20.51,2790
+93,c73cdeb7,Argo workflow template images v75,808,886,23,0,175251,0,21.09,2795
+94,7e5ad27b,Kubernetes JSON manifests v76,183,342,59,0,175835,0,21.08,2815
+95,1a46c6b5,Dynamo and Grove workload images v77,542,704,86,0,177167,0,21.36,2932
+96,cdcfcc74,OpenShift and PodTemplate images v78,208,218,37,0,177630,0,22.05,3098
+97,39ba7fe1,Skaffold image inputs v79,28,38,1,0,177697,0,21.98,2859
+98,ec322e3c,KubeVela component images v80,123,140,19,0,177979,0,21.6,2777
+99,9302d6cd,Tekton task and pipeline images v81,158,195,27,0,178359,0,22.56,2768
+100,d3022c59,Agent Sandbox and Argo Rollout pod images v82,152,176,13,0,178700,0,23.46,2778
+101,27205bfa,kind nodes and operator images v83,44,101,112,0,178957,0,24.54,2995
+102,3c64dee3,Rendered Kubernetes workloads and resource lists v84,333,456,43,0,179789,0,22.01,2604
+103,04a45fb8,Talos machine and component images v85,65,248,34,0,180136,0,27.47,2848
+104,4721a453,Kubernetes component and Scorecard test images v86,61,73,37,0,180307,0,24.76,2890
+105,98e95217,KubeVirt container disks and OpenSandbox release images v88,63,280,0,0,180650,0,22.36,2847
+106,69accd98,"Ray, Numaflow, Agones and MinIO workload images v89",65,114,12,0,180841,0,28.23,2851
+107,f84f9272,Literal Kubernetes images in Go templates and Helm test hooks v90,218,226,51,0,181336,0,24.12,2913
+108,1a076451,Crossplane provider packages and Kubernetes operator images v92,114,74,16,0,181540,0,22.49,2838
+109,ba0924db,Operator Pod templates and KubeVela trait images v93,76,98,17,0,181731,0,24.98,2682
+110,0cadb662,"Images in embedded manifests, KRM functions and policy templates v94",56,70,43,0,181900,0,22.38,2792
+111,32d60a66,Recognize workload sources with templated images v96,190,0,0,0,182090,0,22.26,2862
+112,5872c7a0,Recover Kubernetes template branches and bracket placeholders v98,140,55,18,0,182303,0,22.21,2875
+113,3d16955e,"Extract operator images, OCI imports and inline workflow containers v99",86,65,16,0,182470,0,21.72,3026
+114,3afc9a81,"Resolve Skaffold build, test and Helm workspace images v100",16,22,0,0,182508,0,23.34,2881
+115,74ae9a3b,Detect Flux and Rancher Helm dependency sources v101,85,0,0,0,182593,0,22.3,2966
+116,a802243c,"Recognize ko build inputs, Flux buckets and templated Git and Helm sources v102",12,22,0,0,182627,0,21.81,2981
+117,e408db01,Scan KubeVela workloads and Nocalhost development images v103,7,13,6,0,182653,0,23.02,2755
+118,dd3caaa5,Read OLM ConfigMap catalogs and parameterized OpenShift pod templates v104,14,20,8,0,182695,0,23.24,2863
+119,35e54ea0,Retain Kubernetes image names with variable tags v107,0,46,0,0,182741,0,24.81,2897
+120,607c1c7a,Retain image names with incomplete digests and placeholder tags v108,0,27,0,0,182768,0,22.83,2745
+121,150bc377,Extract operator image fields and nested pod templates v109,27,29,12,0,182836,0,25.59,2937
+122,595e791b,Resolve KubeVela images from local Deployment definitions v110,13,13,0,0,182862,0,22.25,2928
+123,674f85c6,"Extract cluster, virtual machine and build images from typed manifests v111",24,31,16,0,182933,0,22.9,2765
+124,1a85f1e0,"Read Argo plugin images, workflow labels and Chainsaw test resources v112",7,8,1,0,182949,0,22.19,2675
+125,b54b2e4e,Keep literal image names when dotted template fields supply tags v113,3,11,0,0,182963,0,23.3,2765
+126,ceb676cb,Read conditional Helm CronJobs and exclude Istio proxy placeholders v114,23,11,7,0,183004,0,21.65,2943
+127,64f9ceb0,Read service images from custom YAML files in compose directories v115,1,13,13,0,183031,0,28.48,2913
+128,237d86fd,Recognize default and conditional Kubernetes workload kinds v116,2,0,0,0,183033,0,27.58,2913
+130,d0756518,Trace custom KubeVela images and preserve split workload definitions v117,8,9,4,0,183054,0,21.81,2932
+131,4524ee99,Read literal container images in KubeVela component and trait outputs v118,5,5,0,0,183064,0,23.33,2907
+132,fe3bef8d,Read KubeVela workflow images and Nocalhost development presets v119,5,8,1,0,183078,0,23.75,2871
+133,d80acad8,Read Airflow Spark images and nested YAML mappings in Helm workloads v120,2,1,0,0,183081,0,30.28,2769
+136,00e277c0,Read versioned Gradle plugins in Groovy and Kotlin build and settings scripts v121,5,2030,1197,0,186313,0,23.97,2974
+137,a20bf97b,Extract direct Bazel module requests and development dependencies v122,0,1885,1502,0,189700,0,29.99,3052
+138,c302832d,"Read sbt plugins, Scala project dependencies and the sbt build version v123",0,623,403,0,190726,0,27.17,2897
+139,54774afd,"Read apt package names with variable versions, quoted patterns and grouped Bash options v124",0,1848,0,0,192574,0,26.62,2978
+140,fdd4678b,Read Pixi Conda and PyPI dependencies in standalone and embedded manifests v125,122,1409,176,0,194281,0,29.1,2894
+141,f7f7f56d,"Read numeric versions from Node, Ruby, Bun, Terraform and Bazel files v126",1294,1294,607,0,197476,0,24.6,2785
+142,e864e5d6,Read Travis CI Node.js selectors including 385 partial versions and 26 full pins v127,0,269,411,0,198156,0,29.25,2891
+143,390dc5c9,Read explicit Git repositories and revisions for Ansible roles and collections v128,0,41,35,0,198232,0,29.9,3101
+144,7867984f,"Read Dev Container images, OCI features and explicit runtime selectors v129",451,1105,894,0,200682,0,31.92,2988
+145,5bbaee0f,Read setup.py tuple requirements and list conversions of bound collections v130,0,163,2,0,200847,0,25.96,2904
+146,33bd8b2e,Extract GitHub archive references and revisions from Bazel workspaces v131,0,417,405,0,201669,0,26.83,2931
+147,71c3cea6,Extract Google Cloud Build step images and digests v132,169,238,23,0,202099,0,30.41,2996
+148,ad1d988f,Keep literal Gradle module names with interpolated versions v133,0,3288,0,0,205387,0,28.06,3013
+149,3c24af8e,Detect NuGet packages in shared MSBuild props and targets v134,139,520,178,0,206224,0,28.13,3149
+150,8ca65e45,Keep literal apt and apk names after unresolved package patterns v135,0,489,0,0,206713,0,26.15,2939
+151,dd0397d2,Read Alpine package commands under grouped ash shell options v136,0,164,0,0,206877,0,30.15,3035
+152,a24a63f3,Read gemspec dependency names around Ruby globs and percent literals v137,0,281,0,0,207158,0,41.87,3098
+153,ec408909,Recover literal Go headers in partially invalid manifests v137,0,9,1,0,207168,0,43.25,2816
+154,d52fd27f,Detect GitHub archives declared in Bazel Starlark macros v138,68,313,282,0,207831,0,27.72,2900
+155,e2f3762d,Read Maven coordinates in Bazel workspaces and macros v139,4,269,242,0,208346,0,26.13,2743
+156,2ebe9625,Read numeric releases and dated Rust toolchain channels v140,502,502,230,0,209580,0,29.22,2907
+157,10d2a5d7,Detect imported skbuild setup calls and PyPI requirements v141,1,30,0,0,209611,0,26.98,3170
+158,7325e70b,Detect Docker images and external orbs in CircleCI configurations v142,197,355,315,0,210478,0,25.94,2980
+159,dbee1ab8,Read Azure resource types and API versions in Bicep files v143,1828,5302,1407,0,219015,0,26.14,2936
+160,1cfcca2d,Read numeric Python interpreter selectors in .python-version files v144,600,600,250,0,220465,0,42.35,3273
+161,58e1876a,Read Maven distribution ZIPs and wrapper JARs in Maven Wrapper properties v145,328,372,158,0,221323,0,28.13,3025
+162,43880426,Read Microsoft Graph v1.0 and Radius API declarations in Bicep v146,0,192,16,0,221531,0,25.68,2933
+163,445362ae,Preserve Dockerfile frontend declarations after instruction parse errors v147,0,2,1,0,221534,0,24.6,2870
+164,6a5b745e,Name literal Pipfile registry dependencies and extract constraints v148,0,985,69,0,222588,0,25.55,2916
+165,a73eadb4,Read literal tool selectors and backend names from mise TOML files v149,108,709,439,0,223844,0,31.89,3253
+166,04eb6a4d,Read Maven artifact lists in Bazel module extensions v150,0,337,287,0,224468,0,35.89,3015
+167,a19928c6,Preserve extras and markers in Pipfile registry tables v151,0,45,6,0,224519,0,29.45,2878
+168,06928474,Read Dart SDK constraints from pubspec environments v152,0,1330,0,0,225849,0,25.52,3211
+169,236e8db2,Read literal asdf tool selectors and fallbacks v153,133,296,242,0,226520,0,28.5,3190
+170,654d21ff,Read Jenkins plugin lists in text and YAML v154,5,75,62,0,226662,0,31.47,3200
+171,0ad02718,Extract GitLab CI component projects and selectors v155,29,110,85,0,226886,0,35.86,3271
+172,799f7f2b,Read literal versions from mise tool tables v156,0,85,55,0,227026,0,32.58,3205
+173,dbb1c30d,Detect environment files and scoped mise configuration v157,8,53,38,0,227125,0,31.7,3252
+174,fe80107a,"Detect Woodpecker step, service and clone images v158",78,154,63,0,227420,0,36.59,3241
+175,ab515cdb,Detect Quadlet image and local unit references (318 of 350 gains in one fixture set) v159,174,174,2,0,227770,0,29.77,3464
+176,bd2ca511,Detect Devbox packages and flake selectors (222 of 277 gains in one repository) v160,64,179,34,0,228047,0,30.51,3193
+177,aee9096e,Detect repository presets in Renovate extends arrays across 109 repositories v161,109,112,1,0,228269,0,35.11,3331
+178,3a018e5d,Detect .NET and MSBuild SDK constraints in global.json across 116 repositories v162,210,265,185,0,228929,0,26.65,3202
+179,53bd1793,Extract .NET tool constraints from 58 manifests across 50 repositories v163,6,108,104,0,229147,0,25.38,3297
+180,d0135d78,Detect conditional Docker Compose image defaults across 112 repositories v164,0,388,97,0,229632,0,31.51,3208
+181,c9305e16,Extract Gradle extra property map dependencies across six repositories v165,5,304,102,0,230043,0,31.73,3525
+182,86ec0fa1,Detect MSBuild SDK imports and CLI tools across 47 repositories v166,1,110,60,0,230214,0,33.16,3405
+183,0009de0e,Read Renovate JSON5 repository presets across 19 repositories v167,19,19,0,0,230252,0,31.0,3199
+184,64448e5e,Detect Dockerfile package installs after sudo across 39 repositories v168,0,391,0,0,230643,0,32.45,3287
+185,401d419c,Resolve Gradle dependency map versions across four repositories v169,0,0,243,0,230886,0,36.05,3253
+186,85e0a0d1,Detect Gradle forced Maven constraints across 26 repositories v170,0,222,123,0,231231,0,35.14,3440
+187,2d3cd7fc,Detect Dockerfile package installs through env and eatmydata across six repositories v173,0,299,0,0,231530,0,35.98,3195
+188,c77947f1,Read Gradle Kotlin dependency properties across three repositories v174,0,145,113,0,231788,0,39.73,3347
+189,de78e1fe,Recognize Dockerfile suffixes and dot Containerfile names across 29 repositories v175,90,417,23,0,232318,0,32.3,3525
+190,919b6ac1,Read literal apt packages after a guarded flag across 11 Dockerfiles in one repository v176,0,303,0,0,232621,0,33.79,3060
+191,c8ee63ff,Read Maven compiler annotation processors across 45 repositories v177,0,703,87,0,233411,0,31.99,3350
+192,42f661a5,Read apt packages after standalone shell comments across two repositories v178,0,133,0,0,233544,0,32.28,3221
+193,c1230348,Read chronic package commands in one Dockerfile v179,0,114,0,0,233658,0,29.08,3220
+194,8cc21ab2,Read Maven Dependency Plugin artifact items across 23 repositories v180,0,140,93,0,233891,0,32.22,3241
+195,395f1674,Detect Gradle dependencies using Kotlin buildSrc constants across three repositories v181,6,139,139,0,234175,0,30.19,3513
+196,b4217e32,Read Groovy dependency maps exported by five Gradle projects v182,1,169,141,0,234486,0,38.55,3216
+197,a750b935,Detect named Maven POM files across six repositories v183,43,120,90,0,234739,0,42.79,3318
+198,406eb865,Trace Gradle project properties to dependency constraints across 45 repositories v184,61,306,301,0,235407,0,27.11,3285
+199,5206fafc,Recognize Kotlin DSL plugin shorthand across 65 repositories v185,0,343,114,0,235864,0,35.02,3410
+200,4632f6da,Extract Gradle Protobuf artifacts across 27 repositories v186,2,50,27,0,235943,0,35.85,3323
+201,8ba31036,Extract Spring Boot Maven image inputs across two repositories v187,0,9,6,0,235958,0,39.44,3384
+202,01f7b242,Resolve block-local Gradle plugin versions across four repositories v188,0,81,19,0,236058,0,38.02,3401
+203,27e621c9,Read Leiningen dependencies alongside Clojure regex literals v189,0,82,86,0,236226,0,37.52,3220
+204,d8c6183e,Read annotated Clojure dependency maps and profiles v190,0,88,86,0,236400,0,39.41,3566
+205,b53fdb27,Infer Scala 2 library dependencies in sbt builds v191,0,197,43,0,236640,0,40.45,3566
+206,3cdd95a7,Resolve indexed Gradle versions from literal maps v192,0,8,65,0,236713,0,38.11,3306
+207,5f9d2de4,Read Babashka dependencies and task extra-deps in bb.edn v193,13,16,12,0,236754,0,39.79,3663
+208,cf1bcb71,Read literal Ruby runtime requirements from Gemfiles v194,0,120,11,0,236885,0,33.93,3280
+209,f73b7579,Read Python runtime requirements from Poetry dependency tables v195,23,578,0,0,237486,0,46.25,3612
+210,b5638233,Detect build and test dependencies in setup.py v196,3,24,0,0,237513,0,41.48,3497
+211,a76e567f,Detect Buildkite plugin references in pipelines and Backstage resources v197,100,125,31,0,237769,0,45.05,3631
+212,1e078b61,Read Unity Editor versions and matching revisions in ProjectSettings v198,93,130,38,0,238030,0,41.82,3492
+213,4442c391,Read Apache Maven Wrapper versions from shell and Windows launchers v199,215,215,61,0,238521,0,35.8,3515
+214,71265f63,Extract Maven coordinates from Kotlin script file annotations v200,35,63,39,0,238658,0,43.97,3505
+215,df2cfd20,Extract literal npm dependencies from Meteor package definitions v201,61,146,97,0,238962,0,37.04,3603
+216,209c96df,Read local and remote Swift packages from XcodeGen projects v202,44,84,29,0,239119,0,39.23,3506
+217,3c2c38bb,Extract Docker images from Drone CI pipelines and legacy jobs v203,20,56,26,0,239221,0,34.52,3428
+218,beabc05d,Identify Docker and AWX images in Ansible task lists v204,53,59,5,0,239338,0,46.54,3733
+219,c765b762,Detect literal Scalafmt versions in .scalafmt.conf v205,32,32,21,0,239423,0,32.92,3457
+220,e396dd2a,Detect Flutter SDK versions and channels in FVM configuration v206,15,15,11,0,239464,0,41.3,3503
+221,9c92a43c,Read Maven wrapperVersion when the wrapper download URL is absent v207,0,67,1,0,239532,0,50.32,3493
+222,788b6ce6,Recognize Apache archive binary ZIPs in Maven wrapper distributions v208,0,2,2,0,239536,0,49.53,3786
+223,38668299,Extract container and init images from Terraform Kubernetes pod specs v210,1,62,15,0,239614,0,46.97,4184
+224,2c7cea9e,"Detect Docker pulls, registry lookups and service images in Terraform v211",0,10,1,0,239625,0,45.79,3868
+225,6f77015e,Extract remote charts from Terraform Helm releases v212,5,30,7,0,239667,0,53.26,4057
+226,cf017264,Detect Spring Maven BOM imports in Gradle Groovy and Kotlin scripts v213,0,9,5,0,239681,0,59.85,4041
+227,19c9ee69,Detect images in legacy Compose files with top-level services v214,19,148,28,0,239876,0,37.33,3901
+228,04b04bf7,Detect local and registry module sources in Terragrunt v215,223,43,8,0,240150,0,60.1,4049
+229,e214070b,Detect assets in Internet Explorer conditional comments v217,69,130,44,0,240393,0,59.79,4196
+230,bebb64d9,Resolve literal Gradle dependency version variables v218,0,0,848,0,241241,0,54.83,3947
+231,8a1cf41c,Resolve inherited Gradle extra property versions v219,0,0,307,0,241548,0,49.52,4212
+232,cefe97a6,Extract Python setup requirements from nested sets and extra mappings v220,0,327,0,0,241875,0,50.86,4054
+233,056698ec,Link Gradle settings plugins and Maven platforms to project properties v221,104,116,0,0,242095,0,54.45,4136
+234,1ff016cd,Identify Gradle plugins with interpolated settings and Kotlin template versions v222,0,350,0,0,242445,0,56.11,4003
+235,0f30ff4f,Read Homebrew stable URLs and PyPI and Cargo source archives v223,0,503,117,0,243065,0,51.48,4071
+236,42b7589a,Read apt package pins after inherited Dockerfile package variables v225,0,346,0,0,243411,0,69.08,4380
+237,10b3c614,Read Python setup dependency tables and combined extras v228,0,326,0,0,243737,0,62.08,4064
+238,8a90df43,Link applied Gradle version scripts to included subprojects v230,13,194,113,0,244057,0,67.42,3978
+239,0315995b,Identify Homebrew release archives by class and filename v231,4,1141,1,0,245203,0,56.64,4063
+240,53fabd3f,"Read Dockerfile installer options, APK repository tags and APT wildcard pins v233",0,245,0,0,245448,0,53.09,4229
+241,50dffa80,"Link Gradle managed dependencies, forced versions and Kotlin source sets to root properties v234",1,108,108,0,245665,0,55.6,4417
+242,c814c0e4,Link Gradle root extra versions to child projects using interpolation and concatenation v236,0,268,79,0,246012,0,53.91,3780
+243,6dbdf58f,Read literal Python setup requirements from local lists and keyword mappings v237,6,188,7,0,246213,0,68.66,4083
+244,85f23fc5,Resolve literal Scala val versions in sbt dependency declarations v238,0,347,243,0,246803,0,54.36,3819
+245,2d3cb6f0,Read literal apt and apk packages after an ambiguous option argument v240,0,337,0,0,247140,0,57.44,4414
+246,e7c413fa,"Detect Bazel module fragments, Rust crates and container image pulls v241",8,118,95,0,247361,0,56.5,4095
+247,a80e75fc,Recognize Gradle version catalogs outside the gradle directory v242,5,146,133,0,247645,0,56.32,4072
+248,5e83aade,Read Gradle dependency coordinates in extra properties and exported maps v243,2,140,129,0,247916,0,60.99,3988
+249,e1b38819,Recognize Homebrew source archives with case and filename variations v244,0,272,0,0,248188,0,59.86,4130
+250,45c22e41,Read pinned Homebrew Git sources and nested GitHub archive tags v245,0,211,0,0,248399,0,57.23,4076
+251,0435e0a7,Resolve Maven versions from applied Gradle scripts and exported catalogs v246,9,115,107,0,248630,0,58.5,4109
+252,11c1b061,Recognize sbt JVM AutoPlugin settings and plugin names with runtime versions v247,153,95,0,0,248878,0,57.22,4130
