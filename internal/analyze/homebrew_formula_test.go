@@ -9,7 +9,7 @@ func TestFormulaSourceArchives(t *testing.T) {
 		{"https://registry.npmjs.org/@demo/my-cli/-/my-cli-1.0.2.tgz", "@demo/my-cli", "1.0.2"},
 		{"https://github.com.example/org/project/archive/v1.0.tar.gz", "", ""},
 	} {
-		got, ok := formulaSource(tc.url, "")
+		got, ok := formulaSource(tc.url, "", false)
 		if !ok || got.Name != tc.name || got.Version != tc.version || got.Relationship != RelationshipInconclusive {
 			t.Errorf("%s: %+v", tc.url, got)
 		}
@@ -45,7 +45,7 @@ func TestFormulaRegistryArchives(t *testing.T) {
 		{"https://static.crates.io.evil.example/crates/tool/tool-1.2.3.crate", "", "", ""},
 		{"https://static.crates.io/crates/tool/tool-1.2.crate", "", "", ""},
 	} {
-		d, ok := formulaSource(tc.url, "")
+		d, ok := formulaSource(tc.url, "", false)
 		if !ok || d.PackageType != tc.kind || d.Name != tc.name || d.Version != tc.version || d.Raw != tc.url || d.Attributes["source_url"] != tc.url {
 			t.Errorf("%s: %+v", tc.url, d)
 		}
@@ -129,13 +129,13 @@ func TestFormulaReleaseArchiveVariants(t *testing.T) {
 		{"tool-everywhere-src", "tool-everywhere-src-1.2.3.tar.xz"},
 	} {
 		raw := "https://example.org/releases/" + tc.archive
-		d, ok := formulaSource(raw, tc.formula)
+		d, ok := formulaSource(raw, tc.formula, false)
 		if !ok || d.Name != tc.formula || d.Version != "1.2.3" || d.Raw != raw || d.Attributes["source_url"] != raw {
 			t.Errorf("%+v: %+v", tc, d)
 		}
 	}
 	for _, file := range []string{"toolbox-1.2.tar.gz", "tool_1.2.orig.tar.gz?download", "Tool-v2.0.zip#hash", "tool_1.2-beta.zip", "tool-v1.zip", "tool-1.2.3-bin.zip", "tool-1.2-rc.tar.gz", "tool_v1.2.tar.gz/", "tool%5F1.2.tar.gz", "tool_1.2.zip.sig"} {
-		d, ok := formulaSource("https://example.org/"+file, "tool")
+		d, ok := formulaSource("https://example.org/"+file, "tool", false)
 		if !ok || d.Name != "" || d.Version != "" {
 			t.Errorf("%s: %+v", file, d)
 		}
@@ -151,7 +151,7 @@ func TestFormulaArchiveIdentityWithoutVersion(t *testing.T) {
 		"https://git.sr.ht/~owner/tiny-tool/archive/1.2.3-1.tar.gz",
 		"https://files.pythonhosted.org/packages/aa/bb/012345678901234567890123456789012345678901234567890123456789/tiny-tool-1.2.tar.gz",
 	} {
-		d, ok := formulaSource(raw, "tiny-tool")
+		d, ok := formulaSource(raw, "tiny-tool", true)
 		if !ok || d.Name != "tiny-tool" || d.Version != "" || d.Raw != raw {
 			t.Errorf("%s: %+v", raw, d)
 		}
@@ -165,9 +165,28 @@ func TestFormulaArchiveIdentityWithoutVersion(t *testing.T) {
 		"https://git.sr.ht/~owner/tiny-tool/archive/main.tar.gz",
 		"https://files.pythonhosted.org/packages/tiny-tool-1.2.tar.gz",
 	} {
-		d, ok := formulaSource(raw, "tiny-tool")
+		d, ok := formulaSource(raw, "tiny-tool", true)
 		if !ok || d.Name != "" || d.Version != "" {
 			t.Errorf("%s: %+v", raw, d)
 		}
+	}
+}
+
+func TestFormulaChecksumScope(t *testing.T) {
+	const checksum = "  sha256 \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
+	for _, lines := range [][]string{
+		nil, {"  sha256 \"short\""}, {"  " + checksum}, {"  resource \"extra\" do", checksum},
+		{"  url \"https://example.org/other\"", checksum},
+	} {
+		if formulaHasChecksum(lines, "  ") {
+			t.Errorf("unexpected checksum for %q", lines)
+		}
+	}
+	if !formulaHasChecksum([]string{"  mirror \"https://example.org/mirror\"", checksum}, "  ") {
+		t.Fatal("missing checksum after mirror")
+	}
+	d, ok := formulaSource("https://example.org/tool-1.0.2a.tar.gz", "tool", false)
+	if !ok || d.Name != "" || d.Version != "" {
+		t.Fatalf("ambiguous archive without checksum: %+v", d)
 	}
 }

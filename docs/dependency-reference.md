@@ -1745,7 +1745,10 @@ names such as `Tiny-Tool-v1.2.3.tar.gz`, `tiny-tool_1.2.3.orig.tar.xz` and
 `-everywhere-src-` prefix before a version.
 For other HTTPS releases, the class and formula filename can confirm the
 package name even when an archive label such as `1.4rc5` or `20261201`
-does not establish the package version. These references keep the URL
+does not establish the package version. This requires a literal `sha256`
+declaration at the same indentation directly after the URL or its
+`mirror` and `version` lines. Deplens reads the declaration offline and
+does not verify archive contents. These references keep the URL
 and omit the version. This also covers matching Codeberg and SourceHut
 repository archives, PyPI source distributions and Apache mirror links
 with a single literal `path` parameter. Other generic archive URLs with

@@ -68,6 +68,7 @@ func TestScanFormulaDatedRelease(t *testing.T) {
 	mustWriteFile(t, filepath.Join(root, "Formula", "tiny-tool.rb"), `class TinyTool < Formula
   url "https://example.org/tiny-tool-20261201.tar.gz"
   version "2.0"
+  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 end`)
 	result, err := Scan(root, nil, mustLoadDefaultRules(t))
 	if err != nil || len(result.Sources) != 1 {

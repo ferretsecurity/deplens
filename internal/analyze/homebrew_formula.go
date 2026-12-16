@@ -114,7 +114,7 @@ func (homebrewFormulaParser) Analyze(file string, content []byte) (sourceAnalyze
 			continue
 		}
 		if field[2] == "url" {
-			dep, ok := formulaSource(value, formula)
+			dep, ok := formulaSource(value, formula, suffix == "" && formulaHasChecksum(lines[i+1:], field[1]))
 			if ok {
 				if strings.HasSuffix(value, ".git") && strings.HasPrefix(suffix, ",") {
 					formulaGitSource(&dep, suffix, lines[i+1:])
@@ -151,7 +151,24 @@ func (homebrewFormulaParser) Analyze(file string, content []byte) (sourceAnalyze
 	return semanticAnalyzerResult(deps, messages), nil
 }
 
-func formulaSource(raw, formula string) (DependencyReference, bool) {
+var formulaChecksum = regexp.MustCompile(`^sha256 "[0-9a-f]{64}"$`)
+
+// Only skip adjacent metadata for this URL. A nested resource or another
+// declaration cannot supply its checksum.
+func formulaHasChecksum(lines []string, indent string) bool {
+	for _, line := range lines {
+		field, ok := strings.CutPrefix(strings.TrimRight(line, " \t\r"), indent)
+		if !ok {
+			return false
+		}
+		if !strings.HasPrefix(field, "mirror ") && !strings.HasPrefix(field, "version ") {
+			return formulaChecksum.MatchString(field)
+		}
+	}
+	return false
+}
+
+func formulaSource(raw, formula string, hasChecksum bool) (DependencyReference, bool) {
 	u, err := url.Parse(raw)
 	if err != nil || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" {
 		return DependencyReference{}, false
@@ -202,7 +219,7 @@ func formulaSource(raw, formula string) (DependencyReference, bool) {
 			}
 		}
 	}
-	if dep.Name == "" && formulaArtifactMatches(u, raw, formula) {
+	if hasChecksum && dep.Name == "" && formulaArtifactMatches(u, raw, formula) {
 		dep.Name = formula
 	}
 	return dep, true
