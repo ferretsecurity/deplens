@@ -62,3 +62,19 @@ end`)
 		t.Fatal(d)
 	}
 }
+
+func TestScanFormulaDatedRelease(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "Formula", "tiny-tool.rb"), `class TinyTool < Formula
+  url "https://example.org/tiny-tool-20261201.tar.gz"
+  version "2.0"
+end`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := dependencyByName(t, result.Sources[0].Dependencies, "tiny-tool")
+	if d.Version != "" || d.SourceGroup != "url" || d.Relationship != RelationshipInconclusive {
+		t.Fatal(d)
+	}
+}

@@ -362,7 +362,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize |
 | `python.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `python` | select, recognize, extract, normalize |
 
-Homebrew formulae identify generic release archives when the class, formula filename and package name in the archive agree, including case variants and source archive suffixes. They also recognize pinned HTTPS Git sources and GitHub archive tags containing slashes. The [formula reference](docs/dependency-reference.md#homebrew-formulae) describes the version rules.
+Homebrew formulae identify generic release archives when the class, formula filename and package name in the archive agree, including case variants and source archive suffixes. They can identify a name alone for dated releases, prereleases and matching Apache, Codeberg, SourceHut and PyPI archives. They also recognize pinned HTTPS Git sources and GitHub archive tags containing slashes. The [formula reference](docs/dependency-reference.md#homebrew-formulae) describes the version rules.
 
 [Applied Gradle scripts](docs/dependency-reference.md#applied-gradle-scripts) can supply literal Maven versions through Groovy maps, shared dependency lists and Kotlin extra properties.
 

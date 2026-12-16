@@ -141,3 +141,33 @@ func TestFormulaReleaseArchiveVariants(t *testing.T) {
 		}
 	}
 }
+
+func TestFormulaArchiveIdentityWithoutVersion(t *testing.T) {
+	for _, raw := range []string{
+		"https://example.org/Tiny-Tool-1.4rc5.tar.gz",
+		"https://example.org/1.2/tiny-tool-1.2-bin.zip",
+		"https://www.apache.org/dyn/closer.lua?path=tools/apache-tiny-tool-1.2-bin.tar.gz",
+		"https://codeberg.org/org/tiny-tool/archive/v1.2.tar.gz",
+		"https://git.sr.ht/~owner/tiny-tool/archive/1.2.3-1.tar.gz",
+		"https://files.pythonhosted.org/packages/aa/bb/012345678901234567890123456789012345678901234567890123456789/tiny-tool-1.2.tar.gz",
+	} {
+		d, ok := formulaSource(raw, "tiny-tool")
+		if !ok || d.Name != "tiny-tool" || d.Version != "" || d.Raw != raw {
+			t.Errorf("%s: %+v", raw, d)
+		}
+	}
+	for _, raw := range []string{
+		"https://example.org/tiny-tool-1.4rc5.tar.gz#mirror",
+		"https://example.org/tiny-tool-1.4rc5.tar.gz?download",
+		"https://www.apache.org/dyn/closer.lua?path=../tiny-tool-1.2.zip",
+		"https://www.apache.org/dyn/closer.lua?path=x&path=tiny-tool-1.2.zip",
+		"https://codeberg.org/org/other/archive/v1.2.tar.gz",
+		"https://git.sr.ht/~owner/tiny-tool/archive/main.tar.gz",
+		"https://files.pythonhosted.org/packages/tiny-tool-1.2.tar.gz",
+	} {
+		d, ok := formulaSource(raw, "tiny-tool")
+		if !ok || d.Name != "" || d.Version != "" {
+			t.Errorf("%s: %+v", raw, d)
+		}
+	}
+}

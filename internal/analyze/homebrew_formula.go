@@ -202,7 +202,64 @@ func formulaSource(raw, formula string) (DependencyReference, bool) {
 			}
 		}
 	}
+	if dep.Name == "" && formulaArtifactMatches(u, raw, formula) {
+		dep.Name = formula
+	}
 	return dep, true
+}
+
+const formulaLabel = `[0-9]+(?:\.[0-9]+)*(?:(?:rc|beta|alpha|pre|a|b|p)\d+|[a-z]{1,2})?(?:[-_]\d+)*`
+const formulaExtension = `\.(?:tar\.(?:gz|bz2|xz|lz|zst)|tgz|txz|zip|jar)`
+
+var (
+	formulaMirrorPath = regexp.MustCompile(`^[\w.-]+(?:/[\w.-]+)*$`)
+	formulaArtifact   = regexp.MustCompile(`(?i)^[-_](?:v|src-|bin-)?(` + formulaLabel + `)(-bin|-src|-source|\.src|\.orig|-dist|-complete|-fat)?` + formulaExtension + `$`)
+	formulaForge      = regexp.MustCompile(`(?i)^/~?\w[\w.-]*/([\w-]+)/archive/v?\d+\.\d+(?:\.\d+)*(?:-\d+)*` + formulaExtension + `$`)
+	formulaSdist      = regexp.MustCompile(`^/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/([a-z0-9]+(?:[-_][a-z0-9]+)*)-\d+(?:\.\d+)*(?:\.post\d+)?\.tar\.gz$`)
+)
+
+// A release label may encode a date or build number. Use it to identify
+// the archive without treating it as the formula's package version.
+func formulaArtifactMatches(u *url.URL, raw, formula string) bool {
+	if !formulaReleaseName.MatchString(formula) || u.Scheme != "https" || u.Port() != "" ||
+		strings.ContainsAny(raw, "#%\\") || path.Clean(u.Path) != u.Path || u.ForceQuery {
+		return false
+	}
+	host := strings.ToLower(u.Host)
+	file := path.Base(u.Path)
+	apacheMirror := host == "www.apache.org" && u.Path == "/dyn/closer.lua"
+	if apacheMirror {
+		p, ok := strings.CutPrefix(u.RawQuery, "path=")
+		if !ok || !formulaMirrorPath.MatchString(p) || path.Clean(p) != p || strings.HasPrefix(p, "../") {
+			return false
+		}
+		file = path.Base(p)
+		if !strings.HasPrefix(file, formula+"-") {
+			file = strings.TrimPrefix(file, "apache-")
+		}
+	} else if u.RawQuery != "" {
+		return false
+	} else {
+		switch host {
+		case "github.com", "static.crates.io", "registry.npmjs.org":
+			return false
+		case "files.pythonhosted.org":
+			m := formulaSdist.FindStringSubmatch(u.Path)
+			return m != nil && strings.ReplaceAll(m[1], "_", "-") == formula
+		case "codeberg.org", "git.sr.ht":
+			m := formulaForge.FindStringSubmatch(u.Path)
+			return m != nil && strings.EqualFold(m[1], formula)
+		}
+	}
+	suffix, ok := strings.CutPrefix(strings.ToLower(file), formula)
+	if !ok {
+		return false
+	}
+	m := formulaArtifact.FindStringSubmatch(suffix)
+	if m == nil || (strings.HasPrefix(suffix, "-v") && len(m[1]) == 1) {
+		return false
+	}
+	return m[2] != "-bin" || apacheMirror || strings.Contains(u.Path, "/"+m[1]+"/")
 }
 
 // Only consume literal tag and revision arguments on this URL declaration.

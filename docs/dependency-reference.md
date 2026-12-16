@@ -1743,7 +1743,13 @@ uses the formula spelling and extracts the dotted numeric version from
 names such as `Tiny-Tool-v1.2.3.tar.gz`, `tiny-tool_1.2.3.orig.tar.xz` and
 `tiny-tool-1.2.3-src.zip`. It also accepts `-source`, `.src` and the
 `-everywhere-src-` prefix before a version.
-URLs with queries or fragments retain the URL alone. Archive versions
+For other HTTPS releases, the class and formula filename can confirm the
+package name even when an archive label such as `1.4rc5` or `20261201`
+does not establish the package version. These references keep the URL
+and omit the version. This also covers matching Codeberg and SourceHut
+repository archives, PyPI source distributions and Apache mirror links
+with a single literal `path` parameter. Other generic archive URLs with
+queries or fragments retain the URL alone. Archive versions
 describe the downloaded source and exclude Homebrew revisions.
 
 Named `depends_on` entries are direct references. The detector recognizes
