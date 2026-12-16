@@ -325,3 +325,30 @@ func TestScanPoetryInterpreterOnly(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestScanSetupBuildAndTestRequirements(t *testing.T) {
+	s := scanPythonSource(t, "../../testdata/python/setup-build-test", "python-setup-py")
+	assertPythonAnalysis(t, s, PresencePresent, ExtractionComplete)
+	if len(s.Dependencies) != 4 {
+		t.Fatal(s)
+	}
+	counts := map[DependencyScope]int{}
+	for _, d := range s.Dependencies {
+		if d.Relationship != RelationshipDirect || d.PackageType != "pypi" || d.Name == "" || d.VersionConstraint == "" {
+			t.Fatal(d)
+		}
+		if d.SourceGroup != map[DependencyScope]string{ScopeBuild: "setup_requires", ScopeTest: "tests_require"}[d.Scope] {
+			t.Fatal(d)
+		}
+		counts[d.Scope]++
+	}
+	if counts[ScopeBuild] != 2 || counts[ScopeTest] != 2 {
+		t.Fatal(counts)
+	}
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "setup.py"), "from skbuild import setup\nsetup(setup_requires=['cmake>=3'])")
+	sk := scanPythonSource(t, root, "python-skbuild")
+	if len(sk.Dependencies) != 1 || sk.Dependencies[0].Scope != ScopeBuild || sk.Dependencies[0].Name != "cmake" {
+		t.Fatal(sk)
+	}
+}

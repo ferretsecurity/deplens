@@ -68,6 +68,14 @@ func readPythonCollectionBindings(text string, start int, extrasName string, set
 			fn := n.ChildByFieldName("function")
 			if fn != nil && fn.Kind() == "attribute" {
 				receiver, method := fn.ChildByFieldName("object"), fn.ChildByFieldName("attribute")
+				// Updating a literal extras dictionary replaces entries without
+				// mutating the lists it captured. The mapping itself is now
+				// unresolved. Still check arguments for list mutations.
+				if setup && receiver != nil && method != nil && receiver.Utf8Text(source) == extrasName && method.Utf8Text(source) == "update" && strings.HasPrefix(bindings[extrasName], "{") {
+					bindings[extrasName] = ""
+					visit(n.ChildByFieldName("arguments"), true)
+					return
+				}
 				if receiver != nil && method != nil && result.sets[receiver.Utf8Text(source)] && method.Utf8Text(source) == "union" {
 					visit(n.ChildByFieldName("arguments"), true)
 					return

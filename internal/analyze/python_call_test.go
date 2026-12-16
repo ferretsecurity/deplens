@@ -16,6 +16,9 @@ func TestPythonCallLiteralCompleteness(t *testing.T) {
 		extraction ExtractionState
 	}{
 		{"literal", `install_requires=["requests>=2"], extras_require={"test": ["pytest>=8"]}`, []string{"requests>=2", "pytest>=8"}, PresencePresent, ExtractionComplete},
+		{"build only", `setup_requires=["wheel>=0.42"]`, []string{"wheel>=0.42"}, PresencePresent, ExtractionComplete},
+		{"test only", `tests_require=("pytest",)`, []string{"pytest"}, PresencePresent, ExtractionComplete},
+		{"computed tests", `setup_requires=["wheel"], tests_require=load()`, []string{"wheel"}, PresencePresent, ExtractionPartial},
 		{"empty list", `install_requires=[]`, nil, PresenceAbsent, ExtractionComplete},
 		{"empty dict", `extras_require={}`, nil, PresenceAbsent, ExtractionComplete},
 		{"empty extra", `extras_require={"test": []}`, nil, PresenceAbsent, ExtractionComplete},
@@ -364,5 +367,30 @@ func TestSetupPySequenceBindings(t *testing.T) {
 				t.Fatalf("%+v", s)
 			}
 		})
+	}
+}
+
+func TestSetupPyTestRequirementsSharedWithExtras(t *testing.T) {
+	for _, tc := range []struct {
+		update string
+		count  int
+	}{
+		{"extras.update({'other':['other']})", 1},
+		{"extras.update({'test': checks.append('later')})", 0},
+		{"extras.update({})\nextras['test'].append('later')", 0},
+	} {
+		src := "from setuptools import setup\nchecks=['pytest>=8']\nextras={'test':checks}\n" + tc.update + "\nsetup(extras_require=extras, tests_require=checks)"
+		for _, detector := range mustLoadDefaultRules(t).detectors {
+			if detector.ID != "python-setup-py" {
+				continue
+			}
+			result, err := detector.Analyzer.Analyze("setup.py", []byte(src))
+			if err != nil || len(result.Dependencies) != tc.count {
+				t.Fatal(tc, result, err)
+			}
+			if tc.count == 1 && (result.Dependencies[0].Name != "pytest" || result.Analysis.Extraction != ExtractionPartial) {
+				t.Fatal(result)
+			}
+		}
 	}
 }
