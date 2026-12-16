@@ -174,3 +174,4 @@
 179,53bd1793,Extract .NET tool constraints from 58 manifests across 50 repositories v163,6,108,104,0,204007,0,25.38,3297
 180,d0135d78,Detect conditional Docker Compose image defaults across 112 repositories v164,0,388,97,0,204492,0,31.51,3208
 181,c9305e16,Extract Gradle extra property map dependencies across six repositories v165,5,304,102,0,204903,0,31.73,3525
+182,86ec0fa1,Detect MSBuild SDK imports and CLI tools across 47 repositories v166,1,110,60,0,205074,0,33.16,3405
