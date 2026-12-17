@@ -8,7 +8,7 @@ require (
 	github.com/distribution/reference v0.6.0
 	github.com/git-pkgs/vers v0.7.2
 	github.com/github/actions-lockfile/go v0.0.6
-	github.com/hashicorp/hcl/v2 v2.25.0
+	github.com/hashicorp/hcl/v2 v2.26.0
 	github.com/hmarr/codeowners v1.2.1
 	github.com/itchyny/gojq v0.12.20
 	github.com/moby/buildkit v0.35.1
