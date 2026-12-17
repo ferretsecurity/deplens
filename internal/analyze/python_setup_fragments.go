@@ -124,6 +124,9 @@ func pythonSetupFragments(source []byte, start int) map[string][]string {
 		result["extras_require"] = append(result["extras_require"], sequence(v, 0)...)
 	}
 	pythonSelectedGroups(block, stmt, source, reads, result)
+	if len(result["install_requires"]) == 0 {
+		result["install_requires"] = pythonSplitRequirements(root, block, fields["install_requires"], source)
+	}
 	return result
 }
 

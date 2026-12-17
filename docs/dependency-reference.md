@@ -493,6 +493,8 @@ as direct URLs retain their raw representation.
 The `setup_requires` and `tests_require` keywords supply direct build and test dependencies respectively. Each keyword becomes the `source_group`, so a shared requirement appears once per scope.
 A literal group lookup such as `install_requires=groups["runtime"]` contributes only the selected list. Deplens also follows direct assignments to a fresh options dictionary passed to `setup(**options)`. It can retain literal list additions before a conditional development filter, so a partial result may include requirements used only by release builds.
 
+When a setup helper splits a literal table entry with `.split("|")` after checking the selected key, Deplens can follow that list through tuple unpacking and `+=` into `install_requires`. It reports possible requirements across platform branches, including their declared markers. It does not choose a platform or run the helper.
+
 Literal tuple entries and supported `list(...)` conversions use the same fields.
 For example, given `pins = {"http": "httpx>=0.27"}` and `core = {pins["http"]}`,
 `install_requires=list(core)` retains `httpx>=0.27` in `raw`. Nested set
