@@ -63,6 +63,7 @@ func pythonSetupFragments(source []byte, start int) map[string][]string {
 		return nil
 	}
 	fields := pythonSetupFields(args, source)
+	var augmented []string
 	if args.NamedChildCount() == 1 && args.NamedChild(0).Kind() == "dictionary_splat" {
 		unpack := args.NamedChild(0)
 		if unpack.NamedChildCount() != 1 {
@@ -73,10 +74,16 @@ func pythonSetupFragments(source []byte, start int) map[string][]string {
 			mapping = mapping.ChildByFieldName("arguments")
 		}
 		fields = pythonSetupFields(mapping, source)
+		if mapping == nil {
+			fields = pythonAssignedOptions(block, stmt, unpack.NamedChild(0), source)
+			augmented = pythonAugmentedOption(block, stmt, fields["install_requires"], source)
+		}
 	}
 	if len(fields) == 0 {
 		return nil
 	}
+	var reads []pythonGroupRead
+	field := "install_requires"
 	var sequence func(*sitter.Node, int) []string
 	sequence = func(n *sitter.Node, depth int) []string {
 		n = resolve(n)
@@ -84,6 +91,10 @@ func pythonSetupFragments(source []byte, start int) map[string][]string {
 			return nil
 		}
 		switch n.Kind() {
+		case "subscript":
+			if name, key, ok := pythonLiteralSubscript(n, source); ok {
+				reads = append(reads, pythonGroupRead{name, key, field, n.StartByte()})
+			}
 		case "parenthesized_expression":
 			if n.NamedChildCount() == 1 {
 				return sequence(n.NamedChild(0), depth+1)
@@ -98,7 +109,7 @@ func pythonSetupFragments(source []byte, start int) map[string][]string {
 		return nil
 	}
 	result := map[string][]string{}
-	result["install_requires"] = sequence(fields["install_requires"], 0)
+	result["install_requires"] = append(sequence(fields["install_requires"], 0), augmented...)
 	// Build and test requirements keep their stricter binding rules. Only
 	// recover inline literals from unpacked options for those scopes.
 	for _, key := range []string{"setup_requires", "tests_require"} {
@@ -106,11 +117,13 @@ func pythonSetupFragments(source []byte, start int) map[string][]string {
 			result[key] = pythonGroupLiterals(value, source)
 		}
 	}
+	field = "extras_require"
 	extras := pythonSetupFields(resolve(fields["extras_require"]), source)
 	for _, key := range slices.Sorted(maps.Keys(extras)) {
 		v := extras[key]
 		result["extras_require"] = append(result["extras_require"], sequence(v, 0)...)
 	}
+	pythonSelectedGroups(block, stmt, source, reads, result)
 	return result
 }
 

@@ -491,6 +491,8 @@ their original `raw` value. Supported registry requirements also carry `name`,
 `requests`, constraint `>=2` and extras `socks`. Unsupported literals such
 as direct URLs retain their raw representation.
 The `setup_requires` and `tests_require` keywords supply direct build and test dependencies respectively. Each keyword becomes the `source_group`, so a shared requirement appears once per scope.
+A literal group lookup such as `install_requires=groups["runtime"]` contributes only the selected list. Deplens also follows direct assignments to a fresh options dictionary passed to `setup(**options)`. It can retain literal list additions before a conditional development filter, so a partial result may include requirements used only by release builds.
+
 Literal tuple entries and supported `list(...)` conversions use the same fields.
 For example, given `pins = {"http": "httpx>=0.27"}` and `core = {pins["http"]}`,
 `install_requires=list(core)` retains `httpx>=0.27` in `raw`. Nested set
