@@ -42,7 +42,17 @@ A skipped or failed check run produces no finding.
 For example, when `package.json` declares pnpm in `packageManager` but the project has a `yarn.lock`, the pnpm and Yarn checks skip with `reason_code` `ambiguous-package-manager`.
 The three checks that end in `-for-application` run only when deplens can tell that the project is an application. Otherwise they skip with `project-role-unknown` or `not-application`.
 
-JSON output lists every check run in `check_runs` and every finding in `findings`. Human output shows findings only.
+When you turn off a detector that a check needs, the check skips with `reason_code` `detector-disabled`.
+`detail` names the turned-off detectors, and the subject is the project root, or the scan root when deplens finds no project root.
+A check needs the detectors that find its manifests, the lockfiles it accepts, the package manager evidence, and workspace ownership.
+The skip is conservative: turning off one accepted lockfile detector skips the check, even when another lockfile detector still runs.
+Other checks keep running. The CODEOWNERS check still checks the remaining sources, and skips only when no sources remain.
+A detector that a `--rules` file leaves out does not cause this skip.
+Custom checks with the same evaluator skip the same way.
+
+Turning off a check with `--disable-check` removes all its check runs and findings, and does not change which sources deplens reports.
+
+JSON output lists every check run in `check_runs` and every finding in `findings`. Human output shows findings, and check runs that skip with `detector-disabled`.
 
 ## Turn off a check
 
