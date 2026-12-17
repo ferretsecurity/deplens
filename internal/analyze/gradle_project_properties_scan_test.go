@@ -76,3 +76,67 @@ func TestGradlePropertyInheritanceAcrossRemappedProject(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+func TestGradlePropertyReceivers(t *testing.T) {
+	for _, tc := range []struct {
+		name, file, script string
+		want               bool
+	}{
+		{"project", "build.gradle", `dependencies {
+ implementation "org.demo:codec:${project.codecVersion}"
+}`, true},
+		{"map", "build.gradle", `ext.deps = [
+ codec: "org.demo:codec:$codecVersion",
+]`, true},
+		{"delegate", "build.gradle.kts", `val codecVersion by properties
+dependencies {
+ implementation("org.demo:codec:$codecVersion")
+}`, true},
+		{"shadowed project", "build.gradle", `def project = other
+dependencies {
+ implementation "org.demo:codec:${project.codecVersion}"
+}`, false},
+		{"other receiver", "build.gradle", `dependencies {
+ implementation "org.demo:codec:${other.codecVersion}"
+}`, false},
+		{"shadowed map entry", "build.gradle", `def codecVersion = lookup()
+ext.deps = [
+ codec: "org.demo:codec:$codecVersion",
+]`, false},
+		{"unrelated map", "build.gradle", `ext.labels = [
+ codec: "org.demo:codec:$codecVersion",
+]`, false},
+		{"local properties", "build.gradle.kts", `val properties = mapOf("codecVersion" to "9")
+val codecVersion by properties
+dependencies {
+ implementation("org.demo:codec:$codecVersion")
+}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "settings.gradle"), "")
+			mustWriteFile(t, filepath.Join(root, "gradle.properties"), "codecVersion=2.1")
+			mustWriteFile(t, filepath.Join(root, tc.file), tc.script)
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, s := range result.Sources {
+				if s.Path != "gradle.properties" {
+					continue
+				}
+				if !tc.want || len(s.Dependencies) != 1 {
+					t.Fatal(s)
+				}
+				d := s.Dependencies[0]
+				if d.Name != "org.demo:codec" || d.VersionConstraint != "[2.1]" || d.SourceGroup != "codecVersion" {
+					t.Fatal(d)
+				}
+				return
+			}
+			if tc.want {
+				t.Fatal("missing property source")
+			}
+		})
+	}
+}

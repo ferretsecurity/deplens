@@ -118,6 +118,11 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	kotlin := strings.HasSuffix(path, ".gradle.kts")
 	locals := gradleLocalArguments(cleaned, code, kotlin)
 	var propertyUses []gradlePropertyUse
+	// A later closure parameter named project cannot shadow an earlier use.
+	var projectShadow []int
+	if !kotlin && p.properties != nil && strings.Contains(cleaned, "project.") {
+		projectShadow = gradleProjectShadow.FindStringIndex(code)
+	}
 	dependencies := gradlePlugins(cleaned, code, filepath.Base(path))
 	seen := make(map[string]struct{})
 	incomplete := make([]string, 0)
@@ -175,6 +180,9 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 					} else {
 						if p.properties != nil && declaration.versionKey == "" {
 							key := strings.Trim(strings.TrimPrefix(declaration.coordinate, declaration.staticName+":$"), "{}")
+							if !kotlin && strings.HasPrefix(key, "project.") && (projectShadow == nil || segment.start+declaration.offset < projectShadow[0]) {
+								key = strings.TrimPrefix(key, "project.")
+							}
 							if !strings.Contains(key, ".") && gradleInterpolatedVersion.MatchString(declaration.coordinate) {
 								propertyUses = append(propertyUses, gradlePropertyUse{key: key, name: declaration.staticName})
 							}
@@ -278,6 +286,14 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 	}
 	if strings.HasSuffix(path, ".gradle") {
 		entries, messages := gradleExtraCatalogs(cleaned, code)
+		for _, entry := range entries {
+			if entry.SourceGroup == "ext.deps" && entry.VersionConstraint == "" && gradleInterpolatedVersion.MatchString(entry.Raw) {
+				key := strings.Trim(strings.TrimPrefix(entry.Raw, entry.Name+":$"), "{}")
+				if !strings.Contains(key, ".") {
+					propertyUses = append(propertyUses, gradlePropertyUse{key: key, name: entry.Name})
+				}
+			}
+		}
 		dependencies = append(dependencies, gradleExtraCoordinates(cleaned, code)...)
 		dependencies = append(dependencies, entries...)
 		incomplete = append(incomplete, messages...)

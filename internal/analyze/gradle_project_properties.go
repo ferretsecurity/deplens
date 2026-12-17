@@ -16,7 +16,8 @@ type gradlePropertyUse struct {
 type gradlePropertyUses map[string][]gradlePropertyUse
 
 var (
-	gradleProjectDelegate = regexp.MustCompile(`(?m)^[ \t]*val[ \t]+(\w+)(?:[ \t]*:[ \t]*String)?[ \t]+by[ \t]+project[ \t]*;?[ \t]*\r?$`)
+	gradleProjectShadow   = regexp.MustCompile(`\bsetProperty\s*\(|\bproject\s*(?:=[^=]|->)|\b(?:def|var|final|String|Object|Map)\s+project\b`)
+	gradleProjectDelegate = regexp.MustCompile(`(?m)^[ \t]*val[ \t]+(\w+)(?:[ \t]*:[ \t]*String)?[ \t]+by[ \t]+(project|properties)[ \t]*;?[ \t]*\r?$`)
 	gradlePropertyLine    = regexp.MustCompile(`^([a-zA-Z_][\w.-]*)(?:(?:[ \t]*[=:][ \t]*|[ \t]+)(.*))?$`)
 	gradlePropertyPart    = regexp.MustCompile(`^[a-zA-Z0-9_][\w.-]*$`)
 	gradlePropertyVersion = regexp.MustCompile(`^[0-9][\w.+-]*$`)
@@ -38,8 +39,16 @@ func (uses gradlePropertyUses) record(file, code string, candidates []gradleProp
 	}
 	delegates := map[string]bool{}
 	if kotlin {
-		for _, m := range gradleProjectDelegate.FindAllStringSubmatch(code, -1) {
-			delegates[m[1]] = true
+		bindings := gradleProjectDelegate.FindAllStringSubmatch(code, -1)
+		// Reject a local properties map or any other use that could mutate it.
+		propertyReads := 0
+		for _, m := range bindings {
+			if m[2] == "properties" {
+				propertyReads++
+			}
+		}
+		for _, m := range bindings {
+			delegates[m[1]] = m[2] == "project" || counts["properties"] == propertyReads
 		}
 	}
 	canInherit := !gradleIndirectWrite.MatchString(code)

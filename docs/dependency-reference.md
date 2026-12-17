@@ -985,8 +985,11 @@ It skips ambiguous literal bindings and does not evaluate Gradle expressions.
 
 A directory scan can link `codecVersion = 2.4.0` in the build root’s
 `gradle.properties` to `implementation "org.example:codec:$codecVersion"`
-in a Groovy build script. Kotlin scripts can use a project delegate such as
-`val codecVersion: String by project`. The property file reports
+in a Groovy build script. The same lookup applies to
+`implementation "org.example:codec:${project.codecVersion}"` and entries
+such as `codec: "org.example:codec:$codecVersion"` in an `ext.deps` map.
+Kotlin scripts can use `val codecVersion: String by project` or
+`val codecVersion by properties`. A local `properties` map prevents the latter lookup. The property file reports
 `org.example:codec` with constraint `[2.4.0]`, source group `codecVersion`
 and the original assignment in `raw`. Repeated uses of the same key and
 package produce one constraint. The build script keeps its own declaration.
