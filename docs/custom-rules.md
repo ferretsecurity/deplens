@@ -52,7 +52,6 @@ To report the file:
    ```
 
 `identified only` means that deplens matched the file but did not read it.
-In JSON output, the source has presence `unknown` and extraction `unsupported`.
 
 Checks also run on the new sources.
 For example, `dependency-source-codeowners-missing` reports each new source that no `CODEOWNERS` rule covers.
@@ -141,7 +140,6 @@ The ID rules:
 - Give one exact, case-sensitive ID per flag. To turn off more detectors, repeat the flag. Wildcards and comma lists do not work.
 - The ID must exist in the rules of this scan. With `--rules`, a built-in ID that your file leaves out is unknown.
 - deplens applies `--disable-rule` after it loads all rule files, wherever the flag is on the command line.
-- A repeated ID is harmless.
 - Every rule file must still be valid. An invalid detector or a duplicate ID stops deplens, even when you turn that detector off.
 
 To replace a built-in detector with your own, turn it off and give yours a new ID:
@@ -150,7 +148,7 @@ To replace a built-in detector with your own, turn it off and give yours a new I
 deplens --disable-rule js --extend-rules company-replacement.yaml .
 ```
 
-The other detectors keep their order.
+Your detector runs after the built-in detectors, so it gets only the files that none of them recognizes. See [Rule order and IDs](#rule-order-and-ids).
 
 ## Replace the built-in rules
 
@@ -192,7 +190,6 @@ Before the scan, deplens combines the base rules and every `--extend-rules` file
 - Checks run in ID order.
 - Each detector ID must be unique across all rule files, and so must each check ID. A detector and a check can share an ID.
 - One rule never overrides another. A duplicate ID stops deplens before the scan, and the error names both files.
-- Turning off every detector or check is valid. JSON output then has empty `sources`, `check_runs`, or `findings` arrays.
 
 ## Rule file keys
 
@@ -212,15 +209,13 @@ A rule file is one YAML document with a `rules` list of detectors, a `checks` li
 | `roles` | Yes | A list of one or more [source roles](../GLOSSARY.md#source-classification), each used once. |
 | `filename-regex` | At least one selector | A Go regular expression that deplens matches against the file name, without its directory. |
 | `path-glob` | At least one selector | A pattern that deplens matches against the path relative to the scan root, for example `other/*.manifest`. |
-| `analyzer` | No | A mapping with a `type` key and the keys that this type accepts. See [Analyzer types](analyzer-types.md). |
+| `analyzer` | No | A mapping with a `type` key and the keys that this type accepts. See [Analyzer types](analyzer-types.md). Without it, deplens does not read the file and reports it as `identified only`. |
 | `package-type` | No | The `package_type` value for each dependency reference that the analyzer returns without one. deplens logs a warning for an unknown value and keeps it. |
 | `generate` | No | `python-requirements` or `maven-pom`. A `yaml` analyzer with `groups` reads each entry as a Python requirement, so it supports only `python-requirements`. See [Generate dependency sources](generation.md). |
 
 When a detector has both selectors, a file must match both.
 
 In `path-glob`, separate directories with `/`. A `**` segment matches zero or more directories. Other segments use the Go `path.Match` syntax: `*` matches any characters except `/`, and `?` matches one character.
-
-A detector without `analyzer` does not read file content. It reports each matched file with presence `unknown` and extraction `unsupported`.
 
 ### Check keys
 
