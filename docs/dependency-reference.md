@@ -1111,6 +1111,17 @@ directive reports `docker/dockerfile` as a direct build dependency in the
 If a later instruction fails to parse, Deplens reports only the literal frontend,
 marks extraction as partial and includes the parse error in the diagnostics.
 
+## Legacy Helm chart dependencies
+
+Deplens recognizes `requirements.yaml` as Helm when a single YAML document
+contains only a top-level `dependencies` list and at least one entry has a
+name, version and HTTP(S), OCI, `file://`, `alias:` or `@` repository.
+Other files remain eligible for Ansible detection. As in `Chart.yaml`,
+each named and versioned chart records a runtime reference with
+`source_group` set to `dependencies` and the declared `version_constraint`.
+Local repositories use `attributes.source_path`. Other repository values
+use `attributes.source_url`, preserving aliases without resolving them.
+
 ## Helm values
 
 In `values.yaml` and `values.yml`, `helm-values` reads literal container

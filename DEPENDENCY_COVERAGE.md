@@ -265,6 +265,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `fortran-fpm` | `manifest` | `declaration, constraint` | `fortran-fpm` | select, recognize, extract, normalize, relate |
 | `vlang` | `manifest` | `declaration, constraint` | `vlang` | select, recognize, extract, normalize, relate |
 | `helm-chart` | `deployment-definition` | `declaration, configuration` | `helm-chart` | select, recognize, extract, normalize, relate |
+| `helm-requirements` | `requirements` | `declaration, constraint` | `helm-requirements` | select, recognize, extract, normalize, relate |
 | [`ansible-tasks`](docs/dependency-reference.md#ansible-task-images) | `automation-definition` | `configuration, usage` | `ansible-tasks` | extract Docker and AWX task images |
 | `ansible-requirements` | `requirements` | `declaration, constraint` | `ansible-galaxy` | select, recognize, extract Galaxy names and explicit Git sources, normalize, relate |
 | `ansible-galaxy` | `manifest` | `declaration, constraint` | `ansible-galaxy` | select, recognize, extract, normalize, relate |

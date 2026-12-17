@@ -1,7 +1,10 @@
 package analyze
 
 import (
+	"bytes"
 	"fmt"
+	"io"
+	"net/url"
 	"strings"
 
 	"go.yaml.in/yaml/v4"
@@ -35,9 +38,45 @@ func (helmChartParser) Analyze(path string, content []byte) (sourceAnalyzerResul
 		return sourceAnalyzerResult{}, nil
 	}
 
-	dependencies := make([]DependencyReference, 0, len(chart.Dependencies))
+	return helmChartDependencies(chart.Dependencies), nil
+}
+
+type helmRequirementsParser struct{}
+
+func newHelmRequirementsParser(helmChartMatcherConfig) (sourceAnalyzer, error) {
+	return helmRequirementsParser{}, nil
+}
+
+func (helmRequirementsParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
+	// Ansible shares this filename. Leave ambiguous documents for the next rule.
+	decoder := yaml.NewDecoder(bytes.NewReader(content))
+	var doc map[string][]helmChartDependency
+	if decoder.Decode(&doc) != nil || len(doc) != 1 || decoder.Decode(new(yaml.Node)) != io.EOF {
+		return sourceAnalyzerResult{}, nil
+	}
+	entries := doc["dependencies"]
+	for _, entry := range entries {
+		if strings.TrimSpace(entry.Name) != "" && strings.TrimSpace(entry.Version) != "" && helmRepository(strings.TrimSpace(entry.Repository)) {
+			return helmChartDependencies(entries), nil
+		}
+	}
+	return sourceAnalyzerResult{}, nil
+}
+
+func helmRepository(repo string) bool {
+	for _, prefix := range []string{"alias:", "@", "file://"} {
+		if value, ok := strings.CutPrefix(repo, prefix); ok {
+			return strings.TrimSpace(value) != ""
+		}
+	}
+	u, err := url.Parse(repo)
+	return err == nil && u.Hostname() != "" && (u.Scheme == "http" || u.Scheme == "https" || u.Scheme == "oci")
+}
+
+func helmChartDependencies(entries []helmChartDependency) sourceAnalyzerResult {
+	dependencies := make([]DependencyReference, 0, len(entries))
 	incomplete := make([]string, 0)
-	for index, entry := range chart.Dependencies {
+	for index, entry := range entries {
 		dependency, message := helmChartDependencyReference(entry, index)
 		if message != "" {
 			incomplete = append(incomplete, message)
@@ -47,7 +86,7 @@ func (helmChartParser) Analyze(path string, content []byte) (sourceAnalyzerResul
 	}
 
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	return semanticAnalyzerResult(dependencies, incomplete)
 }
 
 func helmChartDependencyReference(entry helmChartDependency, index int) (DependencyReference, string) {

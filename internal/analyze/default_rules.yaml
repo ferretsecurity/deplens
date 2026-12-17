@@ -1242,6 +1242,13 @@ rules:
     filename-regex: '^Chart\.yaml$'
     analyzer:
       type: helm-chart
+  - id: helm-requirements
+    package-type: generic
+    form: requirements
+    roles: [declaration, constraint]
+    filename-regex: '^requirements\.yaml$'
+    analyzer:
+      type: helm-requirements
   - id: ansible-tasks
     package-type: docker
     form: automation-definition

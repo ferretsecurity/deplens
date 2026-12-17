@@ -96,6 +96,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newHelmValuesParser)
 	case "helm-chart":
 		return decodeAndCreate(raw.Analyzer, newHelmChartParser)
+	case "helm-requirements":
+		return decodeAndCreate(raw.Analyzer, newHelmRequirementsParser)
 	case "helm-chart-lock":
 		return decodeAndCreate(raw.Analyzer, newHelmChartLockParser)
 	case "ios-podfile":

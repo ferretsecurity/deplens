@@ -53,3 +53,21 @@ func TestHelmChartFixturesExtractDependencyReferences(t *testing.T) {
 		})
 	}
 }
+
+func TestHelmRequirementsRecognition(t *testing.T) {
+	const chart = "dependencies: [{name: app, version: 1, repository: https://charts.example.org}]"
+	for input, want := range map[string]bool{
+		chart:                            true,
+		chart + "\nroles: []":            false,
+		chart + "\n---\ncollections: []": false,
+		"dependencies: [{name: app, version: 1}]":                       false,
+		"dependencies: [{name: app, version: 1, repository: https://}]": false,
+		"- src: example.role":                                           false,
+		"dependencies: [":                                               false,
+	} {
+		result, err := (helmRequirementsParser{}).Analyze("requirements.yaml", []byte(input))
+		if err != nil || result.Recognized != want {
+			t.Errorf("%q got %+v, %v", input, result, err)
+		}
+	}
+}

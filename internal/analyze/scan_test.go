@@ -4233,6 +4233,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("fortran-fpm"),
 		DetectorID("vlang"),
 		DetectorID("helm-chart"),
+		DetectorID("helm-requirements"),
 		DetectorID("ansible-tasks"),
 		DetectorID("ansible-requirements"),
 		DetectorID("ansible-galaxy"),
