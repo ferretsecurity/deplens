@@ -1149,6 +1149,16 @@ overrides and dynamic module declarations produce diagnostics.
 
 ## Partial Dockerfile declarations
 
+Before the first `FROM`, a global `ARG` default may use earlier defaults.
+For example, `ARG TAG=3.1`, `ARG BASE="example/tool:${TAG}"` and
+`FROM $BASE` yield `example/tool` at version `3.1`. Reassigning `TAG` later
+does not change `BASE`. Stage-local arguments do not change later `FROM`
+instructions. Double quotes around an image or its tag are removed.
+An empty repository after a registry prefix produces a diagnostic.
+Single quotes allow literal values only. Unresolved variables,
+escapes, unsupported substitutions and expansions exceeding 4,096 bytes
+leave the image expression unresolved.
+
 For `FROM registry.example.org/team/app:${RELEASE}-slim` with an unknown
 `RELEASE`, Deplens reports `registry.example.org/team/app` and keeps the original
 expression in `raw`. It leaves the version empty and reports incomplete
