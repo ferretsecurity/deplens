@@ -81,42 +81,6 @@ deplens reads Maven names and exact versions from the component records in `grad
 
 Gradle builds can have both a project lockfile (`gradle.lockfile`) and a buildscript lockfile (`buildscript-gradle.lockfile`). deplens extracts dependencies from both and lists each local lockfile on the build definition. It skips the `empty=` entry, which lists configurations with no locked dependencies.
 
-## Python declarations
-
-Python requirements distinguish registry packages, local paths, direct URLs, and Git references through `origin_kind`. Local paths and bare URLs do not invent package names or version constraints. Editable installs retain `attributes.editable: "true"`. Unsupported requirement syntax remains in `raw` with a warning and partial extraction.
-
-The built-in `python-pyproject` detector reads static project, optional, build-system, dependency-group, and Poetry dependencies.
-
-Poetry dependencies are read from `[tool.poetry.dependencies]`, `[tool.poetry.group.<name>.dependencies]`, and the legacy `[tool.poetry.dev-dependencies]` table. The `python` key in these tables describes the interpreter requirement and is excluded. Lists of alternative declarations, invalid names or constraints, and entries with malformed or conflicting sources retain their serialized `raw`. See [Poetry declarations](dependency-reference.md#poetry-declarations) for the output fields and the [legacy fixture](../testdata/python/pyproject-poetry-dev/pyproject.toml) for an example.
-
-The detector also recognizes `project.dynamic` declarations for `dependencies` and `optional-dependencies`. Setuptools `tool.setuptools.dynamic` file declarations accept a path or a list of paths, including separate files for optional groups. Paths resolve from the manifest directory and must stay within the scan root. Referenced files must be regular files. Symlinks cannot escape the root.
-
-These files support package names, extras, version constraints, environment markers, comments, and blank lines. Pip options, recursive includes, direct URLs, unsupported backend declarations, missing files, and malformed declarations produce diagnostics. Usable references remain in the result with partial extraction. If none can be extracted, the source reports unknown presence and failed extraction. See the [dynamic pyproject fixture](../testdata/python/pyproject-dynamic-files/pyproject.toml) for an example.
-
-The `python-setup-py` detector reads literal dependency lists and extra dictionaries.
-It recognizes module-level parenthesized imports such as `from setuptools import (find_packages, setup as declare)`, including names split across lines, and follows direct calls to the imported name.
-An extra can also contain one quoted, single-line registry requirement such as `"sphinx"` or `"h2==3.*"`.
-It also follows earlier module-level names for lists and extra dictionaries, including list names inside those dictionaries.
-For inline `extras_require=dict(test=deps, docs=["sphinx"])`, it reads explicit keyword values when it can identify the built-in `dict`.
-A positional mapping, unpacked arguments, or a potentially redefined constructor leave the mapping unresolved.
-Other computed calls, comprehensions, and collections with ambiguous writes also remain unresolved, and unresolved expressions are reported even when literal extras are readable.
-Literal references remain available, and unresolved keywords produce diagnostics and partial or failed extraction.
-Empty literal declarations report absent presence and complete extraction.
-deplens never executes Python, imports a package, or runs a build backend.
-
-A module can build `extras_require` in steps. deplens reads an initial dictionary of literal lists and assignments to new string keys such as `extras["dev"] = extras["test"] + ["ruff"]`. The setup call can also be the first statement inside a module-level `if __name__ == "__main__":` guard. It also recognizes a fresh empty list followed by a loop whose only statement extends that list with each value in the dictionary. Assigning the list to a new extra immediately before setup adds no new requirements. Overwrites, ambiguous mutations, and other loop bodies leave the updated mapping unresolved.
-
-For Python `setup.cfg`, deplens extracts `install_requires`, `setup_requires`, and all `options.extras_require` entries. It supports inline semicolon-separated lists and indented continuation lines, including an initial inline requirement. Multiline requirements retain PEP 508 environment markers. Supported requirements include normalized names, version constraints, and extras while keeping the original requirement text. Commas stay inside version constraints. Use multiline values for environment markers, following [setuptools configuration syntax](https://setuptools.pypa.io/en/latest/userguide/declarative_config.html#specifying-values). `file:` directives and interpolation are not expanded, and comma-separated package lists are not supported.
-
-Python requirements scans separate pip options from version constraints and resolve local `-r` includes, including lines with trailing comments. Repeated `--hash` values are preserved in the comma-separated `hashes` attribute. Editable requirements retain `editable: "true"`; Git, URL, and local path requirements retain their origin and source attributes. Named direct references in `pyproject.toml` also retain their source rather than becoming version constraints. Declarations that cannot be normalized remain available in `raw` without a guessed name or version constraint. Requirements files can be UTF-8 or UTF-16 with a byte order mark in either byte order, including files loaded through `-r` directives.
-
-The `python-compiled-requirements-lock` fallback scans `.lock` files after
-the other built-in detectors and all extension rules. It requires supported
-pip syntax throughout the file and a registry pin with a pip-compile or
-`uv pip compile` header, or a pin carrying a pip SHA-256 hash. The source
-uses the existing pip requirements parser.
-The [`require-compiled-lock`](analyzer-types.md#py-requirements) key enables this check.
-
 ## Ruby
 
 `ruby-gemfile-lock` extracts resolved gems from both `Gemfile.lock` and `Gemfile.next.lock`. Each lockfile is reported at its own path. The analyzer records a platform suffix separately from the gem version and retains the full spec in `raw`.

@@ -103,28 +103,6 @@ deplens reads modules present in the scan tree without downloading modules.
 `x86_64-linux-gnu`. Each platform variant keeps its own reference. The
 `PLATFORMS` list describes the bundle's target platforms.
 
-## Pylock packages
-
-The `python-pylock` rule selects `pylock.toml` and `pylock.<name>.toml`, where
-`<name>` contains no dots, following the [PyPA lockfile specification](https://packaging.python.org/en/latest/specifications/pylock-toml/).
-Each named entry in the top-level `packages` array produces one reference, in
-file order. The reference has `package_type: "pypi"`, the package name as
-`raw` and `name`, and `source_group: "packages.name"`. When the entry declares
-a `version`, the reference includes that resolved version. Entries without a
-version still produce a name-only reference, and repeated names keep their
-individual versions.
-
-Markers, hashes, source details, scope, and relationship are omitted. Nested
-dependency links and artifact metadata are not separate references. Empty
-package arrays produce no source result unless an unsupported major version
-is declared. An unsupported major produces an `unsupported-lockfile-version`
-warning and reports `present` with `partial` extraction when references can
-be read, or `unknown` with `unsupported` extraction otherwise. Newer minor
-versions within major 1 retain extraction of known fields. deplens inventories
-references rather than installing packages, so it warns instead of aborting
-on an unsupported major and does not validate unknown keys in newer minors.
-Invalid TOML produces a failed source with a diagnostic.
-
 ## Project identities
 
 A source can report a `projects` array alongside `dependencies`. Each entry
@@ -177,39 +155,6 @@ include a warning diagnostic with code `unsupported-lockfile-version`.
 Existing incomplete extraction diagnostics remain alongside the version warning.
 See [lockfile version compatibility](lockfile-version-compatibility.md) for
 the supported version sets and limits of recovery for each format.
-
-## Pixi lockfile packages
-
-For schema 7 `pixi.lock` files, a PyPI selection under an environment's platform
-must link to exactly one `pypi` record in the top-level `packages` list. The
-artifact URL must match exactly. The record supplies the explicit package name
-and version for a remote wheel or source archive served over HTTP or HTTPS.
-The version keeps its YAML scalar spelling, including trailing zeros in
-unquoted numeric versions. YAML aliases can supply selections and record fields.
-Local and editable projects, Git sources, Conda entries, and unselected package
-records are skipped.
-
-Each name and version pair appears once per lockfile, even when multiple
-platforms select it. Different versions of a package have separate references.
-References have `package_type: "pypi"` and `raw` in `name==version` form.
-
-An unreadable selection or a selected remote artifact with an unusable package
-record produces an extraction diagnostic. Affected scans report `partial`
-when other references are available and `unsupported` when none are available.
-Invalid YAML and duplicate keys in the root, environment, platform, or package
-record mappings report failed extraction.
-
-## uv.lock editable roots
-
-An editable project at `.` or `./` also appears in `dependencies` when it has a recorded version
-and a resolved dependency edge from another package uniquely selects it.
-Matching uses the normalized Python package name and any exact version or
-source selector on the edge. Package dependency lists, optional dependencies,
-and development groups can supply edges. Metadata declarations and self-edges
-do not qualify. Virtual projects and explicit workspace sources appear only in `projects` when versioned.
-
-The reference has `origin_kind: "path"`, `raw` in `name==version` form, and
-the name, version, and any resolution markers from the selected package entry.
 
 ## Fields
 
@@ -415,50 +360,6 @@ Docker `platform` and `stage`, Gradle `classifier` and `version_ref`, and
 ecosystem identifiers such as `uuid`, `channel`, or `package_id`. All attribute
 values remain strings even when the source represents a number, Boolean, or
 list.
-
-### Compiled Python requirements locks
-
-The `python-compiled-requirements-lock` detector reports pip-format `.lock`
-files with the `lockfile` form after other built-in and extension detectors
-have had a chance to recognize them. Registry requirements keep the original
-`version_constraint` and derive `vers` when possible. The parser preserves
-environment markers in `attributes.marker` and pip artifact hashes in
-`attributes.hashes` as comma-separated `algorithm:digest` values. Direct
-references keep their URL, Git, or local path origin.
-
-### Poetry declarations
-
-The built-in `python-pyproject` detector keeps the serialized assignment in
-`raw` and the table path in `source_group`. Structured entries report
-`relationship: "direct"`. Main entries use runtime scope, legacy and other
-named groups use development scope, and groups named `test`, `tests`, or
-`build` use the corresponding scope. An entry or group declared optional uses
-optional scope.
-
-Registry strings and inline `version` fields keep their native pins and ranges
-in `version_constraint`. The detector derives `vers` for plain comparisons and
-`*`. Other Poetry range syntax stays in `version_constraint`. Inline
-`source` values record the named registry in `attributes.registry`. Direct
-Git, URL, and local `path` or `file` dependencies report their `origin_kind` and
-`attributes.source_url` or `attributes.source_path`. A Git revision, branch,
-or tag appears in `attributes.source_ref` with its corresponding
-`attributes.source_ref_kind`. A version field beside a direct locator remains
-in `raw`. Invalid constraints and alternative declaration lists also remain in
-`raw`.
-
-The detector copies `markers`, `python`, and `platform` from inline tables to
-`attributes.marker`, `attributes.python`, and `attributes.platform`. It
-preserves these as declarations without evaluating them.
-
-### Poetry Git lockfile records
-
-For Git packages in `poetry.lock`, `origin_kind` is `git` and
-`attributes.source_url` records the repository URL when present. A nonempty
-`resolved_reference` is reported as `attributes.source_ref` with
-`attributes.source_ref_kind` set to `revision`. The requested `reference`
-appears in `attributes.source_requested_ref` when present. The `version` field
-comes from the package's explicit `version` entry. With no resolved revision,
-`version` is omitted and the requested ref stays in `attributes.source_ref`.
 
 ### Meteor npm shrinkwrap dependencies
 
