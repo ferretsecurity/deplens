@@ -30,6 +30,7 @@ Find every deplens doc here, grouped by what you want to do.
 - [Python](formats/python.md): what deplens reports for each Python file
 - [Java and other JVM languages](formats/java.md): what deplens reports for Maven, Gradle, sbt, Mill, Ivy, Ant, and Clojure files
 - [Containers, infrastructure, and CI](formats/containers-and-ci.md): what deplens reports for container, infrastructure, and CI files
+- [Ruby, .NET, Haskell, Elixir, Julia, and Buf](formats/other-ecosystems.md): what deplens reports for each file of these ecosystems
 
 ## Look up details
 
