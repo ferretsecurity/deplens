@@ -28,6 +28,7 @@ Find every deplens doc here, grouped by what you want to do.
 
 - [Go](formats/go.md): what deplens reports for each Go file
 - [Python](formats/python.md): what deplens reports for each Python file
+- [JavaScript](formats/javascript.md): what deplens reports for npm, Yarn, pnpm, Bun, Bower, Deno, and import map files
 - [Java and other JVM languages](formats/java.md): what deplens reports for Maven, Gradle, sbt, Mill, Ivy, Ant, and Clojure files
 - [Containers, infrastructure, and CI](formats/containers-and-ci.md): what deplens reports for container, infrastructure, and CI files
 - [Ruby, .NET, Haskell, Elixir, Julia, and Buf](formats/other-ecosystems.md): what deplens reports for each file of these ecosystems
