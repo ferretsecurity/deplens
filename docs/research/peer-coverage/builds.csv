@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,58.44,3333
+0,503f47b7,Baseline v1,0,0,0,0,0,0,60.06,3221
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,47.95,3844
 4,b38cbf4c,Compose variants v3,1854,3822,931,0,34117,0,50.97,3820
@@ -266,4 +266,5 @@
 271,d64fe4fa,Read Maven dependency declarations and property versions from Ant builds v280,0,112,101,0,258527,0,60.39,4241
 272,d727d6cf,Resolve local Gradle versions in dependencies and nested constraints v282,0,0,55,0,258582,0,60.48,4182
 273,e0a54f53,Read locked Hex packages in Gleam and resolved tool versions in mise v283,0,0,190,0,258772,0,58.92,3846
-274,fd29314a,Read CircleCI and GitLab CI fragments and project includes v284,87,176,60,0,259095,0,63.48,4241
+274,fd29314a,Read CircleCI and GitLab CI fragments and project includes v284,87,176,60,0,259095,0,60.3,4471
+275,032fce5a,"Link Gradle project properties to Groovy dependencies, maps and Kotlin delegates v289",5,59,59,0,259218,0,63.8,4105
