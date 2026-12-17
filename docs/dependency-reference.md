@@ -929,6 +929,10 @@ Groovy `def`, `ext.key` and `ext { ... }` assignments and Kotlin `val`
 declarations in the same file. It keeps buildscript and project dependencies
 separate. Computed or ambiguous assignments leave the version unresolved.
 
+Inside `dependencies`, a Groovy `ext.key` assignment can supply a version to
+a later declaration in that block. A nested `constraints` block also reads
+local `def` or `val` versions from its enclosing `dependencies` block.
+
 Directory scans also resolve literal Groovy extra properties from the root
 `build.gradle` or a directly applied sibling script. For example, when
 `settings.gradle` includes `:app`, a root `ext.codecVersion = '2.4.0'` can

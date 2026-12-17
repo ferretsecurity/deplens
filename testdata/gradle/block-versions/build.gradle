@@ -1,0 +1,8 @@
+dependencies {
+    ext.codecVersion = "1.2.0"
+    implementation "org.example:codec:$codecVersion"
+    def apiVersion = "2.0"
+    constraints {
+        api("org.example:client:${apiVersion}")
+    }
+}

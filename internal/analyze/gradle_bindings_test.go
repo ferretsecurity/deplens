@@ -4,6 +4,7 @@ import "testing"
 
 func TestGradleLiteralVersionScope(t *testing.T) {
 	parser, _ := newGradleBuildParser(gradleBuildMatcherConfig{})
+	const constraint = "constraints {\n api(\"org.example:lib:$pin\")\n}\n"
 	const dep = "dependencies {\n implementation(\"org.example:lib:$pin\")\n}\n"
 	for _, tc := range []struct{ name, file, text, want string }{
 		{"root", "build.gradle", "def pin = '1.2' // release\n" + dep, "[1.2]"},
@@ -22,6 +23,13 @@ func TestGradleLiteralVersionScope(t *testing.T) {
 		{"comment", "build.gradle", "/* def pin = '1.2' */\n" + dep, ""},
 		{"computed", "build.gradle", "def pin = '1.2' + suffix\n" + dep, ""},
 		{"mutable", "build.gradle.kts", "var pin = \"1.2\"\n" + dep, ""},
+		{"local extra", "build.gradle", "dependencies {\n ext.pin = '1.2'\n implementation \"org.example:lib:$pin\"\n}", "[1.2]"},
+		{"local extra overwritten", "build.gradle", "dependencies {\n ext.pin = '1.2'\n ext.set('pin','2')\n implementation \"org.example:lib:$pin\"\n}", ""},
+		{"sibling extra", "build.gradle", "dependencies {\n ext.pin = '1.2'\n}\n" + dep, ""},
+		{"constraint", "build.gradle", "dependencies {\n def pin = '1.2'\n" + constraint + "}", "[1.2]"},
+		{"constraint Kotlin", "build.gradle.kts", "dependencies {\n val pin = \"1.2\"\n" + constraint + "}", "[1.2]"},
+		{"late constraint", "build.gradle", "dependencies {\n" + constraint + "def pin = '1.2'\n}", ""},
+		{"shadowed constraint", "build.gradle", "dependencies {\n def pin = '1.2'\n pin = other\n" + constraint + "}", ""},
 		{"other build scope", "build.gradle", "buildscript {\n ext.pin = '1.2'\n}\n" + dep, ""},
 		{"indirect write", "build.gradle", "ext.pin = '1.2'\nproject.setProperty('pin','2')\n" + dep, ""},
 	} {

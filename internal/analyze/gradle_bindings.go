@@ -44,8 +44,9 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 	type scope struct {
 		name   string
 		values map[string]string
+		extras map[string]string
 	}
-	stack := []scope{{"root", map[string]string{}}}
+	stack := []scope{{name: "root", values: map[string]string{}}}
 	versions := map[int]string{}
 	indirect := false
 	conditional := false
@@ -69,7 +70,7 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 			}
 		}
 
-		current := stack[len(stack)-1]
+		current := &stack[len(stack)-1]
 		if trimmed != "" && current.name != "" && !conditional {
 			if m := gradleLiteralBinding.FindStringSubmatch(source); m != nil && counts[m[2]] == 1 && !gradleBindingContinues(text[offset+len(line):]) {
 				kind, key, literal := strings.TrimSpace(m[1]), m[2], m[3]
@@ -82,6 +83,11 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 					}
 				case current.name != "ext" && ((!kotlin && kind == "def") || (kotlin && kind == "val" && literal[0] == '"')):
 					current.values[key] = value
+				case !kotlin && !indirect && kind == "ext." && current.name == "dependencies":
+					if current.extras == nil {
+						current.extras = make(map[string]string)
+					}
+					current.extras[key] = value
 				case !kotlin && !indirect && kind == "ext." && (current.name == "root" || current.name == "buildscript"):
 					current.values[key] = value
 					if exports != nil {
@@ -89,7 +95,7 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 					}
 				}
 			}
-			if current.name == "dependencies" && (strings.Contains(source, "$") || strings.Contains(line, "rootProject")) {
+			if (current.name == "dependencies" || current.name == "constraints") && (strings.Contains(source, "$") || strings.Contains(line, "rootProject")) {
 				if loc := gradleDeclarationHead.FindStringSubmatchIndex(line); loc != nil {
 					arg, _, _ := gradleDeclarationArgument(text[offset:offset+len(line)], line, loc[3])
 					decl := classifyGradleDeclaration(arg, kotlin)
@@ -99,6 +105,9 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 						if key == "" {
 							key = strings.Trim(strings.TrimPrefix(decl.coordinate, decl.staticName+":$"), "{}")
 							value = current.values[key]
+							if value == "" && !indirect {
+								value = current.extras[key]
+							}
 							if value == "" && (!indirect || kotlin) {
 								value = stack[len(stack)-2].values[key]
 							}
@@ -139,12 +148,14 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 				if !conditional {
 					switch {
 					case exports != nil && parent == "root" && header == "allprojects":
-						child = scope{"projects", map[string]string{}}
+						child = scope{name: "projects", values: map[string]string{}}
 					case parent == "projects" && header == "ext":
-						child = scope{"ext", map[string]string{}}
+						child = scope{name: "ext", values: map[string]string{}}
+					case parent == "dependencies" && header == "constraints":
+						child = scope{name: header, values: map[string]string{}}
 					case parent == "root" && header == "buildscript",
 						(parent == "root" || parent == "buildscript") && (header == "dependencies" || (!kotlin && header == "ext")):
-						child = scope{header, map[string]string{}}
+						child = scope{name: header, values: map[string]string{}}
 					}
 				}
 				stack = append(stack, child)
