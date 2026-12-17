@@ -106,6 +106,9 @@ So when a check reports nothing for your project, look for its run in `--json` o
 | `lockfile-disabled` | `skipped` | `composer.json` sets `config.lock` to `false`. | Nothing, unless you want a lockfile. Then remove the setting. |
 | `detector-disabled` | `skipped` | A detector that the check needs is turned off. `detail` names the detectors. | Turn the detector back on, or turn off the check too. See the list after this table. |
 | `source-analysis-failed` | `failed` | deplens could not read a file that the check needs. `detail` gives the cause. | Fix the file, then scan again. |
+| `codeowners-platform-ambiguous` | `failed` | The CODEOWNERS check cannot tell whether to use GitHub or GitLab rules: both `.github/CODEOWNERS` and `.gitlab/CODEOWNERS` exist, or the two rule sets disagree about a source. | Write a custom check with the `dependency-source-codeowners` evaluator and `platform: github` or `platform: gitlab`, and turn off the built-in check. See [Evaluator types](custom-rules.md#evaluator-types). |
+| `codeowners-read-failed` | `failed` | deplens could not read the CODEOWNERS file. `detail` gives the cause. | Fix the file permissions, then scan again. |
+| `codeowners-analysis-failed` | `failed` | deplens could not apply the CODEOWNERS rules. `detail` gives the cause. | Fix the CODEOWNERS file that `detail` names, then scan again. |
 
 More about `detector-disabled`:
 
