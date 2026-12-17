@@ -30,7 +30,11 @@ func TestGradleLiteralVersionScope(t *testing.T) {
 		{"constraint Kotlin", "build.gradle.kts", "dependencies {\n val pin = \"1.2\"\n" + constraint + "}", "[1.2]"},
 		{"late constraint", "build.gradle", "dependencies {\n" + constraint + "def pin = '1.2'\n}", ""},
 		{"shadowed constraint", "build.gradle", "dependencies {\n def pin = '1.2'\n pin = other\n" + constraint + "}", ""},
-		{"other build scope", "build.gradle", "buildscript {\n ext.pin = '1.2'\n}\n" + dep, ""},
+		{"buildscript project extra", "build.gradle", "buildscript {\n ext.pin = '1.2'\n}\n" + dep, "[1.2]"},
+		{"buildscript local", "build.gradle", "buildscript {\n def pin = '1.2'\n}\n" + dep, ""},
+		{"buildscript shadow", "build.gradle", "buildscript {\n ext.pin = '1.2'\n}\n" + "def pin = '4'\n" + dep, ""},
+		{"conditional buildscript extra", "build.gradle", "buildscript {\n if (flag)\n ext.pin = '1.2'\n}\n" + dep, ""},
+		{"buildscript indirect write", "build.gradle", "buildscript {\n ext.pin = '1.2'\n}\n" + "project.setProperty('pin','4')\n" + dep, ""},
 		{"indirect write", "build.gradle", "ext.pin = '1.2'\nproject.setProperty('pin','2')\n" + dep, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

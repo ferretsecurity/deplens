@@ -942,8 +942,10 @@ In a Gradle script, a literal such as `def codecVersion = '2.4.0'` followed
 by `implementation "org.example:codec:$codecVersion"` produces the constraint
 `[2.4.0]`. The original coordinate stays in `raw`. Deplens checks simple
 Groovy `def`, `ext.key` and `ext { ... }` assignments and Kotlin `val`
-declarations in the same file. It keeps buildscript and project dependencies
-separate. Computed or ambiguous assignments leave the version unresolved.
+declarations in the same file. A literal Groovy `ext.key` assignment in
+`buildscript` also supplies the version to a later project `dependencies`
+block. A `def` declared in `buildscript` stays local to that block. Computed
+or ambiguous assignments leave the version unresolved.
 
 Inside `dependencies`, a Groovy `ext.key` assignment can supply a version to
 a later declaration in that block. A nested `constraints` block also reads

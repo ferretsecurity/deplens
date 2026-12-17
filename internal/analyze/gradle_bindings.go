@@ -90,6 +90,11 @@ func gradleBoundVersions(text, code string, kotlin bool, inherited, exports map[
 					current.extras[key] = value
 				case !kotlin && !indirect && kind == "ext." && (current.name == "root" || current.name == "buildscript"):
 					current.values[key] = value
+					// Groovy ext writes a project property even inside buildscript.
+					// A local def above stays in its declaring block.
+					if current.name == "buildscript" {
+						stack[0].values[key] = value
+					}
 					if exports != nil {
 						exports[key] = gradleExtra{key: key, value: value, raw: source}
 					}
