@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,60.96,3096
+0,503f47b7,Baseline v1,0,0,0,0,0,0,41.48,3239
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,47.95,3844
 4,b38cbf4c,Compose variants v3,1854,3822,931,0,34117,0,50.97,3820
@@ -272,4 +272,4 @@
 277,756d63fd,"Read Maven core extensions, Animal Sniffer signatures and Site report plugins v294",8,41,34,0,259539,0,75.6,3993
 278,b0bb374b,Read Python requirement groups and lists assigned to setup options v297,1,61,1,0,259602,0,60.54,3876
 279,201d84c6,Follow conditional Python requirement tables through tuple returns v297,0,31,77,0,259710,0,72.06,4204
-280,c7269543,Resolve Groovy project versions from buildscript extra properties v298,0,0,73,0,259783,0,70.19,4214
+280,c7269543,Resolve Groovy project versions from buildscript extra properties v298,0,0,73,0,259783,0,58.7,3916
