@@ -729,6 +729,24 @@ In `deps.edn`, a dependency such as `example/core ^:antq/exclude {:mvn/version "
 
 In `project.clj`, regex literals such as `#"\.jar$"` do not supply a dependency name or version. Deplens skips forms discarded with `#_` and continues reading the surrounding dependency vectors without evaluating Clojure code. For a computed version such as `~tool-version`, the static name is retained with an empty constraint and extraction is partial.
 
+### Maven tasks in Ant builds
+
+In `build.xml`, Deplens reads Maven Ant tasks in the
+`antlib:org.apache.maven.artifact.ant` namespace at the project level or
+directly inside a target. A `dependency` under `pom` or `dependencies`
+produces a direct Maven reference. A `dependency` inside a POM’s
+`dependencyManagement` uses that source group and an inconclusive
+relationship. The Maven scope, type and classifier follow the POM rules.
+
+Group and artifact IDs must be literal. For a version such as
+`${codec.version}`, Deplens uses a unique literal top-level Ant property
+in the same file. It preserves the expression in `raw`. A declared default
+of `2.4.0` yields the constraint `[2.4.0]`. Unresolved versions keep
+their expression and a diagnostic. These are declared defaults. Deplens
+does not run targets, load external properties or evaluate runtime overrides.
+Other Ant build files retain filename-based identification in directory scans.
+The selector-only API skips `java-ant-build` because it now has an analyzer.
+
 ### Maven profiles
 
 The default Maven rule reads `pom.xml`, `*.pom` and named POMs such as

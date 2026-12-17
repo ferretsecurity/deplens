@@ -172,7 +172,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `scala-sbt-auto-plugin` | `build-definition` | `configuration, constraint` | `scala-sbt-auto-plugin` | select, recognize |
 | `scala-sbt-build-props` | `tool-config` | `configuration` | `scala-sbt-properties` | select, recognize, extract, normalize, relate |
 | `scala-mill` | `build-definition` | `declaration, constraint, configuration` | `scala-mill` | select, recognize, extract, normalize, relate |
-| `java-ant-build` | `build-definition` | `declaration, constraint, configuration` | — | select |
+| `java-ant-build` | `build-definition` | `declaration, constraint, configuration` | `java-ant` | select, recognize, extract, normalize, relate |
 | `java-ivy` | `manifest` | `declaration, constraint` | `java-ivy` | select, recognize, extract, normalize, relate |
 | `java-ivy-settings` | `tool-config` | `configuration` | — | select |
 | `ruby-gemfile` | `manifest` | `declaration, constraint` | `gemfile` | select, recognize, extract, normalize, relate |

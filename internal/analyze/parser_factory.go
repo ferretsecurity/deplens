@@ -284,6 +284,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newDockerComposeParser)
 	case "maven-pom":
 		return decodeAndCreate(raw.Analyzer, newMavenPOMParser)
+	case "java-ant":
+		return decodeAndCreate(raw.Analyzer, newAntParser)
 	case "java-ivy":
 		return decodeAndCreate(raw.Analyzer, newIvyParser)
 	case "cargo-manifest":

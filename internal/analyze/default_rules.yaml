@@ -634,9 +634,12 @@ rules:
     analyzer:
       type: scala-mill
   - id: java-ant-build
+    package-type: maven
     form: build-definition
     roles: [declaration, constraint, configuration]
     filename-regex: '^build\.xml$'
+    analyzer:
+      type: java-ant
   - id: java-ivy
     package-type: maven
     form: manifest
