@@ -1,14 +1,19 @@
 # Scan generated Python requirements in CI
 
-This recipe keeps deplens independent of Socket and Snyk. Deplens writes requirements files and JSON metadata; CI owns vendor calls, installation, and resolution.
+This recipe keeps deplens independent of Socket and Snyk. deplens writes requirements files and JSON metadata; CI owns vendor calls, installation, and resolution. For how generation works, see [Generate dependency sources](generation.md).
 
 The inputs in [`examples/vendor-ci`](../examples/vendor-ci) cover custom YAML, TypeScript CDK Glue, and Python CDK Glue. Each source has independent groups with incompatible `urllib3` constraints. The YAML input also has empty and missing groups, which are valid zero-output cases.
 
 ## Generate and select files
 
+Prerequisites:
+
+- Go and a C compiler, as listed in the [README](../README.md#install)
+- `jq`
+
 Use a fresh checkout so an old output cannot affect the result:
 
-```sh
+```shell
 go build -o ./deplens ./cmd/deplens
 ./deplens --extend-rules examples/vendor-ci/rules.yaml \
   --generate python-requirements --json examples/vendor-ci > generation.json
@@ -49,7 +54,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: npm install --global @socketsecurity/cli
-      - name: Generate manifests
+      - name: Generate requirements files
         run: |
           go build -o ./deplens ./cmd/deplens
           ./deplens --extend-rules examples/vendor-ci/rules.yaml \
@@ -72,7 +77,7 @@ Do not silently rename files if discovery fails. Record the Socket CLI version, 
 
 ## Snyk acceptance job
 
-Snyk requires custom requirements filenames to use `--package-manager=pip`. Install every group into a separate virtual environment because constraints can conflict. A scan can exit nonzero because it found a vulnerability or policy violation; that differs from ingestion failure, so retain the JSON and assert the intended packages are present.
+Snyk requires custom requirements filenames to use `--package-manager=pip`. Install every group into a separate virtual environment because constraints can conflict. A scan can exit nonzero because it found a vulnerability or policy violation, which is not an ingestion failure. Keep the JSON and assert that the intended packages are present.
 
 ```yaml
 jobs:
@@ -87,7 +92,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm install --global snyk
-      - name: Generate manifests
+      - name: Generate requirements files
         run: |
           go build -o ./deplens ./cmd/deplens
           ./deplens --extend-rules examples/vendor-ci/rules.yaml \
@@ -119,44 +124,11 @@ jobs:
 
 An unpinned declaration can install a version different from production. This workflow tests the generated declaration, not a resolved production inventory.
 
-## Recorded acceptance status
-
-On 2026-09-21, generation was exercised locally from a fresh temporary copy with Go 1.25.6. It produced the six paths above and two structured zero-output outcomes. Normal Go tests and vet remained offline.
-
-Live ingestion passed with Snyk CLI 1.1300.0 and Socket CLI 1.1.176:
-
-- Each generated path was installed in its own temporary virtual environment and passed to `snyk test --file=<path> --package-manager=pip --json`. All six JSON results identified pip, reported two dependencies, and contained both `idna` and `urllib3`. Snyk exited 1 because it found vulnerabilities, not because ingestion failed.
-- `socket scan create --report --json` discovered all six exact generated filenames from the fixture directory without explicit file arguments. Raw scan `7d881196-6436-4460-bd44-ecc25221b88c` contained all six source-to-output paths and both package names.
-- A second Socket scan placed `workflow.yaml-legacy.generated-requirements.txt` in `.gitignore`. Socket collected five files, and raw scan `d6ac3e91-b005-4ae9-9112-2ca84734a9d2` omitted only that path.
-
-The scans used temporary workspaces and test-organization credentials. No credential or installed environment is part of the repository or normal test suite.
-
-### Databricks bundle fixture
-
-On 2026-09-21, `go run ./cmd/deplens --json --generate python-requirements testdata/databricks/bundle-renamed` produced two files. The base task contained `requests>=2.32`; the target task contained `urllib3<3`. The JSON result kept their base and target locations separate and reported the task without libraries as `missing`.
-
-The installed Socket CLI reported version 1.1.176. The installed Snyk wrapper targets CLI 1.1300.0, but its version command could not start in the restricted test environment because it could not open a local proxy socket. Neither `SOCKET_SECURITY_API_KEY` nor `SNYK_TOKEN` was available, so live ingestion commands were not run for this fixture. The intended commands are `socket scan create --report --json testdata/databricks/bundle-renamed` and one `snyk test --file=<generated-path> --package-manager=pip --json` call per generated path. This is an unmet credential and sandbox prerequisite, not a successful vendor check. The earlier six-file acceptance above confirms that both tools ingest the same generated filename and requirements format.
-
-Maven generation was also exercised locally with `go run ./cmd/deplens --generate maven-pom testdata/databricks/bundle-renamed`. It produced two independent `.generated-maven/pom.xml` files, retained the `org.slf4j:slf4j-api` exclusion, and both files parsed as XML in the Go test suite. Live Maven ingestion was not completed: Java and Maven were not installed, and Socket/Snyk credentials were unavailable. The intended checks are `mvn dependency:tree -f <generated-path>` (confirming the exclusion changes the transitive tree), `socket scan create --report --json testdata/databricks/bundle-renamed`, and `snyk test --file=<generated-path> --package-manager=maven --json` for each generated POM. These missing prerequisites are recorded as an unmet acceptance item, not as successful ingestion.
-
-### Terraform Glue validation
-
-On 2026-09-21, the Terraform Glue fixture in `testdata/terraform/glue-job-python/jobs.tf` was generated with Go 1.25.6:
-
-```sh
-go build -buildvcs=false -o /tmp/deplens-151-validation/deplens ./cmd/deplens
-/tmp/deplens-151-validation/deplens --generate python-requirements /tmp/deplens-151-validation
-```
-
-The command found three direct dependencies and wrote two independent files, `jobs.tf-daily.generated-requirements.txt` and `jobs.tf-legacy.generated-requirements.txt`. Their contents were `pandas==2.2.1` plus `paramiko`, and `pandas==0.25.3`, respectively.
-
-The installed CLIs were Socket 1.1.176 and Snyk 1.1300.0. A new live ingestion run was not completed. Uploading the synthetic directory to Socket was not authorized in the execution environment, so no scan ID or discovery result exists. Snyk was not run after that restriction because it would send the same generated declarations to an external service. The earlier six-file live acceptance results above still cover the generated requirements filename pattern and dependency ingestion, but they do not count as a live scan of the new Terraform fixture.
-
-### setup.cfg generation
+## Generate from setup.cfg
 
 The built-in `python-setup-cfg` detector needs no extension rule. Generate into a fresh temporary copy of your project with:
 
-```sh
+```shell
 deplens --generate python-requirements --json /tmp/project-copy > generation.json
 ```
 
@@ -164,4 +136,4 @@ Read `.generation.paths[]` using the recipe above, then scan the copy with `sock
 
 Runtime, build, and each optional extra remain independent declaration sets. For example, the `setup-cfg-generation` fixture produces `setup.cfg-options.install_requires.generated-requirements.txt`, `setup.cfg-options.setup_requires.generated-requirements.txt`, and separate `setup.cfg-options.extras_require.<extra>.generated-requirements.txt` files. Extras contain their own declarations only. Use separate environments if installing these files for Snyk, and choose any runtime-plus-extra installation deliberately.
 
-This change is verified locally with the built CLI, Go tests, and vet. No fresh Socket or Snyk upload was performed for setup.cfg. The recorded six-file vendor acceptance above covers the established filename pattern and requirements format, not this detector's new outputs.
+For what was tested against Socket and Snyk, and what was not, see [Generated requirements acceptance](verification/generation-acceptance.md).

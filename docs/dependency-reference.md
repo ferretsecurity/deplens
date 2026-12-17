@@ -4,8 +4,8 @@ A dependency reference is one dependency value extracted from a dependency
 source. It preserves a source-facing representation and adds normalized fields
 when the analyzer can determine them.
 
-Dependency references are part of the versioned JSON output. This document
-describes the dependency object in JSON schema version 1.
+Dependency references are part of the versioned JSON output. The fields and
+examples below apply to the dependency object in JSON schema version 1.
 
 ## Examples
 
@@ -77,9 +77,48 @@ coordinate, `raw` keeps the full value and `version` contains only the package
 version. The suffix must contain a 64-digit hexadecimal digest and a decimal
 byte size. Malformed coordinates produce an extraction diagnostic.
 
-## Go module replacements
+## Go module requirements
 
-Each `go.mod` requirement keeps its declared `name` and `version`. When the same
+Each `go.mod` requirement produces one reference with `package_type: "golang"`,
+`name` and `raw` set to the module path, and `version` set to the required
+version. A requirement marked `// indirect` has `source_group: "indirect"`.
+`relationship` is omitted.
+Go has no lockfile, and `go.sum` holds only checksums. In a tidy module,
+`go.mod` names the version the build uses, so deplens reports it as `version`.
+
+For example, `testdata/go/mod-direct-only/go.mod` contains:
+
+```plaintext
+require (
+    github.com/google/uuid v1.6.0
+    golang.org/x/text v0.25.0 // indirect
+)
+
+replace github.com/google/uuid => ../uuid
+```
+
+deplens reports these references:
+
+```json
+[
+  {
+    "package_type": "golang",
+    "raw": "github.com/google/uuid",
+    "name": "github.com/google/uuid",
+    "version": "v1.6.0",
+    "attributes": {"replacement_path": "../uuid"}
+  },
+  {
+    "package_type": "golang",
+    "raw": "golang.org/x/text",
+    "name": "golang.org/x/text",
+    "version": "v0.25.0",
+    "source_group": "indirect"
+  }
+]
+```
+
+A requirement keeps its declared `name` and `version`. When the same
 manifest contains a matching `replace` directive, `attributes.replacement_name`
 and `attributes.replacement_version` identify the target module. A local
 directory target has only `attributes.replacement_path`, with the path as
@@ -103,7 +142,7 @@ resources, and data sources can imply a provider through a local name or the
 prefix of a resource type. These references use `source_group` of
 `implied_providers` and the local name as `raw`. The built-in Terraform
 provider uses `terraform.io/builtin/terraform` and has no registry origin.
-Deplens reads modules present in the scan tree without downloading modules.
+deplens reads modules present in the scan tree without downloading modules.
 
 ## Bundler lockfile gems
 
@@ -130,7 +169,7 @@ package arrays produce no source result unless an unsupported major version
 is declared. An unsupported major produces an `unsupported-lockfile-version`
 warning and reports `present` with `partial` extraction when references can
 be read, or `unknown` with `unsupported` extraction otherwise. Newer minor
-versions within major 1 retain extraction of known fields. Deplens inventories
+versions within major 1 retain extraction of known fields. deplens inventories
 references rather than installing packages, so it warns instead of aborting
 on an unsupported major and does not validate unknown keys in newer minors.
 Invalid TOML produces a failed source with a diagnostic.
@@ -234,7 +273,7 @@ not be read as an empty value or a default classification.
 | `package_type` | Package ecosystem or coordinate type. | Usually a Package URL type such as `npm`, `pypi`, or `maven`; open vocabulary. See [Package types](#package-types). |
 | `raw` | Source-facing dependency expression retained or assembled by the analyzer for display and traceability. | Free-form. It has no common grammar and consumers should not parse it instead of using the normalized fields. |
 | `name` | Package name or coordinate in the ecosystem's native naming convention. | Free-form; for example `react`, `github.com/gin-gonic/gin`, or `org.example:library`. |
-| `version` | Selected version or revision, commonly obtained from a lockfile. | Free-form native value. An exact declaration belongs in `version_constraint`, not here. |
+| `version` | Selected version or revision, commonly obtained from a lockfile. | Free-form native value. An exact declaration belongs in `version_constraint`, not here. Exception: a `go.mod` requirement puts its version here, because `go.mod` names the version the build uses; see [Go module requirements](#go-module-requirements). |
 | `resolution_markers` | Environment conditions for this package entry in `uv.lock`. | Strings from the package entry's `resolution-markers` list, in source order. Omitted for an absent or empty list. |
 | `version_constraint` | Version requirement declared by the source, including exact declaration specifiers. | Free-form ecosystem-native syntax such as `^19.0.0`, `>=2`, or `[1.0,2.0)`. |
 | `vers` | Canonical VERS representation derived from `version_constraint`. | A `vers:` URI. See [VERS normalization](#vers-normalization). |
@@ -250,23 +289,23 @@ can record that `1.5.2` was selected for a declaration constrained to `^1.5.0`.
 ## Package types
 
 `package_type` follows the Package URL type vocabulary where possible. The
-built-in rules currently emit these values:
+built-in rules emit these values:
 
-```text
+```plaintext
 apk, cargo, cocoapods, composer, conan, conda, cpan, cran, deb, docker, gem, generic,
 github, golang, hackage, hex, julia, luarocks, maven, npm, nuget, opam, pub,
 pypi, swift, vcpkg
 ```
 
-`generic` means that deplens has a useful normalized reference but no more
+`generic` means that deplens has a normalized reference but no more
 specific supported package type fits it. Absence of `package_type` means that
 the analyzer could not assign one; it does not mean `generic`.
 
-Custom rules may use other values. Deplens recognizes the following additional
+Custom rules may use other values. deplens recognizes the following additional
 Package URL types for advisory validation, and preserves unknown values with a
 warning so future ecosystems are not rejected:
 
-```text
+```plaintext
 alpm, bazel, bitbucket, bitnami, chrome-extension, huggingface,
 mlflow, oci, otp, qpkg, rpm, swid, vscode-extension, yocto
 ```
@@ -318,7 +357,7 @@ selection, imports, target execution, and item removals to MSBuild.
 `version`. In schema version 1, deplens attempts normalization for these package
 types:
 
-```text
+```plaintext
 cargo, gem, golang, maven, npm, pypi
 ```
 
@@ -411,8 +450,8 @@ and may retain details in `source_group` or `attributes`.
 
 ## Attributes
 
-`attributes` is the extension point for information that is useful but is not
-shared by all ecosystems. There is intentionally no closed list of keys.
+`attributes` is the extension point for information that is not shared by all
+ecosystems. deplens intentionally keeps no closed list of keys.
 Consumers must tolerate unknown keys.
 
 Common cross-ecosystem conventions include:
@@ -546,7 +585,7 @@ Classic recognizes a complete numeric `# yarn lockfile v<N>` header.
 Its [upstream parser](https://github.com/yarnpkg/yarn/blob/v1.22.22/src/lockfile/parse.js#L169-L183)
 accepts numeric versions up to 1, although its
 [writer version](https://github.com/yarnpkg/yarn/blob/v1.22.22/src/constants.js#L29-L30)
-is 1. Deplens therefore also accepts 0 and zero-padded 0 or 1 for compatibility.
+is 1. deplens therefore also accepts 0 and zero-padded 0 or 1 for compatibility.
 A header such as `v10` is a distinct unsupported version, not a `v1` prefix.
 Missing or nonnumeric Classic headers do not identify a source.
 
@@ -623,7 +662,7 @@ the path from its `name@file:<path>` store entry and keeps workspace origin.
 Entries from the `packages` store are deduplicated by normalized name and
 version against importer references and other store entries. Separate importer
 declarations retain their own `raw`, `source_group`, and attributes even when
-their normalized names and versions match. Deplens reads declarations only
+their normalized names and versions match. deplens reads declarations only
 from the root importer or project. The store can include packages used by
 other projects.
 
@@ -644,7 +683,7 @@ a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
 | `reporting.plugins` | `direct` | `build` |
 | `build.extensions` (project only) | `direct` | `build` |
 
-When a direct dependency omits its version, Deplens looks for a matching
+When a direct dependency omits its version, deplens looks for a matching
 `dependencyManagement` entry. The key consists of group, artifact, type
 (default `jar`), and classifier (default empty). A profile's own management
 takes precedence over project management for dependencies in that profile.
@@ -665,7 +704,7 @@ A dependency declared inside a build plugin carries the owning plugin's
 `build` even when the dependency declares a Maven scope such as `test`.
 
 For plugins, an omitted `groupId` defaults to `org.apache.maven.plugins`.
-A plugin without a declared version has no version constraint. Deplens reports
+A plugin without a declared version has no version constraint. deplens reports
 managed plugin declarations separately, even when the same plugin appears in
 `build.plugins`.
 
@@ -678,7 +717,7 @@ Profile references use these attributes:
 | `maven_activation` | Raw inner XML of the profile's `activation` element, with surrounding whitespace removed. Omitted when no activation element exists. |
 
 Activation XML preserves declared conditions such as `activeByDefault`, JDK,
-OS, property, and file requirements. Deplens extracts every profile, including
+OS, property, and file requirements. deplens extracts every profile, including
 profiles without activation declarations. The references do not assert that a
 profile is active in any environment.
 
@@ -735,8 +774,8 @@ references have no version or version constraint.
 
 ### GitHub Actions workflow lockfiles
 
-Deplens reads `.github/workflows/actions.lock` versions v0.0.1 through v0.0.3
-with [GitHub's Go parser](https://github.com/github/actions-lockfile).
+deplens reads `.github/workflows/actions.lock` versions v0.0.1 through v0.0.3
+with the [GitHub Go parser](https://github.com/github/actions-lockfile).
 Each dependency's `raw` is the canonical pin, such as `actions/checkout@v7.0.1`.
 The parser lowercases the owner and repository and removes legacy digest suffixes.
 The `version` is the bare commit hash. The recorded ref appears in
@@ -744,9 +783,9 @@ The `version` is the bare commit hash. The recorded ref appears in
 
 For v0.0.1 and v0.0.2, the repository host is `github.com`. For v0.0.3,
 deplens sets `attributes.source_url` only when the entry specifies a hostname.
-If GitHub's parser rejects the file, deplens reports the error and emits no pins.
+If the GitHub parser rejects the file, deplens reports the error and emits no pins.
 
-Several workflows can share a pin. Deplens reports it once and leaves its
+Several workflows can share a pin. deplens reports it once and leaves its
 relationship to individual workflows unclassified.
 
 ### Gradle version catalogs
@@ -770,7 +809,7 @@ use `origin_kind: registry` and `attributes.source_url`. A `file://` repository
 uses `origin_kind: path` and `attributes.source_path` without the prefix.
 
 For API v1 charts, a sibling `requirements.yaml` dependency list takes precedence
-over inline dependencies. Deplens reports these references on `Chart.yaml` and
+over inline dependencies. deplens reports these references on `Chart.yaml` and
 omits the sibling's Ansible source unless it also declares `roles` or
 `collections`. Sibling reads stay within the scan root. A chart must declare
 both `name` and `version`; an omitted `apiVersion` additionally requires a sibling

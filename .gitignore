@@ -44,3 +44,8 @@ docs/superpowers/
 docs/planning/
 docs/vers-review-helper.html
 docs/vers-rework-spec.md
+
+# Personal local files and the local issue tracker
+*.local
+*.local.md
+.scratch/

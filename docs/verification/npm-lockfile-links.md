@@ -4,7 +4,7 @@ The built CLI was checked against the root lockfile in
 [eclipse-theia/theia at 8a9ee7fc739ad8a7e0d7c02d09ff843e1c87ba0b](https://github.com/eclipse-theia/theia/blob/8a9ee7fc739ad8a7e0d7c02d09ff843e1c87ba0b/package-lock.json).
 The decompressed file's SHA-256 is
 `b484d6aec103281a528212f3f33ac7b244be6c60dd5a57dde3ab96f799354517`.
-The baseline is Deplens `ee09f339`.
+The baseline is deplens `ee09f339`.
 
 All 110 installed links gain their target versions. Distinct name/version pairs
 increase from 1,770 to 1,880. Every other dependency reference is unchanged.

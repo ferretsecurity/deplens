@@ -1,0 +1,231 @@
+# Dependency coverage
+
+deplens detects the kinds of files in the table below. It reports only files that match a row and skips all other files without a message. To report another file, write a custom rule; see [Report a file that no built-in detector matches](custom-rules.md#report-a-file-that-no-built-in-detector-matches).
+
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 198 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 151 have content analyzers. The other 47 have no analyzer, so deplens does not extract dependency references from them; see [Analysis states](json-output.md#analysis-states). The YAML file remains the source of truth for selectors and analyzer configuration.
+
+The Capabilities column lists what each detector does:
+
+- `select`: picks candidate files by `filename-regex` or `path-glob`. Every detector selects.
+- `recognize`: an analyzer reads the content and confirms that the file is this kind of source. When it does not, the next detector in rule order can match the file.
+- `assess-presence`: the analyzer reports whether the source has dependency references, without extracting them. In a custom rule, the `exists`, `exists-any`, and `table-exists-any` keys do this; see [Analyzer types](analyzer-types.md).
+- `extract`: the analyzer returns dependency references.
+- `normalize`: the references have fields beyond `raw`, for example `name` and `version`.
+- `relate`: the analyzer sets `relationship` on references when the source establishes it.
+
+For what each analyzer reads and where extraction stops, see [Scan and extraction notes](extraction-notes.md).
+
+| Detector ID | Form | Roles | Analyzer | Capabilities |
+| --- | --- | --- | --- | --- |
+| `python-requirements` | `requirements` | `declaration, constraint` | `py-requirements` | select, recognize, extract, normalize |
+| `python-requirements-dir` | `requirements` | `declaration, constraint` | `py-requirements` | select, recognize, extract, normalize |
+| `python-compiled-requirements-lock` | `lockfile` | `resolution, integrity` | `py-requirements` | select, recognize, extract, normalize |
+| `python-uv` | `lockfile` | `resolution, integrity` | `uv-lock` | select, recognize, extract, normalize |
+| `python-poetry-lock` | `lockfile` | `resolution, integrity` | `poetry-lock` | select, recognize, extract, normalize |
+| `python-pipfile-lock` | `lockfile` | `resolution, integrity` | `pipfile-lock` | select, recognize, extract, normalize |
+| `python-pdm-lock` | `lockfile` | `resolution, integrity` | `pdm-lock` | select, recognize, extract, normalize |
+| `python-pylock` | `lockfile` | `resolution, integrity` | `pylock` | select, recognize, extract, normalize |
+| `python-pixi-lock` | `lockfile` | `resolution, integrity` | `pixi-lock` | select, recognize, extract selected PyPI artifacts (schema 7), normalize |
+| `python-conda-lock` | `lockfile` | `resolution, integrity` | `yaml` | select, recognize, assess-presence |
+| `python-conda-env-alt` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
+| `python-pyproject` | `manifest` | `declaration, constraint` | `python-pyproject` | select, recognize, extract, normalize |
+| `python-conda-environment` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
+| `python-pipfile` | `manifest` | `declaration, constraint` | `toml` | select, recognize, extract, normalize |
+| `python-setup-py` | `manifest` | `declaration, constraint` | `python` | select, recognize, extract, normalize |
+| `python-setup-cfg` | `manifest` | `declaration, constraint` | `ini` | select, recognize, extract, normalize |
+| `python-constraints` | `constraint-file` | `constraint` | `py-requirements` | select, recognize, extract, normalize |
+| `js` | `manifest` | `declaration, constraint` | `package-json` | select, recognize, extract, normalize, relate |
+| `js-bower` | `manifest` | `declaration, constraint` | `bower` | select, recognize, extract, normalize, relate |
+| `js-npm-shrinkwrap` | `lockfile` | `resolution, integrity` | `package-lock` | select, recognize, extract, normalize |
+| `js-npm-lock` | `lockfile` | `resolution, integrity` | `package-lock` | select, recognize, extract, normalize |
+| `js-yarn` | `lockfile` | `resolution, integrity` | `yarn-lock` | select, recognize, extract, normalize |
+| `js-pnpm-lock` | `lockfile` | `resolution, integrity` | `pnpm-lock` | select, recognize, extract, normalize |
+| `js-bun-lock` | `lockfile` | `resolution, integrity` | `bun-lock` | select, recognize, extract, normalize |
+| `js-bun-lockb` | `lockfile` | `resolution, integrity` | none | select |
+| `deno-lock` | `lockfile` | `resolution, integrity` | `deno-lock` | select, recognize, extract, normalize, relate |
+| `deno-json` | `manifest` | `declaration, constraint` | `deno-json` | select, recognize, extract, normalize, relate |
+| `deno-jsonc` | `manifest` | `declaration, constraint` | `deno-jsonc` | select, recognize, extract, normalize, relate |
+| `js-pnp` | `vendored-file` | `inventory, resolution` | none | select |
+| `js-pnpm-workspace` | `workspace-definition` | `workspace, configuration` | none | select |
+| `js-npmrc` | `tool-config` | `configuration` | none | select |
+| `js-yarnrc` | `tool-config` | `configuration` | none | select |
+| `js-importmap` | `manifest` | `declaration, constraint` | `importmap` | select, recognize, extract, normalize, relate |
+| `java` | `manifest` | `declaration, constraint` | `maven-pom` | select, recognize, extract, normalize, relate |
+| `java-gradle-lockfile` | `lockfile` | `resolution, integrity` | `gradle-lock` | select, recognize, extract, normalize, relate |
+| `java-gradle` | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
+| `java-gradle-kts` | `build-definition` | `declaration, constraint, configuration` | `gradle-build` | select, recognize, extract, normalize, relate |
+| `java-gradle-settings` | `workspace-definition` | `workspace, configuration` | none | select |
+| `java-gradle-settings-kts` | `workspace-definition` | `workspace, configuration` | none | select |
+| `java-gradle-verification-metadata` | `checksum-file` | `integrity, configuration` | `gradle-verification-metadata` | select, recognize, extract, normalize |
+| `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
+| `java-gradle-wrapper` | `tool-config` | `configuration` | none | select |
+| `scala-sbt-build` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
+| `scala-sbt-plugins` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `scala-sbt-dependencies` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `scala-sbt-build-props` | `tool-config` | `configuration` | none | select |
+| `scala-mill` | `build-definition` | `declaration, constraint, configuration` | `scala-mill` | select, recognize, extract, normalize, relate |
+| `java-ant-build` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `java-ivy` | `manifest` | `declaration, constraint` | `java-ivy` | select, recognize, extract, normalize, relate |
+| `java-ivy-settings` | `tool-config` | `configuration` | none | select |
+| `ruby-gemfile` | `manifest` | `declaration, constraint` | `gemfile` | select, recognize, extract, normalize, relate |
+| `ruby-gemfile-lock` | `lockfile` | `resolution, integrity` | `gemfile-lock` | select, recognize, extract, normalize, relate |
+| `ruby-gemspec` | `manifest` | `declaration, constraint` | `gemspec` | select, recognize, extract, normalize, relate |
+| `ruby-appraisal` | `manifest` | `declaration, constraint` | none | select |
+| `swift-package` | `manifest` | `declaration, constraint` | `swift-package` | select, recognize, extract, normalize, relate |
+| `ios-podfile` | `manifest` | `declaration, constraint` | `ios-podfile` | select, recognize, extract, normalize, relate |
+| `ios-cartfile` | `manifest` | `declaration, constraint` | `ios-cartfile` | select, recognize, extract, normalize, relate |
+| `ios-podspec` | `manifest` | `declaration, constraint` | `ios-podspec` | select, recognize, extract, normalize, relate |
+| `ios-cartfile-resolved` | `lockfile` | `resolution, integrity` | `ios-cartfile-resolved` | select, recognize, extract, normalize, relate |
+| `php-composer` | `manifest` | `declaration, constraint` | `composer-manifest` | select, recognize, extract, normalize, relate |
+| `php-composer-lock` | `lockfile` | `resolution, integrity` | `composer-lock` | select, recognize, extract, normalize |
+| `dart-pubspec` | `manifest` | `declaration, constraint` | `dart-pubspec` | select, recognize, extract, normalize, relate |
+| `dart-pubspec-lock` | `lockfile` | `resolution, integrity` | `dart-pubspec-lock` | select, recognize, extract, normalize, relate |
+| `erlang-rebar-config` | `manifest` | `declaration, constraint` | `erlang-rebar-config` | select, recognize, extract, normalize, relate |
+| `erlang-rebar-lock` | `lockfile` | `resolution, integrity` | `erlang-rebar-lock` | select, recognize, extract, normalize, relate |
+| `clojure-deps-edn` | `manifest` | `declaration, constraint` | `clojure-deps-edn` | select, recognize, extract, normalize, relate |
+| `clojure-project-clj` | `manifest` | `declaration, constraint` | `clojure-project-clj` | select, recognize, extract, normalize, relate |
+| `clojure-boot` | `manifest` | `declaration, constraint` | `clojure-boot` | select, recognize, extract, normalize, relate |
+| `haskell-stack` | `manifest` | `declaration, constraint` | `haskell-stack` | select, recognize, extract, normalize, relate |
+| `haskell-stack-lock` | `lockfile` | `resolution, integrity` | `haskell-stack-lock` | select, recognize, extract, normalize, relate |
+| `haskell-cabal-project` | `manifest` | `declaration, constraint` | none | select |
+| `haskell-cabal-project-freeze` | `lockfile` | `resolution, integrity` | `haskell-cabal-project-freeze` | select, recognize, extract, normalize, relate |
+| `haskell-cabal` | `manifest` | `declaration, constraint` | `haskell-cabal` | select, recognize, extract, normalize, relate |
+| `haskell-package-yaml` | `manifest` | `declaration, constraint` | `haskell-package-yaml` | select, recognize, extract, normalize, relate |
+| `dotnet-packages-config` | `manifest` | `declaration, constraint` | `dotnet-packages-config` | select, recognize, extract, normalize, relate |
+| `dotnet-packages-lock` | `lockfile` | `resolution, integrity` | `dotnet-packages-lock` | select, recognize, extract, normalize, relate |
+| `dotnet-deps-json` | `manifest` | `resolution, inventory` | `dotnet-deps-json` | select, recognize, extract, normalize |
+| `dotnet-directory-packages-props` | `version-catalog` | `declaration, constraint` | `dotnet-central-packages` | select, recognize, extract, normalize, relate |
+| `dotnet-paket-dependencies` | `requirements` | `declaration, constraint` | `dotnet-paket-dependencies` | select, recognize, extract, normalize, relate |
+| `dotnet-paket-lock` | `lockfile` | `resolution, integrity` | `dotnet-paket-lock` | select, recognize, extract, normalize, relate |
+| `dotnet-fsproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
+| `dotnet-vbproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
+| `dotnet-directory-build` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
+| `dotnet-paket-references` | `requirements` | `declaration, constraint` | `dotnet-paket-references` | select, recognize, extract, normalize, relate |
+| `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | none | select |
+| `go-mod` | `manifest` | `declaration, constraint, resolution` | `go-mod` | select, recognize, extract, normalize |
+| `go-sum` | `checksum-file` | `integrity` | `go-sum` | select, recognize, extract, normalize |
+| `go-work` | `workspace-definition` | `workspace, configuration` | none | select |
+| `go-gopkg-toml` | `manifest` | `declaration, constraint` | `go-gopkg-toml` | select, recognize, extract, normalize, relate |
+| `go-glide-yaml` | `manifest` | `declaration, constraint` | `go-glide-yaml` | select, recognize, extract, normalize, relate |
+| `go-godep` | `manifest` | `declaration, constraint` | none | select |
+| `rust-cargo` | `manifest` | `declaration, constraint` | `cargo-manifest` | select, recognize, extract, normalize, relate |
+| `rust-cargo-lock` | `lockfile` | `resolution, integrity` | `cargo-lock` | select, recognize, extract, normalize |
+| `rust-cargo-config` | `tool-config` | `configuration` | none | select |
+| `go-gopkg-lock` | `lockfile` | `resolution, integrity` | `go-gopkg-lock` | select, recognize, extract, normalize, relate |
+| `go-glide-lock` | `lockfile` | `resolution, integrity` | `go-glide-lock` | select, recognize, extract, normalize, relate |
+| `dotnet-csproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
+| `cpp-conanfile` | `manifest` | `declaration, constraint` | `conanfile` | select, recognize, extract, normalize, relate |
+| `cpp-conan-lock` | `lockfile` | `resolution, integrity` | `conan-lock` | select, recognize, extract, normalize, relate |
+| `cpp-vcpkg` | `manifest` | `declaration, constraint` | `vcpkg` | select, recognize, extract, normalize, relate |
+| `cpp-cmake` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `cpp-conanfile-py` | `manifest` | `declaration, constraint` | `conanfile-py` | select, recognize, extract, normalize, relate |
+| `cpp-vcpkg-config` | `tool-config` | `configuration` | `vcpkg-configuration` | select, recognize, extract, normalize, relate |
+| `cpp-meson` | `build-definition` | `declaration, constraint, configuration` | `meson` | select, recognize, extract, normalize, relate |
+| `cpp-autotools` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `cpp-cmake-modules` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `cpp-meson-wrap` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `swift-package-resolved` | `lockfile` | `resolution, integrity` | `swift-package-resolved` | select, recognize, extract, normalize, relate |
+| `ios-podfile-lock` | `lockfile` | `resolution, integrity` | `ios-podfile-lock` | select, recognize, extract, normalize, relate |
+| `elixir-mix` | `manifest` | `declaration, constraint` | `elixir-mix` | select, recognize, extract, normalize, relate |
+| `elixir-mix-lock` | `lockfile` | `resolution, integrity` | `elixir-mix-lock` | select, recognize, extract, normalize |
+| `julia-project` | `manifest` | `declaration, constraint` | `julia-project` | select, recognize, extract, normalize, relate |
+| `julia-manifest` | `lockfile` | `resolution, integrity` | `julia-manifest` | select, recognize, extract, normalize |
+| `perl-cpanfile` | `manifest` | `declaration, constraint` | `perl-cpanfile` | select, recognize, extract, normalize, relate |
+| `perl-cpanfile-snapshot` | `lockfile` | `resolution, integrity` | `perl-cpanfile-snapshot` | select, recognize, extract, normalize, relate |
+| `perl-makefile-pl` | `build-definition` | `declaration, constraint, configuration` | `perl-makefile-pl` | select, recognize, extract, normalize, relate |
+| `perl-build-pl` | `build-definition` | `declaration, constraint, configuration` | `perl-build-pl` | select, recognize, extract, normalize, relate |
+| `perl-meta` | `manifest` | `declaration, constraint` | none | select |
+| `perl-dist-ini` | `tool-config` | `configuration` | none | select |
+| `raku-meta` | `manifest` | `declaration, constraint` | `raku-meta` | select, recognize, extract, normalize, relate |
+| `r-renv-lock` | `lockfile` | `resolution, integrity` | `r-renv-lock` | select, recognize, extract, normalize |
+| `r-packrat-lock` | `lockfile` | `resolution, integrity` | none | select |
+| `lua-rockspec` | `manifest` | `declaration, constraint` | `lua-rockspec` | select, recognize, extract, normalize, relate |
+| `zig-build-zon` | `manifest` | `declaration, constraint` | `zig-build-zon` | select, recognize, extract, normalize, relate |
+| `zig-build` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `nim-nimble` | `manifest` | `declaration, constraint` | none | select |
+| `ocaml-opam` | `manifest` | `declaration, constraint` | `ocaml-opam` | select, recognize, extract, normalize, relate |
+| `ocaml-opam-locked` | `lockfile` | `resolution` | none | select |
+| `ocaml-dune-project` | `workspace-definition` | `workspace, configuration` | `ocaml-dune-project` | select, recognize, extract, normalize, relate |
+| `ocaml-esy` | `manifest` | `declaration, constraint` | `ocaml-esy` | select, recognize, extract, normalize, relate |
+| `crystal-shard` | `manifest` | `declaration, constraint` | `crystal-shard` | select, recognize, extract, normalize, relate |
+| `crystal-shard-lock` | `lockfile` | `resolution, integrity` | `crystal-shard-lock` | select, recognize, extract, normalize, relate |
+| `gleam` | `manifest` | `declaration, constraint` | `gleam` | select, recognize, extract, normalize, relate |
+| `gleam-manifest` | `lockfile` | `resolution, integrity` | none | select |
+| `fortran-fpm` | `manifest` | `declaration, constraint` | `fortran-fpm` | select, recognize, extract, normalize, relate |
+| `vlang` | `manifest` | `declaration, constraint` | `vlang` | select, recognize, extract, normalize, relate |
+| `helm-chart` | `deployment-definition` | `declaration, configuration` | `helm-chart` | select, recognize, extract, normalize, relate |
+| `ansible-requirements` | `requirements` | `declaration, constraint` | `yaml` | select, recognize, assess-presence |
+| `buf` | `manifest` | `declaration, constraint` | `buf` | select, recognize, extract, normalize, relate |
+| `homebrew-brewfile` | `manifest` | `declaration, constraint` | `homebrew-brewfile` | select, recognize, extract, normalize, relate |
+| `jsonnet-bundler` | `manifest` | `declaration, constraint` | `jsonnet-bundler` | select, recognize, extract, normalize, relate |
+| `terraform-lock` | `lockfile` | `resolution, integrity` | `terraform-lock` | select, recognize, extract, normalize, relate |
+| `unity-packages-manifest` | `manifest` | `declaration, constraint` | `json` | select, recognize, assess-presence |
+| `unity-packages-lock` | `lockfile` | `resolution, integrity` | none | select |
+| `snapcraft` | `build-definition` | `declaration, configuration` | `snapcraft` | select, recognize, extract, normalize, relate |
+| `docker-dockerfile` | `deployment-definition` | `declaration, configuration` | `dockerfile` | select, recognize, extract, normalize, relate |
+| `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |
+| `github-actions-action` | `automation-definition` | `configuration, usage` | `github-actions-action` | select, recognize, extract, normalize, relate |
+| `github-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |
+| `github-actions-lock` | `lockfile` | `resolution, integrity` | `github-actions-lock` | select, recognize, extract, normalize |
+| `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `makefile-go-install` | `automation-definition` | `configuration, usage` | `makefile-go-install` | select, recognize, extract, normalize, relate |
+| `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract, normalize, relate |
+| `bazel-workspace` | `workspace-definition` | `workspace, configuration` | none | select |
+| `bazel-module` | `manifest` | `declaration, constraint` | none | select |
+| `bazel-module-lock` | `lockfile` | `resolution, integrity` | none | select |
+| `bazel-build-file` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `bazel-third-party-bzl` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `js-nx` | `tool-config` | `configuration` | none | select |
+| `js-lerna` | `tool-config` | `configuration` | none | select |
+| `js-rush` | `tool-config` | `configuration` | none | select |
+| `rush-common-versions` | `constraint-file` | `constraint` | none | select |
+| `js-turbo` | `tool-config` | `configuration` | none | select |
+| `pants-config` | `tool-config` | `configuration` | `pants-config` | select, recognize, extract, normalize, relate |
+| `pants-jvm-build` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `git-submodules` | `manifest` | `declaration, constraint` | `git-submodules` | select, recognize, extract, normalize, relate |
+| `nix-default-shell` | `manifest` | `declaration, constraint` | `nix-default-shell` | select, recognize, extract, normalize, relate |
+| `nix-flake` | `manifest` | `declaration, constraint` | `nix-flake` | select, recognize, extract, normalize, relate |
+| `nix-flake-lock` | `lockfile` | `resolution, integrity` | `nix-flake-lock` | select, recognize, extract, normalize, relate |
+| `helm-chart-lock` | `lockfile` | `resolution, integrity` | `helm-chart-lock` | select, recognize, extract, normalize, relate |
+| `homebrew-brewfile-lock` | `lockfile` | `resolution, integrity` | `homebrew-brewfile-lock` | select, recognize, extract, normalize, relate |
+| `buf-lock` | `lockfile` | `resolution, integrity` | `buf-lock` | select, recognize, extract, normalize, relate |
+| `puppet-puppetfile` | `manifest` | `declaration, constraint` | none | select |
+| `chef-berksfile` | `manifest` | `declaration, constraint` | `chef-berksfile` | select, recognize, extract, normalize, relate |
+| `chef-berksfile-lock` | `lockfile` | `resolution, integrity` | `chef-berksfile-lock` | select, recognize, extract, normalize, relate |
+| `chef-metadata` | `manifest` | `declaration, constraint` | `chef-metadata` | select, recognize, extract, normalize, relate |
+| `chef-policyfile` | `manifest` | `declaration, constraint` | `chef-policyfile` | select, recognize, extract, normalize, relate |
+| `chef-policyfile-lock` | `lockfile` | `resolution, integrity` | `chef-policyfile-lock` | select, recognize, extract, normalize, relate |
+| `jsonnet-lock` | `lockfile` | `resolution, integrity` | `jsonnet-lock` | select, recognize, extract, normalize, relate |
+| `emacs-cask` | `manifest` | `declaration, constraint` | `emacs-cask` | select, recognize, extract, normalize, relate |
+| `unreal-uproject` | `manifest` | `declaration, constraint` | none | select |
+| `unreal-uplugin` | `manifest` | `declaration, constraint` | none | select |
+| `godot-plugin-cfg` | `tool-config` | `configuration` | none | select |
+| `foundry-toml` | `tool-config` | `configuration` | `foundry-toml` | select, recognize, extract, normalize, relate |
+| `foundry-remappings` | `constraint-file` | `constraint` | none | select |
+| `soldeer-lock` | `lockfile` | `resolution, integrity` | `soldeer-lock` | select, recognize, extract, normalize, relate |
+| `js-banner-block-start` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
+| `js-banner-plain-block-start` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
+| `js-banner-multiline-preserved` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
+| `js-banner-line-comment` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
+| `js-banner-version-tagged` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
+| `html-external-scripts` | `markup` | `usage` | `html` | select, recognize, extract, normalize |
+| `terraform-providers` | `manifest` | `declaration, constraint` | `terraform-providers` | select, recognize, extract, normalize, relate |
+| `terraform.aws_glue_job.python` | `source-code` | `usage, inventory` | `terraform-glue-python` | select, recognize, extract, normalize, relate |
+| `databricks.bundle.task.python` | `manifest` | `declaration, usage, inventory` | `databricks-bundle` | select, recognize, extract, normalize, relate |
+| `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize, relate |
+| `python.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `python` | select, recognize, extract, normalize, relate |
+
+Gradle version catalogs normalize version strings. Rich version tables retain their fields in `raw` and `attributes` with partial extraction; they do not produce a shared version constraint or VERS.
+
+deplens reads Maven names and exact versions from the component records in `gradle/verification-metadata.xml`. Each component contributes one reference across its artifacts and checksums. Trust rules apply only to verification configuration.
+
+Gradle builds can have both a project lockfile (`gradle.lockfile`) and a buildscript lockfile (`buildscript-gradle.lockfile`). deplens extracts dependencies from both and lists each local lockfile on the build definition. It skips the `empty=` entry, which lists configurations with no locked dependencies.
+
+The `julia-manifest` analyzer extracts package names, optional selected versions,
+and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records.
+Scalar manifest metadata, ordinary tables, and array records without a package
+UUID do not produce dependency references. It does not infer origin, scope,
+or direct versus transitive relationships.
+
+For the lockfile versions deplens reads, see [Lockfile version compatibility](lockfile-version-compatibility.md).
