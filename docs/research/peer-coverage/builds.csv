@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,48.65,3262
+0,503f47b7,Baseline v1,0,0,0,0,0,0,49.14,3027
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,47.95,3844
 4,b38cbf4c,Compose variants v3,1854,3879,952,0,34195,0,50.97,3820
@@ -276,5 +276,5 @@
 281,4bb5e19a,Resolve each Gradle caller’s literal versions in a shared script v299,0,0,110,0,260585,0,64.88,3830
 282,2bf2832c,Resolve Docker image names from quoted and nested build arguments v300,0,154,78,0,260817,0,77.25,4092
 283,0dfb5bcd,Follow filtered Python requirement groups and unchanged local version map entries v306,0,83,0,0,260900,0,80.03,4425
-284,ec0698c0,Trace Python requirement lists across setup functions and platform branches v307,0,68,32,0,261000,0,62.15,3900
-285,f6390f8d,Recognize local project and archive dependencies in auxiliary Gradle scripts v308,51,0,0,0,261051,0,67.7,4175
+284,ec0698c0,Trace Python requirement lists across setup functions and platform branches v307,0,68,32,0,261000,0,63.52,4199
+285,f6390f8d,Recognize local project and archive dependencies in auxiliary Gradle scripts v308,56,0,0,0,261056,0,72.83,4054
