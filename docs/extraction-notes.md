@@ -161,6 +161,11 @@ The `haskell-stack-lock` analyzer extracts resolved Hackage versions from plain 
 
 The `julia-manifest` analyzer extracts package names, optional selected versions, and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records. Scalar manifest metadata, ordinary tables, and array records without a package UUID do not produce dependency references. It does not infer origin, scope, or direct versus transitive relationships.
 
+## Databricks
+
+`databricks.bundle.task.python` finds a bundle by its content, `resources.jobs.*.tasks`, whatever the file name or directory.
+A YAML file that does not parse is reported as a failed source only when it contains the keys `resources:`, `jobs:`, and `tasks:`. Other YAML files that do not parse, such as Helm templates, are not reported.
+
 ## Build and CI files
 
 GitHub Actions workflows in `.github/workflows/*.yml` and `*.yaml` report step actions, reusable workflows, and Docker images declared in steps, job containers, and services. Job and service image references identify the declaring field and preserve the image tag and digest when present. Images that depend on expressions produce a diagnostic.
