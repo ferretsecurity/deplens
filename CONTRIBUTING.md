@@ -92,6 +92,70 @@ User docs live directly in `docs/`, one page per feature. Other material goes in
 
 Update `README.md` only when a change affects why someone would use deplens, how they install it, or how they run their first scan.
 
+### Lint the docs
+
+The docs lint configs live in the [ferretsecurity skills repository](https://github.com/ferretsecurity/skills).
+
+Prerequisites:
+
+- Vale 3.21.0 or later, and Node.js. For install steps, see the [writing-docs README](https://github.com/ferretsecurity/skills/blob/main/writing-docs/README.md).
+
+To lint the docs you changed:
+
+1. Clone the skills repository next to deplens:
+
+   ```shell
+   git clone https://github.com/ferretsecurity/skills.git ../skills
+   ```
+
+1. From the deplens root, run both linters on the changed files:
+
+   ```shell
+   vale --config ../skills/writing-docs/skills/writing-docs/lint/.vale.ini README.md
+   npx --yes markdownlint-cli2@0.23.2 --config ../skills/writing-docs/skills/writing-docs/lint/.markdownlint-cli2.yaml README.md
+   ```
+
+   Both linters must report zero errors. Example output from Vale, trimmed:
+
+   ```plaintext
+   ✔ 0 errors, 0 warnings and 2 suggestions in 1 file.
+   ```
+
+## Use the agent skills
+
+`AGENTS.md` tells coding agents to use two skills: `writing-docs` for docs, and `writing-prs` for pull request descriptions.
+The skills come from the `ferretsecurity-skills` plugin marketplace.
+For Claude Code, `.claude/settings.json` lists the marketplace and both plugins, and turns on auto-update for the marketplace.
+
+Prerequisites:
+
+- Claude Code
+
+To install the skills for deplens:
+
+1. Add the marketplace:
+
+   ```shell
+   claude plugin marketplace add ferretsecurity/skills
+   ```
+
+1. From the deplens root, install both plugins for this repository:
+
+   ```shell
+   claude plugin install writing-docs@ferretsecurity-skills --scope project
+   claude plugin install writing-prs@ferretsecurity-skills --scope project
+   ```
+
+1. Check the install with `claude plugin list`. Example output, trimmed:
+
+   ```plaintext
+     ❯ writing-docs@ferretsecurity-skills
+       Scope: project
+       Status: ✔ enabled
+   ```
+
+With another agent, or without the plugins, lint the docs as described in [Lint the docs](#lint-the-docs).
+
 ## Pull request checklist
 
 Write the description in the sections of the [ferretsecurity pull request template](https://github.com/ferretsecurity/.github/blob/main/pull_request_template.md).

@@ -1,0 +1,15 @@
+{
+  "enabledPlugins": {
+    "writing-docs@ferretsecurity-skills": true,
+    "writing-prs@ferretsecurity-skills": true
+  },
+  "extraKnownMarketplaces": {
+    "ferretsecurity-skills": {
+      "source": {
+        "source": "github",
+        "repo": "ferretsecurity/skills"
+      },
+      "autoUpdate": true
+    }
+  }
+}
