@@ -535,3 +535,22 @@ func TestGradleCatalogDiscoveryOutsideGradleDirectory(t *testing.T) {
 		t.Fatal(build)
 	}
 }
+
+func TestScanGradleLocalScripts(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "local.gradle"), "dependencies { implementation project(':core') }")
+	mustWriteFile(t, filepath.Join(root, "mixed.gradle.kts"), `dependencies { api(project(":core")); implementation("org.example:tool:1") }`)
+	mustWriteFile(t, filepath.Join(root, "metadata.gradle"), "implementation project(':core')")
+	got, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil || len(got.Sources) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	local := sourceForPath(t, got, "local.gradle")
+	if local.Detector != "java-gradle-script" || local.Analysis != presenceAnalysis(true) || len(local.Dependencies) != 0 {
+		t.Fatalf("%+v", local)
+	}
+	mixed := sourceForPath(t, got, "mixed.gradle.kts")
+	if len(mixed.Dependencies) != 1 || mixed.Dependencies[0].Name != "org.example:tool" || mixed.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", mixed)
+	}
+}

@@ -998,3 +998,34 @@ func TestGradleCatalogDiscoveryPreservesConventionalDiagnostics(t *testing.T) {
 		t.Fatalf("%v: %+v", err, result)
 	}
 }
+
+func TestGradleLocalScriptPresence(t *testing.T) {
+	parser := gradleBuildParser{requireDependencies: true}
+	for _, tc := range []struct {
+		file, statement string
+		want            bool
+	}{
+		{"local.gradle", "implementation project(':lib:core')", true},
+		{"local.gradle", "api files('libs/local.aar')", true},
+		{"local.gradle", "compile files('libs/local.jar')", true},
+		{"local.gradle.kts", `testImplementation(project(":tests"))`, true},
+		{"local.gradle.kts", `runtimeOnly(files("libs/util.jar"))`, true},
+		{"local.gradle", "// implementation project(':core')", false},
+		{"local.gradle", "println project(':core')", false},
+		{"local.gradle", "other.implementation project(':core')", false},
+		{"local.gradle", "implementation project(name)", false},
+		{"local.gradle", "implementation files('notes.txt')", false},
+		{"local.gradle", "implementation files('local.jar').filter { false }", false},
+		{"local.gradle", "constraints {\napi project(':lib')\n}", false},
+		{"local.gradle", "metadata {\napi project(':lib')\n}", false},
+		{"local.gradle", "println(\napi(project(':lib'))\n)", false},
+		{"local.gradle", "def sample = '''\napi project(':lib')\n'''", false},
+		{"local.gradle.kts", "api(project(':lib'))", false},
+		{"local.gradle.kts", `api project(":lib")`, false},
+	} {
+		got, err := parser.Analyze(tc.file, []byte("dependencies {\n"+tc.statement+"\n}"))
+		if err != nil || got.Recognized != tc.want || len(got.Dependencies) != 0 || tc.want && got.Analysis != presenceAnalysis(true) {
+			t.Errorf("%s %q: %+v %v", tc.file, tc.statement, got, err)
+		}
+	}
+}

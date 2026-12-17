@@ -305,6 +305,9 @@ func (p gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sou
 		})
 	}
 	if p.requireDependencies && len(dependencies) == 0 && (extraOnly || len(incomplete) == 0) {
+		if hasGradleLocalDependency(segments, kotlin) {
+			return sourceAnalyzerResult{Recognized: true, Analysis: presenceAnalysis(true)}, nil
+		}
 		return sourceAnalyzerResult{}, nil
 	}
 	if p.properties != nil {
@@ -437,6 +440,56 @@ func gradlePlugin(line string, kotlin, settingsDefaults bool) (DependencyReferen
 		PackageType: "generic", Name: id, Raw: raw, VersionConstraint: version,
 		SourceGroup: "plugins", Scope: ScopeBuild, Relationship: RelationshipInconclusive,
 	}, true
+}
+
+var gradleLocalProject = regexp.MustCompile(`^project\s*\(\s*(":[\w.:-]+"|':[\w.:-]+')\s*\)$`)
+var gradleLocalArchive = regexp.MustCompile(`^files\s*\(\s*("[\w./-]+\.(?:jar|aar)"|'[\w./-]+\.(?:jar|aar)')\s*\)$`)
+
+// A local project or archive establishes dependency presence without
+// identifying a Maven package. Only consider direct configuration calls.
+func hasGradleLocalDependency(segments []gradleDependencySegment, kotlin bool) bool {
+	for _, segment := range segments {
+		if segment.context != gradleDirectDependencies {
+			continue
+		}
+		start, depth := 0, 0
+		for i, ch := range segment.code + ";" {
+			switch ch {
+			case '(', '{', '[':
+				depth++
+			case ')', '}', ']':
+				depth--
+			case '\n', ';':
+				if depth != 0 {
+					continue
+				}
+				line := strings.TrimSpace(segment.text[start:i])
+				code := strings.TrimSpace(segment.code[start:i])
+				start = i + 1
+				if code != "" && gradleLocalCall(line, kotlin) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func gradleLocalCall(line string, kotlin bool) bool {
+	end := strings.IndexAny(line, " \t(")
+	if end < 1 || !gradleVersionConfiguration.MatchString(line[:end]) {
+		return false
+	}
+	arg := strings.TrimSpace(line[end:])
+	if strings.HasPrefix(arg, "(") && strings.HasSuffix(arg, ")") {
+		arg = strings.TrimSpace(arg[1 : len(arg)-1])
+	} else if kotlin {
+		return false
+	}
+	if kotlin && strings.Contains(arg, "'") {
+		return false
+	}
+	return gradleLocalProject.MatchString(arg) || gradleLocalArchive.MatchString(arg)
 }
 
 type gradleDeclarationForm uint8
