@@ -276,3 +276,4 @@
 281,4bb5e19a,Resolve each Gradle caller’s literal versions in a shared script v299,0,0,110,0,260585,0,64.88,3830
 282,2bf2832c,Resolve Docker image names from quoted and nested build arguments v300,0,154,78,0,260817,0,77.25,4092
 283,0dfb5bcd,Follow filtered Python requirement groups and unchanged local version map entries v306,0,83,0,0,260900,0,80.03,4425
+284,ec0698c0,Trace Python requirement lists across setup functions and platform branches v307,0,68,32,0,261000,0,63.32,4341
