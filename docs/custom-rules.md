@@ -134,7 +134,7 @@ To turn off the detector:
      detail: prerequisite detectors disabled: go-sum
    ```
 
-   For when checks skip, see [How checks work](checks.md#how-checks-work).
+   For when checks skip, see [Check runs](checks.md#check-runs).
 
 The ID rules:
 
