@@ -2,7 +2,7 @@
 
 deplens detects the kinds of files in the table below. It reports only files that match a row and skips all other files without a message. To report another file, write a custom rule; see [Report a file that deplens skips](custom-rules.md#report-a-file-that-deplens-skips).
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 198 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 151 have content analyzers. The other 47 have no analyzer, so deplens does not extract dependency references from them; see [Analysis states](json-output.md#analysis-states). The YAML file remains the source of truth for selectors and analyzer configuration.
+This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 198 built-in dependency-source detectors using source forms, roles, analyzers, and capabilities. The Capabilities column is written by hand from what each analyzer does. Of these, 151 have content analyzers. The other 47 have no analyzer, so deplens does not extract dependency references from them; see [Analysis states](json-output.md#analysis-states). The YAML file remains the source of truth for selectors and analyzer configuration.
 
 The Capabilities column lists what each detector does:
 
