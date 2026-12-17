@@ -21,6 +21,8 @@ type bazelBindings struct {
 type bazelBindingKey struct{ factory, label, symbol string }
 
 var bazelHandles = map[bazelBindingKey]bazelHandle{
+	{"use_repo_rule", bazelGitRules, "git_repository"}:                       {group: "git_repository"},
+	{"use_repo_rule", bazelGitRules, "new_git_repository"}:                   {group: "new_git_repository"},
 	{"use_extension", "@rules_jvm_external//:extensions.bzl", "maven"}:       {method: "install", group: "maven.install"},
 	{"use_extension", "@rules_rust//crate_universe:extension.bzl", "crate"}:  {method: "spec", group: "crate.spec"},
 	{"use_extension", "@rules_rust//crate_universe:extensions.bzl", "crate"}: {method: "spec", group: "crate.spec"},

@@ -82,3 +82,48 @@ func bazelArchive(args *sitter.Node, content []byte) (DependencyReference, bool)
 	}
 	return dep, dep.Name != ""
 }
+
+const bazelGitRules = "@bazel_tools//tools/build_defs/repo:git.bzl"
+
+var bazelGitRemote = regexp.MustCompile(`^https://github\.com/([a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+)$`)
+var bazelGitCommit = regexp.MustCompile(`^[0-9a-fA-F]{40}$`)
+var bazelGitTag = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_.+/-]*$`)
+
+func bazelGitRepository(args *sitter.Node, content []byte, group string, scope DependencyScope) (DependencyReference, bool) {
+	var empty DependencyReference
+	fields := map[string]string{}
+	for _, arg := range namedChildren(args) {
+		if arg.Kind() == "comment" {
+			continue
+		}
+		if arg.Kind() != "keyword_argument" {
+			return empty, false
+		}
+		key := arg.ChildByFieldName("name").Utf8Text(content)
+		switch key {
+		case "branch":
+			return empty, false
+		case "remote", "commit", "tag", "name":
+			val, ok := pythonDependencyStringLiteral(arg.ChildByFieldName("value").Utf8Text(content))
+			if !ok || val == "" || fields[key] != "" {
+				return empty, false
+			}
+			fields[key] = val
+		}
+	}
+	remote := fields["remote"]
+	match := bazelGitRemote.FindStringSubmatch(strings.TrimSuffix(remote, ".git"))
+	if match == nil || strings.HasSuffix(match[1], "/.") || strings.HasSuffix(match[1], "/..") || fields["name"] == "" {
+		return empty, false
+	}
+	kind, ref := "commit", fields["commit"]
+	if tag := fields["tag"]; tag != "" {
+		if ref != "" || !bazelGitTag.MatchString(tag) || strings.Contains(tag, "..") || strings.HasSuffix(tag, "/") {
+			return empty, false
+		}
+		kind, ref = "tag", tag
+	} else if !bazelGitCommit.MatchString(ref) {
+		return empty, false
+	}
+	return DependencyReference{Name: match[1], Raw: remote, PackageType: "github", OriginKind: OriginGit, Scope: scope, Relationship: RelationshipDirect, SourceGroup: group, Attributes: map[string]string{"source_url": remote, "source_ref": ref, "source_ref_kind": kind}}, true
+}

@@ -387,6 +387,10 @@ or direct versus transitive relationships.
 
 Gradle scripts support [local dependency variables, quoted lists and add calls](docs/dependency-reference.md#gradle-dependency-arguments). Gradle scripts read [tool version settings](docs/dependency-reference.md#gradle-tool-versions) in eight plugin blocks. They identify Maven artifacts for the Protobuf compiler and named code generators. Gradle build, settings and custom scripts support literal versioned plugin IDs in top-level and `pluginManagement` plugin blocks. Kotlin DSL scripts also support versioned `kotlin("…")` requests. Versions may also come from a preceding local Kotlin `val` or Groovy `def` with a literal value in the same plugin block. When a version is unresolved, Deplens can still name Kotlin shorthand plugins with double-brace placeholders and Groovy settings plugins with interpolated version properties. Deplens reads Groovy and Kotlin declarations without running Gradle.
 
+Deplens reads `git_repository` and `new_git_repository` loaded from Bazel’s `@bazel_tools//tools/build_defs/repo:git.bzl` in workspaces and macros, or bound with `use_repo_rule` in modules. A literal GitHub HTTPS remote and a tag or full 40-digit commit produce a Git reference named `owner/repo`. The attributes `source_url`, `source_ref` and `source_ref_kind` preserve the remote and pin. Branches and computed pins are skipped.
+
+In `conanfile.txt` and `conanfile.py`, a requirement such as `lib/1.0@org/stable#abc123` keeps `1.0` as its version constraint and stores `abc123` in `recipe_revision`, separately from `user` and `channel`. Python class attributes can use multiline lists and tuples of literal requirements.
+
 In `MODULE.bazel` and `*.MODULE.bazel` fragments, Deplens reads direct `bazel_dep` requests, Rust crate specifications and OCI image pulls through known Bazel bindings. Each file is analyzed independently. It does not evaluate Starlark, follow includes or resolve overrides.
 
 Dockerfile `RUN` recognizes Bash login shells, grouped shell flags and literal apt or apk packages following archive globs. It also checks simple shell helpers called immediately after their definition.

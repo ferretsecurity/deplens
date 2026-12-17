@@ -1956,6 +1956,12 @@ For `val v = "2.2.20"` followed by `kotlin("jvm") version v`, Deplens uses
 request in the same uninterrupted block. A Kotlin `run` directly inside
 `plugins` has its own bindings. Values do not carry across nested blocks.
 
+### Bazel Git repositories and Conan recipes
+
+Deplens reads `git_repository` and `new_git_repository` loaded from Bazel’s `@bazel_tools//tools/build_defs/repo:git.bzl` in workspaces and macros, or bound with `use_repo_rule` in modules. A literal GitHub HTTPS remote and a tag or full 40-digit commit produce a Git reference named `owner/repo`. The attributes `source_url`, `source_ref` and `source_ref_kind` preserve the remote and pin. Branches and computed pins are skipped.
+
+In `conanfile.txt` and `conanfile.py`, a requirement such as `lib/1.0@org/stable#abc123` keeps `1.0` as its version constraint and stores `abc123` in `recipe_revision`, separately from `user` and `channel`. Python class attributes can use multiline lists and tuples of literal requirements.
+
 ### Bazel workspace archives
 
 In `WORKSPACE` and `WORKSPACE.bazel`, direct `http_archive` calls with literal GitHub archive or release URLs produce a build dependency named `owner/repository` with package type `github`. The URL is preserved in `raw` and `attributes.source_url`. The archive revision or release tag is stored in `attributes.source_ref` with kind `revision`. It does not imply a resolved version. Mirrors do not add dependencies. Conflicting GitHub coordinates and computed URL lists produce incomplete extraction. Deplens does not evaluate macros.

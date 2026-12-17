@@ -45,3 +45,19 @@ func TestBazelWorkspaceRejectsAmbiguousArchives(t *testing.T) {
 		}
 	}
 }
+
+func TestBazelGitPins(t *testing.T) {
+	load := "load(\"" + bazelGitRules + "\", \"new_git_repository\")\n"
+	rule := "new_git_repository(name='lib', remote='https://github.com/example/lib', "
+	commit := "commit='1234567890123456789012345678901234567890'"
+	for _, input := range []string{rule + commit + ")", load + rule + "tag=variable)", load + rule + "commit='short')", load + rule + commit + ", tag='v2')", load + rule + "branch='main')"} {
+		got, err := (bazelWorkspaceParser{}).Analyze("WORKSPACE", []byte(input))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", input, got, err)
+		}
+	}
+	got, err := (bazelWorkspaceParser{}).Analyze("WORKSPACE", []byte(load+rule+commit+")"))
+	if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Attributes["source_ref_kind"] != "commit" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

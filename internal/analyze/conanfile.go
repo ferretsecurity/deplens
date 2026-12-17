@@ -78,7 +78,11 @@ func conanfileReference(raw string) (DependencyReference, bool) {
 		return DependencyReference{}, false
 	}
 
-	version, userChannel, hasUserChannel := strings.Cut(remainder, "@")
+	coordinate, revision, pinned := strings.Cut(remainder, "#")
+	if pinned && (revision == "" || strings.ContainsAny(revision, " \t#@/:%")) {
+		return DependencyReference{}, false
+	}
+	version, userChannel, hasUserChannel := strings.Cut(coordinate, "@")
 	version = strings.TrimSpace(version)
 	if version == "" {
 		return DependencyReference{}, false
@@ -91,6 +95,9 @@ func conanfileReference(raw string) (DependencyReference, bool) {
 		OriginKind:        OriginRegistry,
 		Relationship:      RelationshipDirect,
 	}
+	if pinned {
+		ensureDependencyAttribute(&dependency, "recipe_revision", revision)
+	}
 	if !hasUserChannel {
 		return dependency, true
 	}
@@ -99,6 +106,7 @@ func conanfileReference(raw string) (DependencyReference, bool) {
 	if !ok || user == "" || channel == "" || strings.ContainsAny(userChannel, " \t") {
 		return DependencyReference{}, false
 	}
-	dependency.Attributes = map[string]string{"user": user, "channel": channel}
+	ensureDependencyAttribute(&dependency, "user", user)
+	ensureDependencyAttribute(&dependency, "channel", channel)
 	return dependency, true
 }
