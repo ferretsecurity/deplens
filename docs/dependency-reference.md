@@ -995,7 +995,12 @@ and the original assignment in `raw`. Repeated uses of the same key and
 package produce one constraint. The build script keeps its own declaration.
 In `pluginManagement.plugins`, a version read through Kotlin `by settings`
 or Groovy `providers.gradleProperty("key").get()` identifies the default
-plugin marker `id:id.gradle.plugin`. Kotlin dependencies can read dotted
+plugin marker `id:id.gradle.plugin`. Top-level Groovy `plugins` blocks in
+build and settings scripts can also use `id "org.example.demo" version "${toolVersion}"`.
+Deplens skips that marker lookup when settings override plugin resolution.
+Kotlin `platform` and `enforcedPlatform` calls can read the group, artifact
+and version through three top-level `by project` delegates.
+Kotlin dependencies can read dotted
 keys directly with `${properties["codec.version"]}`, including in Kotlin
 Multiplatform source set dependencies. Groovy `dependencyManagement`
 entries and `resolutionStrategy` force calls can use a property in a

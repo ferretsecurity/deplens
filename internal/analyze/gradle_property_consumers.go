@@ -13,6 +13,7 @@ var (
 	gradleSettingsPlugin     = regexp.MustCompile(`^id` + gradleQuotedArg + `\s+version\s+(\w+)\s*;?$`)
 	gradlePropertyLookup     = regexp.MustCompile(`^(\w+)\s*\("([\w.-]+:[\w.-]+):\$\{properties\["([\w.-]+)"\]\}"\)\s*;?$`)
 	gradlePlatformProperties = regexp.MustCompile(`^(?:implementation|api)\s+(?:enforcedPlatform|platform)\("\$\{(\w+)\}:\$\{(\w+)\}:\$\{(\w+)\}"\)\s*;?$`)
+	kotlinPlatformProperties = regexp.MustCompile(`^(?:implementation|api)\s*\((?:enforcedPlatform|platform)\("\$\{(\w+)\}:\$\{(\w+)\}:\$\{(\w+)\}"\)\)\s*;?$`)
 	gradleManagedProperty    = regexp.MustCompile(`^(dependency|force)\s+"([\w.-]+:[\w.-]+):\$(?:\{([a-zA-Z_]\w*)\}|([a-zA-Z_]\w*))"\s*;?$`)
 	gradleKotlinSourceSet    = regexp.MustCompile(`^(?:\w+(?:Main|Test)|val\s+\w+(?:Main|Test)\s+by\s+getting)$`)
 	gradlePropertyRead       = regexp.MustCompile(`\bproperties\s*\[\s*\]\s*(?:\)|,|\bas\b)`)
@@ -46,7 +47,7 @@ func (uses gradlePropertyUses) recordExplicit(file, text, code string) {
 	settings := base == "settings.gradle" || base == "settings.gradle.kts"
 	kotlin := strings.HasSuffix(base, ".kts")
 	if settings {
-		if !strings.Contains(code, "pluginManagement") {
+		if !strings.Contains(code, "pluginManagement") && (kotlin || !strings.Contains(code, "plugins")) {
 			return
 		}
 	} else if (base != "build.gradle" && base != "build.gradle.kts") || !strings.Contains(text, "$") {
@@ -64,7 +65,7 @@ func (uses gradlePropertyUses) recordExplicit(file, text, code string) {
 	}
 	remapped := map[string]bool{}
 	if settings {
-		if counts["pluginManagement"] != 1 || counts["useVersion"] != 0 {
+		if counts["pluginManagement"] > 1 || counts["useVersion"] != 0 {
 			return
 		}
 		for _, m := range gradleScopedRemap.FindAllStringSubmatchIndex(text, -1) {
@@ -94,10 +95,15 @@ func (uses gradlePropertyUses) recordExplicit(file, text, code string) {
 		for _, m := range writes {
 			counts[m[1]]++
 		}
+	}
+	if !kotlin {
 		for _, reserved := range []string{"name", "group", "version", "project", "description"} {
 			counts[reserved]++
 		}
 	}
+	projectKeys := map[string]bool{}
+	platformDelegates := kotlin && !settings && (strings.Contains(text, "Platform(") || strings.Contains(text, "platform(")) && !gradleProjectShadow.MatchString(code)
+	pluginProperties := !kotlin && counts["useModule"] == 0 && !gradleIndirectWrite.MatchString(code)
 	conditional := false
 	offset := 0
 	for line := range strings.SplitSeq(code, "\n") {
@@ -115,6 +121,18 @@ func (uses gradlePropertyUses) recordExplicit(file, text, code string) {
 		}
 		conditional = gradleControlLine.MatchString(strings.TrimSpace(line))
 		switch {
+		case platformDelegates && len(stack) == 0:
+			if m := gradleProjectDelegate.FindStringSubmatch(source); m != nil && m[2] == "project" && counts[m[1]] == 1 {
+				projectKeys[m[1]] = true
+			}
+		case pluginProperties && slices.Equal(stack, []string{"plugins"}):
+			if m := gradlePluginLine.FindStringSubmatch(strings.TrimSuffix(source, ";")); m != nil && gradlePluginProperty.MatchString(m[3]+m[4]) {
+				id := strings.Trim(m[1]+m[2], "\"'")
+				key := strings.Trim(m[3]+m[4], "\"${}")
+				if validGradlePluginID.MatchString(id) && counts[key] == 0 {
+					refs = append(refs, gradlePropertyUse{key: key, name: id + ":" + id + ".gradle.plugin", checkSettings: !settings})
+				}
+			}
 		case settings && slices.Equal(stack, []string{"pluginManagement"}):
 			if kotlin {
 				if m := gradleSettingsBinding.FindStringSubmatch(source); m != nil {
@@ -143,6 +161,9 @@ func (uses gradlePropertyUses) recordExplicit(file, text, code string) {
 				}
 			}
 		case !settings && kotlin && kotlinDependencyBlock(stack):
+			if m := kotlinPlatformProperties.FindStringSubmatch(source); m != nil && projectKeys[m[1]] && projectKeys[m[2]] && projectKeys[m[3]] {
+				refs = append(refs, gradlePropertyUse{groupKey: m[1], artifactKey: m[2], key: m[3]})
+			}
 			if m := gradlePropertyLookup.FindStringSubmatch(source); m != nil && gradleVersionConfiguration.MatchString(m[1]) && counts["properties"] == 0 {
 				refs = append(refs, gradlePropertyUse{key: m[3], name: m[2]})
 			}

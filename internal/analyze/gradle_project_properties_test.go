@@ -116,3 +116,28 @@ func TestGradlePropertyIndirectWritesPreventInheritance(t *testing.T) {
 		}
 	}
 }
+
+func TestGradleInterpolatedPluginScope(t *testing.T) {
+	for _, tc := range []struct {
+		file, before, version string
+		want                  bool
+	}{
+		{"build.gradle", "", `"${toolVersion}"`, true},
+		{"settings.gradle", "", `"$toolVersion"`, true},
+		{"build.gradle", "def toolVersion = other", `"$toolVersion"`, false},
+		{"build.gradle", "", `'${toolVersion}'`, false},
+		{"build.gradle.kts", "", `"$toolVersion"`, false},
+		{"settings.gradle", "useModule(other)", `"$toolVersion"`, false},
+	} {
+		script := tc.before + "\nplugins {\n id(\"org.example.demo\") version " + tc.version + " apply false\n}"
+		text, code, err := jvmBuildLexicalContent(tc.file, script, "Gradle build")
+		if err != nil {
+			t.Fatal(err)
+		}
+		uses := gradlePropertyUses{}
+		uses.recordExplicit(tc.file, text, code)
+		if (len(uses[tc.file]) == 1) != tc.want {
+			t.Errorf("%s: %v", script, uses)
+		}
+	}
+}

@@ -140,3 +140,47 @@ dependencies {
 		})
 	}
 }
+
+func TestScanGradlePluginAndPlatformProperties(t *testing.T) {
+	root := t.TempDir()
+	const plugin = `plugins {
+ id "org.example.demo" version "${toolVersion}" apply false
+}`
+	const platform = `val groupId: String by project
+val artifactId: String by project
+val bomVersion: String by project
+dependencies {
+ implementation(enforcedPlatform("${groupId}:${artifactId}:${bomVersion}"))
+}`
+	for _, dir := range []string{"plugin", "platform", "shadow", "remapped"} {
+		settings, build, script := "", "build.gradle", plugin
+		switch dir {
+		case "platform", "shadow":
+			build, script = "build.gradle.kts", platform
+			if dir == "shadow" {
+				script = "val groupId = other\n" + script
+			}
+		case "remapped":
+			settings = `pluginManagement { resolutionStrategy { eachPlugin { useModule("org:other:1") } } }`
+		}
+		mustWriteFile(t, filepath.Join(root, dir, "settings.gradle"), settings)
+		mustWriteFile(t, filepath.Join(root, dir, build), script)
+		mustWriteFile(t, filepath.Join(root, dir, "gradle.properties"), "toolVersion=1.2\ngroupId=org.example\nartifactId=bom\nbomVersion=3.4\n")
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range result.Sources {
+		if s.Detector == "java-gradle-properties" && s.Path != "plugin/gradle.properties" && s.Path != "platform/gradle.properties" {
+			t.Fatal(s)
+		}
+	}
+	for dir, name := range map[string]string{"plugin": "org.example.demo:org.example.demo.gradle.plugin", "platform": "org.example:bom"} {
+		s := sourceForPath(t, result, dir+"/gradle.properties")
+		d := dependencyByName(t, s.Dependencies, name)
+		if d.VersionConstraint != map[string]string{"plugin": "[1.2]", "platform": "[3.4]"}[dir] {
+			t.Fatal(d)
+		}
+	}
+}

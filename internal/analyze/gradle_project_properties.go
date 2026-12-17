@@ -11,6 +11,7 @@ type gradlePropertyUse struct {
 	key, name             string
 	groupKey, artifactKey string
 	canInherit            bool
+	checkSettings         bool
 }
 
 type gradlePropertyUses map[string][]gradlePropertyUse
@@ -89,10 +90,10 @@ func (uses gradlePropertyUses) byProject(files map[string]struct{}, g *gradleInh
 			if !present || groovy == kotlin {
 				break
 			}
+			if kotlin {
+				settings += ".kts"
+			}
 			if len(overrides) > 0 {
-				if kotlin {
-					settings += ".kts"
-				}
 				included, ok := modules[settings]
 				if !ok {
 					included = gradleIncludedModules(g.script(settings))
@@ -104,7 +105,22 @@ func (uses gradlePropertyUses) byProject(files map[string]struct{}, g *gradleInh
 				}
 				refs = g.unshadowedProperties(overrides, refs)
 			}
-			projects[prop] = append(projects[prop], refs...)
+			// A settings resolution rule may replace the default plugin marker.
+			checked, remapped := false, false
+			for _, ref := range refs {
+				if ref.checkSettings {
+					if !checked {
+						_, code := g.script(settings)
+						remapped = strings.Contains(code, "useModule") || strings.Contains(code, "useVersion")
+						checked = true
+					}
+					if remapped {
+						continue
+					}
+					ref.checkSettings = false
+				}
+				projects[prop] = append(projects[prop], ref)
+			}
 			break
 		}
 	}
