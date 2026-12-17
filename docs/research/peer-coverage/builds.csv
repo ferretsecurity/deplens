@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,59.68,3263
+0,503f47b7,Baseline v1,0,0,0,0,0,0,48.74,3048
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,47.95,3844
 4,b38cbf4c,Compose variants v3,1711,3822,931,0,33974,0,50.97,3820
@@ -264,4 +264,5 @@
 269,222d548b,Recognize legacy Helm chart requirements alongside Ansible v277,0,152,56,0,257750,0,67.77,4471
 270,5c6f9b97,Inherit unshadowed Gradle version properties in included subprojects v279,0,32,33,0,257815,0,58.85,4179
 271,d64fe4fa,Read Maven dependency declarations and property versions from Ant builds v280,0,112,101,0,258028,0,60.39,4241
-272,d727d6cf,Resolve local Gradle versions in dependencies and nested constraints v282,0,0,55,0,258083,0,64.3,4195
+272,d727d6cf,Resolve local Gradle versions in dependencies and nested constraints v282,0,0,55,0,258083,0,60.48,4182
+273,e0a54f53,Read locked Hex packages in Gleam and resolved tool versions in mise v283,0,0,190,0,258273,0,76.26,4213
