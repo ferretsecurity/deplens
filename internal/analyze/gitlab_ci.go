@@ -136,16 +136,16 @@ func analyzeGitlabCI(path string, content []byte) (sourceAnalyzerResult, error) 
 			include = header.Include
 			root = nil
 		}
-		components, notes := gitlabComponents(include)
+		includes, notes := gitlabIncludes(include)
 		if decodeErr != nil {
-			if len(components) == 0 {
+			if len(includes) == 0 {
 				return sourceAnalyzerResult{}, fmt.Errorf("parse GitLab CI file %q: %w", path, decodeErr)
 			}
-			incomplete = append(incomplete, fmt.Sprintf("Only pipeline components could be read from this document: %v", decodeErr))
+			incomplete = append(incomplete, fmt.Sprintf("Only pipeline includes could be read from this document: %v", decodeErr))
 		}
-		if len(components) > 0 || len(notes) > 0 {
+		if len(includes) > 0 || len(notes) > 0 {
 			recognized = true
-			dependencies = append(dependencies, components...)
+			dependencies = append(dependencies, includes...)
 			incomplete = append(incomplete, notes...)
 		}
 		addFields(root, "")
@@ -168,7 +168,24 @@ func analyzeGitlabCI(path string, content []byte) (sourceAnalyzerResult, error) 
 
 var gitlabComponent = regexp.MustCompile(`^(\$CI_SERVER_FQDN|\$\{CI_SERVER_FQDN\}|[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]+)?)/([\w-][\w.-]*(?:/[\w-][\w.-]*)+)/([\w-][\w.-]*)@(~latest|[\w-][\w.+-]*(?:/[\w-][\w.+-]*)*)$`)
 
-func gitlabComponents(include any) ([]DependencyReference, []string) {
+var gitlabProject = regexp.MustCompile(`^[a-zA-Z0-9_][\w.-]*(?:/[a-zA-Z0-9_][\w.-]*)+$`)
+var gitlabProjectRef = regexp.MustCompile(`^[\w-][\w.+-]*(?:/[\w-][\w.+-]*)*$`)
+
+func gitlabIncludeFiles(value any) bool {
+	files, ok := value.([]any)
+	if !ok {
+		files = []any{value}
+	}
+	for _, item := range files {
+		path, ok := item.(string)
+		if !ok || strings.TrimSpace(path) == "" {
+			return false
+		}
+	}
+	return len(files) > 0
+}
+
+func gitlabIncludes(include any) ([]DependencyReference, []string) {
 	if include == nil {
 		return nil, nil
 	}
@@ -180,6 +197,28 @@ func gitlabComponents(include any) ([]DependencyReference, []string) {
 	var notes []string
 	for i, entry := range entries {
 		fields, _ := asStringMap(entry)
+		if project, exists := fields["project"]; exists {
+			name, _ := project.(string)
+			if !gitlabProject.MatchString(name) || !gitlabIncludeFiles(fields["file"]) {
+				notes = append(notes, fmt.Sprintf("include[%d] requires a literal project and a file", i))
+				continue
+			}
+			dep := DependencyReference{
+				Raw: name, Name: name, PackageType: "generic", SourceGroup: "include.project",
+				OriginKind: OriginGit, Scope: ScopeBuild, Relationship: RelationshipDirect,
+			}
+			if ref, exists := fields["ref"]; exists {
+				literal, _ := ref.(string)
+				if gitlabProjectRef.MatchString(literal) {
+					dep.VersionConstraint = literal
+					dep.Attributes = map[string]string{"source_ref": literal}
+				} else {
+					notes = append(notes, fmt.Sprintf("include[%d].ref is not a literal project ref", i))
+				}
+			}
+			deps = append(deps, dep)
+			continue
+		}
 		value, exists := fields["component"]
 		if !exists {
 			continue

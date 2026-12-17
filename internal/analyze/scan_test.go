@@ -4312,6 +4312,9 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-compiled-requirements-lock"),
 		DetectorID("gitlab-ci-components"),
 		DetectorID("gitlab-ci-config"),
+		DetectorID("gitlab-ci-directory"),
+		DetectorID("gitlab-ci-hidden-directory"),
+		DetectorID("gitlab-ci-parts"),
 	}
 	got := ruleset.DetectorIDs()
 	if !slices.Equal(got, want) {

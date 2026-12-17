@@ -266,6 +266,10 @@ For `docker#v5.12.0`, the GitHub repository is `buildkite-plugins/docker-buildki
 
 ## CircleCI images and orbs
 
+Additional YAML files under `.circleci/`, including nested continuation
+configs, must declare version 2 or 2.1, contain a supported orb or Docker
+image, and define jobs, executors, commands or workflows.
+
 In `.circleci/config.yml` and `.circleci/config.yaml` version 2 configs, Deplens reads Docker images from job and executor `docker` lists. Image tags appear in `version` and digests in `attributes.digest`. External orbs such as `circleci/node@5.1.0` produce generic build references named `circleci/node` with `version_constraint` set to `5.1.0`. The `source_group` identifies the orb alias or image field. Inline orbs are local definitions. Deplens does not evaluate pipeline parameters or fetch orbs.
 
 ## Travis CI Node.js selectors
@@ -2218,6 +2222,16 @@ leaves `version` empty. An SDK requirement alone counts as dependency presence.
 Package entries under `dependencies` and `dev_dependencies` keep their Pub type.
 
 ## GitLab CI components
+
+GitLab CI detection also covers files named `.gitlab-<name>-ci.yml` or
+`.gitlab-<name>-ci.yaml` and YAML fragments under `.gitlab-ci/`,
+`.gitlab-ci.d/` and `gitlab-ci/`.
+
+A top-level `include` entry with `project: team/ci` and a nonempty `file`
+string or list produces a direct Git build dependency named `team/ci`
+in `include.project`. A literal string `ref` supplies `version_constraint`
+and `attributes.source_ref`. A dynamic ref leaves the version unresolved.
+Deplens reads these declarations offline and does not fetch included files.
 
 A top-level `include.component` such as `gitlab.example/team/ci/lint@1.2.3`
 declares a direct Git build dependency named `team/ci` with package type

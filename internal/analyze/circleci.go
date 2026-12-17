@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"path/filepath"
 	"regexp"
 
 	"github.com/distribution/reference"
@@ -81,6 +82,19 @@ func (circleCIParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 				d.Relationship = RelationshipDirect
 				deps = append(deps, d)
 			}
+		}
+	}
+	if base := filepath.Base(path); base != "config.yml" && base != "config.yaml" {
+		// A standalone orb list can be an example rather than a pipeline.
+		hasPipeline := false
+		for _, section := range []string{"jobs", "executors", "commands", "workflows"} {
+			if entries, ok := asStringMap(root[section]); ok && len(entries) > 0 {
+				hasPipeline = true
+				break
+			}
+		}
+		if len(deps) == 0 || !hasPipeline {
+			return sourceAnalyzerResult{}, nil
 		}
 	}
 	sortDependencyReferences(deps)

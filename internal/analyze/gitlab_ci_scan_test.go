@@ -128,3 +128,27 @@ func TestGitlabComponentFallback(t *testing.T) {
 		t.Fatal(result, err)
 	}
 }
+
+func TestScanCIFragments(t *testing.T) {
+	result, err := Scan("../../testdata/ci-fragments", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		path             string
+		detector         DetectorID
+		name, group, ref string
+	}{
+		{".circleci/continue/build.yml", "circleci", "circleci/node", "orbs.node", "5.2.0"},
+		{".gitlab-ci/jobs/build.yml", "gitlab-ci-hidden-directory", "alpine", "build.image", ""},
+		{".gitlab-ci.d/test.yaml", "gitlab-ci-parts", "redis", "test.services[0]", ""},
+		{"gitlab-ci/deploy.yml", "gitlab-ci-directory", "team/ci", "include.project", "release/1"},
+		{".gitlab-extra-ci.yml", "gitlab-ci", "team/ci", "include.project", ""},
+	} {
+		s := sourceForPath(t, result, tc.path)
+		d := dependencyByName(t, s.Dependencies, tc.name)
+		if s.Detector != tc.detector || d.SourceGroup != tc.group || d.VersionConstraint != tc.ref || s.Analysis.Extraction != ExtractionComplete {
+			t.Fatalf("%s: %+v", tc.path, s)
+		}
+	}
+}

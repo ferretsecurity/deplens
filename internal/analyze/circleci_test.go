@@ -48,3 +48,12 @@ jobs:
 		t.Fatal(result)
 	}
 }
+
+func TestCircleCIFragmentNeedsDependency(t *testing.T) {
+	for _, body := range []string{"version: 2.1\norbs: {build: \"org/test@1\"}", "version: 2.1\nmetadata: {image: redis:7}", "jobs: {build: {docker: [{image: 'redis:7'}]}}", "version: 2.1\norbs: {local: {jobs: {}}}"} {
+		got, err := (circleCIParser{}).Analyze(".circleci/fragment.yml", []byte(body))
+		if err != nil || got.Recognized {
+			t.Fatalf("%+v %v", got, err)
+		}
+	}
+}

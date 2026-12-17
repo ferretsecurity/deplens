@@ -84,3 +84,32 @@ func TestGitlabComponentSurvivesInvalidJob(t *testing.T) {
 		t.Fatal("expected invalid job error")
 	}
 }
+
+func TestGitlabProjectIncludes(t *testing.T) {
+	result, err := (gitlabCIParser{}).Analyze(".gitlab-ci.yml", []byte(`include:
+  - project: team/sub/ci
+    file: /test.yml
+    ref: v1.2.0
+  - project: team/other
+    file: /build.yml
+    ref: $BRANCH
+  - project: $GROUP/lib
+    file: /lint.yml
+  - project: team/missing
+  - project: team/empty
+    file: []
+  - project: team/bad
+    file: [false]
+  - local: /other.yml
+`))
+	if err != nil || len(result.Dependencies) != 2 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	pinned := dependencyByName(t, result.Dependencies, "team/sub/ci")
+	if pinned.Attributes["source_ref"] != "v1.2.0" || pinned.OriginKind != OriginGit || pinned.VersionConstraint != "v1.2.0" {
+		t.Fatal(pinned)
+	}
+	if d := dependencyByName(t, result.Dependencies, "team/other"); d.VersionConstraint != "" || d.Attributes["source_ref"] != "" {
+		t.Fatal(d)
+	}
+}

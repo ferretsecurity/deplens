@@ -314,12 +314,15 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | [`woodpecker`](docs/dependency-reference.md#woodpecker-ci) | `automation-definition` | `configuration, usage` | `woodpecker` | extract workflow container images |
 | [`woodpecker-workflow`](docs/dependency-reference.md#woodpecker-ci) | `automation-definition` | `configuration, usage` | `woodpecker` | extract images from files in `.woodpecker/` |
 | `buildkite-pipeline` | `automation-definition` | `configuration, usage` | `buildkite-pipeline` | select, recognize, extract GitHub plugin references |
-| `circleci` | `automation-definition` | `configuration, usage` | `circleci` | select, recognize, extract Docker images and external orbs |
+| `circleci` | `automation-definition` | `configuration, usage` | `circleci` | select, recognize, extract Docker images and external orbs in main and nested CircleCI configs |
 | `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract npm commands and Node.js selectors |
-| `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract images, installs and [component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
-| `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract images, installs and [component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
-| `gitlab-ci-config` | `automation-definition` | `configuration, usage` | `gitlab-ci` | require a valid component under `gitlab-ci-config/`, extract images, installs and [component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
-| `gitlab-ci-components` | `automation-definition` | `configuration, usage` | `gitlab-ci` | require a valid component under `ci/`, extract images, installs and [component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
+| `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract images, installs and [project and component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
+| `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract images, installs and [project and component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
+| `gitlab-ci-directory` | `automation-definition` | `configuration, usage` | `gitlab-ci` | extract images, installs and includes under `gitlab-ci/` |
+| `gitlab-ci-hidden-directory` | `automation-definition` | `configuration, usage` | `gitlab-ci` | extract images, installs and includes under `.gitlab-ci/` |
+| `gitlab-ci-parts` | `automation-definition` | `configuration, usage` | `gitlab-ci` | extract images, installs and includes under `.gitlab-ci.d/` |
+| `gitlab-ci-config` | `automation-definition` | `configuration, usage` | `gitlab-ci` | require a valid component under `gitlab-ci-config/`, extract images, installs and [project and component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
+| `gitlab-ci-components` | `automation-definition` | `configuration, usage` | `gitlab-ci` | require a valid component under `ci/`, extract images, installs and [project and component includes](docs/dependency-reference.md#gitlab-ci-components), normalize, relate |
 | `bazel-workspace` | `workspace-definition` | `workspace, configuration` | `bazel-workspace` | select, recognize, extract literal GitHub archives and Maven artifacts |
 | `bazel-module` | `manifest` | `declaration, constraint` | `bazel-module` | select, recognize, extract, normalize, relate |
 | `bazel-module-lock` | `lockfile` | `resolution, integrity` | — | select |

@@ -1,0 +1,3 @@
+include:
+  project: team/ci
+  file: /extra.yml
