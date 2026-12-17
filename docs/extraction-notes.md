@@ -77,6 +77,10 @@ Gradle version catalogs report each `[plugins]` alias as a build-scoped `generic
 
 Gradle version catalogs retain rich version tables in `raw` and `attributes` and report partial extraction. Rich versions leave `version`, `version_constraint`, and `vers` unset because their semantics cannot be represented as one shared constraint. Version strings keep their existing constraint normalization.
 
+deplens reads Maven names and exact versions from the component records in `gradle/verification-metadata.xml`. Each component contributes one reference across its artifacts and checksums. Trust rules apply only to verification configuration.
+
+Gradle builds can have both a project lockfile (`gradle.lockfile`) and a buildscript lockfile (`buildscript-gradle.lockfile`). deplens extracts dependencies from both and lists each local lockfile on the build definition. It skips the `empty=` entry, which lists configurations with no locked dependencies.
+
 ## Python declarations
 
 Python requirements distinguish registry packages, local paths, direct URLs, and Git references through `origin_kind`. Local paths and bare URLs do not invent package names or version constraints. Editable installs retain `attributes.editable: "true"`. Unsupported requirement syntax remains in `raw` with a warning and partial extraction.
@@ -152,6 +156,10 @@ types fail analysis.
 ## Haskell
 
 The `haskell-stack-lock` analyzer extracts resolved Hackage versions from plain package coordinates and coordinates with a SHA-256 digest and size in `stack.yaml.lock`. See [Stack lockfile packages](dependency-reference.md#stack-lockfile-packages) for the output fields.
+
+## Julia
+
+The `julia-manifest` analyzer extracts package names, optional selected versions, and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records. Scalar manifest metadata, ordinary tables, and array records without a package UUID do not produce dependency references. It does not infer origin, scope, or direct versus transitive relationships.
 
 ## Build and CI files
 
