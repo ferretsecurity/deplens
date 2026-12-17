@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,60.06,3221
+0,503f47b7,Baseline v1,0,0,0,0,0,0,52.95,3088
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,47.95,3844
 4,b38cbf4c,Compose variants v3,1854,3822,931,0,34117,0,50.97,3820
@@ -202,69 +202,69 @@
 207,5f9d2de4,Read Babashka dependencies and task extra-deps in bb.edn v193,13,16,12,0,241937,0,39.79,3663
 208,cf1bcb71,Read literal Ruby runtime requirements from Gemfiles v194,0,120,11,0,242068,0,33.93,3280
 209,f73b7579,Read Python runtime requirements from Poetry dependency tables v195,23,578,0,0,242669,0,46.25,3612
-210,b5638233,Detect build and test dependencies in setup.py v196,3,24,0,0,242696,0,41.48,3497
-211,a76e567f,Detect Buildkite plugin references in pipelines and Backstage resources v197,100,125,31,0,242952,0,45.05,3631
-212,1e078b61,Read Unity Editor versions and matching revisions in ProjectSettings v198,93,130,38,0,243213,0,41.82,3492
-213,4442c391,Read Apache Maven Wrapper versions from shell and Windows launchers v199,215,215,61,0,243704,0,35.8,3515
-214,71265f63,Extract Maven coordinates from Kotlin script file annotations v200,35,63,39,0,243841,0,43.97,3505
-215,df2cfd20,Extract literal npm dependencies from Meteor package definitions v201,61,146,97,0,244145,0,37.04,3603
-216,209c96df,Read local and remote Swift packages from XcodeGen projects v202,44,84,29,0,244302,0,39.23,3506
-217,3c2c38bb,Extract Docker images from Drone CI pipelines and legacy jobs v203,20,56,26,0,244404,0,34.52,3428
-218,beabc05d,Identify Docker and AWX images in Ansible task lists v204,53,59,5,0,244521,0,46.54,3733
-219,c765b762,Detect literal Scalafmt versions in .scalafmt.conf v205,32,32,21,0,244606,0,32.92,3457
-220,e396dd2a,Detect Flutter SDK versions and channels in FVM configuration v206,15,15,11,0,244647,0,41.3,3503
-221,9c92a43c,Read Maven wrapperVersion when the wrapper download URL is absent v207,0,67,1,0,244715,0,50.32,3493
-222,788b6ce6,Recognize Apache archive binary ZIPs in Maven wrapper distributions v208,0,2,2,0,244719,0,49.53,3786
-223,38668299,Extract container and init images from Terraform Kubernetes pod specs v210,1,62,15,0,244797,0,46.97,4184
-224,2c7cea9e,"Detect Docker pulls, registry lookups and service images in Terraform v211",0,10,1,0,244808,0,45.79,3868
-225,6f77015e,Extract remote charts from Terraform Helm releases v212,5,30,7,0,244850,0,53.26,4057
-226,cf017264,Detect Spring Maven BOM imports in Gradle Groovy and Kotlin scripts v213,0,11,5,0,244866,0,59.85,4041
-227,19c9ee69,Detect images in legacy Compose files with top-level services v214,19,148,28,0,245061,0,37.33,3901
-228,04b04bf7,Detect local and registry module sources in Terragrunt v215,455,43,8,0,245567,0,60.1,4049
-229,e214070b,Detect assets in Internet Explorer conditional comments v217,69,130,44,0,245810,0,59.79,4196
-230,bebb64d9,Resolve literal Gradle dependency version variables v218,0,0,848,0,246658,0,54.83,3947
-231,8a1cf41c,Resolve inherited Gradle extra property versions v219,0,0,307,0,246965,0,49.52,4212
-232,cefe97a6,Extract Python setup requirements from nested sets and extra mappings v220,0,327,0,0,247292,0,50.86,4054
-233,056698ec,Link Gradle settings plugins and Maven platforms to project properties v221,104,116,0,0,247512,0,54.45,4136
-234,1ff016cd,Identify Gradle plugins with interpolated settings and Kotlin template versions v222,0,449,0,0,247961,0,56.11,4003
-235,0f30ff4f,Read Homebrew stable URLs and PyPI and Cargo source archives v223,0,629,117,0,248707,0,64.47,4260
-236,42b7589a,Read apt package pins after inherited Dockerfile package variables v225,0,346,0,0,249053,0,69.08,4380
-237,10b3c614,Read Python setup dependency tables and combined extras v228,0,326,0,0,249379,0,62.08,4064
-238,8a90df43,Link applied Gradle version scripts to included subprojects v230,13,194,113,0,249699,0,67.42,3978
-239,0315995b,Identify Homebrew release archives by class and filename v231,4,1295,1,0,250999,0,62.62,4118
-240,53fabd3f,"Read Dockerfile installer options, APK repository tags and APT wildcard pins v233",0,281,0,0,251280,0,53.09,4229
-241,50dffa80,"Link Gradle managed dependencies, forced versions and Kotlin source sets to root properties v234",1,108,108,0,251497,0,55.6,4417
-242,c814c0e4,Link Gradle root extra versions to child projects using interpolation and concatenation v236,0,268,79,0,251844,0,53.91,3780
-243,6dbdf58f,Read literal Python setup requirements from local lists and keyword mappings v237,6,188,7,0,252045,0,68.66,4083
-244,85f23fc5,Resolve literal Scala val versions in sbt dependency declarations v238,0,347,243,0,252635,0,54.36,3819
-245,2d3cb6f0,Read literal apt and apk packages after an ambiguous option argument v240,0,337,0,0,252972,0,57.44,4414
-246,e7c413fa,"Detect Bazel module fragments, Rust crates and container image pulls v241",8,118,95,0,253193,0,56.5,4095
-247,a80e75fc,Recognize Gradle version catalogs outside the gradle directory v242,5,146,133,0,253477,0,56.32,4072
-248,5e83aade,Read Gradle dependency coordinates in extra properties and exported maps v243,2,140,129,0,253748,0,60.99,3988
-249,e1b38819,Recognize Homebrew source archives with case and filename variations v244,0,272,0,0,254020,0,59.86,4130
-250,45c22e41,Read pinned Homebrew Git sources and nested GitHub archive tags v245,0,211,0,0,254231,0,57.23,4076
-251,0435e0a7,Resolve Maven versions from applied Gradle scripts and exported catalogs v246,9,115,107,0,254462,0,58.5,4109
-252,11c1b061,Recognize sbt JVM AutoPlugin settings and plugin names with runtime versions v247,153,95,0,0,254710,0,53.81,4105
-253,16ffabb9,Keep literal Dockerfile images and apt package names around template fields v251,0,300,0,0,255010,0,54.64,4109
-254,398fcb19,"Read nested Gradle dependency catalogs, lists and literal extra-property versions across 12 repositories v252",1,107,100,0,255218,0,55.62,4136
-255,a737a65a,"Read apt and apk package names in Dockerfile shell helpers, login shells and install commands across 23 repositories v254",0,193,2,0,255413,0,57.1,4173
-256,94cfaff7,"Read Python development requirements from uv, Hatch and PDM across 24 repositories v256",4,205,0,0,255622,0,62.23,4061
-257,7c40ec63,Read Gradle tool versions from plugin settings across 75 repositories v257,18,94,85,0,255819,0,62.27,4468
-258,9457e234,Identify 217 Homebrew release archive names without guessing versions v261,0,221,0,0,256040,0,58.71,4243
-259,b9c55817,Read Gradle dependency arguments and guard against conflicting force versions v264,0,181,82,0,256303,0,57.32,4316
-260,c0be787d,Resolve Gradle versions from Kotlin buildSrc constants and aliases v266,4,151,150,0,256608,0,60.35,4222
-261,b72e7aa3,"Extract literal container images in Terraform, CloudFormation and Azure Bicep v269",40,176,16,0,256840,0,60.24,3900
-262,2f05c43f,Detect Typst package imports and local file imports and includes v270,143,50,9,0,257042,0,60.36,4009
-263,c0bcc99b,"Resolve Gradle root versions in mapped modules, qualified references and Compose builds v271",0,108,117,0,257267,0,58.71,4167
-264,dd26f787,Detect sbt module names in dependency lists and val declarations with symbolic versions v272,0,241,0,0,257508,0,55.26,4189
-265,6c7bd128,Read Python setup helper returns and fixed names with formatted versions v273,0,108,0,0,257616,0,59.23,4454
-266,36a1a5d1,Separate Conan recipe revisions and detect Bazel Git repository pins v274,0,94,136,0,257846,0,60.15,4419
-267,61c5f36f,Read fixed APT package names in compound pins and xargs commands v275,0,193,0,0,258039,0,57.21,4392
-268,76102bc9,Exclude ERB keywords and retain unconditional Dockerfile packages v276,0,2,0,0,258041,0,60.64,4213
-269,222d548b,Recognize legacy Helm chart requirements alongside Ansible v277,0,152,56,0,258249,0,67.77,4471
-270,5c6f9b97,Inherit unshadowed Gradle version properties in included subprojects v279,0,32,33,0,258314,0,58.85,4179
-271,d64fe4fa,Read Maven dependency declarations and property versions from Ant builds v280,0,112,101,0,258527,0,60.39,4241
-272,d727d6cf,Resolve local Gradle versions in dependencies and nested constraints v282,0,0,55,0,258582,0,60.48,4182
-273,e0a54f53,Read locked Hex packages in Gleam and resolved tool versions in mise v283,0,0,190,0,258772,0,58.92,3846
-274,fd29314a,Read CircleCI and GitLab CI fragments and project includes v284,87,176,60,0,259095,0,60.3,4471
-275,032fce5a,"Link Gradle project properties to Groovy dependencies, maps and Kotlin delegates v289",5,59,59,0,259218,0,63.8,4105
+210,b5638233,Detect build and test dependencies in setup.py v196,3,36,1,0,242709,0,41.48,3497
+211,a76e567f,Detect Buildkite plugin references in pipelines and Backstage resources v197,100,125,31,0,242965,0,45.05,3631
+212,1e078b61,Read Unity Editor versions and matching revisions in ProjectSettings v198,93,130,38,0,243226,0,41.82,3492
+213,4442c391,Read Apache Maven Wrapper versions from shell and Windows launchers v199,215,215,61,0,243717,0,35.8,3515
+214,71265f63,Extract Maven coordinates from Kotlin script file annotations v200,35,63,39,0,243854,0,43.97,3505
+215,df2cfd20,Extract literal npm dependencies from Meteor package definitions v201,61,146,97,0,244158,0,37.04,3603
+216,209c96df,Read local and remote Swift packages from XcodeGen projects v202,44,84,29,0,244315,0,39.23,3506
+217,3c2c38bb,Extract Docker images from Drone CI pipelines and legacy jobs v203,20,56,26,0,244417,0,34.52,3428
+218,beabc05d,Identify Docker and AWX images in Ansible task lists v204,53,59,5,0,244534,0,46.54,3733
+219,c765b762,Detect literal Scalafmt versions in .scalafmt.conf v205,32,32,21,0,244619,0,32.92,3457
+220,e396dd2a,Detect Flutter SDK versions and channels in FVM configuration v206,15,15,11,0,244660,0,41.3,3503
+221,9c92a43c,Read Maven wrapperVersion when the wrapper download URL is absent v207,0,67,1,0,244728,0,50.32,3493
+222,788b6ce6,Recognize Apache archive binary ZIPs in Maven wrapper distributions v208,0,2,2,0,244732,0,49.53,3786
+223,38668299,Extract container and init images from Terraform Kubernetes pod specs v210,1,62,15,0,244810,0,46.97,4184
+224,2c7cea9e,"Detect Docker pulls, registry lookups and service images in Terraform v211",0,10,1,0,244821,0,45.79,3868
+225,6f77015e,Extract remote charts from Terraform Helm releases v212,5,30,7,0,244863,0,53.26,4057
+226,cf017264,Detect Spring Maven BOM imports in Gradle Groovy and Kotlin scripts v213,0,11,5,0,244879,0,59.85,4041
+227,19c9ee69,Detect images in legacy Compose files with top-level services v214,19,148,28,0,245074,0,37.33,3901
+228,04b04bf7,Detect local and registry module sources in Terragrunt v215,455,43,8,0,245580,0,60.1,4049
+229,e214070b,Detect assets in Internet Explorer conditional comments v217,69,130,44,0,245823,0,59.79,4196
+230,bebb64d9,Resolve literal Gradle dependency version variables v218,0,0,848,0,246671,0,54.83,3947
+231,8a1cf41c,Resolve inherited Gradle extra property versions v219,0,0,307,0,246978,0,49.52,4212
+232,cefe97a6,Extract Python setup requirements from nested sets and extra mappings v220,0,327,0,0,247305,0,50.86,4054
+233,056698ec,Link Gradle settings plugins and Maven platforms to project properties v221,104,116,0,0,247525,0,54.45,4136
+234,1ff016cd,Identify Gradle plugins with interpolated settings and Kotlin template versions v222,0,449,0,0,247974,0,56.11,4003
+235,0f30ff4f,Read Homebrew stable URLs and PyPI and Cargo source archives v223,0,629,117,0,248720,0,64.47,4260
+236,42b7589a,Read apt package pins after inherited Dockerfile package variables v225,0,346,0,0,249066,0,69.08,4380
+237,10b3c614,Read Python setup dependency tables and combined extras v228,0,326,50,0,249442,0,62.08,4064
+238,8a90df43,Link applied Gradle version scripts to included subprojects v230,13,194,113,0,249762,0,67.42,3978
+239,0315995b,Identify Homebrew release archives by class and filename v231,4,1295,1,0,251062,0,62.62,4118
+240,53fabd3f,"Read Dockerfile installer options, APK repository tags and APT wildcard pins v233",0,281,0,0,251343,0,53.09,4229
+241,50dffa80,"Link Gradle managed dependencies, forced versions and Kotlin source sets to root properties v234",1,108,108,0,251560,0,55.6,4417
+242,c814c0e4,Link Gradle root extra versions to child projects using interpolation and concatenation v236,0,268,79,0,251907,0,53.91,3780
+243,6dbdf58f,Read literal Python setup requirements from local lists and keyword mappings v237,6,188,11,0,252112,0,68.66,4083
+244,85f23fc5,Resolve literal Scala val versions in sbt dependency declarations v238,0,347,243,0,252702,0,54.36,3819
+245,2d3cb6f0,Read literal apt and apk packages after an ambiguous option argument v240,0,337,0,0,253039,0,57.44,4414
+246,e7c413fa,"Detect Bazel module fragments, Rust crates and container image pulls v241",8,118,95,0,253260,0,56.5,4095
+247,a80e75fc,Recognize Gradle version catalogs outside the gradle directory v242,5,146,133,0,253544,0,56.32,4072
+248,5e83aade,Read Gradle dependency coordinates in extra properties and exported maps v243,2,140,129,0,253815,0,60.99,3988
+249,e1b38819,Recognize Homebrew source archives with case and filename variations v244,0,272,0,0,254087,0,59.86,4130
+250,45c22e41,Read pinned Homebrew Git sources and nested GitHub archive tags v245,0,211,0,0,254298,0,57.23,4076
+251,0435e0a7,Resolve Maven versions from applied Gradle scripts and exported catalogs v246,9,115,107,0,254529,0,58.5,4109
+252,11c1b061,Recognize sbt JVM AutoPlugin settings and plugin names with runtime versions v247,153,95,0,0,254777,0,53.81,4105
+253,16ffabb9,Keep literal Dockerfile images and apt package names around template fields v251,0,300,0,0,255077,0,54.64,4109
+254,398fcb19,"Read nested Gradle dependency catalogs, lists and literal extra-property versions across 12 repositories v252",1,107,100,0,255285,0,55.62,4136
+255,a737a65a,"Read apt and apk package names in Dockerfile shell helpers, login shells and install commands across 23 repositories v254",0,193,2,0,255480,0,57.1,4173
+256,94cfaff7,"Read Python development requirements from uv, Hatch and PDM across 24 repositories v256",4,205,0,0,255689,0,62.23,4061
+257,7c40ec63,Read Gradle tool versions from plugin settings across 75 repositories v257,18,94,85,0,255886,0,62.27,4468
+258,9457e234,Identify 217 Homebrew release archive names without guessing versions v261,0,221,0,0,256107,0,58.71,4243
+259,b9c55817,Read Gradle dependency arguments and guard against conflicting force versions v264,0,181,82,0,256370,0,57.32,4316
+260,c0be787d,Resolve Gradle versions from Kotlin buildSrc constants and aliases v266,4,151,150,0,256675,0,60.35,4222
+261,b72e7aa3,"Extract literal container images in Terraform, CloudFormation and Azure Bicep v269",40,176,16,0,256907,0,60.24,3900
+262,2f05c43f,Detect Typst package imports and local file imports and includes v270,143,50,9,0,257109,0,60.36,4009
+263,c0bcc99b,"Resolve Gradle root versions in mapped modules, qualified references and Compose builds v271",0,108,117,0,257334,0,58.71,4167
+264,dd26f787,Detect sbt module names in dependency lists and val declarations with symbolic versions v272,0,241,0,0,257575,0,55.26,4189
+265,6c7bd128,Read Python setup helper returns and fixed names with formatted versions v273,0,108,1,0,257684,0,59.23,4454
+266,36a1a5d1,Separate Conan recipe revisions and detect Bazel Git repository pins v274,0,94,136,0,257914,0,60.15,4419
+267,61c5f36f,Read fixed APT package names in compound pins and xargs commands v275,0,193,0,0,258107,0,57.21,4392
+268,76102bc9,Exclude ERB keywords and retain unconditional Dockerfile packages v276,0,2,0,0,258109,0,60.64,4213
+269,222d548b,Recognize legacy Helm chart requirements alongside Ansible v277,0,152,56,0,258317,0,67.77,4471
+270,5c6f9b97,Inherit unshadowed Gradle version properties in included subprojects v279,0,32,33,0,258382,0,58.85,4179
+271,d64fe4fa,Read Maven dependency declarations and property versions from Ant builds v280,0,112,101,0,258595,0,60.39,4241
+272,d727d6cf,Resolve local Gradle versions in dependencies and nested constraints v282,0,0,55,0,258650,0,60.48,4182
+273,e0a54f53,Read locked Hex packages in Gleam and resolved tool versions in mise v283,0,0,190,0,258840,0,58.92,3846
+274,fd29314a,Read CircleCI and GitLab CI fragments and project includes v284,87,176,60,0,259163,0,60.3,4471
+275,032fce5a,"Link Gradle project properties to Groovy dependencies, maps and Kotlin delegates v289",5,59,59,0,259286,0,68.59,4180
