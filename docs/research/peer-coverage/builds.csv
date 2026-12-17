@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,50.24,3201
+0,503f47b7,Baseline v1,0,0,0,0,0,0,53.17,3085
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,47.95,3844
 4,b38cbf4c,Compose variants v3,1711,3822,931,0,33974,0,50.97,3820
@@ -262,4 +262,5 @@
 267,61c5f36f,Read fixed APT package names in compound pins and xargs commands v275,0,193,0,0,257355,0,57.21,4392
 268,76102bc9,Exclude ERB keywords and retain unconditional Dockerfile packages v276,0,2,0,0,257357,0,60.64,4213
 269,222d548b,Recognize legacy Helm chart requirements alongside Ansible v277,0,152,56,0,257565,0,67.77,4471
-270,5c6f9b97,Inherit unshadowed Gradle version properties in included subprojects v279,0,32,33,0,257630,0,77.62,4138
+270,5c6f9b97,Inherit unshadowed Gradle version properties in included subprojects v279,0,32,33,0,257630,0,58.85,4179
+271,d64fe4fa,Read Maven dependency declarations and property versions from Ant builds v280,0,112,101,0,257843,0,60.37,3899
