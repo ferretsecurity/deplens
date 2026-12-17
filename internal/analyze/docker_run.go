@@ -134,3 +134,41 @@ func dockerRunDependencies(cmd *instructions.RunCommand, pins map[string]bool) (
 }
 
 var dockerInstallPrefix = regexp.MustCompile(`^[ \t]*(?:apt(?:-get)?[ \t]+update[ \t]*&&[ \t]*)?(?:apt(?:-get)?[ \t]+install|apk[ \t]+add)[ \t]+[A-Za-z0-9._+@=:\t -]+&&`)
+
+// An ERB directive looks like shell redirection. For one optional word,
+// parse both possible commands and keep only dependencies common to both.
+var dockerERBWord = regexp.MustCompile(`<%-?[ \t]+(?:if|unless)[ \t]+[A-Za-z_]\w*\??[ \t]+-?%>[ \t]*([a-z0-9][a-z0-9.+-]*)[ \t]*<%-?[ \t]+end[ \t]+-?%>`)
+
+func dockerERBRunDependencies(cmd *instructions.RunCommand, pins map[string]bool) ([]DependencyReference, []string) {
+	if !cmd.PrependShell || len(cmd.Files) > 0 || len(cmd.CmdLine) != 1 {
+		return nil, nil
+	}
+	script := cmd.CmdLine[0]
+	m := dockerERBWord.FindStringSubmatchIndex(script)
+	if m == nil || strings.Count(script, "<%") != 2 {
+		return nil, nil
+	}
+	before, after := script[:m[0]], script[m[1]:]
+	if before == "" || !strings.ContainsAny(before[len(before)-1:], " \t") || (after != "" && !strings.ContainsAny(after[:1], " \t")) {
+		return nil, nil
+	}
+	scan := func(word string) ([]DependencyReference, []string) {
+		variant := *cmd
+		variant.CmdLine = []string{before + word + after}
+		return dockerRunDependencies(&variant, pins)
+	}
+	present, warnings := scan(script[m[2]:m[3]])
+	absent, other := scan("")
+	type key struct{ kind, raw, name string }
+	common := make(map[key]bool, len(absent))
+	for _, d := range absent {
+		common[key{string(d.PackageType), d.Raw, d.Name}] = true
+	}
+	kept := present[:0]
+	for _, d := range present {
+		if common[key{string(d.PackageType), d.Raw, d.Name}] {
+			kept = append(kept, d)
+		}
+	}
+	return kept, append(warnings, other...)
+}

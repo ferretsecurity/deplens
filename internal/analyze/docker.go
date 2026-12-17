@@ -183,7 +183,15 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				incomplete = append(incomplete, fmt.Sprintf("Dockerfile RUN line %d: %v", node.StartLine, err))
 				continue
 			}
-			dependencies, warnings := dockerRunDependencies(instruction.(*instructions.RunCommand), packageStages.inherited())
+			run := instruction.(*instructions.RunCommand)
+			var dependencies []DependencyReference
+			var warnings []string
+			if (filepath.Ext(base) == ".template" || filepath.Ext(base) == ".erb") && strings.Contains(node.Original, "<%") {
+				incomplete = append(incomplete, fmt.Sprintf("Dockerfile RUN line %d contains an ERB template action", node.StartLine))
+				dependencies, warnings = dockerERBRunDependencies(run, packageStages.inherited())
+			} else {
+				dependencies, warnings = dockerRunDependencies(run, packageStages.inherited())
+			}
 			for _, dep := range dependencies {
 				runPackages = appendUniqueDependency(runPackages, seenPackages, string(dep.PackageType)+"\x00"+dep.Raw, dep)
 			}
