@@ -507,103 +507,6 @@ their normalized names and versions match. deplens reads declarations only
 from the root importer or project. The store can include packages used by
 other projects.
 
-### Maven profiles
-
-Maven POM references use the following source groups. Profile declarations add
-a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
-
-| Source group | Relationship | Scope |
-| --- | --- | --- |
-| `dependencies` | `direct` | From the dependency declaration |
-| `inherited.dependencies` | `direct` | From the parent dependency declaration |
-| `dependencyManagement` | `inconclusive` | From the dependency declaration |
-| `build.plugins` | `direct` | `build` |
-| `build.pluginManagement` | `inconclusive` | `build` |
-| `build.plugins.dependencies` | `direct` | `build` |
-| `build.pluginManagement.dependencies` | `inconclusive` | `build` |
-| `reporting.plugins` | `direct` | `build` |
-| `build.extensions` (project only) | `direct` | `build` |
-
-When a direct dependency omits its version, deplens looks for a matching
-`dependencyManagement` entry. The key consists of group, artifact, type
-(default `jar`), and classifier (default empty). A profile's own management
-takes precedence over project management for dependencies in that profile.
-The project takes precedence over its nearest local parent, then more distant
-parents. Version expressions use the consuming project's or profile's properties.
-
-When lookup succeeds, `version_constraint` and `vers` use the same normalization
-as a declared version. The `raw` field keeps the versionless declaration.
-`attributes.maven_managed_by` identifies the management entry's POM path
-relative to the scan root and its source group, for example
-`parent/pom.xml#dependencyManagement` or `pom.xml#profiles.docs.dependencyManagement`.
-An explicit version takes precedence even if its expression cannot be resolved.
-Imported BOMs remain declarations, and application dependency management applies
-only to project and profile dependencies.
-
-A dependency declared inside a build plugin carries the owning plugin's
-`groupId:artifactId` in `attributes.maven_plugin`. Its normalized scope is
-`build` even when the dependency declares a Maven scope such as `test`.
-
-For plugins, an omitted `groupId` defaults to `org.apache.maven.plugins`.
-A plugin without a declared version has no version constraint. deplens reports
-managed plugin declarations separately, even when the same plugin appears in
-`build.plugins`.
-
-Profile references use these attributes:
-
-| Attribute | Meaning |
-| --- | --- |
-| `profile` | Profile ID, with surrounding whitespace removed. |
-| `conditional` | Always `"true"`. Profile activity is not evaluated. |
-| `maven_activation` | Raw inner XML of the profile's `activation` element, with surrounding whitespace removed. Omitted when no activation element exists. |
-
-Activation XML preserves declared conditions such as `activeByDefault`, JDK,
-OS, property, and file requirements. deplens extracts every profile, including
-profiles without activation declarations. The references do not assert that a
-profile is active in any environment.
-
-During a directory scan, Maven references can use properties from a local parent
-POM. An omitted `parent.relativePath` defaults to `../pom.xml`. An empty
-`<relativePath/>` disables lookup. An explicit path can name a POM file or a
-directory containing `pom.xml`. The candidate must be inside the scan, outside
-excluded directories, and match the declared parent group, artifact, and version.
-Lookup skips symbolic links and follows up to 32 parent POMs. When both POMs
-use the same version expression, such as `${graalvm.version}`, the child can
-use the local parent's property value to match its version. A child override
-that resolves to a different version prevents the match.
-
-A child overrides properties from its parent chain. Each profile can override
-properties for its own references. Parent profile properties are excluded.
-Expressions in inherited values use the consuming project's coordinates and
-property overrides. For example, `${project.artifactId}` names the child and
-`${project.parent.artifactId}` names its declared parent. The `pom.*` aliases
-work the same way. The unprefixed aliases `${parent.groupId}`,
-`${parent.artifactId}`, and `${parent.version}` use the coordinates in the same
-POM's `<parent>` element. An explicit property with the same name takes
-precedence over an unprefixed alias.
-
-An explicitly empty property contributes an empty string, including when
-inherited or used to override a parent property. A version expression that
-resolves to an empty string leaves the dependency without a version constraint.
-The `raw` field keeps the original declaration. An unresolved coordinate or
-version keeps its source expression and produces an extraction warning.
-
-During a directory scan, each child also reports dependencies declared in its
-local ancestors' project-level `dependencies`. The nearest declaration wins
-for the same group, artifact, type, and classifier. Inherited references use
-the child's properties and dependency management. Their
-`attributes.maven_declared_in` gives the declaring POM's path relative to the
-scan root. Parent profiles, plugins, and management entries stay in the
-declaring POM's inventory.
-
-If a declared parent is unavailable, the scan warns and keeps references from
-the child and any validated parents. With known references the extraction is
-partial. With no evidence of any declarations, dependency presence is unknown.
-
-A profile without an ID uses its one-based position, such as
-`profiles[2].dependencies` and `profile: "[2]"`. A dependency-bearing profile
-without an ID produces a warning and incomplete extraction.
-
 ### GitHub Actions local references
 
 Local action and reusable workflow references use `origin_kind: path`. Both
@@ -628,18 +531,6 @@ If the GitHub parser rejects the file, deplens reports the error and emits no pi
 
 Several workflows can share a pin. deplens reports it once and leaves its
 relationship to individual workflows unclassified.
-
-### Gradle version catalogs
-
-Gradle version catalogs preserve rich version fields as `version_require`,
-`version_strictly`, `version_prefer`, `version_reject`, and `version_reject_all`.
-`version_reject` is a JSON string array encoded as a string, and
-`version_reject_all` is the string `"true"` or `"false"`. Referenced versions
-also retain `version_ref`. Rich versions leave `version`, `version_constraint`,
-and `vers` unset and produce a partial-extraction warning. Their `raw` is
-assembled TOML containing the alias declaration and its referenced version,
-when present. It preserves unknown fields but does not retain comments or
-original whitespace.
 
 ### Helm chart dependencies
 
