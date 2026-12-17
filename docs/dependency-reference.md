@@ -976,8 +976,13 @@ two resolve, the reference has no version constraint and a diagnostic
 identifies the unresolved version key.
 
 
-Deplens requires a settings file beside the properties file. Nested builds,
-intervening properties files and `buildSrc` stop the lookup. Unused keys,
+Deplens requires a settings file beside the properties file. Nested builds
+and `buildSrc` stop the lookup. For a direct version interpolation in a
+subproject explicitly included by the settings file, unrelated keys in
+intervening `gradle.properties` files do not block inheritance. A matching
+key, ambiguous property escapes or an indirect assignment in the consumer
+prevent that lookup. Other property expressions still stop at the first
+properties file. Unused keys,
 duplicate assignments and computed versions are skipped. The relationship
 is `inconclusive` because Gradle can override project properties at runtime.
 

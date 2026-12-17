@@ -1,0 +1,4 @@
+dependencies {
+    implementation "org.example:codec:$codecVersion"
+    testImplementation "org.example:mock:$mockVersion"
+}

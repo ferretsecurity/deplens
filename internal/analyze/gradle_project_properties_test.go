@@ -104,3 +104,15 @@ func TestGradleConstraintPropertyScope(t *testing.T) {
 		}
 	}
 }
+
+func TestGradlePropertyIndirectWritesPreventInheritance(t *testing.T) {
+	for _, code := range []string{"ext[ ] = value", "setProperty( , value)", "ext.set( , value)"} {
+		uses := gradlePropertyUses{}
+		uses.record("app/build.gradle", code, []gradlePropertyUse{{key: "rev", name: "org:api"}})
+		for _, use := range uses["app/build.gradle"] {
+			if use.canInherit {
+				t.Errorf("%s allowed inheritance", code)
+			}
+		}
+	}
+}

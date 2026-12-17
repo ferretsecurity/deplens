@@ -10,6 +10,7 @@ import (
 type gradlePropertyUse struct {
 	key, name             string
 	groupKey, artifactKey string
+	canInherit            bool
 }
 
 type gradlePropertyUses map[string][]gradlePropertyUse
@@ -41,36 +42,81 @@ func (uses gradlePropertyUses) record(file, code string, candidates []gradleProp
 			delegates[m[1]] = true
 		}
 	}
+	canInherit := !gradleIndirectWrite.MatchString(code)
 	for _, use := range candidates {
 		switch use.key {
 		case "version", "group", "name", "project", "description":
 			continue
 		}
 		if (kotlin && delegates[use.key] && counts[use.key] == 1) || (!kotlin && counts[use.key] == 0) {
+			use.canInherit = canInherit
 			uses[file] = append(uses[file], use)
 		}
 	}
 }
 
-// Only root properties from the nearest settings-defined build are eligible.
-// An intervening property file or buildSrc boundary prevents inheritance.
-func (uses gradlePropertyUses) byProject(files map[string]struct{}) map[string][]gradlePropertyUse {
+// A subproject can inherit a root property across other property files
+// only when settings explicitly includes it and the key is unshadowed.
+func (uses gradlePropertyUses) byProject(files map[string]struct{}, g *gradleInheritance) map[string][]gradlePropertyUse {
 	projects := map[string][]gradlePropertyUse{}
+	modules := map[string]map[string]bool{}
 	for file, refs := range uses {
+		var overrides []string
 		for dir := path.Dir(file); ; dir = path.Dir(dir) {
 			prop := path.Join(dir, "gradle.properties")
 			_, present := files[prop]
-			_, groovy := files[path.Join(dir, "settings.gradle")]
-			_, kotlin := files[path.Join(dir, "settings.gradle.kts")]
-			if present && groovy != kotlin {
-				projects[prop] = append(projects[prop], refs...)
+			settings := path.Join(dir, "settings.gradle")
+			_, groovy := files[settings]
+			_, kotlin := files[settings+".kts"]
+			if !groovy && !kotlin {
+				if dir == "." || path.Base(dir) == "buildSrc" {
+					break
+				}
+				if present {
+					overrides = append(overrides, prop)
+				}
+				continue
 			}
-			if present || groovy || kotlin || dir == "." || path.Base(dir) == "buildSrc" {
+			if !present || groovy == kotlin {
 				break
 			}
+			if len(overrides) > 0 {
+				if kotlin {
+					settings += ".kts"
+				}
+				included, ok := modules[settings]
+				if !ok {
+					included = gradleIncludedModules(g.script(settings))
+					modules[settings] = included
+				}
+				rel, err := filepath.Rel(dir, path.Dir(file))
+				if err != nil || !included[strings.ReplaceAll(filepath.ToSlash(rel), "/", ":")] {
+					break
+				}
+				refs = g.unshadowedProperties(overrides, refs)
+			}
+			projects[prop] = append(projects[prop], refs...)
+			break
 		}
 	}
 	return projects
+}
+
+func (g *gradleInheritance) unshadowedProperties(overrides []string, refs []gradlePropertyUse) []gradlePropertyUse {
+	keys := map[string]gradleExtra{}
+	for _, ref := range refs {
+		keys[ref.key] = gradleExtra{}
+	}
+	for _, prop := range overrides {
+		g.excludeProperties(prop, keys)
+	}
+	var inherited []gradlePropertyUse
+	for _, ref := range refs {
+		if _, ok := keys[ref.key]; ok && ref.canInherit {
+			inherited = append(inherited, ref)
+		}
+	}
+	return inherited
 }
 
 type gradlePropertiesParser struct {
@@ -123,6 +169,7 @@ func (p gradlePropertiesParser) AnalyzeInRoot(root, file string, content []byte)
 	var deps []DependencyReference
 	var messages []string
 	for _, use := range uses {
+		use.canInherit = false // Scope has been resolved. Deduplicate by coordinate and keys.
 		if seen[use] {
 			continue
 		}

@@ -378,7 +378,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		}
 	}
 	if len(propertyFiles) > 0 {
-		parser := gradlePropertiesParser{projects: properties.byProject(discoveredPaths)}
+		parser := gradlePropertiesParser{projects: properties.byProject(discoveredPaths, inheritance)}
 		for _, index := range propertyRules {
 			ruleset.detectors[index].Analyzer = parser
 		}

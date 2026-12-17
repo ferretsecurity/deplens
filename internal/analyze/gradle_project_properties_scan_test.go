@@ -65,3 +65,14 @@ func TestScanGradleExplicitPropertyConsumers(t *testing.T) {
 		}
 	}
 }
+
+func TestGradlePropertyInheritanceAcrossRemappedProject(t *testing.T) {
+	result, err := Scan("../../testdata/gradle-property-inheritance", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "gradle.properties")
+	if len(s.Dependencies) != 1 || s.Dependencies[0].Name != "org.example:codec" || s.Dependencies[0].VersionConstraint != "[2.4.0]" {
+		t.Fatal(s)
+	}
+}
