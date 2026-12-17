@@ -28,6 +28,7 @@ Find every deplens doc here, grouped by what you want to do.
 
 - [Go](formats/go.md): what deplens reports for each Go file
 - [Python](formats/python.md): what deplens reports for each Python file
+- [Java and other JVM languages](formats/java.md): what deplens reports for Maven, Gradle, sbt, Mill, Ivy, Ant, and Clojure files
 
 ## Look up details
 
