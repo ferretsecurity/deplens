@@ -2173,7 +2173,25 @@ two references named `nodejs` with `version_constraint` values `22` and `20`.
 The scanner preserves fallback order and leaves `version` empty. It ignores
 comments and `system`. Local paths, Git refs and expressions are unsupported.
 
+## Gleam lockfiles
+
+In `manifest.toml`, Deplens looks for a `packages` array and a
+`requirements` table. It reports Hex entries with a literal name, a numeric
+release version and a 64-digit hexadecimal `outer_checksum`. The scanner
+checks the checksum format only. It reports the locked `version` under
+`packages` and leaves the direct or transitive relationship undetermined.
+Git and local entries remain unresolved.
+
 ## mise tools
+
+In `mise.lock`, Deplens reads the version and backend from each locked
+entry under `tools`. For example, an entry for `gh` with backend
+`aqua:cli/cli` and version `2.70.0` yields `cli/cli` with `version`
+`2.70.0` and `attributes.backend` set to `aqua`. Supported backends are
+`core`, `aqua`, `github`, `packslip` with a GitHub path, `go`, `npm` and
+`cargo`. Entries without a supported backend or a literal dotted release
+version remain unresolved.
+
 
 Deplens reads the top-level `[tools]` table in `mise.toml`, `.mise.toml`,
 environment files such as `mise.dev.toml` and `.mise.ci.toml`, and

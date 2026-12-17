@@ -152,6 +152,10 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newJenkinsParser)
 	case "asdf-tools":
 		return decodeAndCreate(raw.Analyzer, newAsdfParser)
+	case "mise-lock":
+		return decodeAndCreate(raw.Analyzer, newMiseLockParser)
+	case "gleam-manifest":
+		return decodeAndCreate(raw.Analyzer, newGleamLockParser)
 	case "mise-tools":
 		return decodeAndCreate(raw.Analyzer, newMiseParser)
 	case "pixi-manifest":

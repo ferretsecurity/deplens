@@ -261,7 +261,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `crystal-shard` | `manifest` | `declaration, constraint` | `crystal-shard` | select, recognize, assess-presence, extract, normalize, relate |
 | `crystal-shard-lock` | `lockfile` | `resolution, integrity` | `crystal-shard-lock` | select, recognize, extract, normalize, relate |
 | `gleam` | `manifest` | `declaration, constraint` | `gleam` | select, recognize, assess-presence, extract, normalize, relate |
-| `gleam-manifest` | `lockfile` | `resolution, integrity` | — | select |
+| [`gleam-manifest`](docs/dependency-reference.md#gleam-lockfiles) | `lockfile` | `resolution, integrity` | `gleam-manifest` | extract locked Hex versions |
 | `fortran-fpm` | `manifest` | `declaration, constraint` | `fortran-fpm` | select, recognize, extract, normalize, relate |
 | `vlang` | `manifest` | `declaration, constraint` | `vlang` | select, recognize, extract, normalize, relate |
 | `helm-chart` | `deployment-definition` | `declaration, configuration` | `helm-chart` | select, recognize, extract, normalize, relate |
@@ -281,6 +281,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `tool-version-file` | `tool-config` | `configuration, constraint` | `tool-version-file` | select, recognize, extract numeric Node, Python, Ruby, Bun, Terraform and Bazel versions plus Rust toolchain channels |
 | [`jenkins-plugins`](docs/dependency-reference.md#jenkins-plugins) | `manifest` | `declaration, constraint` | `jenkins-plugins` | select, recognize and extract Jenkins plugin lists |
 | [`asdf-tools`](docs/dependency-reference.md#asdf-tools) | `tool-config` | `configuration, constraint` | `asdf-tools` | select, recognize and extract literal tool selectors |
+| [`mise-lock`](docs/dependency-reference.md#mise-tools) | `lockfile` | `resolution` | `mise-lock` | extract backend identities and locked tool versions |
 | [`mise-tools`](docs/dependency-reference.md#mise-tools) | `tool-config` | `configuration, constraint` | `mise-tools` | select, recognize and extract literal string and table version selectors |
 | [`mise-config`](docs/dependency-reference.md#mise-tools) | `tool-config` | `configuration, constraint` | `mise-tools` | extract tool selectors from `mise/config.toml` |
 | [`mise-dot-config`](docs/dependency-reference.md#mise-tools) | `tool-config` | `configuration, constraint` | `mise-tools` | extract tool selectors from `.mise/config.toml` |

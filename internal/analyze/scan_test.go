@@ -82,7 +82,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "dist.ini", want: DetectorID("perl-dist-ini")},
 		{name: "demo.opam.locked", want: DetectorID("ocaml-opam-locked")},
 		// DRAFT (Group 3): {name: "dune", want: DetectorID("ocaml-dune")},
-		{name: "manifest.toml", want: DetectorID("gleam-manifest")},
 		// Group 1m: Game engines
 		{name: "MyGame.uproject", want: DetectorID("unreal-uproject")},
 		{name: "MyPlugin.uplugin", want: DetectorID("unreal-uplugin")},
@@ -257,7 +256,6 @@ func TestMatchSelectorOnlySourceIgnoresSimilarNames(t *testing.T) {
 		"dune-project.bak",
 		"esy.json.bak",
 		"shard.lock.bak",
-		"manifest.toml.bak",
 		"fpm.toml.bak",
 		// Group 1k negatives
 		"default.nix.bak",
@@ -4083,6 +4081,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("tool-version-file"),
 		DetectorID("jenkins-plugins"),
 		DetectorID("asdf-tools"),
+		DetectorID("mise-lock"),
 		DetectorID("mise-tools"),
 		DetectorID("mise-config"),
 		DetectorID("mise-dot-config"),

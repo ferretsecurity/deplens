@@ -1,0 +1,6 @@
+packages = [
+  { name = "gleam_stdlib", version = "0.44.0", source = "hex", outer_checksum = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF" },
+]
+
+[requirements]
+gleam_stdlib = { version = ">= 0.40.0 and < 1.0.0" }

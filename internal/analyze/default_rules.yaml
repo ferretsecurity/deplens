@@ -221,6 +221,13 @@ rules:
     filename-regex: '^\.tool-versions$'
     analyzer:
       type: asdf-tools
+  - id: mise-lock
+    form: lockfile
+    roles: [resolution]
+    package-type: generic
+    filename-regex: '^mise\.lock$'
+    analyzer:
+      type: mise-lock
   - id: mise-tools
     form: tool-config
     roles: [configuration, constraint]
@@ -1221,6 +1228,9 @@ rules:
     analyzer:
       type: gleam
   - id: gleam-manifest
+    package-type: hex
+    analyzer:
+      type: gleam-manifest
     form: lockfile
     roles: [resolution, integrity]
     filename-regex: '^manifest\.toml$'
