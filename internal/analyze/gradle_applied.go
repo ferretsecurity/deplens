@@ -13,9 +13,10 @@ func gradleAuxiliaryScript(name string) bool {
 }
 
 type gradleScriptConsumer struct {
-	imports []string
-	reads   []gradlePropertyUse
-	shadow  map[string]bool
+	imports  []string
+	bindings map[string]gradleExtra
+	reads    []gradlePropertyUse
+	shadow   map[string]bool
 }
 
 const gradleScriptVariable = `(?:\$\{(\w+(?:\.\w+)?)\}|\$(\w+(?:\.\w+)?))`
@@ -43,6 +44,7 @@ func (g *gradleInheritance) recordScriptConsumer(file, text, code string) {
 	conditional := false
 	offset := 0
 	for line := range strings.SplitSeq(code, "\n") {
+		before := offset
 		source := strings.TrimSpace(text[offset : offset+len(line)])
 		offset += len(line) + 1
 		line = strings.TrimSpace(line)
@@ -74,6 +76,9 @@ func (g *gradleInheritance) recordScriptConsumer(file, text, code string) {
 					target := filepath.Join(filepath.Dir(file), filepath.FromSlash(name))
 					if !strings.HasPrefix(name, "/") && filepath.IsLocal(target) && gradleAuxiliaryScript(filepath.Base(target)) {
 						c.imports = append(c.imports, target)
+						if base == "build.gradle" && len(stack) == 0 && len(c.imports) == 1 && strings.HasSuffix(target, ".gradle") {
+							c.bindings = gradleCallerBindings(text[:before], code[:before])
+						}
 					}
 				}
 				if kotlin && len(stack) == 0 {
@@ -118,7 +123,7 @@ func (g *gradleInheritance) recordScriptConsumer(file, text, code string) {
 
 // Restrict imports to regular files selected by the scan. Resolve inherited
 // versions only for modules included by the nearest settings file.
-func (g *gradleInheritance) resolveScripts(files []string) {
+func (g *gradleInheritance) resolveScripts(files []string, sources []DependencySourceResult) {
 	if len(files) == 0 || len(g.scripts) == 0 {
 		return
 	}
@@ -126,6 +131,7 @@ func (g *gradleInheritance) resolveScripts(files []string) {
 	for _, f := range files {
 		selected[filepath.FromSlash(f)] = true
 	}
+	reads := map[string][]gradleAppliedRead{}
 	exports := map[string]map[string]gradleExtra{}
 	for _, c := range g.scripts {
 		for _, f := range c.imports {
@@ -133,11 +139,25 @@ func (g *gradleInheritance) resolveScripts(files []string) {
 				continue
 			}
 			text, code := g.script(f)
+			if strings.HasSuffix(f, ".gradle") && strings.Contains(text, "$") {
+				reads[f] = gradleAppliedReads(text, code)
+			}
 			vars, local := gradleScriptExports(f, text, code)
 			exports[f] = vars
 			for _, use := range local {
 				g.linkScript(use, vars[use.key])
 			}
+		}
+	}
+	for i := range sources {
+		source := &sources[i]
+		file := filepath.FromSlash(source.Path)
+		c := g.scripts[file]
+		if len(c.bindings) == 0 || len(c.imports) != 1 || len(reads[c.imports[0]]) == 0 {
+			continue
+		}
+		if info, err := g.root.Lstat(file); err == nil && info.Mode().IsRegular() {
+			c.resolveAppliedReads(source, reads[c.imports[0]])
 		}
 	}
 	modules := map[string]map[string]bool{}

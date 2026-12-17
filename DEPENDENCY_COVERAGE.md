@@ -378,7 +378,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 
 Homebrew formulae identify generic release archives when the class, formula filename and package name in the archive agree, including case variants and source archive suffixes. They can identify a name alone for dated releases, prereleases and matching Apache, Codeberg, SourceHut and PyPI archives with a declared SHA-256 checksum. They also recognize pinned HTTPS Git sources and GitHub archive tags containing slashes. The [formula reference](docs/dependency-reference.md#homebrew-formulae) describes the version rules.
 
-[Applied Gradle scripts](docs/dependency-reference.md#applied-gradle-scripts) can supply literal Maven versions through Groovy maps, shared dependency lists and Kotlin extra properties.
+[Applied Gradle scripts](docs/dependency-reference.md#applied-gradle-scripts) can supply literal Maven versions through Groovy maps, shared dependency lists and Kotlin extra properties. A Groovy build can also supply literal project properties to a shared script, with separate versions for each caller.
 
 Groovy project dependencies can read literal `ext.key` versions from an earlier `buildscript` block in the same file. Gradle property consumers include interpolated plugin versions in top-level Groovy `plugins` blocks, Kotlin platform coordinates delegated with `by project`, Groovy `project` references, `ext.deps` maps and Kotlin `by properties` delegates. Explicitly included Gradle subprojects can inherit a root version property across intervening `gradle.properties` files when a direct dependency declaration uses the key and no intervening file overrides it.
 

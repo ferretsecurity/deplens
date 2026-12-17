@@ -981,6 +981,17 @@ block with `clientVersion = "1.3.0"` and a consumer declaring
 The consumer retains the original coordinate. Unused properties produce
 no references. Deplens reads these files without running Gradle.
 
+A Groovy `build.gradle` can set `ext.clientVersion = '1.3.0'` before
+`apply from: '../common.gradle'`. If that script declares
+`api "org.example:client:$clientVersion"` inside `dependencies`, the caller
+reports `org.example:client` with constraint `[1.3.0]`, the assignment in
+`raw`, `clientVersion` in `source_group` and an inconclusive relationship.
+Each caller keeps its own version. The script retains its original coordinate.
+This requires a single direct import of a selected regular script. Simple
+conditions comparing literal versions with `==` or `startsWith` and
+single-quoted strings can select dependencies. Unknown conditions and
+indirect imports do not supply versions.
+
 A literal relative import such as `apply from: 'scripts/tools.gradle'` can
 also link a flat map like `ext.versions = [` with a `codec: '1.3.0'` entry
 to `implementation "org.example:codec:${versions.codec}"`. The script

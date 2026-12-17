@@ -383,7 +383,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 			ruleset.detectors[index].Analyzer = parser
 		}
 	}
-	inheritance.resolveScripts(gradleScripts)
+	inheritance.resolveScripts(gradleScripts, result.Sources)
 	if err := scanDeferred(append(append(catalogs, propertyFiles...), gradleScripts...)); err != nil {
 		return ScanResult{}, err
 	}
