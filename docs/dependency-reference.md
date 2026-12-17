@@ -771,8 +771,16 @@ a `profiles.<id>.` prefix, for example `profiles.docs.reporting.plugins`.
 | `build.pluginManagement.annotationProcessorPaths` | `inconclusive` | `build` |
 | `build.plugins.artifactItems` | `direct` | `build` |
 | `build.pluginManagement.artifactItems` | `inconclusive` | `build` |
+| `build.plugins.signature` and `build.plugins.reportPlugins` | `direct` | `build` |
+| `build.pluginManagement.signature` and `build.pluginManagement.reportPlugins` | `inconclusive` | `build` |
 | `reporting.plugins` | `direct` | `build` |
 | `build.extensions` (project only) | `direct` | `build` |
+
+Deplens reads Animal Sniffer signatures and Maven Site report plugins from
+plugin and execution configurations. The `maven_plugin` attribute identifies
+the enclosing plugin. The separate `java-maven-extensions` detector reads
+direct `extension` elements in `.mvn/extensions.xml`. These references use
+the `extensions` source group, a direct relationship and build scope.
 
 When a direct dependency omits its version, Deplens looks for a matching
 `dependencyManagement` entry. The key consists of group, artifact, type

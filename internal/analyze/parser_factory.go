@@ -226,6 +226,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newKotlinScriptParser)
 	case "maven-wrapper-script":
 		return decodeAndCreate(raw.Analyzer, newMavenWrapperScriptParser)
+	case "maven-extensions":
+		return decodeAndCreate(raw.Analyzer, newMavenExtensionsParser)
 	case "maven-wrapper":
 		return decodeAndCreate(raw.Analyzer, newMavenWrapperParser)
 	case "gradle-script":

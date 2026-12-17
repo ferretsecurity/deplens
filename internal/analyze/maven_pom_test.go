@@ -509,3 +509,34 @@ func TestMavenArtifactItemContexts(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestMavenPluginConfigurationArtifacts(t *testing.T) {
+	const config = `<configuration>
+ <signature><groupId>org.example</groupId><artifactId>api</artifactId><version>${api.version}</version></signature>
+ <reportPlugins><plugin><groupId>org.example</groupId><artifactId>report</artifactId><version>2</version></plugin></reportPlugins>
+ </configuration>`
+	for _, tc := range []struct{ group, id, artifact, field, version string }{
+		{"org.codehaus.mojo", "animal-sniffer-maven-plugin", "org.example:api", "signature", "[1.0]"},
+		{"org.apache.maven.plugins", "maven-site-plugin", "org.example:report", "reportPlugins", "[2]"},
+		{"other", "animal-sniffer-maven-plugin", "", "", ""},
+		{"other", "maven-site-plugin", "", "", ""},
+	} {
+		for _, body := range []string{config, "<executions><execution>" + config + "</execution></executions>"} {
+			pom := "<project><properties><api.version>1.0</api.version></properties><build><plugins><plugin><groupId>" + tc.group + "</groupId><artifactId>" + tc.id + "</artifactId>" + body + "</plugin></plugins></build></project>"
+			got, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.artifact == "" {
+				if len(got.Dependencies) != 1 {
+					t.Fatal(got)
+				}
+				continue
+			}
+			d := dependencyByName(t, got.Dependencies, tc.artifact)
+			if len(got.Dependencies) != 2 || d.Attributes["maven_plugin"] != tc.group+":"+tc.id || d.SourceGroup != "build.plugins."+tc.field || d.VersionConstraint != tc.version || d.Scope != ScopeBuild {
+				t.Fatal(got)
+			}
+		}
+	}
+}

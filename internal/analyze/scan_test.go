@@ -4125,6 +4125,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("java-gradle-verification-metadata"),
 		DetectorID("java-gradle-version-catalog"),
 		DetectorID("java-gradle-wrapper"),
+		DetectorID("java-maven-extensions"),
 		DetectorID("java-maven-wrapper"),
 		DetectorID("java-maven-wrapper-script"),
 		DetectorID("meteor-package"),

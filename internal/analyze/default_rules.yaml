@@ -572,6 +572,13 @@ rules:
     path-glob: '**/gradle/wrapper/gradle-wrapper.properties'
     analyzer:
       type: gradle-wrapper
+  - id: java-maven-extensions
+    package-type: maven
+    form: manifest
+    roles: [declaration, constraint]
+    path-glob: '**/.mvn/extensions.xml'
+    analyzer:
+      type: maven-extensions
   - id: java-maven-wrapper
     package-type: maven
     form: tool-config

@@ -66,6 +66,8 @@ The Clojure reader treats regex literals as opaque values and skips forms discar
 
 The `java` analyzer reads `pom.xml`, named `*.pom.xml` files and published `*.pom` files. It reports the declared parent POM as a build dependency. It inventories dependencies, managed dependencies, build plugins, managed plugins, and reporting plugins at the project and profile level. It also reads dependencies declared inside build and managed plugins, and project build extensions. It reads annotation processor paths from the Maven Compiler Plugin and artifact items from the Maven Dependency Plugin, including execution configurations. Direct dependencies can take their version from matching project or profile dependency management. Directory scans include dependencies inherited from local parent POMs, record where each was declared, and apply local dependency management and inherited properties. Profile references retain their ID and activation declarations without evaluating profile activity. See [Maven profiles](docs/dependency-reference.md#maven-profiles) for groups, attributes, and property handling.
 
+Maven core extensions in `.mvn/extensions.xml`, Animal Sniffer API signatures and Maven Site report plugins contribute build dependencies.
+
 Spring Boot Maven plugin image configuration contributes builder images, run images and external buildpacks as build dependencies. Output images and buildpacks bundled in the builder are excluded.
 
 POMs and their local parents also support Maven's built-in HTML 4 named entities, such as `&ndash;` and `&copy;`. Unknown entity references still produce a parse error.
@@ -162,6 +164,7 @@ The `snapcraft` analyzer reads literal Debian packages in each named part of `sn
 | `java-gradle-buildsrc` | `version-catalog` | `declaration, constraint` | `gradle-buildsrc` | select, recognize, extract, normalize, relate |
 | `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
 | `java-gradle-wrapper` | `tool-config` | `configuration` | `gradle-wrapper` | select, recognize, extract, normalize, relate |
+| `java-maven-extensions` | `manifest` | `declaration, constraint` | `maven-extensions` | select, recognize, extract, normalize, relate |
 | `java-maven-wrapper` | `tool-config` | `configuration` | `maven-wrapper` | select, recognize, extract Maven repository, Apache archive and wrapper URLs and literal wrapper versions, normalize, relate |
 | `java-maven-wrapper-script` | `tool-config` | `configuration` | `maven-wrapper-script` | select, recognize, extract Maven Wrapper script version |
 | `meteor-package` | `manifest` | `declaration, constraint` | `meteor-package` | select, recognize, extract npm dependencies from Meteor package definitions |
