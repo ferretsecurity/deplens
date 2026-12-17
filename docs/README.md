@@ -27,6 +27,7 @@ Find every deplens doc here, grouped by what you want to do.
 ## File formats
 
 - [Go](formats/go.md): what deplens reports for each Go file
+- [Python](formats/python.md): what deplens reports for each Python file
 
 ## Look up details
 

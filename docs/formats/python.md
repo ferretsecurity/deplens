@@ -1,136 +1,198 @@
 # Python
 
-## Python declarations
+deplens reads these Python files.
+For the fields of each dependency, see [Dependency reference](../dependency-reference.md).
 
-Python requirements distinguish registry packages, local paths, direct URLs, and Git references through `origin_kind`. Local paths and bare URLs do not invent package names or version constraints. Editable installs retain `attributes.editable: "true"`. Unsupported requirement syntax remains in `raw` with a warning and partial extraction.
+| File | Detector | What deplens reports |
+|------|----------|----------------------|
+| `requirements.txt`, and `.txt` or `.in` files whose name has the word `requirements`, such as `requirements-dev.in` | `python-requirements` | Each requirement. See [Requirements files](#requirements-files). |
+| `requirements/*.txt` | `python-requirements-dir` | Each requirement, as in a requirements file. |
+| `constraints.txt` | `python-constraints` | Each constraint, as in a requirements file. |
+| `.lock` files in pip format | `python-compiled-requirements-lock` | Each requirement, as in a requirements file. See [Compiled requirements locks](#compiled-requirements-locks). |
+| `pyproject.toml` | `python-pyproject` | Project, optional, build system, dependency group, and Poetry dependencies. See [pyproject.toml](#pyprojecttoml). |
+| `setup.py` | `python-setup-py` | `install_requires` and `extras_require`. See [setup.py](#setuppy). |
+| `setup.cfg` | `python-setup-cfg` | `install_requires`, `setup_requires`, and extras. See [setup.cfg](#setupcfg). |
+| `Pipfile` | `python-pipfile` | Each entry in `[packages]`, `[dev-packages]`, and other package tables, in `raw` only, without a name or version. |
+| `uv.lock` | `python-uv` | Each package, with its version. See [uv.lock](#uvlock). |
+| `poetry.lock` | `python-poetry-lock` | Each package, with its version. See [poetry.lock](#poetrylock). |
+| `Pipfile.lock` | `python-pipfile-lock` | Each package in `default` and `develop`, with its version. |
+| `pdm.lock` | `python-pdm-lock` | Each package, with its version. |
+| `pylock.toml` and `pylock.<name>.toml` | `python-pylock` | Each package, with its version when it has one. See [pylock.toml](#pylocktoml). |
+| `pixi.lock` | `python-pixi-lock` | Each selected PyPI package, with its version. See [pixi.lock](#pixilock). |
+| `environment.yml` and `environment.yaml` | `python-conda-environment` | Each Conda dependency, and each entry under `pip:`. |
+| `conda.yml` and `conda.yaml` | `python-conda-env-alt` | The same as `environment.yml`. |
+| `conda-lock.yml` | `python-conda-lock` | Only whether the file has packages, as `references present, not extracted`. |
+| Python CDK files with AWS Glue jobs | `python.cdk.aws_glue_job.python` | The Python modules of each job. See [Generate dependency sources](../generation.md). |
 
-The built-in `python-pyproject` detector reads static project, optional, build-system, dependency-group, and Poetry dependencies.
+## Requirements files
 
-Poetry dependencies are read from `[tool.poetry.dependencies]`, `[tool.poetry.group.<name>.dependencies]`, and the legacy `[tool.poetry.dev-dependencies]` table. The `python` key in these tables describes the interpreter requirement and is excluded. Lists of alternative declarations, invalid names or constraints, and entries with malformed or conflicting sources retain their serialized `raw`. See [Poetry declarations](#poetry-declarations) for the output fields and the [legacy fixture](../../testdata/python/pyproject-poetry-dev/pyproject.toml) for an example.
+These rules apply to requirements files, `requirements/*.txt`, `constraints.txt`, and compiled requirements locks.
+Each requirement is one dependency with `package_type: "pypi"`, and `raw` keeps the line as written.
+`origin_kind` says where the package comes from:
 
-The detector also recognizes `project.dynamic` declarations for `dependencies` and `optional-dependencies`. Setuptools `tool.setuptools.dynamic` file declarations accept a path or a list of paths, including separate files for optional groups. Paths resolve from the manifest directory and must stay within the scan root. Referenced files must be regular files. Symlinks cannot escape the root.
+| Line | `origin_kind` | `name` and `version_constraint` | Attributes |
+|------|---------------|---------------------------------|------------|
+| `requests==2.31.0 --hash=sha256:aaa` | `registry` | `requests` and `==2.31.0` | `hashes`. Also `extras` and `marker` when the line has them. |
+| `httpx @ https://example.test/httpx-0.27.0.zip` | `url` | `httpx` only | `source_url` |
+| `-e git+https://example.test/requests.git@v2.31.0#egg=requests` | `git` | `requests` only | `editable: "true"`, `source_url`, `source_ref` |
+| `./dist/demo-1.0.whl` | `path` | None | `source_path` |
+| `https://example.test/dist/archive.whl` | `url` | None | `source_url` |
 
-These files support package names, extras, version constraints, environment markers, comments, and blank lines. Pip options, recursive includes, direct URLs, unsupported backend declarations, missing files, and malformed declarations produce diagnostics. Usable references remain in the result with partial extraction. If none can be extracted, the source reports unknown presence and failed extraction. See the [dynamic pyproject fixture](../../testdata/python/pyproject-dynamic-files/pyproject.toml) for an example.
+deplens does not guess a name or a version for a local path or a URL without a name.
+Repeated `--hash` values join in `hashes`, separated by commas.
+deplens reads local files that a `-r` or `--requirement` line includes, with paths relative to the file that includes them.
+Pip options, such as `--index-url`, are not dependencies.
 
-The `python-setup-py` detector reads literal dependency lists and extra dictionaries.
-It recognizes module-level parenthesized imports such as `from setuptools import (find_packages, setup as declare)`, including names split across lines, and follows direct calls to the imported name.
-An extra can also contain one quoted, single-line registry requirement such as `"sphinx"` or `"h2==3.*"`.
-It also follows earlier module-level names for lists and extra dictionaries, including list names inside those dictionaries.
-For inline `extras_require=dict(test=deps, docs=["sphinx"])`, it reads explicit keyword values when it can identify the built-in `dict`.
-A positional mapping, unpacked arguments, or a potentially redefined constructor leave the mapping unresolved.
-Other computed calls, comprehensions, and collections with ambiguous writes also remain unresolved, and unresolved expressions are reported even when literal extras are readable.
-Literal references remain available, and unresolved keywords produce diagnostics and partial or failed extraction.
-Empty literal declarations report absent presence and complete extraction.
-deplens never executes Python, imports a package, or runs a build backend.
+A line that deplens cannot read stays in `raw`, without a name.
+deplens adds an `unsupported-python-requirement` warning, and the source shows `partial`.
+A file can be UTF-8, or UTF-16 with a byte order mark.
 
-A module can build `extras_require` in steps. deplens reads an initial dictionary of literal lists and assignments to new string keys such as `extras["dev"] = extras["test"] + ["ruff"]`. The setup call can also be the first statement inside a module-level `if __name__ == "__main__":` guard. It also recognizes a fresh empty list followed by a loop whose only statement extends that list with each value in the dictionary. Assigning the list to a new extra immediately before setup adds no new requirements. Overwrites, ambiguous mutations, and other loop bodies leave the updated mapping unresolved.
+## pyproject.toml
 
-For Python `setup.cfg`, deplens extracts `install_requires`, `setup_requires`, and all `options.extras_require` entries. It supports inline semicolon-separated lists and indented continuation lines, including an initial inline requirement. Multiline requirements retain PEP 508 environment markers. Supported requirements include normalized names, version constraints, and extras while keeping the original requirement text. Commas stay inside version constraints. Use multiline values for environment markers, following [setuptools configuration syntax](https://setuptools.pypa.io/en/latest/userguide/declarative_config.html#specifying-values). `file:` directives and interpolation are not expanded, and comma-separated package lists are not supported.
+`python-pyproject` reads `[project] dependencies`, `[project.optional-dependencies]`, `[build-system] requires`, `[dependency-groups]`, and the Poetry tables.
 
-Python requirements scans separate pip options from version constraints and resolve local `-r` includes, including lines with trailing comments. Repeated `--hash` values are preserved in the comma-separated `hashes` attribute. Editable requirements retain `editable: "true"`; Git, URL, and local path requirements retain their origin and source attributes. Named direct references in `pyproject.toml` also retain their source rather than becoming version constraints. Declarations that cannot be normalized remain available in `raw` without a guessed name or version constraint. Requirements files can be UTF-8 or UTF-16 with a byte order mark in either byte order, including files loaded through `-r` directives.
+### Dynamic dependencies
 
-The `python-compiled-requirements-lock` fallback scans `.lock` files after
-the other built-in detectors and all extension rules. It requires supported
-pip syntax throughout the file and a registry pin with a pip-compile or
-`uv pip compile` header, or a pin carrying a pip SHA-256 hash. The source
-uses the existing pip requirements parser.
-The [`require-compiled-lock`](../analyzer-types.md#py-requirements) key enables this check.
+When `project.dynamic` lists `dependencies` or `optional-dependencies`, deplens reads the files that `[tool.setuptools.dynamic]` names.
+A `file` value can be one path or a list of paths, and each optional group can have its own file.
+Paths are relative to `pyproject.toml`. Each file must be a regular file inside the scan root, and a link cannot point outside the root.
+See the [dynamic fixture](../../testdata/python/pyproject-dynamic-files/pyproject.toml) for an example.
 
-## Pylock packages
+These files can have package names, extras, version constraints, environment markers, comments, and blank lines.
+Pip options, `-r` includes, direct URLs, dynamic declarations of other build backends, missing files, and malformed lines each give a diagnostic.
+deplens keeps the references it can read and reports `partial`, or `failed` when it can read none.
 
-The `python-pylock` rule selects `pylock.toml` and `pylock.<name>.toml`, where
-`<name>` contains no dots, following the [PyPA lockfile specification](https://packaging.python.org/en/latest/specifications/pylock-toml/).
-Each named entry in the top-level `packages` array produces one reference, in
-file order. The reference has `package_type: "pypi"`, the package name as
-`raw` and `name`, and `source_group: "packages.name"`. When the entry declares
-a `version`, the reference includes that resolved version. Entries without a
-version still produce a name-only reference, and repeated names keep their
-individual versions.
+### Poetry tables
 
-Markers, hashes, source details, scope, and relationship are omitted. Nested
-dependency links and artifact metadata are not separate references. Empty
-package arrays produce no source result unless an unsupported major version
-is declared. An unsupported major produces an `unsupported-lockfile-version`
-warning and reports `present` with `partial` extraction when references can
-be read, or `unknown` with `unsupported` extraction otherwise. Newer minor
-versions within major 1 retain extraction of known fields. deplens inventories
-references rather than installing packages, so it warns instead of aborting
-on an unsupported major and does not validate unknown keys in newer minors.
-Invalid TOML produces a failed source with a diagnostic.
+deplens reads `[tool.poetry.dependencies]`, `[tool.poetry.group.<name>.dependencies]`, and the old `[tool.poetry.dev-dependencies]`.
+The `python` key in these tables is the interpreter version, so deplens skips it.
+See the [dev-dependencies fixture](../../testdata/python/pyproject-poetry-dev/pyproject.toml) for an example.
 
-## Pixi lockfile packages
+Each entry has the whole assignment in `raw`, the table path in `source_group`, and `relationship: "direct"`.
+`scope` depends on the table:
 
-For schema 7 `pixi.lock` files, a PyPI selection under an environment's platform
-must link to exactly one `pypi` record in the top-level `packages` list. The
-artifact URL must match exactly. The record supplies the explicit package name
-and version for a remote wheel or source archive served over HTTP or HTTPS.
-The version keeps its YAML scalar spelling, including trailing zeros in
-unquoted numeric versions. YAML aliases can supply selections and record fields.
-Local and editable projects, Git sources, Conda entries, and unselected package
-records are skipped.
+| Table | `scope` |
+|-------|---------|
+| `[tool.poetry.dependencies]` | `runtime` |
+| Group `test` or `tests` | `test` |
+| Group `build` | `build` |
+| Other groups, and `[tool.poetry.dev-dependencies]` | `development` |
+| An entry or a group with `optional = true` | `optional` |
 
-Each name and version pair appears once per lockfile, even when multiple
-platforms select it. Different versions of a package have separate references.
-References have `package_type: "pypi"` and `raw` in `name==version` form.
+`version_constraint` keeps the Poetry value as written.
+`vers` is set only for plain comparisons, such as `>=3.0`, and for `*`. It is not set for `^2.31`, `~1.2`, or `7.*`.
 
-An unreadable selection or a selected remote artifact with an unusable package
-record produces an extraction diagnostic. Affected scans report `partial`
-when other references are available and `unsupported` when none are available.
-Invalid YAML and duplicate keys in the root, environment, platform, or package
-record mappings report failed extraction.
+Attributes:
 
-## uv.lock editable roots
+- `source` gives `attributes.registry`.
+- `markers`, `python`, and `platform` give `attributes.marker`, `attributes.python`, and `attributes.platform`. deplens does not evaluate them.
+- A `git`, `url`, `path`, or `file` entry sets `origin_kind`, and `attributes.source_url` or `attributes.source_path`.
+- A Git `rev`, `branch`, or `tag` gives `attributes.source_ref`, and `attributes.source_ref_kind` set to `revision`, `branch`, or `tag`.
 
-An editable project at `.` or `./` also appears in `dependencies` when it has a recorded version
-and a resolved dependency edge from another package uniquely selects it.
-Matching uses the normalized Python package name and any exact version or
-source selector on the edge. Package dependency lists, optional dependencies,
-and development groups can supply edges. Metadata declarations and self-edges
-do not qualify. Virtual projects and explicit workspace sources appear only in `projects` when versioned.
+These stay only in `raw`:
 
-The reference has `origin_kind: "path"`, `raw` in `name==version` form, and
-the name, version, and any resolution markers from the selected package entry.
+- A `version` beside a Git or path locator.
+- A list of alternative declarations.
+- An invalid name or constraint.
+- An entry with a malformed or conflicting source.
 
-## Compiled Python requirements locks
+## setup.py
 
-The `python-compiled-requirements-lock` detector reports pip-format `.lock`
-files with the `lockfile` form after other built-in and extension detectors
-have had a chance to recognize them. Registry requirements keep the original
-`version_constraint` and derive `vers` when possible. The parser preserves
-environment markers in `attributes.marker` and pip artifact hashes in
-`attributes.hashes` as comma-separated `algorithm:digest` values. Direct
-references keep their URL, Git, or local path origin.
+deplens never runs `setup.py`, imports a package, or runs a build backend.
+It reads the text of the `setup()` call for `install_requires` and `extras_require`.
 
-## Poetry declarations
+deplens can follow:
 
-The built-in `python-pyproject` detector keeps the serialized assignment in
-`raw` and the table path in `source_group`. Structured entries report
-`relationship: "direct"`. Main entries use runtime scope, legacy and other
-named groups use development scope, and groups named `test`, `tests`, or
-`build` use the corresponding scope. An entry or group declared optional uses
-optional scope.
+- Lists and dictionaries of plain strings.
+- An extra whose value is one quoted, single-line requirement, such as `"docs": "sphinx"`.
+- Names assigned earlier at module level, for the lists and for the extras dictionary, including list names inside that dictionary.
+- `extras_require=dict(test=deps, docs=["sphinx"])` with keyword arguments, when `dict` is the built-in.
+- An import such as `from setuptools import (find_packages, setup as declare)`, also across lines, followed by a call to `declare(...)`.
+- A `setup()` call as the first statement inside `if __name__ == "__main__":`.
+- Extras built in steps from a dictionary of plain lists: assignments to new keys, such as `extras["dev"] = extras["test"] + ["ruff"]`.
+- An empty list that a loop extends with each value of that dictionary, then assigned to a new extra, such as `extras["all"] = all_deps`. This adds no new requirements.
 
-Registry strings and inline `version` fields keep their native pins and ranges
-in `version_constraint`. The detector derives `vers` for plain comparisons and
-`*`. Other Poetry range syntax stays in `version_constraint`. Inline
-`source` values record the named registry in `attributes.registry`. Direct
-Git, URL, and local `path` or `file` dependencies report their `origin_kind` and
-`attributes.source_url` or `attributes.source_path`. A Git revision, branch,
-or tag appears in `attributes.source_ref` with its corresponding
-`attributes.source_ref_kind`. A version field beside a direct locator remains
-in `raw`. Invalid constraints and alternative declaration lists also remain in
-`raw`.
+deplens cannot follow:
 
-The detector copies `markers`, `python`, and `platform` from inline tables to
-`attributes.marker`, `attributes.python`, and `attributes.platform`. It
-preserves these as declarations without evaluating them.
+- A positional mapping or unpacked arguments in `dict(...)`, or a `dict` that the file might redefine.
+- Other function calls, comprehensions, and lists or dictionaries that the file changes in ways deplens cannot track.
+- Overwritten keys, and loops with other bodies.
 
-## Poetry Git lockfile records
+For each expression that deplens cannot follow, it adds a diagnostic and reports `partial`, or `failed` when it can read nothing.
+It still reports the plain values it can read.
+Empty lists and dictionaries give `no dependency references`.
 
-For Git packages in `poetry.lock`, `origin_kind` is `git` and
-`attributes.source_url` records the repository URL when present. A nonempty
-`resolved_reference` is reported as `attributes.source_ref` with
-`attributes.source_ref_kind` set to `revision`. The requested `reference`
-appears in `attributes.source_requested_ref` when present. The `version` field
-comes from the package's explicit `version` entry. With no resolved revision,
-`version` is omitted and the requested ref stays in `attributes.source_ref`.
+## setup.cfg
+
+deplens reads `install_requires` and `setup_requires` in `[options]`, and each key in `[options.extras_require]`.
+
+- In a one-line value, `;` separates requirements.
+- In a value on several lines, each line is one requirement, and environment markers are kept.
+- A comma inside a version constraint stays, as in `requests>=2.31,<3`.
+- `raw` keeps the requirement text, and deplens fills `name`, `version_constraint`, and `extras` from it.
+
+deplens skips these without a warning: a one-line value that separates requirements with commas, `file:` directives, and `%(...)` interpolation.
+For writing one requirements file per key, see [Generate dependency sources](../generation.md#setupcfg).
+
+## Lockfiles
+
+### uv.lock
+
+Each package is one dependency, with `origin_kind` from its source.
+A registry package has `raw` in `name==version` form.
+
+A project of the lockfile itself, with an `editable`, `workspace`, or `virtual` source, goes in `projects`. See [Project identities](../dependency-reference.md#project-identities).
+An editable project at `.` or `./` also goes in `dependencies` when it has a version and a dependency of another package selects only it.
+That dependency can come from a package's dependency list, optional dependencies, or development groups. deplens matches the normalized name and any exact version or source on it.
+The reference has `origin_kind: "path"`, `raw` in `name==version` form, and any resolution markers.
+
+### poetry.lock
+
+Each package is one dependency, with `version` from its `version` entry.
+For a Git package:
+
+- `origin_kind` is `git`, and `attributes.source_url` has the repository URL.
+- A `resolved_reference` gives `attributes.source_ref`, with `attributes.source_ref_kind` set to `revision`.
+- The requested `reference` goes in `attributes.source_requested_ref`.
+- Without a resolved revision, `version` is omitted, and the requested reference goes in `attributes.source_ref`.
+
+### pylock.toml
+
+deplens reads `pylock.toml`, and `pylock.<name>.toml` where `<name>` has no dots, as the [PyPA lockfile specification](https://packaging.python.org/en/latest/specifications/pylock-toml/) names them.
+Each named entry in the top-level `packages` list is one dependency, in file order.
+It has the package name in `raw` and `name`, `source_group: "packages.name"`, and `version` when the entry has one.
+A repeated name keeps each version.
+deplens does not report markers, hashes, sources, scope, relationship, nested dependency links, or artifacts.
+
+An empty `packages` list gives no source.
+A major version other than 1 gives an `unsupported-lockfile-version` warning. The source shows `partial` when deplens can still read packages, and `identified only` when it cannot.
+In a newer minor version of 1, deplens reads the fields it knows.
+Invalid TOML gives `analysis failed`.
+
+### pixi.lock
+
+deplens reads schema 7 `pixi.lock` files.
+Each environment selects PyPI packages for each platform.
+A selected package must link to exactly one `pypi` record in the top-level `packages` list, with the same artifact URL.
+That record gives the name and version of a remote wheel or source archive over HTTP or HTTPS.
+The version keeps its YAML spelling, including trailing zeros. YAML aliases work.
+deplens skips local and editable projects, Git sources, Conda packages, and records that no environment selects.
+
+Each name and version is one dependency per lockfile, even when several platforms select it. `raw` is in `name==version` form.
+A selection that deplens cannot read gives a diagnostic, and the source shows `partial`, or `references present, not extracted` when nothing is left.
+Invalid YAML, and duplicate keys in the root, environment, platform, or package records, give `analysis failed`.
+
+### Compiled requirements locks
+
+`python-compiled-requirements-lock` reads `.lock` files that no other detector recognizes. It runs after all other built-in detectors and your custom rules.
+The whole file must use pip syntax. It also needs a registry pin with a header from `pip-compile` or `uv pip compile`, or a pin with a pip SHA-256 hash.
+deplens then reads it as a [requirements file](#requirements-files).
+In custom rules, the [`require-compiled-lock`](../analyzer-types.md#py-requirements) key turns on this check.
+
+## Related topics
+
+- [Dependency reference](../dependency-reference.md), for the fields of each dependency
+- [Checks](../checks.md), for `python-uv-lockfile-missing`
+- [Generate dependency sources](../generation.md), to write `setup.cfg` groups into requirements files
+- [Lockfile version compatibility](../lockfile-version-compatibility.md), for the lockfile versions that deplens reads
+- [Dependency coverage](../dependency-coverage.md), for every built-in detector
