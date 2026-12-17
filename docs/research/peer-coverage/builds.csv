@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,48.41,3007
+0,503f47b7,Baseline v1,0,0,0,0,0,0,54.35,3147
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,47.95,3844
 4,b38cbf4c,Compose variants v3,1711,3822,931,0,33974,0,50.97,3820
@@ -260,4 +260,5 @@
 265,6c7bd128,Read Python setup helper returns and fixed names with formatted versions v273,0,108,0,0,256678,0,59.23,4454
 266,36a1a5d1,Separate Conan recipe revisions and detect Bazel Git repository pins v274,0,94,136,0,256908,0,60.15,4419
 267,61c5f36f,Read fixed APT package names in compound pins and xargs commands v275,0,193,0,0,257101,0,57.21,4392
-268,76102bc9,Exclude ERB keywords and retain unconditional Dockerfile packages v276,0,2,0,0,257103,0,74.31,4150
+268,76102bc9,Exclude ERB keywords and retain unconditional Dockerfile packages v276,0,2,0,0,257103,0,60.64,4213
+269,222d548b,Recognize legacy Helm chart requirements alongside Ansible v277,0,152,56,0,257311,0,61.95,4156
