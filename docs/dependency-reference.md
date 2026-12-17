@@ -608,7 +608,9 @@ numbers or an assumed future-version limit.
 | 10 | [Upstream writer](https://github.com/yarnpkg/berry/blob/8528669b223106f212fa953795e338f5bf7ff147/packages/yarnpkg-core/sources/Project.ts) |
 
 An explicit unsupported Classic or Berry version produces a warning with code
-`unsupported-lockfile-version`. Readable references remain available with
+`unsupported-lockfile-version`. For these versions, deplens skips bare section
+names such as `settings`. It recovers packages from selectors such as `foo@^1`
+or Berry resolutions such as `foo@npm:1.0.0`. Readable references remain available with
 `present` presence and `partial` extraction. With no references, the source has
 `unknown` presence and `unsupported` extraction, even for an empty lockfile.
 Berry metadata with a missing, null, or empty version retains its existing

@@ -52,10 +52,12 @@ func (p yarnLockParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	normalizedContent := normalizeClassicYarnLockContent(string(content))
 	header, _, _ := strings.Cut(normalizedContent, "\n")
 	if match := yarnClassicHeader.FindStringSubmatch(strings.TrimSpace(header)); match != nil {
-		dependencies := parseClassicYarnLockDependencies(normalizedContent)
-		result := semanticAnalyzerResult(dependencies, nil)
 		version := match[1]
-		if numericVersion := strings.TrimLeft(version, "0"); numericVersion != "" && numericVersion != "1" {
+		numericVersion := strings.TrimLeft(version, "0")
+		unsupported := numericVersion != "" && numericVersion != "1"
+		dependencies := parseClassicYarnLockDependencies(normalizedContent, unsupported)
+		result := semanticAnalyzerResult(dependencies, nil)
+		if unsupported {
 			result = withUnsupportedLockfileVersions(result, "Yarn Classic", version)
 		}
 		return result, nil
@@ -76,6 +78,13 @@ func analyzeModernYarnLock(path string, content []byte) (sourceAnalyzerResult, e
 	if err := yaml.Unmarshal(content, &entries); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse yarn.lock %q: %w", path, err)
 	}
+	version := entries["__metadata"].Version
+	unsupported := false
+	switch version {
+	case "", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10":
+	default:
+		unsupported = true
+	}
 
 	var dependencies []DependencyReference
 	seen := make(map[string]struct{}, len(entries))
@@ -84,7 +93,7 @@ func analyzeModernYarnLock(path string, content []byte) (sourceAnalyzerResult, e
 			continue
 		}
 
-		name := modernYarnPackageName(selector, entry.Resolution)
+		name := modernYarnPackageName(selector, entry.Resolution, unsupported)
 		if name == "" {
 			continue
 		}
@@ -114,13 +123,10 @@ func analyzeModernYarnLock(path string, content []byte) (sourceAnalyzerResult, e
 		return 0
 	})
 	result := semanticAnalyzerResult(dependencies, nil)
-	version := entries["__metadata"].Version
-	switch version {
-	case "", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10":
-		return result, nil
-	default:
-		return withUnsupportedLockfileVersions(result, "Yarn Berry", version), nil
+	if unsupported {
+		result = withUnsupportedLockfileVersions(result, "Yarn Berry", version)
 	}
+	return result, nil
 }
 
 func normalizeClassicYarnLockContent(content string) string {
@@ -157,7 +163,7 @@ func trimLeadingCommentLines(content string) string {
 	return ""
 }
 
-func parseClassicYarnLockDependencies(content string) []DependencyReference {
+func parseClassicYarnLockDependencies(content string, requireDescriptor bool) []DependencyReference {
 	lines := strings.Split(content, "\n")
 	var dependencies []DependencyReference
 	type dependencyKey struct{ raw, name string }
@@ -166,7 +172,7 @@ func parseClassicYarnLockDependencies(content string) []DependencyReference {
 	var selectors []string
 	addDependencies := func(selectors []string, version string) {
 		for _, selector := range selectors {
-			name := classicYarnSelectorName(selector)
+			name := yarnSelectorName(selector, requireDescriptor)
 			if name == "" {
 				continue
 			}
@@ -256,7 +262,7 @@ func parseClassicYarnLockVersion(line string) (string, bool) {
 	return strings.Trim(strings.TrimSpace(value), `"`), true
 }
 
-func classicYarnSelectorName(selector string) string {
+func yarnSelectorName(selector string, requireDescriptor bool) string {
 	if selector == "" {
 		return ""
 	}
@@ -268,37 +274,25 @@ func classicYarnSelectorName(selector string) string {
 
 	index := strings.Index(selector[start:], "@")
 	if index < 0 {
+		if requireDescriptor {
+			return ""
+		}
 		return selector
+	}
+	if requireDescriptor && (index == 0 || start+index == len(selector)-1) {
+		return ""
 	}
 	return selector[:start+index]
 }
 
-func modernYarnPackageName(selector string, resolution string) string {
-	if name := modernYarnSelectorName(resolution); name != "" {
+func modernYarnPackageName(selector string, resolution string, requireDescriptor bool) string {
+	if name := yarnSelectorName(strings.Trim(resolution, `"`), requireDescriptor); name != "" {
 		return name
 	}
 	for _, part := range strings.Split(selector, ",") {
-		if name := modernYarnSelectorName(strings.TrimSpace(part)); name != "" {
+		if name := yarnSelectorName(strings.Trim(strings.TrimSpace(part), `"`), requireDescriptor); name != "" {
 			return name
 		}
 	}
 	return ""
-}
-
-func modernYarnSelectorName(selector string) string {
-	selector = strings.Trim(selector, `"`)
-	if selector == "" {
-		return ""
-	}
-
-	start := 0
-	if strings.HasPrefix(selector, "@") {
-		start = 1
-	}
-
-	index := strings.Index(selector[start:], "@")
-	if index < 0 {
-		return selector
-	}
-	return selector[:start+index]
 }

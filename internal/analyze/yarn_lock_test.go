@@ -52,7 +52,7 @@ func TestYarnLockClassicKeepsSelectorNameWithoutAnNPMAliasTarget(t *testing.T) {
 	} {
 		t.Run(specifier, func(t *testing.T) {
 			content := "# yarn lockfile v1\n\n\"example@" + specifier + "\":\n  version \"1.2.3\"\n"
-			got := parseClassicYarnLockDependencies(content)
+			got := parseClassicYarnLockDependencies(content, false)
 			want := []DependencyReference{{Raw: "example@1.2.3", Name: "example", Version: "1.2.3"}}
 			if !equalDependencies(got, want) {
 				t.Fatalf("unexpected dependencies: got %+v want %+v", got, want)

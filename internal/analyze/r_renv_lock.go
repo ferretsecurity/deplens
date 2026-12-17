@@ -3,6 +3,7 @@ package analyze
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -35,7 +36,8 @@ func (rRenvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResul
 		return sourceAnalyzerResult{}, nil
 	}
 
-	dependencies := make([]DependencyReference, 0, len(lock.Packages))
+	var dependencies []DependencyReference
+	var incomplete []string
 	seen := make(map[string]struct{}, len(lock.Packages))
 	for packageName, pkg := range lock.Packages {
 		name := strings.TrimSpace(pkg.Package)
@@ -43,7 +45,12 @@ func (rRenvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResul
 			name = strings.TrimSpace(packageName)
 		}
 		version := strings.TrimSpace(pkg.Version)
-		if name == "" || version == "" {
+		if name == "" {
+			incomplete = append(incomplete, fmt.Sprintf("Packages[%q]: missing package name", packageName))
+			continue
+		}
+		if version == "" {
+			incomplete = append(incomplete, fmt.Sprintf("Packages[%q]: missing Version", packageName))
 			continue
 		}
 
@@ -60,15 +67,6 @@ func (rRenvLockParser) Analyze(path string, content []byte) (sourceAnalyzerResul
 	}
 
 	sortDependencyReferences(dependencies)
-	if len(dependencies) == 0 {
-		return sourceAnalyzerResult{
-			Recognized: true,
-			Analysis:   completeAnalysis(nil),
-		}, nil
-	}
-	return sourceAnalyzerResult{
-		Recognized:   true,
-		Analysis:     completeAnalysis(dependencies),
-		Dependencies: dependencies,
-	}, nil
+	slices.Sort(incomplete)
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
