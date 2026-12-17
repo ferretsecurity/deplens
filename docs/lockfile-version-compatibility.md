@@ -46,8 +46,8 @@ Other diagnostics for incomplete extraction stay in the output. See [Analysis st
 | npm `package-lock.json` and `npm-shrinkwrap.json` | Integers `1`, `2`, `3`. `4` and `5` only for a Meteor `npm-shrinkwrap.json` inside a `.npm` directory. | None |
 | pnpm `pnpm-lock.yaml` | Major versions `5`, `6`, `9`, `13` | None |
 | Bun `bun.lock` | Integers `0` through `3` | None |
-| Yarn Classic `yarn.lock` | Header `v0` or `v1`, including zero-padded values | See [Yarn lockfile versions](dependency-reference.md#yarn-lockfile-versions). |
-| Yarn Berry `yarn.lock` | `__metadata.version` `1` through `10` | See [Yarn lockfile versions](dependency-reference.md#yarn-lockfile-versions). The values are format versions, not Yarn release numbers. |
+| Yarn Classic `yarn.lock` | Header `v0` or `v1`, including zero-padded values | See [Yarn lockfile versions](formats/javascript.md#yarn-lockfile-versions). |
+| Yarn Berry `yarn.lock` | `__metadata.version` `1` through `10` | See [Yarn lockfile versions](formats/javascript.md#yarn-lockfile-versions). The values are format versions, not Yarn release numbers. |
 | Cargo `Cargo.lock` | Integers `3`, `4`, and files without `version` | [Stable Cargo reader](https://github.com/rust-lang/cargo/blob/366e562c2b856ae6f1b31aeb3068438f2bc0cf37/src/resolver/encode.rs#L145-L165). The legacy V1 and V2 formats omit the field, so an explicit `1` or `2` is unsupported. Version 5 is experimental. A file without `version` needs at least one `[[package]]` entry with a name and a version. |
 | Nix `flake.lock` | Integers `5`, `6`, `7` | [Nix reader](https://github.com/NixOS/nix/blob/bda79ed5f29e7cf96393f2b05bf6d6b17ab97fe1/src/libflake/lockfile.cc#L122-L168). |
 | Julia `Manifest.toml` | `manifest_format` strings with major version 1 or 2, including newer 2.x versions | [Pkg's reader](https://github.com/JuliaLang/Pkg.jl/blob/9b2dc8e5eb2c6c6f9a934f95c67887d0ad6a21dc/src/manifest.jl). Version syntax follows [Julia's `VersionNumber`](https://github.com/JuliaLang/julia/blob/8f0cfa8fcadee72312c55013b0ab094c80936b13/base/version.jl). |
