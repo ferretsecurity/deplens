@@ -398,6 +398,10 @@ func (m pythonCallMatcher) isSetup() bool {
 }
 
 func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	return m.AnalyzeInRoot("", path, content)
+}
+
+func (m pythonCallMatcher) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
 	source := string(content)
 	var callStarts []int
 	if m.isSetup() && m.module == "skbuild" {
@@ -427,7 +431,7 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 			if len(m.extract) == 0 {
 				return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
 			}
-			dependencies, unresolved := m.extractWithOptions(args, source, start, options)
+			dependencies, unresolved := m.extractWithOptions(args, source, start, options, pythonSetupFile{root, path})
 			return pythonExtractionResult(dependencies, unresolved, "python-call-incomplete"), nil
 		}
 	}
@@ -436,10 +440,10 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 }
 
 func (m pythonCallMatcher) extractDependencies(args, source string, start int) ([]DependencyReference, []string) {
-	return m.extractWithOptions(args, source, start, nil)
+	return m.extractWithOptions(args, source, start, nil, pythonSetupFile{})
 }
 
-func (m pythonCallMatcher) extractWithOptions(args, source string, start int, options map[string][]string) ([]DependencyReference, []string) {
+func (m pythonCallMatcher) extractWithOptions(args, source string, start int, options map[string][]string, file pythonSetupFile) ([]DependencyReference, []string) {
 	var fragments map[string][]string
 	var dependencies []DependencyReference
 	var unresolved []string
@@ -536,7 +540,7 @@ func (m pythonCallMatcher) extractWithOptions(args, source string, start int, op
 		if !complete {
 			if setup && ((extract.keyword == "install_requires" && extract.literal == pythonLiteralStringList) || (extract.literal == pythonLiteralDictStringList && extract.keyword == "extras_require")) {
 				if fragments == nil {
-					fragments = pythonSetupFragments([]byte(source), start)
+					fragments = file.fragments([]byte(source), start)
 				}
 				extracted = append(extracted, fragments[extract.keyword]...)
 			}

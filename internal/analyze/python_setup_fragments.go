@@ -13,6 +13,9 @@ import (
 // Keep literal parts of setup arguments when the complete expression cannot
 // be resolved. Only follow single-use bindings in the call's own block.
 func pythonSetupFragments(source []byte, start int) map[string][]string {
+	return (pythonSetupFile{}).fragments(source, start)
+}
+func (file pythonSetupFile) fragments(source []byte, start int) map[string][]string {
 	parser := sitter.NewParser()
 	defer parser.Close()
 	if parser.SetLanguage(sitter.NewLanguage(python.Language())) != nil {
@@ -124,6 +127,11 @@ func pythonSetupFragments(source []byte, start int) map[string][]string {
 		result["extras_require"] = append(result["extras_require"], sequence(v, 0)...)
 	}
 	pythonSelectedGroups(block, stmt, source, reads, result)
+	if block.Kind() == "module" {
+		pythonFilteredGroups(stmt, source, fields, result)
+	} else if block.Parent().Kind() == "if_statement" && file.root != "" && strings.Contains(string(source), "spec_from_file_location") {
+		file.versionMappedGroups(stmt, source, fields, result)
+	}
 	if len(result["install_requires"]) == 0 {
 		result["install_requires"] = pythonSplitRequirements(root, block, fields["install_requires"], source)
 	}
