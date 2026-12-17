@@ -273,3 +273,4 @@
 278,b0bb374b,Read Python requirement groups and lists assigned to setup options v297,1,61,1,0,259602,0,60.54,3876
 279,201d84c6,Follow conditional Python requirement tables through tuple returns v297,0,31,77,0,259710,0,72.06,4204
 280,c7269543,Resolve Groovy project versions from buildscript extra properties v298,0,0,73,0,259783,0,58.7,3916
+281,4bb5e19a,Resolve each Gradle caller’s literal versions in a shared script v299,0,0,110,0,259893,0,72.79,4021
