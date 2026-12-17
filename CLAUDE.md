@@ -11,6 +11,12 @@ Guidance for coding agents working in this repository. `AGENTS.md` is a symlink 
 - To build, test, add a detector, or open a pull request, follow [CONTRIBUTING.md](CONTRIBUTING.md).
 - For the scan flow, core types, and the analyzer contract, read [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Before you change docs or open a pull request
+
+- To change `README.md`, a page in `docs/`, or another root doc, use the `writing-docs` skill. To write a pull request description, use the `writing-prs` skill.
+- To install the skills, see [Use the agent skills](CONTRIBUTING.md#use-the-agent-skills).
+- If a skill is not installed, tell the user, and lint the docs as described in [Lint the docs](CONTRIBUTING.md#lint-the-docs) before you finish.
+
 ## Agent skills
 
 ### Issue tracker
