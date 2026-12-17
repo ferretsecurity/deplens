@@ -1,5 +1,5 @@
 #,Build,Change,+ Sources,+ Names,+ Versions,Lost,Matched,Control hits,Seconds,MiB
-0,503f47b7,Baseline v1,0,0,0,0,0,0,52.53,3120
+0,503f47b7,Baseline v1,0,0,0,0,0,0,49.68,3163
 2,576fec80,Kubernetes v1,10555,11512,1881,0,23948,0,45.04,3250
 3,0f507088,Pulumi v2,3538,24,0,0,27510,0,47.95,3844
 4,b38cbf4c,Compose variants v3,1854,3879,952,0,34195,0,50.97,3820
@@ -274,4 +274,4 @@
 279,201d84c6,Follow conditional Python requirement tables through tuple returns v297,0,31,77,0,260402,0,72.06,4204
 280,c7269543,Resolve Groovy project versions from buildscript extra properties v298,0,0,73,0,260475,0,58.7,3916
 281,4bb5e19a,Resolve each Gradle caller’s literal versions in a shared script v299,0,0,110,0,260585,0,64.88,3830
-282,2bf2832c,Resolve Docker image names from quoted and nested build arguments v300,0,154,78,0,260817,0,61.99,4343
+282,2bf2832c,Resolve Docker image names from quoted and nested build arguments v300,0,154,78,0,260817,0,77.25,4092
