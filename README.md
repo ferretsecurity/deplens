@@ -59,22 +59,17 @@ The path defaults to the current directory. Run `deplens --help` for all options
 
 ## Documentation
 
-- [Which files can deplens detect?](docs/dependency-coverage.md)
-- [Which lockfile versions can deplens read?](docs/lockfile-version-compatibility.md)
-- [What does the JSON output contain?](docs/json-output.md)
-- [What do the JSON dependency fields mean?](docs/dependency-reference.md)
-- [What can deplens extract from each format?](docs/extraction-notes.md)
-- [What do checks and findings report?](docs/checks.md)
-- [How do I add my own rules?](docs/custom-rules.md)
-- [Which keys does each analyzer type take in a custom rule?](docs/analyzer-types.md)
-- [How do I turn found dependencies into files my scanner can read?](docs/generation.md)
-- [How do I generate Python requirements for CI?](docs/generated-requirements-vendor-ci.md)
-- [How do I find gaps in my SCA scanner's coverage?](docs/coverage-presets.md)
-- [How do I contribute?](CONTRIBUTING.md)
-- [Who maintains deplens?](MAINTAINERS.md)
-- [How do I report a security vulnerability?](SECURITY.md)
-- [How is the code organized?](ARCHITECTURE.md)
-- [What do the terms in these docs mean?](GLOSSARY.md)
+<!-- Add this line only when the repository has an overview page:
+Start here: [How <name> works](docs/<overview>.md). -->
+For every doc, see the [documentation index](docs/README.md).
+
+## Contributing
+
+To build, test, and submit changes, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
