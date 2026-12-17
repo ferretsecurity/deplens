@@ -35,7 +35,8 @@ desktop.ini
 
 # AI and agent tools
 .codex
-.claude/
+.claude/*
+!.claude/settings.json
 .cursor/
 .aider*
 .continue/

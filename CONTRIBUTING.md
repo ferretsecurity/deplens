@@ -125,6 +125,7 @@ To lint the docs you changed:
 
 `AGENTS.md` tells coding agents to use two skills: `writing-docs` for docs, and `writing-prs` for pull request descriptions.
 The skills come from the `ferretsecurity-skills` plugin marketplace.
+For Claude Code, `.claude/settings.json` lists the marketplace and both plugins, and turns on auto-update for the marketplace.
 
 Prerequisites:
 
