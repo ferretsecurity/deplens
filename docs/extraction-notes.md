@@ -44,29 +44,3 @@ The `js-npm-shrinkwrap` analyzer supports legacy `npm-shrinkwrap.json` files wit
 The npm v2 and v3 lockfile analyzers also extract non-root local package records outside `node_modules`. A record qualifies when it has an explicit `name` and is not the target of an installed link. This includes records marked `extraneous`. These references preserve recorded versions and have no root dependency group. They are lockfile evidence, not proof of installation or direct dependency status. Unnamed directory keys and root identity are excluded.
 
 The `js-yarn` analyzer reads Classic numeric header versions 0 and 1, including zero-padded values, and Berry `__metadata.version` schemas 1 through 10. The numbers are lockfile schemas, not Yarn release versions. Other explicit versions produce an `unsupported-lockfile-version` warning. Recoverable references remain `present` with `partial` extraction; without references, presence is `unknown` and extraction is `unsupported`. Missing or null Berry versions retain their existing behavior. See [Yarn lockfile versions](dependency-reference.md#yarn-lockfile-versions) for upstream evidence and compatibility exceptions.
-
-## Ruby
-
-`ruby-gemfile-lock` extracts resolved gems from both `Gemfile.lock` and `Gemfile.next.lock`. Each lockfile is reported at its own path. The analyzer records a platform suffix separately from the gem version and retains the full spec in `raw`.
-
-## Buf
-
-The `buf` manifest analyzer supports `buf.yaml` versions `v1beta1`, `v1`, and
-`v2`. It reads registry references from `deps` and workspace references from
-`modules[].path`. Legacy `build.roots` are import paths, not dependencies, as
-documented in the [Buf `v1beta1` configuration reference](https://buf.build/docs/configuration/v1beta1/buf-yaml/#roots).
-Explicit unknown versions retain readable references with an
-`unsupported-manifest-version` warning and `present` / `partial` analysis.
-When no references can be read, including unfamiliar layouts such as `imports`,
-the result is `unknown` / `unsupported` with the same warning.
-Missing versions remain unrecognized; malformed YAML or incompatible field
-types fail analysis.
-
-## Haskell
-
-The `haskell-stack-lock` analyzer extracts resolved Hackage versions from plain package coordinates and coordinates with a SHA-256 digest and size in `stack.yaml.lock`. See [Stack lockfile packages](dependency-reference.md#stack-lockfile-packages) for the output fields.
-
-## Julia
-
-The `julia-manifest` analyzer extracts package names, optional selected versions, and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records. Scalar manifest metadata, ordinary tables, and array records without a package UUID do not produce dependency references. It does not infer origin, scope, or direct versus transitive relationships.
-
