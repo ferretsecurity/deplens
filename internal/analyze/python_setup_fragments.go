@@ -11,7 +11,7 @@ import (
 )
 
 // Keep literal parts of setup arguments when the complete expression cannot
-// be resolved. Only follow single-use bindings in the call's own block.
+// be resolved. Use the local resolver first, then check supported cross-scope lists.
 func pythonSetupFragments(source []byte, start int) map[string][]string {
 	return (pythonSetupFile{}).fragments(source, start)
 }
@@ -127,6 +127,7 @@ func (file pythonSetupFile) fragments(source []byte, start int) map[string][]str
 		result["extras_require"] = append(result["extras_require"], sequence(v, 0)...)
 	}
 	pythonSelectedGroups(block, stmt, source, reads, result)
+	pythonScopedLists(stmt, source, fields, extras, result)
 	if block.Kind() == "module" {
 		pythonFilteredGroups(stmt, source, fields, result)
 	} else if block.Parent().Kind() == "if_statement" && file.root != "" && strings.Contains(string(source), "spec_from_file_location") {
@@ -169,7 +170,8 @@ func pythonSetupFields(n *sitter.Node, source []byte) map[string]*sitter.Node {
 }
 
 func pythonInvokedMain(fn *sitter.Node, source []byte) bool {
-	if fn.ChildByFieldName("name").Utf8Text(source) != "main" || fn.ChildByFieldName("parameters").NamedChildCount() != 0 {
+	name := fn.ChildByFieldName("name").Utf8Text(source)
+	if fn.Child(0).Kind() != "def" || fn.ChildByFieldName("parameters").NamedChildCount() != 0 {
 		return false
 	}
 	for _, stmt := range namedChildren(fn.Parent()) {
@@ -180,7 +182,7 @@ func pythonInvokedMain(fn *sitter.Node, source []byte) bool {
 			return false
 		}
 		body := stmt.ChildByFieldName("consequence")
-		return pythonMainBlock(body, source) && body.Utf8Text(source) == "main()"
+		return pythonMainBlock(body, source) && body.Utf8Text(source) == name+"()"
 	}
 	return false
 }

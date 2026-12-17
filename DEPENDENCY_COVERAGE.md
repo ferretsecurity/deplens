@@ -18,7 +18,7 @@ pip syntax throughout the file and a registry pin with a pip-compile or
 `uv pip compile` header, or a pin carrying a pip SHA-256 hash. The source
 uses the existing pip requirements parser.
 
-`python-setup-py` extracts fixed package names with formatted versions and literal requirements returned by simple local helpers. It also follows filtered requirement groups and unchanged literals passed through supported local version maps.
+`python-setup-py` extracts fixed package names with formatted versions and literal requirements returned by simple local helpers. It follows module lists used by invoked setup functions, literal additions, platform-dependent return lists, filtered requirement groups and unchanged literals passed through supported local version maps.
 
 `python-setup-cfg` reads inline semicolon-separated requirements and indented continuation values. It normalizes supported package names, constraints, extras, and multiline environment markers. It does not expand `file:` directives or interpolation.
 
