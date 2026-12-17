@@ -270,3 +270,4 @@
 275,032fce5a,"Link Gradle project properties to Groovy dependencies, maps and Kotlin delegates v289",5,59,59,0,259405,0,60.07,3918
 276,34244eee,Resolve Groovy plugin versions and Kotlin platform coordinates from Gradle properties v292,27,19,5,0,259456,0,61.04,4168
 277,756d63fd,"Read Maven core extensions, Animal Sniffer signatures and Site report plugins v294",8,41,34,0,259539,0,75.6,3993
+278,b0bb374b,Read Python requirement groups and lists assigned to setup options v297,1,61,1,0,259602,0,60.54,3876
