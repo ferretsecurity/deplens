@@ -24,6 +24,10 @@ Find every deplens doc here, grouped by what you want to do.
 - [Custom rules](custom-rules.md): report files that deplens skips, or turn off built-in detectors and checks
 - [Analyzer types](analyzer-types.md): the analyzers a custom rule can use to read a file, and their keys
 
+## File formats
+
+- [Go](formats/go.md): what deplens reports for each Go file
+
 ## Look up details
 
 - [Dependency reference](dependency-reference.md): the fields of each dependency in JSON output

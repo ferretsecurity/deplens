@@ -1,21 +1,29 @@
 # Go
 
-## Go
+deplens reads these Go files.
+For the fields of each dependency, see [Dependency reference](../dependency-reference.md).
 
-The `go-mod` analyzer records matching module or local directory replacements on the declared requirement.
+| File | Detector | What deplens reports |
+|------|----------|----------------------|
+| `go.mod` | `go-mod` | Each requirement, with its version. See [go.mod](#gomod). |
+| `go.sum` | `go-sum` | Each module version that has a checksum. See [go.sum](#gosum). |
+| `Gopkg.toml` | `go-gopkg-toml` | Each `[[constraint]]` and `[[override]]`, with its version constraint. |
+| `Gopkg.lock` | `go-gopkg-lock` | Each `[[projects]]` entry, with its revision. |
+| `glide.yaml` | `go-glide-yaml` | Each `import`, `testImport`, and `testImports` entry, with its version constraint. |
+| `glide.lock` | `go-glide-lock` | Each `imports` and `testImports` entry, with its revision. |
+| `go.work` | `go-work` | The file only, as `identified only`. |
+| `Godeps/Godeps.json` | `go-godep` | The file only, as `identified only`. |
 
-The `go-sum` analyzer emits one Go reference per distinct module path and version. Archive and `/go.mod` checksum records collapse into the same reference, including versions with only a `/go.mod` record. Module path suffixes and distinct versions remain intact. These references provide integrity evidence, not the selected build list.
+`identified only` means that deplens found the file but does not read it.
 
-## Go module requirements
+## go.mod
 
-Each `go.mod` requirement produces one reference with `package_type: "golang"`,
-`name` and `raw` set to the module path, and `version` set to the required
-version. A requirement marked `// indirect` has `source_group: "indirect"`.
-`relationship` is omitted.
-Go has no lockfile, and `go.sum` holds only checksums. In a tidy module,
-`go.mod` names the version the build uses, so deplens reports it as `version`.
+Each requirement is one dependency with `package_type: "golang"`.
+`name` and `raw` hold the module path, and `version` holds the required version.
+Go has no lockfile. In a tidy module, `go.mod` names the version that the build uses, so deplens puts it in `version`, not in `version_constraint`.
+A requirement marked `// indirect` has `source_group: "indirect"`.
 
-For example, `testdata/go/mod-direct-only/go.mod` contains:
+For example, `testdata/go/mod-direct-only/go.mod` has:
 
 ```plaintext
 require (
@@ -26,7 +34,7 @@ require (
 replace github.com/google/uuid => ../uuid
 ```
 
-deplens reports these references:
+deplens reports:
 
 ```json
 [
@@ -47,21 +55,48 @@ deplens reports these references:
 ]
 ```
 
-A requirement keeps its declared `name` and `version`. When the same
-manifest contains a matching `replace` directive, `attributes.replacement_name`
-and `attributes.replacement_version` identify the target module. A local
-directory target has only `attributes.replacement_path`, with the path as
-written in the manifest. A version-specific match takes precedence over a
-replacement for all versions of that module. Unmatched directives add no
-dependency entries.
+A `replace` directive adds attributes to the requirement it matches. The requirement keeps its own `name` and `version`.
 
-## Go checksum references
+- A module target sets `replacement_name` and `replacement_version`.
+- A local directory target sets `replacement_path`, as the file writes it.
+- When a directive for one version and a directive for all versions both match, the one for the version wins.
+- A directive that matches no requirement adds nothing.
 
-`go.sum` sources retain form `checksum-file` and role `integrity`. Each distinct
-module path and version produces one reference with `package_type: "golang"`,
-`name` set to the module path, and `version` set to the recorded version.
-`raw` contains the module path, a space, and the version. A trailing `/go.mod`
-on the recorded version is removed before deduplication. Module path suffixes
-such as `/v2` remain intact. Checksums are not exported or verified. These
-records may include historical versions and do not describe the selected build
-list or direct versus indirect requirements.
+## go.sum
+
+`go.sum` holds checksums, not a list of dependencies.
+deplens reports one dependency for each module path and version in it.
+`name` is the module path, `version` is the version, and `raw` has both, separated by a space.
+A line for `<version>/go.mod` counts as the same version.
+deplens does not report or verify the checksums.
+
+For example, this `go.sum`:
+
+```plaintext
+example.com/lib v1.0.0 h1:archive
+example.com/lib v1.0.0/go.mod h1:mod
+example.com/lib v1.1.0/go.mod h1:only-mod
+example.com/lib/v2 v2.0.0 h1:archive
+```
+
+gives three dependencies, with these `raw` values:
+
+```plaintext
+example.com/lib v1.0.0
+example.com/lib v1.1.0
+example.com/lib/v2 v2.0.0
+```
+
+The three dependencies are not the versions that the build uses. `go.sum` also lists versions that Go read only while it chose versions, such as `v1.1.0` here, which has only a `/go.mod` line. It does not say which modules are direct. For the versions that the build uses, read `go.mod`.
+
+## dep and Glide files
+
+- In `Gopkg.lock` and `glide.lock`, `version` is the commit revision. `Gopkg.lock` keeps the tag or branch in `attributes.source_tag` or `attributes.source_branch`.
+- Lockfile entries and `[[override]]` entries have `relationship: "inconclusive"`, because these files do not say which dependencies are direct.
+- `testImport` and `testImports` entries have `scope: "test"`.
+
+## Related topics
+
+- [Dependency reference](../dependency-reference.md), for the fields of each dependency
+- [Checks](../checks.md), for `go-sum-missing`, which reports a Go module with external dependencies and no `go.sum`
+- [Dependency coverage](../dependency-coverage.md), for every built-in detector
