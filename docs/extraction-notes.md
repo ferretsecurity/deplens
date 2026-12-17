@@ -13,16 +13,6 @@ For the fields of `--json` output, including `lockfiles` and the exit status, se
 
 `python-uv` and `dotnet-deps-json` report [project identities](dependency-reference.md#project-identities) separately from dependencies. These include versioned uv editable roots, virtual projects, explicit workspace entries and .NET project libraries. An editable root also appears as a path dependency when a resolved edge from another package uniquely selects it.
 
-## Dockerfiles
-
-deplens recognizes `Dockerfile`, `Dockerfile.*`, `Dockerfile_*`, `Dockerfile-*`, `*.Dockerfile`, `Containerfile`, and the same suffix variants for `Containerfile` in any directory, regardless of case. It skips `.dockerignore` sidecars.
-
-In Dockerfiles, deplens extracts base images, external `COPY --from` images, and literal packages from `RUN apt install`, `apt-get install`, `apk add`, and `pip install`, including `python -m pip install`. It also extracts registry packages from `npm install`, `npx`, and Corepack `prepare`, `use`, and `install` commands. Unresolved npm arguments and unsupported npm options or specifiers produce `dependency-extraction-incomplete` warnings. It reads shell commands and JSON argument arrays without running them. Package pins appear in `version_constraint`. Heredoc data is ignored. An unknown option or a shell expansion with ambiguous arguments ends extraction for that command.
-
-## Docker Compose
-
-The `docker-compose` analyzer extracts service images from modern `services` mappings regardless of the obsolete `version` value. Unversioned format 1 files also support top-level service mappings with an `image` field. Top-level Compose metadata and `x-*` extensions are excluded from this fallback. See [Compose service images](dependency-reference.md#compose-service-images) for source groups and extraction limits.
-
 ## JavaScript
 
 The pnpm lockfile analyzer reads root importer declarations, older top-level declarations, and the `packages` store.
@@ -59,19 +49,6 @@ The `js-yarn` analyzer reads Classic numeric header versions 0 and 1, including 
 
 `ruby-gemfile-lock` extracts resolved gems from both `Gemfile.lock` and `Gemfile.next.lock`. Each lockfile is reported at its own path. The analyzer records a platform suffix separately from the gem version and retains the full spec in `raw`.
 
-## Snapcraft
-
-The `snapcraft` analyzer reads literal Debian packages in each named part of `snapcraft.yaml`. The source group records the full field path. Entries in `build-packages` have build scope and entries in `stage-packages` have runtime scope. Conditional entries produce a `dependency-extraction-incomplete` warning.
-
-## Helm
-
-`helm-chart` reads inline dependencies in `Chart.yaml`. For API v1 charts, it
-reads dependencies from a sibling `requirements.yaml` within the scan root.
-A chart with a name, version, and a sibling dependency list also supports an
-omitted `apiVersion`. Legacy dependencies appear once on `Chart.yaml`.
-The sibling remains an Ansible source when it also declares `roles` or
-`collections`. API v2 charts keep their inline dependencies.
-
 ## Buf
 
 The `buf` manifest analyzer supports `buf.yaml` versions `v1beta1`, `v1`, and
@@ -93,23 +70,3 @@ The `haskell-stack-lock` analyzer extracts resolved Hackage versions from plain 
 
 The `julia-manifest` analyzer extracts package names, optional selected versions, and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records. Scalar manifest metadata, ordinary tables, and array records without a package UUID do not produce dependency references. It does not infer origin, scope, or direct versus transitive relationships.
 
-## Databricks
-
-`databricks.bundle.task.python` finds a bundle by its content, `resources.jobs.*.tasks`, whatever the file name or directory.
-A YAML file that does not parse is reported as a failed source only when it contains the keys `resources:`, `jobs:`, and `tasks:`. Other YAML files that do not parse, such as Helm templates, are not reported.
-
-## Build and CI files
-
-GitHub Actions workflows in `.github/workflows/*.yml` and `*.yaml` report step actions, reusable workflows, and Docker images declared in steps, job containers, and services. Job and service image references identify the declaring field and preserve the image tag and digest when present. Images that depend on expressions produce a diagnostic.
-
-deplens reports external Go packages installed by literal `go install` commands in tab-prefixed recipes in `Makefile`, `makefile`, `GNUmakefile`, and `*.mk` files. It also checks GitLab CI's `script`, `before_script`, and `after_script` commands. Each direct build dependency preserves the package path and any literal version or query, including `latest`. deplens reads each file independently and skips local paths and computed package arguments.
-
-GitLab CI files are files named `.gitlab-ci.yml`, `.gitlab-ci.yaml`, `*.gitlab-ci.yml`, or `*.gitlab-ci.yaml`, and YAML files under `.gitlab/`. The name patterns include suffixed names such as `gitlab-ci-windows.yml`. These files report job and hidden-template images, `default` images and services, and legacy top-level images and services. Images accept a string or a mapping with `name`; service lists accept both forms. Each reference identifies its declaring field and preserves tags and digests. Unresolved variables and unsupported image declarations produce diagnostics, while usable literal images remain in the result.
-
-GitLab files are scanned independently, including local configuration fragments at these paths. deplens does not fetch includes, expand variables or matrices, evaluate `extends`, or compute the effective pipeline. Custom include locations outside these patterns require a custom rule using `analyzer.type: gitlab-ci`. In job and template scripts, deplens reports literal PyPI requirements from `pip install`, `pip3 install`, and `python -m pip install` as direct build dependencies. This includes `before_script` and `after_script` in jobs, defaults, and the legacy top-level fields. Each reference identifies its script field or array entry. The scanner skips computed package names and does not follow requirement files or commands inside other scripts.
-
-Workflow and composite action steps report literal `./` action paths. Workflow jobs also report local reusable workflows directly under `./.github/workflows/`. External GitHub references preserve the repository, any subpath, and the exact ref.
-
-CI job commands in GitLab, Travis, and GitHub Actions report npm registry packages from `npm install` (also `i` and `add`), `npx`, and `corepack prepare`, `use`, and `install`. Travis selects lifecycle commands and `jobs.include` or `matrix.include` entries in `.travis.yml` and `.travis.yaml`. GitHub selects workflow and composite-action `run` steps. References preserve package specifiers, npm alias targets, version constraints, and the declaring script field or array entry, and use direct build scope. For example, `npm install -g eslint@"<9.0"` reports `eslint` with constraint `<9.0`; `corepack prepare pnpm@8.15.9 --activate` reports `pnpm` with constraint `8.15.9`.
-
-Extraction is static. deplens does not execute commands, resolve variables, follow other scripts, or infer packages from `npm ci` and package-free `npm install`. Nonliteral arguments, unknown options, unsupported package specifiers, and shell syntax errors produce `dependency-extraction-incomplete` warnings. Literal packages already extracted remain available. GitHub supports the default shell and explicit `sh` or `bash`; other shell declarations produce diagnostics for npm commands. Versions remain constraints rather than resolved versions. Bare `npx` executables are treated as npm package names without looking up a package's binary aliases.

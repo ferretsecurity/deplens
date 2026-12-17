@@ -54,21 +54,6 @@ preserves the package UUID. Manifest metadata and nested extension or weak
 dependency tables are not separate package references. Origin, scope, and
 relationship are omitted because the manifest alone does not establish them.
 
-## Compose service images
-
-Compose image references use `package_type: "docker"`, preserve the image in
-`raw`, and record its name, optional tag in `version`, and optional digest in
-`attributes.digest`. They have registry origin, direct relationship, and runtime
-scope. The `source_group` is `services.<service>.image` for modern Compose files
-and `<service>.image` for unversioned format 1 files with top-level services.
-
-Modern `services` mappings take precedence regardless of the obsolete `version`
-field. The format 1 fallback applies only when both `services` and `version` are
-absent. It requires a direct `image` field in a service mapping and skips
-top-level metadata and `x-*` extensions. Build-only services add no image
-reference. Unresolved interpolation and invalid image values produce incomplete
-extraction diagnostics.
-
 ## Stack lockfile packages
 
 Hackage entries in `stack.yaml.lock` take their name and resolved version from
@@ -76,24 +61,6 @@ Hackage entries in `stack.yaml.lock` take their name and resolved version from
 coordinate, `raw` keeps the full value and `version` contains only the package
 version. The suffix must contain a 64-digit hexadecimal digest and a decimal
 byte size. Malformed coordinates produce an extraction diagnostic.
-
-## Terraform and OpenTofu providers
-
-The `terraform-providers` rule reads native HCL in `.tf` and `.tofu` files.
-Each `required_providers` entry uses its lowercase source address as `name`,
-including the registry hostname when present. For example, a local name of
-`vcs` with source `integrations/github` and version `~> 6.0` produces
-`raw` of `integrations/github@~> 6.0`, `attributes.declared_name` of `vcs`,
-and `version_constraint` of `~> 6.0`. The lockfile supplies selected versions.
-A missing source defaults to `hashicorp/<local-name>`.
-
-During a directory scan, explicit requirements take precedence over implied
-providers across files in the same module directory. Provider configurations,
-resources, and data sources can imply a provider through a local name or the
-prefix of a resource type. These references use `source_group` of
-`implied_providers` and the local name as `raw`. The built-in Terraform
-provider uses `terraform.io/builtin/terraform` and has no registry origin.
-deplens reads modules present in the scan tree without downloading modules.
 
 ## Bundler lockfile gems
 
@@ -506,46 +473,6 @@ declarations retain their own `raw`, `source_group`, and attributes even when
 their normalized names and versions match. deplens reads declarations only
 from the root importer or project. The store can include packages used by
 other projects.
-
-### GitHub Actions local references
-
-Local action and reusable workflow references use `origin_kind: path`. Both
-`raw` and `attributes.source_path` preserve the literal `./` target relative
-to the repository root. The enclosing source identifies the caller file.
-`source_group` identifies the workflow job's steps, the composite action's
-`runs.steps`, or the reusable workflow call at `jobs.<id>.uses`. Local
-references have no version or version constraint.
-
-### GitHub Actions workflow lockfiles
-
-deplens reads `.github/workflows/actions.lock` versions v0.0.1 through v0.0.3
-with the [GitHub Go parser](https://github.com/github/actions-lockfile).
-Each dependency's `raw` is the canonical pin, such as `actions/checkout@v7.0.1`.
-The parser lowercases the owner and repository and removes legacy digest suffixes.
-The `version` is the bare commit hash. The recorded ref appears in
-`attributes.source_ref` and can differ from the ref in the pin.
-
-For v0.0.1 and v0.0.2, the repository host is `github.com`. For v0.0.3,
-deplens sets `attributes.source_url` only when the entry specifies a hostname.
-If the GitHub parser rejects the file, deplens reports the error and emits no pins.
-
-Several workflows can share a pin. deplens reports it once and leaves its
-relationship to individual workflows unclassified.
-
-### Helm chart dependencies
-
-Helm chart references use `package_type: generic`, `source_group: dependencies`,
-`relationship: direct`, and `scope: runtime`. The declared version is a
-`version_constraint`, and `raw` uses `name@constraint`. Registry repositories
-use `origin_kind: registry` and `attributes.source_url`. A `file://` repository
-uses `origin_kind: path` and `attributes.source_path` without the prefix.
-
-For API v1 charts, a sibling `requirements.yaml` dependency list takes precedence
-over inline dependencies. deplens reports these references on `Chart.yaml` and
-omits the sibling's Ansible source unless it also declares `roles` or
-`collections`. Sibling reads stay within the scan root. A chart must declare
-both `name` and `version`; an omitted `apiVersion` additionally requires a sibling
-dependency list. API v2 charts use their inline declarations.
 
 ### Elixir Mix lockfiles
 

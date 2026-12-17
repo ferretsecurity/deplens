@@ -163,7 +163,7 @@ When deplens cannot read a job's properties or its Python modules from the sourc
 
 ## Databricks bundles
 
-deplens finds a bundle by its content, whatever the file name. See [Databricks](extraction-notes.md#databricks).
+deplens finds a bundle by its content, whatever the file name. See [Databricks](formats/containers-and-ci.md#databricks).
 
 Each task in the base, and each task in a target, is a separate group.
 The group name has the scope, the job key, and the task key, for example `target-production-analytics-ingest`.
