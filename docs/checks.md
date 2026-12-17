@@ -112,12 +112,10 @@ So when a check reports nothing for your project, look for its run in `--json` o
 
 More about `detector-disabled`:
 
-- A check needs the detectors that find its manifests, the lockfiles it accepts, the package manager evidence, and workspace ownership.
 - Turning off one accepted lockfile detector skips the check, even when another lockfile detector still runs.
 - The CODEOWNERS check still checks the remaining sources, and skips only when no sources remain.
 - A detector that a `--rules` file leaves out does not cause this skip.
 - Custom checks with the same evaluator skip the same way.
-- The run's subject is the project root, or the scan root when deplens finds no project root.
 
 ## Finding fields
 
