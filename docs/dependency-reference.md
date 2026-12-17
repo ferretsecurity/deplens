@@ -77,55 +77,6 @@ coordinate, `raw` keeps the full value and `version` contains only the package
 version. The suffix must contain a 64-digit hexadecimal digest and a decimal
 byte size. Malformed coordinates produce an extraction diagnostic.
 
-## Go module requirements
-
-Each `go.mod` requirement produces one reference with `package_type: "golang"`,
-`name` and `raw` set to the module path, and `version` set to the required
-version. A requirement marked `// indirect` has `source_group: "indirect"`.
-`relationship` is omitted.
-Go has no lockfile, and `go.sum` holds only checksums. In a tidy module,
-`go.mod` names the version the build uses, so deplens reports it as `version`.
-
-For example, `testdata/go/mod-direct-only/go.mod` contains:
-
-```plaintext
-require (
-    github.com/google/uuid v1.6.0
-    golang.org/x/text v0.25.0 // indirect
-)
-
-replace github.com/google/uuid => ../uuid
-```
-
-deplens reports these references:
-
-```json
-[
-  {
-    "package_type": "golang",
-    "raw": "github.com/google/uuid",
-    "name": "github.com/google/uuid",
-    "version": "v1.6.0",
-    "attributes": {"replacement_path": "../uuid"}
-  },
-  {
-    "package_type": "golang",
-    "raw": "golang.org/x/text",
-    "name": "golang.org/x/text",
-    "version": "v0.25.0",
-    "source_group": "indirect"
-  }
-]
-```
-
-A requirement keeps its declared `name` and `version`. When the same
-manifest contains a matching `replace` directive, `attributes.replacement_name`
-and `attributes.replacement_version` identify the target module. A local
-directory target has only `attributes.replacement_path`, with the path as
-written in the manifest. A version-specific match takes precedence over a
-replacement for all versions of that module. Unmatched directives add no
-dependency entries.
-
 ## Terraform and OpenTofu providers
 
 The `terraform-providers` rule reads native HCL in `.tf` and `.tofu` files.
@@ -273,7 +224,7 @@ not be read as an empty value or a default classification.
 | `package_type` | Package ecosystem or coordinate type. | Usually a Package URL type such as `npm`, `pypi`, or `maven`; open vocabulary. See [Package types](#package-types). |
 | `raw` | Source-facing dependency expression retained or assembled by the analyzer for display and traceability. | Free-form. It has no common grammar and consumers should not parse it instead of using the normalized fields. |
 | `name` | Package name or coordinate in the ecosystem's native naming convention. | Free-form; for example `react`, `github.com/gin-gonic/gin`, or `org.example:library`. |
-| `version` | Selected version or revision, commonly obtained from a lockfile. | Free-form native value. An exact declaration belongs in `version_constraint`, not here. Exception: a `go.mod` requirement puts its version here, because `go.mod` names the version the build uses; see [Go module requirements](#go-module-requirements). |
+| `version` | Selected version or revision, commonly obtained from a lockfile. | Free-form native value. An exact declaration belongs in `version_constraint`, not here. Exception: a `go.mod` requirement puts its version here, because `go.mod` names the version the build uses; see [Go module requirements](formats/go.md#go-module-requirements). |
 | `resolution_markers` | Environment conditions for this package entry in `uv.lock`. | Strings from the package entry's `resolution-markers` list, in source order. Omitted for an absent or empty list. |
 | `version_constraint` | Version requirement declared by the source, including exact declaration specifiers. | Free-form ecosystem-native syntax such as `^19.0.0`, `>=2`, or `[1.0,2.0)`. |
 | `vers` | Canonical VERS representation derived from `version_constraint`. | A `vers:` URI. See [VERS normalization](#vers-normalization). |
@@ -312,17 +263,6 @@ mlflow, oci, otp, qpkg, rpm, swid, vscode-extension, yocto
 
 Consumers must therefore treat `package_type` as an open string, not a closed
 enum.
-
-## Go checksum references
-
-`go.sum` sources retain form `checksum-file` and role `integrity`. Each distinct
-module path and version produces one reference with `package_type: "golang"`,
-`name` set to the module path, and `version` set to the recorded version.
-`raw` contains the module path, a space, and the version. A trailing `/go.mod`
-on the recorded version is removed before deduplication. Module path suffixes
-such as `/v2` remain intact. Checksums are not exported or verified. These
-records may include historical versions and do not describe the selected build
-list or direct versus indirect requirements.
 
 ## NuGet runtime dependency manifests
 

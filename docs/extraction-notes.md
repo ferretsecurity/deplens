@@ -117,12 +117,6 @@ pip syntax throughout the file and a registry pin with a pip-compile or
 uses the existing pip requirements parser.
 The [`require-compiled-lock`](analyzer-types.md#py-requirements) key enables this check.
 
-## Go
-
-The `go-mod` analyzer records matching module or local directory replacements on the declared requirement.
-
-The `go-sum` analyzer emits one Go reference per distinct module path and version. Archive and `/go.mod` checksum records collapse into the same reference, including versions with only a `/go.mod` record. Module path suffixes and distinct versions remain intact. These references provide integrity evidence, not the selected build list.
-
 ## Ruby
 
 `ruby-gemfile-lock` extracts resolved gems from both `Gemfile.lock` and `Gemfile.next.lock`. Each lockfile is reported at its own path. The analyzer records a platform suffix separately from the gem version and retains the full spec in `raw`.
