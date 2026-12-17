@@ -8,7 +8,7 @@ The Capabilities column lists what each detector does:
 
 - `select`: picks candidate files by `filename-regex` or `path-glob`. Every detector selects.
 - `recognize`: an analyzer reads the content and confirms that the file is this kind of source. When it does not, the next detector in rule order can match the file.
-- `assess-presence`: the analyzer can report `presence` even when it extracts no references.
+- `assess-presence`: the analyzer reports whether the source has dependency references, without extracting them. In a custom rule, the `exists`, `exists-any`, and `table-exists-any` keys do this; see [Analyzer types](analyzer-types.md).
 - `extract`: the analyzer returns dependency references.
 - `normalize`: the references have fields beyond `raw`, for example `name` and `version`.
 - `relate`: the analyzer sets `relationship` on references when the source establishes it.
@@ -43,8 +43,8 @@ For what each analyzer reads and where extraction stops, see [Scan and extractio
 | `js-bun-lock` | `lockfile` | `resolution, integrity` | `bun-lock` | select, recognize, extract, normalize |
 | `js-bun-lockb` | `lockfile` | `resolution, integrity` | none | select |
 | `deno-lock` | `lockfile` | `resolution, integrity` | `deno-lock` | select, recognize, extract, normalize, relate |
-| `deno-json` | `manifest` | `declaration, constraint` | `deno-json` | select, recognize, assess-presence, extract, normalize, relate |
-| `deno-jsonc` | `manifest` | `declaration, constraint` | `deno-jsonc` | select, recognize, assess-presence, extract, normalize, relate |
+| `deno-json` | `manifest` | `declaration, constraint` | `deno-json` | select, recognize, extract, normalize, relate |
+| `deno-jsonc` | `manifest` | `declaration, constraint` | `deno-jsonc` | select, recognize, extract, normalize, relate |
 | `js-pnp` | `vendored-file` | `inventory, resolution` | none | select |
 | `js-pnpm-workspace` | `workspace-definition` | `workspace, configuration` | none | select |
 | `js-npmrc` | `tool-config` | `configuration` | none | select |
@@ -71,15 +71,15 @@ For what each analyzer reads and where extraction stops, see [Scan and extractio
 | `ruby-gemfile-lock` | `lockfile` | `resolution, integrity` | `gemfile-lock` | select, recognize, extract, normalize, relate |
 | `ruby-gemspec` | `manifest` | `declaration, constraint` | `gemspec` | select, recognize, extract, normalize, relate |
 | `ruby-appraisal` | `manifest` | `declaration, constraint` | none | select |
-| `swift-package` | `manifest` | `declaration, constraint` | `swift-package` | select, recognize, assess-presence, extract, normalize, relate |
+| `swift-package` | `manifest` | `declaration, constraint` | `swift-package` | select, recognize, extract, normalize, relate |
 | `ios-podfile` | `manifest` | `declaration, constraint` | `ios-podfile` | select, recognize, extract, normalize, relate |
-| `ios-cartfile` | `manifest` | `declaration, constraint` | `ios-cartfile` | select, recognize, assess-presence, extract, normalize, relate |
+| `ios-cartfile` | `manifest` | `declaration, constraint` | `ios-cartfile` | select, recognize, extract, normalize, relate |
 | `ios-podspec` | `manifest` | `declaration, constraint` | `ios-podspec` | select, recognize, extract, normalize, relate |
-| `ios-cartfile-resolved` | `lockfile` | `resolution, integrity` | `ios-cartfile-resolved` | select, recognize, assess-presence, extract, normalize, relate |
+| `ios-cartfile-resolved` | `lockfile` | `resolution, integrity` | `ios-cartfile-resolved` | select, recognize, extract, normalize, relate |
 | `php-composer` | `manifest` | `declaration, constraint` | `composer-manifest` | select, recognize, extract, normalize, relate |
 | `php-composer-lock` | `lockfile` | `resolution, integrity` | `composer-lock` | select, recognize, extract, normalize |
-| `dart-pubspec` | `manifest` | `declaration, constraint` | `dart-pubspec` | select, recognize, assess-presence, extract, normalize, relate |
-| `dart-pubspec-lock` | `lockfile` | `resolution, integrity` | `dart-pubspec-lock` | select, recognize, assess-presence, extract, normalize, relate |
+| `dart-pubspec` | `manifest` | `declaration, constraint` | `dart-pubspec` | select, recognize, extract, normalize, relate |
+| `dart-pubspec-lock` | `lockfile` | `resolution, integrity` | `dart-pubspec-lock` | select, recognize, extract, normalize, relate |
 | `erlang-rebar-config` | `manifest` | `declaration, constraint` | `erlang-rebar-config` | select, recognize, extract, normalize, relate |
 | `erlang-rebar-lock` | `lockfile` | `resolution, integrity` | `erlang-rebar-lock` | select, recognize, extract, normalize, relate |
 | `clojure-deps-edn` | `manifest` | `declaration, constraint` | `clojure-deps-edn` | select, recognize, extract, normalize, relate |
@@ -106,12 +106,12 @@ For what each analyzer reads and where extraction stops, see [Scan and extractio
 | `go-sum` | `checksum-file` | `integrity` | `go-sum` | select, recognize, extract, normalize |
 | `go-work` | `workspace-definition` | `workspace, configuration` | none | select |
 | `go-gopkg-toml` | `manifest` | `declaration, constraint` | `go-gopkg-toml` | select, recognize, extract, normalize, relate |
-| `go-glide-yaml` | `manifest` | `declaration, constraint` | `go-glide-yaml` | select, recognize, assess-presence, extract, normalize, relate |
+| `go-glide-yaml` | `manifest` | `declaration, constraint` | `go-glide-yaml` | select, recognize, extract, normalize, relate |
 | `go-godep` | `manifest` | `declaration, constraint` | none | select |
 | `rust-cargo` | `manifest` | `declaration, constraint` | `cargo-manifest` | select, recognize, extract, normalize, relate |
 | `rust-cargo-lock` | `lockfile` | `resolution, integrity` | `cargo-lock` | select, recognize, extract, normalize |
 | `rust-cargo-config` | `tool-config` | `configuration` | none | select |
-| `go-gopkg-lock` | `lockfile` | `resolution, integrity` | `go-gopkg-lock` | select, recognize, assess-presence, extract, normalize, relate |
+| `go-gopkg-lock` | `lockfile` | `resolution, integrity` | `go-gopkg-lock` | select, recognize, extract, normalize, relate |
 | `go-glide-lock` | `lockfile` | `resolution, integrity` | `go-glide-lock` | select, recognize, extract, normalize, relate |
 | `dotnet-csproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
 | `cpp-conanfile` | `manifest` | `declaration, constraint` | `conanfile` | select, recognize, extract, normalize, relate |
@@ -124,16 +124,16 @@ For what each analyzer reads and where extraction stops, see [Scan and extractio
 | `cpp-autotools` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `cpp-cmake-modules` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `cpp-meson-wrap` | `build-definition` | `declaration, constraint, configuration` | none | select |
-| `swift-package-resolved` | `lockfile` | `resolution, integrity` | `swift-package-resolved` | select, recognize, assess-presence, extract, normalize, relate |
-| `ios-podfile-lock` | `lockfile` | `resolution, integrity` | `ios-podfile-lock` | select, recognize, assess-presence, extract, normalize, relate |
+| `swift-package-resolved` | `lockfile` | `resolution, integrity` | `swift-package-resolved` | select, recognize, extract, normalize, relate |
+| `ios-podfile-lock` | `lockfile` | `resolution, integrity` | `ios-podfile-lock` | select, recognize, extract, normalize, relate |
 | `elixir-mix` | `manifest` | `declaration, constraint` | `elixir-mix` | select, recognize, extract, normalize, relate |
-| `elixir-mix-lock` | `lockfile` | `resolution, integrity` | `elixir-mix-lock` | select, recognize, assess-presence, extract, normalize |
-| `julia-project` | `manifest` | `declaration, constraint` | `julia-project` | select, recognize, assess-presence, extract, normalize, relate |
-| `julia-manifest` | `lockfile` | `resolution, integrity` | `julia-manifest` | select, recognize, assess-presence, extract, normalize |
+| `elixir-mix-lock` | `lockfile` | `resolution, integrity` | `elixir-mix-lock` | select, recognize, extract, normalize |
+| `julia-project` | `manifest` | `declaration, constraint` | `julia-project` | select, recognize, extract, normalize, relate |
+| `julia-manifest` | `lockfile` | `resolution, integrity` | `julia-manifest` | select, recognize, extract, normalize |
 | `perl-cpanfile` | `manifest` | `declaration, constraint` | `perl-cpanfile` | select, recognize, extract, normalize, relate |
-| `perl-cpanfile-snapshot` | `lockfile` | `resolution, integrity` | `perl-cpanfile-snapshot` | select, recognize, assess-presence, extract, normalize, relate |
-| `perl-makefile-pl` | `build-definition` | `declaration, constraint, configuration` | `perl-makefile-pl` | select, recognize, assess-presence, extract, normalize, relate |
-| `perl-build-pl` | `build-definition` | `declaration, constraint, configuration` | `perl-build-pl` | select, recognize, assess-presence, extract, normalize, relate |
+| `perl-cpanfile-snapshot` | `lockfile` | `resolution, integrity` | `perl-cpanfile-snapshot` | select, recognize, extract, normalize, relate |
+| `perl-makefile-pl` | `build-definition` | `declaration, constraint, configuration` | `perl-makefile-pl` | select, recognize, extract, normalize, relate |
+| `perl-build-pl` | `build-definition` | `declaration, constraint, configuration` | `perl-build-pl` | select, recognize, extract, normalize, relate |
 | `perl-meta` | `manifest` | `declaration, constraint` | none | select |
 | `perl-dist-ini` | `tool-config` | `configuration` | none | select |
 | `raku-meta` | `manifest` | `declaration, constraint` | `raku-meta` | select, recognize, extract, normalize, relate |
@@ -147,9 +147,9 @@ For what each analyzer reads and where extraction stops, see [Scan and extractio
 | `ocaml-opam-locked` | `lockfile` | `resolution` | none | select |
 | `ocaml-dune-project` | `workspace-definition` | `workspace, configuration` | `ocaml-dune-project` | select, recognize, extract, normalize, relate |
 | `ocaml-esy` | `manifest` | `declaration, constraint` | `ocaml-esy` | select, recognize, extract, normalize, relate |
-| `crystal-shard` | `manifest` | `declaration, constraint` | `crystal-shard` | select, recognize, assess-presence, extract, normalize, relate |
+| `crystal-shard` | `manifest` | `declaration, constraint` | `crystal-shard` | select, recognize, extract, normalize, relate |
 | `crystal-shard-lock` | `lockfile` | `resolution, integrity` | `crystal-shard-lock` | select, recognize, extract, normalize, relate |
-| `gleam` | `manifest` | `declaration, constraint` | `gleam` | select, recognize, assess-presence, extract, normalize, relate |
+| `gleam` | `manifest` | `declaration, constraint` | `gleam` | select, recognize, extract, normalize, relate |
 | `gleam-manifest` | `lockfile` | `resolution, integrity` | none | select |
 | `fortran-fpm` | `manifest` | `declaration, constraint` | `fortran-fpm` | select, recognize, extract, normalize, relate |
 | `vlang` | `manifest` | `declaration, constraint` | `vlang` | select, recognize, extract, normalize, relate |
@@ -181,7 +181,7 @@ For what each analyzer reads and where extraction stops, see [Scan and extractio
 | `js-rush` | `tool-config` | `configuration` | none | select |
 | `rush-common-versions` | `constraint-file` | `constraint` | none | select |
 | `js-turbo` | `tool-config` | `configuration` | none | select |
-| `pants-config` | `tool-config` | `configuration` | `pants-config` | select, recognize, assess-presence, extract, normalize, relate |
+| `pants-config` | `tool-config` | `configuration` | `pants-config` | select, recognize, extract, normalize, relate |
 | `pants-jvm-build` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `git-submodules` | `manifest` | `declaration, constraint` | `git-submodules` | select, recognize, extract, normalize, relate |
 | `nix-default-shell` | `manifest` | `declaration, constraint` | `nix-default-shell` | select, recognize, extract, normalize, relate |
@@ -211,10 +211,10 @@ For what each analyzer reads and where extraction stops, see [Scan and extractio
 | `js-banner-version-tagged` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
 | `html-external-scripts` | `markup` | `usage` | `html` | select, recognize, extract, normalize |
 | `terraform-providers` | `manifest` | `declaration, constraint` | `terraform-providers` | select, recognize, extract, normalize, relate |
-| `terraform.aws_glue_job.python` | `source-code` | `usage, inventory` | `terraform-glue-python` | select, recognize, extract, normalize |
+| `terraform.aws_glue_job.python` | `source-code` | `usage, inventory` | `terraform-glue-python` | select, recognize, extract, normalize, relate |
 | `databricks.bundle.task.python` | `manifest` | `declaration, usage, inventory` | `databricks-bundle` | select, recognize, extract, normalize, relate |
-| `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize |
-| `python.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `python` | select, recognize, extract, normalize |
+| `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize, relate |
+| `python.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `python` | select, recognize, extract, normalize, relate |
 
 Gradle version catalogs normalize version strings. Rich version tables retain their fields in `raw` and `attributes` with partial extraction; they do not produce a shared version constraint or VERS.
 

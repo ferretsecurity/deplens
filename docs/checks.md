@@ -1,6 +1,6 @@
 # Checks
 
-Besides listing dependencies, deplens runs checks: rules that look at each project as a whole, such as a project with dependencies but no lockfile.
+Besides listing dependencies, deplens runs checks, which look at each project as a whole, such as a project with dependencies but no lockfile.
 Each problem a check reports is a finding. To skip a check you do not need, see [Turn off a check](#turn-off-a-check).
 
 For example, `testdata/findings/npm-missing` has a `package.json` with one dependency and no lockfile:
@@ -113,7 +113,7 @@ Each object in `check_runs` has `check_id`, `subject`, `status`, and, for skippe
 
 ## Related topics
 
-- [Custom rules](custom-rules.md), to write your own rules, including checks
+- [Custom rules](custom-rules.md), to write your own detectors and checks
 - [Glossary](../GLOSSARY.md), for check, check run, finding, and project root
 
 ## Troubleshooting

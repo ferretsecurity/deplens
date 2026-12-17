@@ -1,6 +1,6 @@
 # Custom rules
 
-`deplens` is driven by a YAML ruleset. Detector rules describe which files are dependency sources and how to analyze them. Check rules evaluate repository-wide policies after all sources have been found. Here is a small ruleset that extracts Go modules and checks that `go.sum` exists when needed:
+`deplens` is driven by a YAML ruleset. Detectors, under `rules:`, describe which files are dependency sources and how to analyze them. Checks, under `checks:`, evaluate repository-wide policies after all sources have been found. Here is a small ruleset that extracts Go modules and checks that `go.sum` exists when needed:
 
 ```yaml
 rules:

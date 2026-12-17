@@ -47,7 +47,7 @@ It cannot replace or override a definition that the ruleset already has.
 ### Checks
 
 **Check**:
-A rule that evaluates a repository-wide policy, such as a missing lockfile, after all **dependency sources** are found.
+A definition that evaluates a repository-wide policy, such as a missing lockfile, after all **dependency sources** are found.
 Each check has a stable `id`, a severity, a remediation, and an **evaluator**.
 
 **Evaluator**:
@@ -62,6 +62,7 @@ The record that a **check** ran for one **project root**, with the status `compl
 
 **Finding**:
 A policy problem that a **check** reports for one **project root**, with a severity from `info` to `critical` and a remediation.
+The human output calls findings *policy findings*, for example `Found 1 policy finding:`.
 
 ### Coverage
 
