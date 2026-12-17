@@ -39,13 +39,19 @@ RUN apt install fake`, nil},
 		{"wrapped shell", `RUN sudo env DEBIAN_FRONTEND=noninteractive eatmydata apt-get install --no-install-recommends jq`, []string{"deb:jq"}},
 		{"unsupported wrappers", `RUN env; env KEY=val; env -i apt install wrong; env --help=1 apt install wrong; env K=$VAR apt install wrong; env $CMD apt install wrong; eatmydata --help apt install wrong; eatmydata apt remove wrong; ./env apt install wrong`, nil},
 		{"shadowed wrappers", `RUN env() { echo "$@"; }; eatmydata() { :; }; env apt install wrong; eatmydata apt install wrong`, nil},
+		{"xargs fixed operands", `RUN echo more | xargs apt-get install -y curl wget`, []string{"deb:curl", "deb:wget"}},
+		{"xargs options", `RUN xargs -I{} apt-get install fake; xargs "$cmd" install fake; echo xargs apt install fake`, nil},
+		{"xargs unsupported command", `RUN xargs apk add fake; xargs apt remove fake; xargs env apt install fake`, nil},
+		{"apt switches", `RUN apt-get --quiet=2 install --install-recommends jq; apt install --quiet=weird fake`, []string{"deb:jq"}},
+		{"possible flag value", `RUN apt-get install $FLAGS lib=${V} curl; apt install real "$OPT" value keep`, []string{"deb:curl", "deb:keep", "deb:real"}},
+		{"variable option consumes pin", `RUN apt-get install -t "target=$V" fake; apt install --unknown "fake=$V"`, nil},
 		{"sudo installers", `RUN sudo apt install -y jq; sudo /usr/bin/apt-get install curl=8.0; sudo apk add bash; sudo pip install requests`, []string{"apk:bash", "deb:curl=8.0", "deb:jq", "pypi:requests"}},
 		{"sudo exec", `RUN ["sudo","apt-get","install","git"]`, []string{"deb:git"}},
 		{"sudo noncommands", `RUN echo sudo apt install fake; sudo -u root apt install fake; sudo "$cmd" install fake; sudo ./apt install fake; sudo; sudo apt remove fake; sudo apt install $FLAGS fake`, nil},
 		{"sudo environment", `RUN sudo -E apt install jq; sudo DEBIAN_FRONTEND="noninteractive" apt-get install --allow-remove-essential curl`, []string{"deb:curl", "deb:jq"}},
 		{"APK repository", `RUN apk --no-interactive add git@edge nginx@community=1.2-r0`, []string{"apk:git@edge", "apk:nginx@community=1.2-r0"}},
 		{"invalid tag", `RUN apk add bad@ @repo bad@@edge bad@edge/more`, nil},
-		{"unsupported command forms", `RUN sudo -E -u root apt install nope; sudo KEY=$VAR apt install nope; sudo -E $OPTIONS apt install nope; apk add --virtual .build --unknown bad@edge; apt install a*=1.2* b=* c=2**`, nil},
+		{"unsupported command forms", `RUN sudo -E -u root apt install nope; sudo KEY=$VAR apt install nope; sudo -E $OPTIONS apt install nope; apk add --virtual .build --unknown bad@edge; apt install a*=1.2* b=* c=2** d=1.2*abc`, nil},
 		{"sudo function", `RUN sudo() { echo "$@"; }; sudo apt install fake`, nil},
 		{"optional flag", `RUN q=$([ "${DEBUG}" = "yes" ] || echo "-qq") && apt update ${q} && apt install -y -V ${q} git curl`, []string{"deb:curl", "deb:git"}},
 		{"optional yes", `RUN opt=$([ "$CI" = true ] && echo --yes) && apt-get install $opt jq`, []string{"deb:jq"}},
@@ -318,5 +324,26 @@ func TestDockerPartialInstallPrefix(t *testing.T) {
 	got, err := analyzer.Analyze("Dockerfile", []byte("FROM scratch\nRUN apt-get update && apt-get install jq && echo ${bad.key} && apk add fake\n"))
 	if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "jq" || got.Analysis.Extraction != ExtractionPartial {
 		t.Fatal(got, err)
+	}
+}
+
+func TestScanDockerCompoundPins(t *testing.T) {
+	root := t.TempDir()
+	input := `FROM debian
+RUN apt-get install "lib=${VERSION}-1~${DIST}" driver=2.*-1
+RUN printf 'extra' | xargs apt install tool="${MAJOR}${PATCH}"
+`
+	if err := os.WriteFile(filepath.Join(root, "Dockerfile"), []byte(input), 0600); err != nil {
+		t.Fatal(err)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatalf("%v %+v", err, result)
+	}
+	for name, raw := range map[string]string{"lib": "lib=${VERSION}-1~${DIST}", "driver": "driver=2.*-1", "tool": "tool=${MAJOR}${PATCH}"} {
+		d := dependencyByName(t, result.Sources[0].Dependencies, name)
+		if d.Raw != raw || d.Version != "" || d.VersionConstraint != "" || d.PackageType != "deb" || d.SourceGroup != "RUN" {
+			t.Fatalf("%+v", d)
+		}
 	}
 }

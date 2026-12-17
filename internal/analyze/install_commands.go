@@ -26,9 +26,10 @@ var conditionalVersionOperand = regexp.MustCompile(`^"?[a-z0-9][a-z0-9+.-]*\$\{\
 
 var bareShellVariable = regexp.MustCompile(`^\$(?:[a-zA-Z_][a-zA-Z0-9_]*|\{[a-zA-Z_][a-zA-Z0-9_]*\})$`)
 
-var debVersionGlob = regexp.MustCompile(`^[0-9][a-zA-Z0-9.+:~_-]*\*$`)
+var debVersionGlob = regexp.MustCompile(`^[0-9][a-zA-Z0-9.+:~_-]*\*(?:-[0-9][a-zA-Z0-9.+:~_-]*)?$`)
+var debVersionExpression = regexp.MustCompile(`^[a-zA-Z0-9.+:~_-]*(?:\$(?:[a-zA-Z_]\w*|\{[a-zA-Z_]\w*\})[a-zA-Z0-9.+:~_-]*)+\*?$`)
 
-// Keep a fixed package name when the version is a variable or a trailing glob.
+// Keep a fixed package name when the version is a variable or a glob.
 // Never interpret the expansion as a package name or a resolved version.
 func debUnresolvedPin(raw string) string {
 	unquote := func(s string) string {
@@ -38,7 +39,7 @@ func debUnresolvedPin(raw string) string {
 		return s
 	}
 	name, version, ok := strings.Cut(unquote(raw), "=")
-	if !ok || !debInstallPackage.MatchString(name) || (!bareShellVariable.MatchString(unquote(version)) && !debVersionGlob.MatchString(version)) {
+	if !ok || !debInstallPackage.MatchString(name) || (!debVersionExpression.MatchString(unquote(version)) && !debVersionGlob.MatchString(version)) {
 		return ""
 	}
 	return name + "=" + unquote(version)
@@ -82,7 +83,7 @@ func (spec commandOptions) consumed(value string) int {
 
 var installOptions = map[string]commandOptions{
 	"deb": {
-		flags: strings.Fields(`-y -V -U --force-yes --yes --assume-yes -q --quiet --no-install-recommends --no-install-suggests
+		flags: strings.Fields(`-y -V -U --force-yes --yes --assume-yes -q --quiet --no-install-recommends --install-recommends --no-install-suggests
 			--allow-downgrades --allow-remove-essential --allow-change-held-packages --allow-unauthenticated --reinstall
 			--download-only -d --fix-broken -f --no-remove --only-upgrade --no-upgrade
 			--ignore-missing --fix-missing --update --show-progress --mark-auto --auto-remove --upgrade`),
@@ -129,6 +130,12 @@ var dockerEnvAssignment = regexp.MustCompile(`^[a-zA-Z_]\w*=`)
 func dockerInstallerWords(words []shellWord) []shellWord {
 	for len(words) > 0 && words[0].literal {
 		switch words[0].value {
+		case "xargs":
+			// With no xargs options, input is appended after the fixed arguments.
+			if len(words) < 3 || !words[1].literal || (words[1].value != "apt" && words[1].value != "apt-get") {
+				return words
+			}
+			return words[1:]
 		case "eatmydata", "chronic":
 			words = words[1:]
 		case "sudo", "env":
@@ -195,10 +202,18 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 			}
 			// A bare variable may end with a flag that takes one argument.
 			// Skip that possible value only if it cannot itself be a flag.
-			if !word.bareVariable || !installed || packageType == "pypi" || i+2 >= len(words) {
+			// Only resume after a quoted expansion inside an established APT
+			// operand list. Leading quoted arguments may configure the command.
+			embedded := word.quotedVariable && packageType == "deb" && len(dependencies) > 0
+			if !(word.bareVariable || embedded) || !installed || packageType == "pypi" || i+2 >= len(words) {
 				return dependencies
 			}
 			next := words[i+1]
+			if packageType == "deb" && (next.packagePattern || next.debPin != "") {
+				// A known package expansion can occupy the option value slot.
+				i++
+				continue
+			}
 			if !next.literal || strings.HasPrefix(next.value, "-") {
 				return dependencies
 			}
@@ -214,6 +229,9 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 			continue
 		}
 		if options && strings.HasPrefix(value, "-") {
+			if packageType == "deb" && (value == "--quiet=1" || value == "--quiet=2") {
+				continue
+			}
 			n := installOptions[packageType].consumed(value)
 			if n == 0 || i+n > len(words) || (n == 2 && packageType == "deb" && !words[i+1].literal) {
 				return dependencies

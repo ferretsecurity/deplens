@@ -14,6 +14,7 @@ type shellWord struct {
 	optionalAptFlag bool
 	apkArch         bool
 	bareVariable    bool
+	quotedVariable  bool
 }
 
 type commandSet uint8
@@ -152,6 +153,8 @@ func (commands commandSet) shellPackagesWithPins(script, group string, pins map[
 					arg.optionalAptFlag = bound && (raw == "$"+flagName || raw == "${"+flagName+"}")
 					arg.debPin = debUnresolvedPin(raw)
 					arg.bareVariable = bareShellVariable.MatchString(raw)
+					arg.quotedVariable = len(raw) > 2 && raw[0] == '"' && raw[len(raw)-1] == '"' &&
+						bareShellVariable.MatchString(raw[1:len(raw)-1])
 					arg.packagePattern = systemPackagePattern.MatchString(raw) || localArchiveGlob.MatchString(raw) ||
 						debArchitecturePattern.MatchString(raw) || conditionalVersionOperand.MatchString(raw)
 					arg.apkArch = apkArchOption.MatchString(raw)
