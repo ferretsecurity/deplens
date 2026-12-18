@@ -88,16 +88,20 @@ For the full order of a scan, see [Scan flow](ARCHITECTURE.md#scan-flow).
 
 ## Document a change
 
+Docs describe deplens as it works now.
 User docs live directly in `docs/`, one page per feature, and file format pages live in `docs/formats/`.
 Add each new user page to the index in [`docs/README.md`](docs/README.md).
 Other material goes in these places:
 
 | Content | Location |
 | --- | --- |
-| Designs that are not built yet | An issue in the [issue tracker](https://github.com/ferretsecurity/deplens/issues) |
+| Plans, designs, and proposals for work that is not built yet | An issue in the [issue tracker](https://github.com/ferretsecurity/deplens/issues) |
 | Decisions that are hard to reverse, and why | [`docs/adr/`](docs/adr/) |
 | Research findings | [`docs/research/`](docs/research/) |
 | Evidence that a change worked | [`docs/verification/`](docs/verification/) |
+
+Keep a research or verification record only while the feature it is about still exists.
+Research for work that is not built yet goes in the issue for that work.
 
 Update `README.md` only when a change affects why someone would use deplens, how they install it, or how they run their first scan.
 
