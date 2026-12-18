@@ -90,11 +90,11 @@ For the full order of a scan, see [Scan flow](ARCHITECTURE.md#scan-flow).
 
 User docs live directly in `docs/`, one page per feature, and file format pages live in `docs/formats/`.
 Add each new user page to the index in [`docs/README.md`](docs/README.md).
-Other material goes in a subfolder by kind:
+Other material goes in these places:
 
 | Content | Location |
 | --- | --- |
-| Designs that are not implemented yet | `docs/design/` |
+| Designs that are not built yet | An issue in the [issue tracker](https://github.com/ferretsecurity/deplens/issues) |
 | Research, such as vendor coverage reports | `docs/research/` |
 | Evidence that a change works on real repositories | `docs/verification/` |
 | Performance measurements | `docs/benchmarks/` |
