@@ -38,7 +38,7 @@ After the walk:
    Resolve used JavaScript catalog references through their owning workspace or project configuration before policy evaluation, including scans without checks.
 1. Parse evaluator-specific policy inputs into repository facts.
 1. Evaluate configured checks in stable check-ID order, then sort check runs and findings by project root and check ID.
-1. When the caller requests generation, plan and validate every selected group before writing any output.
+1. When the caller requests generation, validate each source before writing its files.
 
 ## Code map
 
@@ -78,7 +78,9 @@ The scanner also collects inputs for checks that detectors do not need. It keeps
 
 Generation is an optional phase after scanning and checks. A source is eligible when its rule sets `generate`, or when its analyzer marks groups with the requested format. For example, the Databricks bundle analyzer marks its Maven groups. For which sources can generate and what each file holds, see [Generate dependency sources](docs/generation.md).
 
-The generator performs a full preflight before its first write. It rejects:
+The generator checks each source independently before writing any of its files.
+If validation fails, it reports the errors in `generation.outcomes` and continues with other sources.
+The generator rejects the following inputs and destinations.
 
 - partial or failed extraction
 - malformed Python requirements
@@ -106,7 +108,7 @@ Integration fixtures, one folder per ecosystem. `testdata/findings/` holds the f
 - `internal/analyze` imports neither `internal/render` nor `cmd/deplens`. `internal/render` imports only `internal/analyze` from this module.
 - Scanning does not access the network. Code outside tests imports no network package and no `os/exec`; `net/url` only parses URLs. The evaluator layer remains offline and does not invoke package managers.
 - All result collections are initialized as empty slices so JSON emits `[]`, not `null`, for an empty scan.
-- Generation writes no file until every planned file passes preflight. See [Generation](#generation).
+- All selected groups in a source must pass validation before the generator writes any of its files. See [Generation](#generation).
 - Findings and generation skips do not alter the CLI's successful exit status.
 - Fingerprints use a dedicated fingerprint-format version plus the check ID, project root, and stable evidence. They are independent of the JSON output schema version, human wording, severity, and source location movement.
 
@@ -207,7 +209,9 @@ Finding tests cover positive, clean, dependency-free, conflicting-lockfile, CODE
 
 ### Errors
 
-`run` in `cmd/deplens/main.go` stops at the first error from `parseArgs`, `ComposeRules`, `Ruleset.Exclude`, `Scan`, or `Generate`. It prints `error: <message>` and returns exit status `1` before it prints any output. For the exit status values, see [Exit status](docs/json-output.md#exit-status).
+`run` in `cmd/deplens/main.go` stops at the first error from `parseArgs`, `ComposeRules`, `Ruleset.Exclude`, or `Scan`.
+It prints `error: <message>` and returns exit status `1` without a report.
+If `Generate` returns errors, `run` prints the errors and the report before returning exit status `1`. For the exit status values, see [Exit status](docs/json-output.md#exit-status).
 
 A file read error or an analyzer error does not stop a scan. See [Scanner and analyzers](#scanner-and-analyzers).
 

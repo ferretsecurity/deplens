@@ -47,7 +47,7 @@ The report has these parts, in this order. deplens leaves out a part that has no
 1. `Found <N> failed policy checks:` and one entry per failed check run.
 1. One entry per check that skipped because a detector is turned off.
 1. `Found <N> policy findings:` and one entry per finding.
-1. With `--generate`, the files that deplens wrote. See [Generate dependency sources](generation.md).
+1. With `--generate`, the files that deplens wrote, the groups it skipped, and any failures. See [Generate dependency sources](generation.md).
 
 When deplens finds no sources and no findings, it prints `No dependency sources found.` after `Root:`.
 

@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,97 +27,13 @@ func Generate(result *ScanResult, format GenerationFormat, overwrite bool) error
 		return fmt.Errorf("unsupported generation format %q", format)
 	}
 	generation := &GenerationResult{Format: format, Paths: []string{}, Outcomes: []GenerationOutcome{}}
-	plans := []generationPlan{}
+	var failures []error
 	for _, source := range result.Sources {
-		formatGroups := false
-		for _, group := range source.Groups {
-			formatGroups = formatGroups || group.Format == format
-		}
-		if source.Generate != format && !formatGroups {
-			continue
-		}
-		if !formatGroups && (source.Analysis.Extraction == ExtractionFailed || source.Analysis.Extraction == ExtractionPartial || source.Analysis.Extraction == ExtractionUnsupported) {
-			detail := fmt.Sprintf("extraction is %s", source.Analysis.Extraction)
-			if len(source.Diagnostics) > 0 {
-				detail = source.Diagnostics[0].Message
-			}
-			return fmt.Errorf("cannot generate from %s (%s): %s", source.Path, source.Detector, detail)
-		}
-		if len(source.Groups) == 0 {
-			return fmt.Errorf("cannot generate from %s (%s): analyzer returned no independent groups", source.Path, source.Detector)
-		}
-		groups := slices.Clone(source.Groups)
-		if formatGroups {
-			groups = slices.DeleteFunc(groups, func(group DependencyGroup) bool { return group.Format != format })
-		}
-		slices.SortFunc(groups, func(a, b DependencyGroup) int { return strings.Compare(a.Location, b.Location) })
-		components := generationGroupComponents(groups)
-		usedRelative := make(map[string]string, len(groups))
-		for index, group := range groups {
-			if len(group.Diagnostics) > 0 {
-				return fmt.Errorf("cannot generate from %s (%s) group at %s: %s", source.Path, source.Detector, group.Location, group.Diagnostics[0].Message)
-			}
-			outcome := GenerationOutcome{Source: source.Path, Group: group.Name, Location: group.Location, Status: GenerationOutcomeStatus(group.State)}
-			if group.State != GroupReady {
-				generation.Outcomes = append(generation.Outcomes, outcome)
-				continue
-			}
-			component := components[index]
-			rel := source.Path + "-" + component + ".generated-requirements.txt"
-			directory := ""
-			if format == GenerationMavenPOM {
-				directory = source.Path + "-" + component + ".generated-maven"
-				rel = directory + "/pom.xml"
-			}
-			if previous, exists := usedRelative[rel]; exists {
-				return fmt.Errorf("generated destination collision for %s groups at %s and %s", source.Path, previous, group.Location)
-			}
-			usedRelative[rel] = group.Location
-			destination := filepath.Join(result.Root, filepath.FromSlash(rel))
-			cleanRoot := filepath.Clean(result.Root) + string(filepath.Separator)
-			if !strings.HasPrefix(filepath.Clean(destination)+string(filepath.Separator), cleanRoot) {
-				return fmt.Errorf("generated destination for %s group %q escapes scan root", source.Path, group.Name)
-			}
-			if directory != "" {
-				if err := validateGeneratedMavenDirectory(result.Root, directory, overwrite); err != nil {
-					return err
-				}
-			}
-			if info, err := os.Lstat(destination); err == nil {
-				if !overwrite {
-					return fmt.Errorf("generated destination already exists: %s", rel)
-				}
-				if !info.Mode().IsRegular() {
-					return fmt.Errorf("generated destination is not a regular file: %s", rel)
-				}
-			} else if !os.IsNotExist(err) {
-				return fmt.Errorf("inspect generated destination %s: %w", rel, err)
-			}
-			content := pythonRequirementsContent(group.Dependencies)
-			if format == GenerationMavenPOM {
-				var err error
-				content, err = mavenPOMContent(group.Dependencies)
-				if err != nil {
-					return fmt.Errorf("cannot generate from %s (%s) group at %s: %w", source.Path, source.Detector, group.Location, err)
-				}
-			}
-			outcome.Path = rel
-			plans = append(plans, generationPlan{destination: destination, directory: directory, relative: rel, content: content, outcome: outcome})
+		if err := generation.generateSource(result.Root, source, overwrite); err != nil {
+			failures = append(failures, err)
 		}
 	}
-	slices.SortFunc(plans, func(a, b generationPlan) int { return strings.Compare(a.relative, b.relative) })
-	for _, plan := range plans {
-		if plan.directory != "" {
-			if err := os.MkdirAll(filepath.Join(result.Root, filepath.FromSlash(plan.directory)), 0o755); err != nil {
-				return fmt.Errorf("create generated directory %s: %w", plan.directory, err)
-			}
-		}
-		if err := writeGeneratedFile(plan, overwrite); err != nil {
-			return err
-		}
-		generation.Paths = append(generation.Paths, plan.relative)
-		generation.Outcomes = append(generation.Outcomes, plan.outcome)
-	}
+	slices.Sort(generation.Paths)
 	slices.SortFunc(generation.Outcomes, func(a, b GenerationOutcome) int {
 		if a.Source != b.Source {
 			return strings.Compare(a.Source, b.Source)
@@ -124,6 +41,128 @@ func Generate(result *ScanResult, format GenerationFormat, overwrite bool) error
 		return strings.Compare(a.Location, b.Location)
 	})
 	result.Generation = generation
+	return errors.Join(failures...)
+}
+
+func (generation *GenerationResult) generateSource(root string, source DependencySourceResult, overwrite bool) error {
+	format := generation.Format
+	formatGroups := slices.ContainsFunc(source.Groups, func(group DependencyGroup) bool { return group.Format == format })
+	if source.Generate != format && !formatGroups {
+		return nil
+	}
+	var plans []generationPlan
+	var failures []error
+	recordFailure := func(outcome GenerationOutcome, errs ...error) {
+		outcome.Status = "failed"
+		for _, err := range errs {
+			outcome.Diagnostics = append(outcome.Diagnostics, err.Error())
+		}
+		generation.Outcomes = append(generation.Outcomes, outcome)
+		failures = append(failures, errs...)
+	}
+	var sourceErrors []error
+	if !formatGroups && (source.Analysis.Extraction == ExtractionFailed || source.Analysis.Extraction == ExtractionPartial || source.Analysis.Extraction == ExtractionUnsupported) {
+		for _, diagnostic := range source.Diagnostics {
+			sourceErrors = append(sourceErrors, fmt.Errorf("cannot generate from %s (%s): %s", source.Path, source.Detector, diagnostic.Message))
+		}
+		if len(sourceErrors) == 0 {
+			sourceErrors = append(sourceErrors, fmt.Errorf("cannot generate from %s (%s): extraction is %s", source.Path, source.Detector, source.Analysis.Extraction))
+		}
+	}
+	if len(source.Groups) == 0 && len(sourceErrors) == 0 {
+		sourceErrors = append(sourceErrors, fmt.Errorf("cannot generate from %s (%s): analyzer returned no independent groups", source.Path, source.Detector))
+	}
+	if len(sourceErrors) > 0 {
+		recordFailure(GenerationOutcome{Source: source.Path}, sourceErrors...)
+	}
+	groups := slices.Clone(source.Groups)
+	if formatGroups {
+		groups = slices.DeleteFunc(groups, func(group DependencyGroup) bool { return group.Format != format })
+	}
+	slices.SortFunc(groups, func(a, b DependencyGroup) int { return strings.Compare(a.Location, b.Location) })
+	components := generationGroupComponents(groups)
+	usedRelative := make(map[string]string, len(groups))
+	for index, group := range groups {
+		outcome := GenerationOutcome{Source: source.Path, Group: group.Name, Location: group.Location, Status: GenerationOutcomeStatus(group.State)}
+		var errs []error
+		for _, diagnostic := range group.Diagnostics {
+			errs = append(errs, fmt.Errorf("cannot generate from %s (%s) group at %s: %s", source.Path, source.Detector, group.Location, diagnostic.Message))
+		}
+		if group.State != GroupReady {
+			if len(errs) > 0 {
+				recordFailure(outcome, errs...)
+			} else {
+				generation.Outcomes = append(generation.Outcomes, outcome)
+			}
+			continue
+		}
+		component := components[index]
+		rel := source.Path + "-" + component + ".generated-requirements.txt"
+		directory := ""
+		if format == GenerationMavenPOM {
+			directory = source.Path + "-" + component + ".generated-maven"
+			rel = directory + "/pom.xml"
+		}
+		if previous, exists := usedRelative[rel]; exists {
+			errs = append(errs, fmt.Errorf("generated destination collision for %s groups at %s and %s", source.Path, previous, group.Location))
+		}
+		usedRelative[rel] = group.Location
+		destination := filepath.Join(root, filepath.FromSlash(rel))
+		plan := generationPlan{destination: destination, directory: directory, relative: rel, outcome: outcome}
+		if err := plan.validateDestination(root, overwrite); err != nil {
+			errs = append(errs, err)
+		}
+		if format == GenerationMavenPOM {
+			var err error
+			plan.content, err = mavenPOMContent(group.Dependencies)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("cannot generate from %s (%s) group at %s: %w", source.Path, source.Detector, group.Location, err))
+			}
+		} else {
+			plan.content = pythonRequirementsContent(group.Dependencies)
+		}
+		if len(errs) > 0 {
+			recordFailure(outcome, errs...)
+			continue
+		}
+		plans = append(plans, plan)
+	}
+	if len(failures) > 0 {
+		return errors.Join(failures...)
+	}
+	for _, plan := range plans {
+		if err := writeGeneratedFile(plan, overwrite); err != nil {
+			recordFailure(plan.outcome, err)
+			continue
+		}
+		plan.outcome.Path = plan.relative
+		generation.Paths = append(generation.Paths, plan.relative)
+		generation.Outcomes = append(generation.Outcomes, plan.outcome)
+	}
+	return errors.Join(failures...)
+}
+
+func (plan generationPlan) validateDestination(root string, overwrite bool) error {
+	cleanRoot := filepath.Clean(root) + string(filepath.Separator)
+	if !strings.HasPrefix(filepath.Clean(plan.destination)+string(filepath.Separator), cleanRoot) {
+		return fmt.Errorf("generated destination for %s group %q escapes scan root", plan.outcome.Source, plan.outcome.Group)
+	}
+	if plan.directory != "" {
+		if err := validateGeneratedMavenDirectory(root, plan.directory, overwrite); err != nil {
+			return err
+		}
+	}
+	info, err := os.Lstat(plan.destination)
+	switch {
+	case os.IsNotExist(err):
+		return nil
+	case err != nil:
+		return fmt.Errorf("inspect generated destination %s: %w", plan.relative, err)
+	case !overwrite:
+		return fmt.Errorf("generated destination already exists: %s", plan.relative)
+	case !info.Mode().IsRegular():
+		return fmt.Errorf("generated destination is not a regular file: %s", plan.relative)
+	}
 	return nil
 }
 
@@ -262,6 +301,11 @@ func locationFilenameComponent(location string) string {
 }
 
 func writeGeneratedFile(plan generationPlan, overwrite bool) error {
+	if plan.directory != "" {
+		if err := os.MkdirAll(filepath.Dir(plan.destination), 0o755); err != nil {
+			return fmt.Errorf("create generated directory %s: %w", plan.directory, err)
+		}
+	}
 	if !overwrite {
 		file, err := os.OpenFile(plan.destination, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if err != nil {
