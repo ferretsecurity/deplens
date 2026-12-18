@@ -82,6 +82,8 @@ For what deplens reads from each file, see the [file format pages](README.md#che
 
 Rows are grouped by ecosystem, and most detector IDs start with it, for example `python-` or `js-`. Detectors run in the order of `default_rules.yaml`, not the order of this table.
 The Capabilities column is written by hand from what each analyzer does.
+`unity-packages-manifest` and `unity-packages-lock` find `Packages/manifest.json` and `Packages/packages-lock.json` only at the top of the scanned folder.
+To report them, scan the Unity project folder itself.
 
 | Detector ID | Form | Roles | Analyzer | Capabilities |
 | --- | --- | --- | --- | --- |

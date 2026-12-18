@@ -207,7 +207,7 @@ A rule file is one YAML document with a `rules` list of detectors, a `checks` li
 | `id` | Yes | A unique detector ID, without leading or trailing spaces. |
 | `form` | Yes | One [source form](../GLOSSARY.md#source-classification), for example `manifest` or `vendored-file`. |
 | `roles` | Yes | A list of one or more [source roles](../GLOSSARY.md#source-classification), each used once. |
-| `filename-regex` | At least one selector | A Go regular expression that deplens matches against the file name, without its directory. |
+| `filename-regex` | At least one selector | A Go regular expression that deplens matches against the file name, without its directory. The pattern can match any part of the name, so start it with `^` and end it with `$`, for example `'^deps\.manifest$'`. |
 | `path-glob` | At least one selector | A pattern that deplens matches against the path relative to the scan root, for example `other/*.manifest`. |
 | `analyzer` | No | A mapping with a `type` key and the keys that this type accepts. See [Analyzer types](analyzer-types.md). Without it, deplens does not read the file and reports it as `identified only`. |
 | `package-type` | No | The `package_type` value for each dependency reference that the analyzer returns without one. deplens logs a warning for an unknown value and keeps it. |
@@ -264,6 +264,16 @@ To fix it, compare the key with [Rule file keys](#rule-file-keys).
 
 The `analyzer` or `evaluator` type does not exist.
 To fix it, use a type from [Analyzer types](analyzer-types.md) or [Evaluator types](#evaluator-types).
+
+### Error: `invalid value "<value>"`
+
+A `form`, `roles`, or `generate` value is not one that deplens accepts, often a typo such as `declares` for `declaration`.
+To fix it, use a value from [Detector keys](#detector-keys).
+
+### Error: `rules: must contain at least one rule`
+
+The `--rules` file has checks but no detectors. It replaces the built-in rules, so it needs at least one detector.
+To add only checks, pass the file with `--extend-rules`.
 
 ### Error: `duplicate detector ID "<id>"`
 

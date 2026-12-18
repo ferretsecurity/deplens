@@ -7,7 +7,7 @@ deplens [flags] [path]
 ```
 
 deplens scans `path`, or the current folder when you give no path.
-It takes at most one path.
+It takes at most one path, and all flags must come before it.
 
 deplens accepts each flag with one or two dashes.
 `deplens --help` prints one dash, and these docs use two.
