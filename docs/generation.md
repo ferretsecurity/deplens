@@ -103,6 +103,9 @@ deplens replaces only the files that it writes in this run.
 It does not delete old generated files, for example the file of a group that you removed.
 It does not replace a symbolic link or a directory.
 
+A later scan reports each generated file as a requirements source, so its dependencies appear twice in the report.
+To avoid this, delete the generated files after your other tool reads them.
+
 ## What a generated file contains
 
 - The declarations of one group, as the source writes them: names, version constraints, extras, and environment markers.

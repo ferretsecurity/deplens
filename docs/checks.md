@@ -58,7 +58,11 @@ The npm, pnpm, and Yarn lockfile checks run only for a JavaScript project that h
 A project without any of these signs gets no check run and no finding.
 With signs of more than one package manager, the check is skipped with `ambiguous-package-manager`.
 
+A member of an npm, pnpm, Yarn, uv, or Cargo workspace uses the lockfile at the workspace root.
+A project in a subfolder of another project needs its own lockfile, unless it is a workspace member.
+
 The CODEOWNERS check reads `.github/CODEOWNERS`, `.gitlab/CODEOWNERS`, `CODEOWNERS`, or `docs/CODEOWNERS`, and detects whether the repository uses GitHub or GitLab rules.
+Without a CODEOWNERS file, every dependency source gets a finding. To turn this check off, see [Turn off a check](#turn-off-a-check).
 
 ## Turn off a check
 

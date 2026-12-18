@@ -294,3 +294,8 @@ To fix it, put all flags before the path.
 
 The `--extend-rules` file is empty.
 To fix it, add a detector or a check, or remove the flag.
+
+### Error: `extension must contain at least one rule or check`
+
+The `--extend-rules` file has only empty lists, for example `rules: []`.
+To fix it, add a detector or a check, or remove the flag.
