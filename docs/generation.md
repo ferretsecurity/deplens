@@ -93,7 +93,7 @@ The reports keep the original group name.
 
 ## Generate files again
 
-When a file that deplens would write already exists, deplens stops with an error and writes nothing.
+If a destination already exists, deplens reports an error and writes no files for that source.
 To replace the files, for example in CI where an earlier run left them, add `--overwrite-generated`:
 
 ```shell
@@ -115,9 +115,13 @@ To avoid this, delete the generated files after your other tool reads them.
 A generated file is not a lockfile, and not a full install environment.
 deplens does not resolve versions, install packages, run code, or access the network.
 
-deplens checks every group before it writes any file.
-When a group has a declaration that deplens cannot write, the command stops with exit status `1` and writes nothing.
-The section for each source lists these declarations.
+For each source, deplens checks all groups in the requested format before writing any files for that source.
+If a check fails, deplens leaves that source's files untouched and continues with other sources.
+For example, an unsupported declaration in `setup.cfg` does not prevent generation for a Glue job in `jobs.py`.
+
+If any source fails, deplens reports the errors on standard error and exits with status `1`.
+With `--json`, read [Generation fields](json-output.md#generation-fields) to see which files deplens wrote and which sources failed.
+If a write fails, deplens keeps files it already wrote.
 
 A group with no dependency field, or with an empty list, is not an error.
 deplens skips it and reports `skipped: missing dependencies` or `skipped: empty dependencies`.
@@ -135,7 +139,7 @@ Each declaration key is a group:
 In a one-line value, `;` separates requirements, as in `setup_requires = wheel>=0.42; setuptools_scm>=8`.
 To keep an environment marker, write the value on several lines, one requirement per line.
 
-These declarations stop generation:
+The following declarations prevent generation for this file.
 
 - `file:` directives.
 - Interpolation, such as `%(base_deps)s` or `${base_deps}`.
@@ -151,7 +155,7 @@ deplens reads `--additional-python-modules` from `default_arguments` and `non_ov
 A job without `--job-language` is a Python job. A job with `--job-language` set to `scala` is not a group.
 
 deplens does not evaluate variables or other expressions.
-These stop generation:
+The following values and options prevent generation for this file.
 
 - A variable or expression as the value of `--job-language` or `--additional-python-modules`, or as the whole `default_arguments` or `non_overridable_arguments` map. Expressions in other arguments are fine.
 - `--python-modules-installer-option`.
@@ -163,7 +167,7 @@ deplens reads the CDK source text. It never runs it.
 Each Glue `CfnJob` call is a group, in TypeScript and in Python.
 deplens names the group after the construct ID when the ID is a fixed string, and after the call location when it is not.
 Each call is a separate group, even when two calls have the same ID.
-When deplens cannot read a job's properties or its Python modules from the source text, generation stops.
+When deplens cannot read a job's properties or its Python modules from the source text, generation fails for that file.
 
 ## Databricks bundles
 
@@ -190,7 +194,7 @@ Generated 2 Maven POM files:
   config/anything.yaml (target-production-analytics-ingest) -> config/anything.yaml-target-production-analytics-ingest.generated-maven/pom.xml
 ```
 
-These libraries stop generation: Git, wheel, URL, path, custom repository, variable, requirements file, JAR, and malformed entries.
+Git, wheel, URL, path, custom repository, variable, requirements file, JAR, and malformed entries prevent generation for the bundle.
 A library that stops one format does not stop the other. For example, a malformed Maven coordinate stops `maven-pom` but not `python-requirements`.
 
 ## Generate from your own file
@@ -251,4 +255,4 @@ An earlier run wrote this file. To replace it, add `--overwrite-generated`. See 
 A group has a declaration that deplens cannot write, for example a `file:` directive in `setup.cfg`.
 The message ends with the declaration.
 To fix it, write the dependency as a plain requirement, such as `requests>=2.31`.
-The section for your source lists the declarations that stop generation.
+The section for your source lists the declarations that prevent generation for that source.

@@ -70,10 +70,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
+	exitCode := 0
 	if cfg.generate != "" {
 		if err := analyze.Generate(&result, analyze.GenerationFormat(cfg.generate), cfg.overwriteGenerated); err != nil {
 			fmt.Fprintf(stderr, "error: %v\n", err)
-			return 1
+			exitCode = 1
 		}
 	}
 
@@ -98,7 +99,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout)
 	}
 
-	return 0
+	return exitCode
 }
 
 type config struct {

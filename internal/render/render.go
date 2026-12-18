@@ -86,9 +86,16 @@ func renderGeneration(result *analyze.GenerationResult) string {
 	}
 	b.WriteString(fmt.Sprintf("\nGenerated %d %s %s:\n", len(result.Paths), label, pluralize(len(result.Paths), "file", "files")))
 	for _, outcome := range result.Outcomes {
-		if outcome.Status == "ready" {
+		switch outcome.Status {
+		case "ready":
 			b.WriteString(fmt.Sprintf("  %s (%s) -> %s\n", outcome.Source, outcome.Group, outcome.Path))
-		} else {
+		case "failed":
+			fmt.Fprintf(&b, "  %s", outcome.Source)
+			if outcome.Group != "" {
+				fmt.Fprintf(&b, " (%s)", outcome.Group)
+			}
+			b.WriteString(" failed\n")
+		default:
 			b.WriteString(fmt.Sprintf("  %s (%s) skipped: %s dependencies\n", outcome.Source, outcome.Group, outcome.Status))
 		}
 	}

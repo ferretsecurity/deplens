@@ -180,11 +180,12 @@ type ScanResult struct {
 }
 
 type GenerationOutcome struct {
-	Source   string                  `json:"source"`
-	Group    string                  `json:"group"`
-	Location string                  `json:"location"`
-	Status   GenerationOutcomeStatus `json:"status"`
-	Path     string                  `json:"path,omitempty"`
+	Source      string                  `json:"source"`
+	Group       string                  `json:"group"`
+	Location    string                  `json:"location"`
+	Status      GenerationOutcomeStatus `json:"status"`
+	Path        string                  `json:"path,omitempty"`
+	Diagnostics []string                `json:"diagnostics,omitempty"`
 }
 type GenerationResult struct {
 	Format   GenerationFormat    `json:"format"`

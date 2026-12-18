@@ -217,16 +217,24 @@ With `--generate`, the `generation` object reports what deplens wrote:
 |-------|-------------|
 | `format` | The requested format: `python-requirements` or `maven-pom`. |
 | `paths` | The written files, relative to `root`. An empty array when nothing was written. |
-| `outcomes` | One object per selected dependency group, with `source`, `group`, `location`, `status`, and `path`. |
+| `outcomes` | Results for written files, skipped groups, and failures. Each result identifies the `source` and, when available, the `group` and `location`. |
 
-`status` is `ready` when deplens wrote a file for the group, `missing` when the group declares no dependencies field, and `empty` when the group declares an empty list. Only `ready` outcomes have a `path`. For how generation works, see [Generate dependency sources](generation.md).
+| Outcome `status` | Meaning |
+|------------------|---------|
+| `ready` | deplens wrote the file at `path`. |
+| `missing` | The group has no dependencies field. |
+| `empty` | The group declares an empty list. |
+| `failed` | Generation failed for the source or group. Read the messages in the `diagnostics` array to find the cause. |
+
+If validation fails for a source, deplens omits its unwritten `ready` groups from `outcomes`.
+For how generation works, see [Generate dependency sources](generation.md).
 
 ## Exit status
 
 | Status | Meaning |
 |--------|---------|
 | `0` | The scan finished. Findings and generation skips do not change the status. |
-| `1` | An error stopped deplens, for example an invalid flag, an invalid rule file, an unknown detector or check ID, a directory that cannot be scanned, or a generation error. |
+| `1` | An error stopped the scan, or generation failed for at least one source. Generation errors still produce a report. |
 
 The exit status is the same with and without `--json`.
 
