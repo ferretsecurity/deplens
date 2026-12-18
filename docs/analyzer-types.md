@@ -177,6 +177,7 @@ deps.toml [manifest · 3 dependencies]
 `exists-any` is a list of top-level key names, not query paths.
 Presence is `present` if any key has a non-empty object, list, or string, `true`, or a number. Otherwise presence is `absent`.
 Extraction is `unsupported`. If the file is not a JSON object, extraction is `failed`.
+The analyzer keeps every file that its rule selects, so a later detector never gets the file.
 
 Rule:
 
@@ -206,6 +207,7 @@ plugins.json [manifest · references present, not extracted]
 
 `exists-any` is a list of query paths.
 Presence is `present` if an element with any of the paths exists, even an empty one. Otherwise presence is `absent`. Extraction is `unsupported`.
+The analyzer keeps every file that its rule selects, so a later detector never gets the file.
 
 Rule:
 
