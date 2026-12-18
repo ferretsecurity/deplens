@@ -96,15 +96,15 @@ These lockfiles have more rules:
 | `buf.lock` | Entries with `name`, and entries with `remote`, `owner`, and `repository`. Each entry needs a commit. | Entries whose two names conflict. |
 | `flake.lock` | GitHub inputs with `owner`, `repo`, and `rev` in `locked`, as for a supported version. | A file without `root` and `nodes`: the source shows `identified only`. A v5 input that has its revision only in `info`: a `dependency-extraction-incomplete` warning. |
 
+## Related topics
+
+- [Dependency coverage](dependency-coverage.md)
+- [Analysis states](json-output.md#analysis-states)
+- [Diagnostic codes](json-output.md#diagnostic-codes)
+
 ## Troubleshooting
 
 ### Warning: `unsupported-lockfile-version`
 
 The lockfile declares a format version that is not in the [supported versions table](#supported-versions-and-upstream-evidence).
 The references deplens kept are correct but can be incomplete. For a complete list, write the lockfile in a supported version.
-
-## Related topics
-
-- [Dependency coverage](dependency-coverage.md)
-- [Analysis states](json-output.md#analysis-states)
-- [Diagnostic codes](json-output.md#diagnostic-codes)
