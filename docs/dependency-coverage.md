@@ -31,6 +31,16 @@ To check your repository:
 If your file is not in the output, no detector matches it, or no detector recognizes its content.
 To see which file names or paths a detector matches, read its `filename-regex` or `path-glob` in [`default_rules.yaml`](../internal/analyze/default_rules.yaml).
 
+## Files that deplens does not read
+
+deplens reads regular files, and symbolic links to regular files.
+
+- It skips named pipes, sockets, and devices, and symbolic links to them.
+- It does not follow a symbolic link to a directory.
+- It reports a symbolic link to a regular file at the path of the link.
+- A broken symbolic link that a detector matches gives a `source-read-failed` error.
+- A `CODEOWNERS` file must be a regular file. A symbolic link gives `codeowners-read-failed` in the `dependency-source-codeowners-missing` check.
+
 ## Capabilities
 
 The Capabilities column of the table says how much deplens gets from the files that a detector matches.
@@ -45,7 +55,7 @@ The Capabilities column of the table says how much deplens gets from the files t
 | `relate` | Sets how each dependency relates to the project, for example `direct`, when the file shows it. | The `relationship` field in JSON output |
 
 In a custom rule, the `exists`, `exists-any`, and `table-exists-any` analyzer keys assess presence. See [Analyzer types](analyzer-types.md).
-For what each analyzer reads and where extraction stops, see [Scan and extraction notes](extraction-notes.md).
+For what deplens reads from each file, see the [file format pages](README.md#file-formats).
 
 ## Built-in detectors
 
@@ -255,7 +265,7 @@ The Capabilities column is written by hand from what each analyzer does.
 
 ## Related topics
 
-- [Scan and extraction notes](extraction-notes.md), for what deplens reads from each format
+- [File formats](README.md#file-formats), for what deplens reads from each file
 - [Lockfile version compatibility](lockfile-version-compatibility.md), for the lockfile versions deplens reads
 - [Analysis states](json-output.md#analysis-states), for the labels in the report
 - [Custom rules](custom-rules.md), to report a file that no detector matches

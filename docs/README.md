@@ -36,7 +36,6 @@ Find every deplens doc here, grouped by what you want to do.
 ## Look up details
 
 - [Dependency reference](dependency-reference.md): the fields of each dependency in JSON output
-- [Scan and extraction notes](extraction-notes.md): what deplens reads and extracts from each file format
 - [Lockfile version compatibility](lockfile-version-compatibility.md): which lockfile format versions deplens reads
 - [Glossary](../GLOSSARY.md): terms used in these docs
 
