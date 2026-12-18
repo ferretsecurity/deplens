@@ -1,163 +1,184 @@
 # Generate dependency sources
 
-With `--generate`, deplens writes the dependencies it finds into files that other tools can read: Python requirements files or Maven POM files.
+deplens finds dependencies, but it does not check them for known vulnerabilities.
+For that, teams run a software composition analysis (SCA) scanner, such as Snyk or Socket.
+An SCA scanner reads only the file formats it knows, such as `requirements.txt` or `pom.xml`.
+Some projects declare dependencies somewhere else, for example as Python modules in the Terraform file of an AWS Glue job.
+The SCA scanner does not see those dependencies, so nothing checks them.
 
-Generation is opt-in and works without a vendor preset. The built-in `python-setup-cfg`, native Terraform, Python CDK, and TypeScript CDK Glue detectors are eligible. Custom YAML rules can opt in with `generate: python-requirements` and grouped extraction:
+With `--generate`, deplens copies those dependencies into a new requirements file or `pom.xml` file next to the original file.
+You then point your SCA scanner at the new file.
+One file can hold separate sets of dependencies, for example the runtime dependencies and each extra in `setup.cfg`.
+deplens calls each set a [dependency group](../GLOSSARY.md#coverage) and writes one file per group, so that the SCA scanner does not mix them.
+A scan without `--generate` writes no files.
+For where generation fits in a scan, see [How a scan works](how-a-scan-works.md#generate-dependency-sources).
 
-```yaml
-rules:
-  - id: company-workflows
-    package-type: pypi
-    form: automation-definition
-    roles: [declaration, constraint]
-    filename-regex: '^workflow\.yaml$'
-    generate: python-requirements
-    analyzer:
-      type: yaml
-      groups:
-        query: '.workflows[]'
-        name-query: '.name // $key'
-        dependencies-query: '.configuration.python.dependencies'
+For example, this `setup.cfg` has runtime dependencies, build dependencies, and three extras:
+
+```ini
+[options]
+setup_requires = wheel>=0.42; setuptools_scm>=8
+install_requires =
+    requests[security,socks]>=2.31,<3; python_version >= "3.9"
+    urllib3<2
+[options.extras_require]
+modern =
+    urllib3>=2,<3; python_version >= "3.10"
+legacy = urllib3<2
+empty =
 ```
 
-The group query uses embedded jq and may select a root or nested list or mapping, including quoted keys and filters. It must select existing nodes from the source document; construction, merging, and reshaping are rejected. The name and dependency queries run relative to each selected group. For mapping values, `$key` contains the selected mapping key, so `name-query: '$key'` can name groups without a separate field.
-
-Unique safe names are used unchanged. Unsafe filename characters are converted to `-`. Missing names, duplicate names, and names that collide after conversion receive a deterministic source-location suffix. Reports retain the original name. Generated files stay beside their source, and groups selected through filters keep their original source locations rather than their result positions.
-
-Run generation with:
-
-```shell
-deplens --extend-rules company.yaml --generate python-requirements .
-```
-
-In CI, add `--overwrite-generated` when the workspace may contain output from an earlier run:
-
-```shell
-deplens --extend-rules company.yaml --generate python-requirements --overwrite-generated .
-```
-
-Without the overwrite flag, a rerun refuses the existing destination:
-
-```shell
-deplens --extend-rules company.yaml --generate python-requirements .
-```
-
-Example output, with exit status 1:
+`deplens --generate python-requirements .` prints:
 
 ```plaintext
-error: generated destination already exists: workflow.yaml-daily.generated-requirements.txt
+Generated 4 requirements files:
+  setup.cfg (options.extras_require.empty) skipped: empty dependencies
+  setup.cfg (options.extras_require.legacy) -> setup.cfg-options.extras_require.legacy.generated-requirements.txt
+  setup.cfg (options.extras_require.modern) -> setup.cfg-options.extras_require.modern.generated-requirements.txt
+  setup.cfg (options.install_requires) -> setup.cfg-options.install_requires.generated-requirements.txt
+  setup.cfg (options.setup_requires) -> setup.cfg-options.setup_requires.generated-requirements.txt
 ```
 
-The explicit rerun replaces that planned file and reports the result:
-
-```shell
-deplens --extend-rules company.yaml --generate python-requirements --overwrite-generated .
-```
-
-Example output, trimmed to the generation report:
+`setup.cfg-options.install_requires.generated-requirements.txt` contains:
 
 ```plaintext
-Generated 1 requirements file:
-  workflow.yaml (daily) -> workflow.yaml-daily.generated-requirements.txt
+requests[security,socks]>=2.31,<3; python_version >= "3.9"
+urllib3<2
 ```
 
-Without `--generate`, the same command only scans. With generation enabled, a `daily` group in `workflow.yaml` produces `workflow.yaml-daily.generated-requirements.txt` beside the source. Each group gets a separate file. Names, version constraints, extras, and environment markers retain their declaration text. Local paths, URLs, Git requirements, pip options, included files, and malformed requirements fail generation.
+To write the files, see [Generate files](#generate-files).
 
-Generation validates every selected source and destination before it writes. Missing dependency fields and empty lists are reported as separate successful skips. Existing destinations cause an error and remain unchanged unless `--overwrite-generated` is set. Overwrite replaces only the files planned by the current run. It does not follow destination symlinks, delete stale outputs, or provide a cross-file transaction if a filesystem write fails after writing starts. Generated paths in JSON are relative to the absolute scan `root`, so CI can resolve them with `root + path`. Poetry, uv, built-in detectors without explicit eligibility, disabled rules, and previously generated requirements files do not generate output.
+## Sources that can generate
 
-For per-group Socket and Snyk CI jobs that use those JSON paths, see [Scan generated Python requirements in CI](generated-requirements-vendor-ci.md). That page also covers zero-output handling, separate Python environments, live vendor acceptance status, and exact fixtures.
+| Source | Detector | Formats | One group is |
+|--------|----------|---------|--------------|
+| `setup.cfg` | `python-setup-cfg` | `python-requirements` | One declaration key. See [setup.cfg](#setupcfg). |
+| Terraform `.tf` file | `terraform.aws_glue_job.python` | `python-requirements` | One `aws_glue_job` resource. |
+| TypeScript CDK `.ts` file | `typescript.cdk.aws_glue_job.python` | `python-requirements` | One Glue `CfnJob`. |
+| Python CDK `.py` file | `python.cdk.aws_glue_job.python` | `python-requirements` | One `aws_glue.CfnJob`. |
+| Databricks bundle `.yaml` or `.yml` file | `databricks.bundle.task.python` | `python-requirements`, `maven-pom` | One task, in the base or in one target. |
+| Your own YAML file | Your custom rule | `python-requirements` | One node that your group query selects. See [Generate from your own file](#generate-from-your-own-file). |
 
-## Generate from setup.cfg
+Other sources do not generate, for example Poetry and uv files, or files that deplens generated earlier.
 
-Run `deplens --generate python-requirements .` before scanning the generated requirements with your dependency tool. The built-in `python-setup-cfg` rule exports each declaration key separately:
+## Generate files
 
-| Declaration | Group and filename suffix |
-| --- | --- |
+Prerequisites:
+
+- A source from [Sources that can generate](#sources-that-can-generate).
+
+To generate files:
+
+1. Run deplens with `--generate` and a format:
+
+   ```shell
+   deplens --generate python-requirements .
+   ```
+
+   For the Maven coordinates in a Databricks bundle, use `--generate maven-pom`. One command writes one format.
+
+1. Point your SCA scanner at each generated file on its own.
+
+deplens prints the usual scan report, then a generation report like the one in the example above.
+With `--json`, the `generation` object lists each written path, relative to the scan `root`. See [Generation fields](json-output.md#generation-fields).
+
+The files go beside their source:
+
+- A requirements file is `<source>-<group>.generated-requirements.txt`.
+- A Maven file is `<source>-<group>.generated-maven/pom.xml`. Each group gets its own directory. deplens does not write a parent POM that collects them.
+
+deplens changes characters that are not safe in file names to `-`.
+When a group has no name, or two names are the same after that change, deplens adds the group's location, for example `job.py-duplicate-at-line-32-column-8.generated-requirements.txt`.
+The reports keep the original group name.
+
+## Generate files again
+
+When a file that deplens would write already exists, deplens stops with an error and writes nothing.
+To replace the files, for example in CI where an earlier run left them, add `--overwrite-generated`:
+
+```shell
+deplens --generate python-requirements --overwrite-generated .
+```
+
+deplens replaces only the files that it writes in this run.
+It does not delete old generated files, for example the file of a group that you removed.
+It does not replace a symbolic link or a directory.
+
+A later scan reports each generated file as a requirements source, so its dependencies appear twice in the report.
+To avoid this, delete the generated files after your other tool reads them.
+
+## What a generated file contains
+
+- The declarations of one group, as the source writes them: names, version constraints, extras, and environment markers.
+- Nothing from other groups. An extra does not include the runtime dependencies, and a Databricks target task does not include the base settings.
+
+A generated file is not a lockfile, and not a full install environment.
+deplens does not resolve versions, install packages, run code, or access the network.
+
+deplens checks every group before it writes any file.
+When a group has a declaration that deplens cannot write, the command stops with exit status `1` and writes nothing.
+The section for each source lists these declarations.
+
+A group with no dependency field, or with an empty list, is not an error.
+deplens skips it and reports `skipped: missing dependencies` or `skipped: empty dependencies`.
+
+## setup.cfg
+
+Each declaration key is a group:
+
+| Declaration | Group and file name suffix |
+|-------------|----------------------------|
 | `[options] install_requires` | `options.install_requires` |
 | `[options] setup_requires` | `options.setup_requires` |
 | `[options.extras_require] dev` | `options.extras_require.dev` |
 
-For example, runtime requirements produce `setup.cfg-options.install_requires.generated-requirements.txt`. Build requirements and every optional extra get independent files. An extra contains only its own declarations. It does not include runtime dependencies or activate the extra for installation. These files describe declaration sets, not complete install environments. Scan each set separately so incompatible constraints are not silently combined.
+In a one-line value, `;` separates requirements, as in `setup_requires = wheel>=0.42; setuptools_scm>=8`.
+To keep an environment marker, write the value on several lines, one requirement per line.
 
-Declaration text, constraints, requirement extras, and multiline environment markers are preserved. Inline semicolons separate requirements according to the existing setup.cfg extraction rules. Use multiline values for environment markers. Missing keys and empty values produce structured `missing` and `empty` outcomes without files. The extras section itself gets a zero-output outcome when missing or empty.
+These declarations stop generation:
 
-Generation validates the complete selected declaration text, including entries that ordinary extraction skips. Unresolved `file:` directives, interpolation, malformed requirements, URL/path requirements, and unsupported extra-key conditions block the whole export before writes. deplens does not read included requirements, execute setup code, install packages, resolve versions, or access the network. Ordinary scans do not write files.
+- `file:` directives.
+- Interpolation, such as `%(base_deps)s` or `${base_deps}`.
+- URL or path requirements, and malformed requirements.
+- An extra name that contains `:`, `%`, or `$`, such as `dev:python_version<"3.8"`.
 
-## Generate from Glue and Databricks
+A scan without `--generate` skips `file:` directives and `%(...)` interpolation without a warning.
 
-The built-in `terraform.aws_glue_job.python` detector reads native `.tf` files and creates one group per `aws_glue_job` resource. It reads `--additional-python-modules` from `default_arguments` and `non_overridable_arguments`; a non-overridable value wins when both maps declare it. An omitted `--job-language` means Python, while a literal `scala` value excludes the job. Variables and other expressions are not evaluated. A dynamic language, modules value, relevant argument map, or installer option blocks generation before any files are written. Dynamic unrelated arguments do not block literal module extraction.
+## Terraform Glue jobs
 
-Git, URL, wheel, path, requirements-file, and custom-repository declarations are unsupported. Missing and empty module lists remain successful skips. Generated files describe the Terraform declarations, not the complete packages installed in a deployed Glue runtime.
+Each `aws_glue_job` resource is a group, named after the resource.
+deplens reads `--additional-python-modules` from `default_arguments` and `non_overridable_arguments`. When both set it, `non_overridable_arguments` wins.
+A job without `--job-language` is a Python job. A job with `--job-language` set to `scala` is not a group.
 
-For example, an ordinary scan of two Terraform Glue jobs reports their dependencies without writing files:
+deplens does not evaluate variables or other expressions.
+These stop generation:
 
-```plaintext
-jobs.tf [source-code · 3 dependencies]
-```
+- A variable or expression as the value of `--job-language` or `--additional-python-modules`, or as the whole `default_arguments` or `non_overridable_arguments` map. Expressions in other arguments are fine.
+- `--python-modules-installer-option`.
+- Git, URL, wheel, path, requirements file, and custom repository modules.
 
-Explicit generation writes each job separately:
+## AWS CDK Glue jobs
 
-```plaintext
-Generated 2 requirements files:
-  jobs.tf (daily) -> jobs.tf-daily.generated-requirements.txt
-  jobs.tf (legacy) -> jobs.tf-legacy.generated-requirements.txt
-```
+deplens reads the CDK source text. It never runs it.
+Each Glue `CfnJob` call is a group, in TypeScript and in Python.
+deplens names the group after the construct ID when the ID is a fixed string, and after the call location when it is not.
+Each call is a separate group, even when two calls have the same ID.
+When deplens cannot read a job's properties or its Python modules from the source text, generation stops.
 
-The built-in `typescript.cdk.aws_glue_job.python` detector is also eligible. Every statically readable Glue `CfnJob` is exported separately, using its construct ID when available. Duplicate or unreadable IDs use the same location-based disambiguation as YAML groups. If deplens cannot statically evaluate the properties or Python module declaration of a selected job, generation fails before it writes any planned file. deplens never executes CDK code.
+## Databricks bundles
 
-Databricks bundle `.yaml` and `.yml` files are detected by their `resources.jobs.*.tasks` content, regardless of the filename or directory.
-deplens reports a YAML file that it cannot parse as a failed source only when the file contains `resources:`, `jobs:`, and `tasks:` keys.
-It does not report other unparseable YAML, such as Helm templates.
-Each base or target-specific task is a separate group.
-Generated names include the base or target scope, job key, and task key.
-deplens reads literal `libraries[].pypi.package` and `libraries[].maven.coordinates` values.
-Select one output format per command with `--generate python-requirements` or `--generate maven-pom`.
-Maven outputs are independent sibling directories ending in `.generated-maven`, each containing a standard `pom.xml`; supported `groupId:artifactId` exclusions are preserved.
-deplens does not generate an aggregator POM.
+deplens finds a bundle by its content, whatever the file name. See [Databricks](formats/containers-and-ci.md#databricks-bundles).
 
-Invalid Python declarations block only Python generation, and invalid Maven declarations block only Maven generation. Git, wheel, URL, path, custom repository, variable, requirements-file, JAR, and malformed declarations are reported. The scanner does not follow bundle includes, resolve variables, or merge base and target settings. Each output describes only the declarations in that source, task, and scope, not a complete deployed environment.
+Each task in the base, and each task in a target, is a separate group.
+The group name has the scope, the job key, and the task key, for example `target-production-analytics-ingest`.
+For `python-requirements`, deplens reads fixed values of `libraries[].pypi.package`.
+For `maven-pom`, it reads fixed values of `libraries[].maven.coordinates`, and keeps `groupId:artifactId` exclusions.
+deplens does not follow bundle includes, resolve variables, or merge base and target settings.
 
-For example, a copy of the `testdata/databricks/bundle-renamed` fixture in `bundle-root` scans as one source with two task groups:
-
-```shell
-deplens bundle-root
-```
-
-Example output, trimmed:
-
-```plaintext
-Root: /workspace/bundle-root
-
-Found 1 dependency source:
-
-config/anything.yaml [manifest · 4 dependencies]
-  base-analytics-ingest:
-    - requests>=2.32
-    - org.example:metrics:1.0.0
-  target-production-analytics-ingest:
-    - urllib3<3
-    - org.example:warehouse:2.0.0
-```
-
-Generate Python requirements:
+For example, in a copy of `testdata/databricks/bundle-renamed`, the job `analytics` has two tasks in the base and one in the `production` target:
 
 ```shell
-deplens --generate python-requirements bundle-root
-```
-
-Example output, trimmed to the generation report:
-
-```plaintext
-Generated 2 requirements files:
-  config/anything.yaml (base-analytics-ingest) -> config/anything.yaml-base-analytics-ingest.generated-requirements.txt
-  config/anything.yaml (base-analytics-no-libraries) skipped: missing dependencies
-  config/anything.yaml (target-production-analytics-ingest) -> config/anything.yaml-target-production-analytics-ingest.generated-requirements.txt
-```
-
-Generate Maven POM files:
-
-```shell
-deplens --generate maven-pom bundle-root
+deplens --generate maven-pom .
 ```
 
 Example output, trimmed to the generation report:
@@ -169,46 +190,65 @@ Generated 2 Maven POM files:
   config/anything.yaml (target-production-analytics-ingest) -> config/anything.yaml-target-production-analytics-ingest.generated-maven/pom.xml
 ```
 
-For example, an ordinary scan of two TypeScript Glue jobs reports one source:
+These libraries stop generation: Git, wheel, URL, path, custom repository, variable, requirements file, JAR, and malformed entries.
+A library that stops one format does not stop the other. For example, a malformed Maven coordinate stops `maven-pom` but not `python-requirements`.
 
-```plaintext
-jobs.ts [source-code · 3 dependencies]
-```
+## Generate from your own file
 
-Explicit generation adds one file per job without a vendor preset:
+To generate from a YAML file that no built-in detector reads, write a [custom rule](custom-rules.md) with `generate: python-requirements` and a `yaml` analyzer with `groups`.
 
-```plaintext
-Generated 2 requirements files:
-  jobs.ts (legacy) -> jobs.ts-legacy.generated-requirements.txt
-  jobs.ts (daily) -> jobs.ts-daily.generated-requirements.txt
-```
+For example, a `workflow.yaml` has a `workflows` list. Each workflow has a `name` and a list of Python requirements under `configuration.python.dependencies`.
+To write one requirements file per workflow:
 
-Python CDK sources also produce one file per matching `aws_glue.CfnJob`. When the construct ID is a static string, deplens uses it as the group name. Otherwise, it uses the call location. Aliases, multiline calls, reused argument dictionaries, duplicate IDs, and incompatible requirements remain separate. If any selected job cannot be read completely, generation fails before writing files. deplens parses source text only. It does not import or execute Python code.
+1. Save this rule as `company.yaml`:
 
-For example, two constructs named `daily` and `legacy` in `jobs.py` change the output from a normal scan with no file writes:
+   ```yaml
+   rules:
+     - id: company-workflows
+       package-type: pypi
+       form: automation-definition
+       roles: [declaration, constraint]
+       filename-regex: '^workflow\.yaml$'
+       generate: python-requirements
+       analyzer:
+         type: yaml
+         groups:
+           query: '.workflows[]'
+           name-query: '.name // $key'
+           dependencies-query: '.configuration.python.dependencies'
+   ```
 
-```plaintext
-jobs.py [source-code · 2 dependencies]
-```
+1. Run deplens with the rule:
 
-to an explicit generation report:
+   ```shell
+   deplens --extend-rules company.yaml --generate python-requirements .
+   ```
 
-```plaintext
-Generated 2 requirements files:
-  jobs.py (legacy) -> jobs.py-legacy.generated-requirements.txt
-  jobs.py (daily) -> jobs.py-daily.generated-requirements.txt
-```
-
-Example output changes from an ordinary scan:
-
-```plaintext
-workflow.yaml [automation-definition · 2 dependencies]
-```
-
-to an explicit generation report:
+Example output, trimmed to the generation report:
 
 ```plaintext
 Generated 2 requirements files:
   workflow.yaml (daily) -> workflow.yaml-daily.generated-requirements.txt
   workflow.yaml (legacy) -> workflow.yaml-legacy.generated-requirements.txt
 ```
+
+For the `groups` keys, see [yaml](analyzer-types.md#yaml).
+The rule reads each entry as a Python requirement, so `maven-pom` does not work here.
+
+## Related topics
+
+- [Generation fields](json-output.md#generation-fields), for the `generation` object in JSON output
+- [Custom rules](custom-rules.md)
+
+## Troubleshooting
+
+### `error: generated destination already exists: <file>`
+
+An earlier run wrote this file. To replace it, add `--overwrite-generated`. See [Generate files again](#generate-files-again).
+
+### `error: cannot generate from <source> (<detector>) group at <group>: ...`
+
+A group has a declaration that deplens cannot write, for example a `file:` directive in `setup.cfg`.
+The message ends with the declaration.
+To fix it, write the dependency as a plain requirement, such as `requests>=2.31`.
+The section for your source lists the declarations that stop generation.

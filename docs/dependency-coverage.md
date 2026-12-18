@@ -1,19 +1,90 @@
 # Dependency coverage
 
-deplens detects the kinds of files in the table below. It reports only files that match a row and skips all other files without a message. To report another file, write a custom rule; see [Report a file that no built-in detector matches](custom-rules.md#report-a-file-that-no-built-in-detector-matches).
+deplens reports only the files that a built-in detector matches, and skips all other files without a message.
+The [built-in detectors](#built-in-detectors) table lists every detector and how much deplens gets from the files it matches.
+To report a file that no detector matches, see [Report a file that deplens skips](custom-rules.md#report-a-file-that-deplens-skips).
+For where detection fits in a scan, see [How a scan works](how-a-scan-works.md#detect-dependency-sources).
 
-This inventory is derived from `internal/analyze/default_rules.yaml`. It describes the 198 built-in dependency-source detectors using source forms, roles, analyzers, and derived capabilities. Of these, 151 have content analyzers. The other 47 have no analyzer, so deplens does not extract dependency references from them; see [Analysis states](json-output.md#analysis-states). The YAML file remains the source of truth for selectors and analyzer configuration.
+## Check which detector reports your file
 
-The Capabilities column lists what each detector does:
+Prerequisites:
 
-- `select`: picks candidate files by `filename-regex` or `path-glob`. Every detector selects.
-- `recognize`: an analyzer reads the content and confirms that the file is this kind of source. When it does not, the next detector in rule order can match the file.
-- `assess-presence`: the analyzer reports whether the source has dependency references, without extracting them. In a custom rule, the `exists`, `exists-any`, and `table-exists-any` keys do this; see [Analyzer types](analyzer-types.md).
-- `extract`: the analyzer returns dependency references.
-- `normalize`: the references have fields beyond `raw`, for example `name` and `version`.
-- `relate`: the analyzer sets `relationship` on references when the source establishes it.
+- deplens is installed. See [Install](../README.md#install).
+- `jq` is installed.
 
-For what each analyzer reads and where extraction stops, see [Scan and extraction notes](extraction-notes.md).
+To check your repository:
+
+1. List each dependency source with the detector that reported it:
+
+   ```shell
+   deplens --json . | jq -r '.sources[] | "\(.path)  \(.detector)"'
+   ```
+
+   Example output:
+
+   ```plaintext
+   Dockerfile  docker-dockerfile
+   package.json  js
+   ```
+
+1. Find the detector ID in the [built-in detectors](#built-in-detectors) table to see what deplens gets from the file.
+
+If your file is not in the output, no detector matches it, or no detector recognizes its content.
+To see which file names or paths a detector matches, read its `filename-regex` or `path-glob` in [`default_rules.yaml`](../internal/analyze/default_rules.yaml).
+
+## Files that deplens does not read
+
+deplens skips these folders at any depth below the scan root: `.git`, `node_modules`, `.venv`, `venv`, `vendor`, `.tox`, `.mypy_cache`, and `.pytest_cache`.
+
+To choose the folders yourself, pass `--ignore` with a comma-separated list of folder names:
+
+```shell
+deplens --ignore .git,node_modules,build .
+```
+
+The list replaces the defaults.
+In this example, deplens skips `build` but reads `.venv` again. Example output, trimmed:
+
+```plaintext
+.venv/lib/package.json [manifest · 1 dependency]
+app/package.json [manifest · 1 dependency]
+```
+
+To keep a default, repeat it in the list.
+`--ignore` matches folder names, not paths. For example, `--ignore sub/foo` skips nothing.
+
+deplens reads regular files, and symbolic links to regular files.
+
+- It skips named pipes, sockets, and devices, and symbolic links to them.
+- It does not follow a symbolic link to a directory.
+- It reports a symbolic link to a regular file at the path of the link.
+- A broken symbolic link that a detector matches gives a `source-read-failed` error when deplens reads the file.
+  A detector without an analyzer does not read the file, so the broken link shows as `identified only`.
+  The exceptions are `.yarnrc.yml` and `pnpm-workspace.yaml`, which deplens reads for checks.
+- A `CODEOWNERS` file must be a regular file. A symbolic link gives `codeowners-read-failed` in the `dependency-source-codeowners-missing` check.
+
+## Capabilities
+
+The Capabilities column of the table says how much deplens gets from the files that a detector matches.
+
+| Capability | What deplens does | What you see |
+| --- | --- | --- |
+| `select` | Picks files by name or path. Every detector selects. A detector that only selects does not read the file. | `identified only` in the report |
+| `recognize` | Reads the file and confirms that it is this kind of source. When it is not, the next detector in rule order can match the file. | Nothing extra |
+| `assess-presence` | Tells whether the file has dependency references, without listing them. | `references present, not extracted` or `no dependency references` |
+| `extract` | Lists the dependency references. | `<n> dependencies`, and the list |
+| `normalize` | Splits each reference into fields beyond its raw text, for example `name` and `version`. | The fields in [JSON output](dependency-reference.md) |
+| `relate` | Sets how each dependency relates to the project, for example `direct`, when the file shows it. | The `relationship` field in JSON output |
+
+In a custom rule, the `exists`, `exists-any`, and `table-exists-any` analyzer keys assess presence. See [Analyzer types](analyzer-types.md).
+For what deplens reads from each file, see the [file format pages](README.md#check-what-deplens-reads-from-your-files).
+
+## Built-in detectors
+
+Rows are grouped by ecosystem, and most detector IDs start with it, for example `python-` or `js-`. Detectors run in the order of `default_rules.yaml`, not the order of this table.
+The Capabilities column is written by hand from what each analyzer does.
+`unity-packages-manifest` and `unity-packages-lock` find `Packages/manifest.json` and `Packages/packages-lock.json` only at the top of the scanned folder.
+To report them, scan the Unity project folder itself.
 
 | Detector ID | Form | Roles | Analyzer | Capabilities |
 | --- | --- | --- | --- | --- |
@@ -216,16 +287,10 @@ For what each analyzer reads and where extraction stops, see [Scan and extractio
 | `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize, relate |
 | `python.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `python` | select, recognize, extract, normalize, relate |
 
-Gradle version catalogs normalize version strings. Rich version tables retain their fields in `raw` and `attributes` with partial extraction; they do not produce a shared version constraint or VERS.
+## Related topics
 
-deplens reads Maven names and exact versions from the component records in `gradle/verification-metadata.xml`. Each component contributes one reference across its artifacts and checksums. Trust rules apply only to verification configuration.
-
-Gradle builds can have both a project lockfile (`gradle.lockfile`) and a buildscript lockfile (`buildscript-gradle.lockfile`). deplens extracts dependencies from both and lists each local lockfile on the build definition. It skips the `empty=` entry, which lists configurations with no locked dependencies.
-
-The `julia-manifest` analyzer extracts package names, optional selected versions,
-and UUIDs from legacy `[[Package]]` and modern `[[deps.Package]]` records.
-Scalar manifest metadata, ordinary tables, and array records without a package
-UUID do not produce dependency references. It does not infer origin, scope,
-or direct versus transitive relationships.
-
-For the lockfile versions deplens reads, see [Lockfile version compatibility](lockfile-version-compatibility.md).
+- [File formats](README.md#check-what-deplens-reads-from-your-files), for what deplens reads from each file
+- [Lockfile version compatibility](lockfile-version-compatibility.md), for the lockfile versions deplens reads
+- [Analysis states](json-output.md#analysis-states), for the labels in the report
+- [Custom rules](custom-rules.md), to report a file that no detector matches
+- [Coverage presets](coverage-presets.md), to hide the detectors that your scanner covers

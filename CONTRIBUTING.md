@@ -38,7 +38,7 @@ make vet
 To run one test, give its package and name:
 
 ```shell
-make test-single PKG=./internal/analyze/ TEST=TestGoMod
+make test-single PKG=./internal/analyze/ TEST=TestGoModReplacementTargets
 ```
 
 CI runs `go vet ./...`, `go test ./...`, and `govulncheck` on every pull request.
@@ -66,29 +66,42 @@ If the format needs its own extraction logic, write an analyzer:
 
 1. In `internal/analyze/<name>.go`, add a configuration type with YAML tags, an analyzer type that implements `sourceAnalyzer`, and a constructor.
    The constructor validates the configuration before scanning starts.
+   For what `Analyze` returns in each case, see [Scanner and analyzers](ARCHITECTURE.md#scanner-and-analyzers).
 1. In `compileSourceAnalyzer` in `internal/analyze/parser_factory.go`, register the analyzer type.
 1. In `internal/analyze/default_rules.yaml`, add a rule with `id`, `form`, `roles`, a selector, and the new `analyzer.type`.
 
 For both kinds of detector:
 
+1. In `default_rules.yaml`, put the rule before any broader rule that matches the same files.
+   Detectors run in file order, and the first analyzer that recognizes a file, or fails on it, takes it.
+   For example, `github-actions-workflow` comes first, so it takes `.github/workflows/package.yaml`.
+   `haskell-package-yaml` takes every other `package.yaml`.
 1. Add fixture files under `testdata/<ecosystem>/`.
 1. Add unit tests in `internal/analyze/<name>_test.go` and scan tests in `internal/analyze/<name>_scan_test.go`.
 1. In [`docs/dependency-coverage.md`](docs/dependency-coverage.md), add a row for the detector with its capabilities.
+1. If [`docs/formats/`](docs/README.md#check-what-deplens-reads-from-your-files) has a page for the ecosystem, add a row there for each file the detector reads.
+1. If the analyzer checks a lockfile format version, add a row to [Supported versions and upstream evidence](docs/lockfile-version-compatibility.md#supported-versions-and-upstream-evidence).
 1. In [`docs/dependency-reference.md`](docs/dependency-reference.md), document any new or changed dependency fields.
 1. Run `make test`.
 
-For how a scan calls analyzers, see [ARCHITECTURE.md](ARCHITECTURE.md).
+For the full order of a scan, see [Scan flow](ARCHITECTURE.md#scan-flow).
 
 ## Document a change
 
-User docs live directly in `docs/`, one page per feature. Other material goes in a subfolder by kind:
+Docs describe deplens as it works now.
+User docs live directly in `docs/`, one page per feature, and file format pages live in `docs/formats/`.
+Add each new user page to the index in [`docs/README.md`](docs/README.md).
+Other material goes in these places:
 
 | Content | Location |
 | --- | --- |
-| Designs that are not implemented yet | `docs/design/` |
-| Research, such as vendor coverage reports | `docs/research/` |
-| Evidence that a change works on real repositories | `docs/verification/` |
-| Performance measurements | `docs/benchmarks/` |
+| Plans, designs, and proposals for work that is not built yet | An issue in the [issue tracker](https://github.com/ferretsecurity/deplens/issues) |
+| Decisions that are hard to reverse, and why | [`docs/adr/`](docs/adr/) |
+| Research findings | [`docs/research/`](docs/research/) |
+| Evidence that a change worked | [`docs/verification/`](docs/verification/) |
+
+Keep a research or verification record only while the feature it is about still exists.
+Research for work that is not built yet goes in the issue for that work.
 
 Update `README.md` only when a change affects why someone would use deplens, how they install it, or how they run their first scan.
 

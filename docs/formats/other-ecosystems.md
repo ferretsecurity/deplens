@@ -1,0 +1,194 @@
+# Ruby, .NET, Haskell, Elixir, Julia, and Buf
+
+deplens reads these Ruby, .NET, Haskell, Elixir, Julia, and Buf files.
+For the fields of each dependency, see [Dependency reference](../dependency-reference.md).
+For the files of other ecosystems, see [Dependency coverage](../dependency-coverage.md).
+
+`identified only` means that deplens found the file but does not read it.
+
+## Ruby
+
+| File | Detector | What deplens reports |
+|------|----------|----------------------|
+| `Gemfile` | `ruby-gemfile` | Each `gem`, with its version constraint. |
+| `Gemfile.lock`, `Gemfile.next.lock` | `ruby-gemfile-lock` | Each gem, with its locked version. See [Gemfile.lock](#gemfilelock). |
+| `*.gemspec` | `ruby-gemspec` | Each `add_dependency`, `add_runtime_dependency`, and `add_development_dependency`, with its version constraint. |
+| `gemfiles/*.gemfile` | `ruby-appraisal` | The file only, as `identified only`. |
+
+### Gemfile.lock
+
+deplens reads `Gemfile.lock` and `Gemfile.next.lock` as two sources, each at its own path.
+Each spec is one dependency with its version in `version`.
+A gem in the `DEPENDENCIES` list has `relationship: "direct"`, and the other gems have `relationship: "transitive"`.
+
+A spec can have a platform suffix.
+For example, `ffi (1.17.4-x86_64-linux-gnu)` gives:
+
+- `raw`: `ffi@1.17.4-x86_64-linux-gnu`
+- `version`: `1.17.4`
+- `attributes.platform`: `x86_64-linux-gnu`
+
+Each platform of a gem is a separate dependency.
+deplens reports every platform in the specs, whatever the `PLATFORMS` list says.
+
+## .NET
+
+| File | Detector | What deplens reports |
+|------|----------|----------------------|
+| `*.csproj`, `*.fsproj`, `*.vbproj` | `dotnet-csproj`, `dotnet-fsproj`, `dotnet-vbproj` | Each `PackageReference`, with its version constraint. See [MSBuild files](#msbuild-files). |
+| `Directory.Build.props`, `Directory.Build.targets` | `dotnet-directory-build` | Each `PackageReference`, with its version constraint. |
+| `Directory.Packages.props` | `dotnet-directory-packages-props` | Each `PackageVersion` and `PackageReference`, with its version constraint. |
+| `packages.config` | `dotnet-packages-config` | Each `package`, with its version. |
+| `packages.lock.json` | `dotnet-packages-lock` | Each package of each target framework, with its locked version. |
+| `*.deps.json` | `dotnet-deps-json` | Each package library, with its version. See [deps.json](#depsjson). |
+| `paket.dependencies` | `dotnet-paket-dependencies` | Each `nuget`, `clitool`, `git`, `github`, `gist`, and `http` line of each group. |
+| `paket.lock` | `dotnet-paket-lock` | Each package of each group, with its locked version. |
+| `paket.references` | `dotnet-paket-references` | Each package name of each group. |
+| `.config/dotnet-tools.json` | `dotnet-tools-manifest` | The file only, as `identified only`. |
+
+### MSBuild files
+
+deplens reads `PackageReference` items in project files, `Directory.Build.props`, `Directory.Build.targets`, and `Directory.Packages.props`.
+In `Directory.Packages.props`, it also reads `PackageVersion` items.
+It reads items in every `ItemGroup`, also inside `Choose` branches and `Target` elements.
+It skips `Reference` items.
+
+- `source_group` is the element name, `PackageReference` or `PackageVersion`.
+- An `Include` item has `relationship: "direct"`.
+- An `Update` item has `relationship: "inconclusive"` and `attributes.item_operation: "Update"`.
+- A `PackageVersion` item has `relationship: "inconclusive"`.
+- The version is in `version_constraint`, as written, such as the range `[2.1.0,3.0.0)`.
+
+deplens replaces a property, such as `$(LoggingVersion)`, with its value when the same file sets the property without a condition.
+Any other property gives a `dependency-extraction-incomplete` warning, and `version_constraint` keeps the property text.
+
+A condition on the item, or on an element around it below `Project`, is in `attributes.condition`.
+A condition on a child `Version` or `VersionOverride` element is in `attributes.version_condition`.
+Each version with its condition is a separate dependency.
+For example:
+
+```xml
+<PackageReference Include="D">
+  <Version Condition="'$(TF)'=='net8.0'">8.0.0</Version>
+  <Version Condition="'$(TF)'=='net9.0'">9.0.0</Version>
+</PackageReference>
+```
+
+gives `D@8.0.0` and `D@9.0.0`, each with its condition.
+
+deplens does not import other files, run targets, or apply `Remove` items.
+It does not choose the version that MSBuild uses.
+
+### deps.json
+
+deplens reads a `*.deps.json` file only when `runtimeTarget.name` names an entry in `targets`.
+Otherwise, deplens does not report the file.
+
+Each `libraries` entry with `type: "package"` is one dependency with `source_group: "libraries"`.
+For the key `Newtonsoft.Json/13.0.3`, `raw` is the key, `name` is `Newtonsoft.Json`, and `version` is `13.0.3`.
+A key without a package ID and an exact version gives a `dependency-extraction-incomplete` warning.
+
+An entry with `type: "project"` goes in the `projects` list of the source.
+See [Project identities](../dependency-reference.md#project-identities).
+deplens skips entries with other types, such as `reference`.
+
+## Haskell
+
+| File | Detector | What deplens reports |
+|------|----------|----------------------|
+| `*.cabal` | `haskell-cabal` | Each `build-depends` entry of each component, with its version constraint. |
+| `package.yaml` | `haskell-package-yaml` | Each `dependencies` entry of the package and of each component, with its version constraint. |
+| `stack.yaml` | `haskell-stack` | Each `extra-deps` entry, with its version constraint. |
+| `stack.yaml.lock` | `haskell-stack-lock` | Each package, with its locked version. See [stack.yaml.lock](#stackyamllock). |
+| `cabal.project.freeze` | `haskell-cabal-project-freeze` | Each `constraints` entry, with its version. |
+| `cabal.project` | `haskell-cabal-project` | The file only, as `identified only`. |
+
+### stack.yaml.lock
+
+Each Hackage entry in `packages[].original.hackage` is one dependency, with `relationship: "inconclusive"`.
+deplens takes the name and the version from the coordinate.
+
+For `name-version@sha256:<digest>,<size>`, `raw` is the full coordinate and `version` is the version only.
+The digest must have 64 hexadecimal digits, and the size must be a decimal number.
+Any other coordinate gives a `dependency-extraction-incomplete` warning.
+
+## Elixir
+
+| File | Detector | What deplens reports |
+|------|----------|----------------------|
+| `mix.exs` | `elixir-mix` | Each entry in `deps`, with its version constraint. |
+| `mix.lock` | `elixir-mix-lock` | Each Hex and Git entry, with its locked version. See [mix.lock](#mixlock). |
+
+### mix.lock
+
+deplens reads the map that Mix writes, with quoted keys such as `"plug": {...}`.
+It does not run Elixir code.
+
+Each entry is one dependency.
+`raw` is `name@version`, and there is no version constraint or scope.
+The relationship is `inconclusive`, because the lockfile does not say which dependencies are direct.
+
+| Entry | `name` | `version` | Other fields |
+|-------|--------|-----------|--------------|
+| `:hex` | The package name in the entry, which can differ from the key | The locked version | `package_type: "hex"`, `origin_kind: "registry"` |
+| `:git` | The key | The locked commit | `origin_kind: "git"`, `attributes.source_url`, `attributes.source_ref`, `attributes.source_ref_kind: "revision"`, no `package_type` |
+
+deplens does not report the requirements inside an entry, checksums, or Git checkout options.
+
+An empty map has no dependencies.
+An entry of another type, such as `:path`, gives a `dependency-extraction-incomplete` warning.
+So does an expression, or a string with `#{...}` interpolation or a backslash escape.
+The other entries are still reported.
+A map with a missing or broken delimiter fails.
+
+## Julia
+
+| File | Detector | What deplens reports |
+|------|----------|----------------------|
+| `Project.toml` | `julia-project` | Each `[deps]` and `[extras]` entry, with its `[compat]` version constraint. |
+| `Manifest.toml` | `julia-manifest` | Each package, with its version. See [Manifest.toml](#manifesttoml). |
+
+### Manifest.toml
+
+deplens reads `[[Package]]` records of the old format and `[[deps.Package]]` records of the new format.
+Each record with a `uuid` is one dependency, with its UUID in `attributes.uuid` and its version, if any, in `version`.
+`source_group` is the record name, such as `JSON` or `deps.JSON`.
+`raw` is `name@version`, or `name` for a record without a version, such as a standard library.
+
+deplens skips other keys and tables, also the extension and weak dependency tables inside a record.
+It does not set the origin, the scope, or the relationship.
+
+## Buf
+
+| File | Detector | What deplens reports |
+|------|----------|----------------------|
+| `buf.yaml` | `buf` | Each `deps` entry and each `modules` path. See [buf.yaml](#bufyaml). |
+| `buf.lock` | `buf-lock` | Each dependency, with its locked commit. |
+
+### buf.yaml
+
+deplens reads `buf.yaml` versions `v1beta1`, `v1`, and `v2`.
+
+| Field | `source_group` | `origin_kind` | `relationship` |
+|-------|----------------|---------------|----------------|
+| `deps` | `deps` | `registry` | `direct` |
+| `modules[].path` | `modules` | `workspace` | `inconclusive` |
+
+The `build.roots` of `v1beta1` are import paths, not dependencies.
+See the [Buf `v1beta1` configuration reference](https://buf.build/docs/configuration/v1beta1/buf-yaml/#roots).
+
+The `version` sets what deplens reports:
+
+| `buf.yaml` | Result |
+|------------|--------|
+| A supported version, with no `deps` or `modules` | No dependencies. |
+| Another version, such as `v3`, with references that deplens can read | The references, `partial`, and an `unsupported-manifest-version` warning. |
+| Another version, with no references that deplens can read, such as empty `deps` or `imports` | `identified only`, and an `unsupported-manifest-version` warning. |
+| No `version` | Nothing. deplens does not report the file. |
+| YAML that does not parse, or a field of the wrong type | `analysis failed`, and a `source-analysis-failed` error. |
+
+## Related topics
+
+- [Dependency reference](../dependency-reference.md), for the fields of each dependency
+- [Dependency coverage](../dependency-coverage.md), for every built-in detector
+- [Lockfile version compatibility](../lockfile-version-compatibility.md), for lockfile versions that deplens supports

@@ -1,4 +1,4 @@
-# Dependency visibility
+# Glossary
 
 deplens describes dependency sources in a source tree and gaps in how another tool analyzes them.
 This glossary defines the terms that rules, Go APIs, JSON, CLI text, tests, and documentation use.
@@ -26,6 +26,7 @@ _Avoid_: Parser
 
 **Dependency reference**:
 One dependency value obtained from a **dependency source**.
+User docs and counts such as `3 dependencies` call it a *dependency* for short.
 Its `raw` field keeps a source-facing representation for display and traceability, and the [dependency reference specification](docs/dependency-reference.md) defines the other fields.
 
 **Project identity**:
@@ -145,33 +146,3 @@ How far the **analyzer** extracted the **dependency references** of a source:
 - `failed`: analysis failed and no usable references were returned.
 
 Only these **presence** and **extraction** pairs are valid: `unknown`/`unsupported`, `unknown`/`failed`, `absent`/`unsupported`, `absent`/`complete`, `present`/`unsupported`, `present`/`complete`, and `present`/`partial`.
-
-### Dependency fields
-
-The [dependency reference specification](docs/dependency-reference.md) is the complete reference for these fields.
-
-**`version`**:
-The selected version or revision of a **dependency reference**, usually from a lockfile.
-_Avoid_: `resolved_version`
-
-**`version_constraint`**:
-A declaration range or exact declaration specifier from the source.
-
-**`source_group`**:
-The logical section or group of the source, such as `dependencies`, `devDependencies`, or `project.optional-dependencies.dev`.
-
-**`origin_kind`**:
-How a dependency is obtained: `registry`, `git`, `path`, `url`, or `workspace`.
-
-**`relationship`**:
-Whether a **dependency reference** is `direct`, `transitive`, or `inconclusive`.
-
-**`scope`**:
-The dependency scope, when known: `runtime`, `development`, `test`, `build`, or `optional`.
-
-### CLI
-
-**`--show-without-dependencies`**:
-The CLI flag that adds **dependency sources** whose **presence** is `absent` to the detailed human-readable output.
-It does not change the scan or the JSON output.
-**Dependency sources** with **project identities** appear in that output without the flag.

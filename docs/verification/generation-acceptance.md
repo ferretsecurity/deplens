@@ -1,10 +1,10 @@
 # Generated requirements acceptance
 
-The runs below show which files from the [generated requirements CI recipe](../generated-requirements-vendor-ci.md) Socket and Snyk ingested, with which CLI versions, and which checks did not run.
+The runs below show which files from the [generated requirements acceptance procedure](generation-acceptance-procedure.md) Socket and Snyk ingested, with which CLI versions, and which checks did not run.
 
 ## Six-file vendor acceptance
 
-On 2026-09-21, generation was exercised locally from a fresh temporary copy with Go 1.25.6. It produced the six paths in [the recipe](../generated-requirements-vendor-ci.md#generate-and-select-files) and two structured zero-output outcomes. Normal Go tests and vet remained offline.
+On 2026-09-21, generation was exercised locally from a fresh temporary copy with Go 1.25.6. It produced the six paths in [the recipe](generation-acceptance-procedure.md#generate-and-select-files) and two structured zero-output outcomes. Normal Go tests and vet remained offline.
 
 Live ingestion passed with Snyk CLI 1.1300.0 and Socket CLI 1.1.176:
 

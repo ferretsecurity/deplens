@@ -1,6 +1,6 @@
 # Maintainers
 
-These people maintain deplens. Both maintainers share responsibility for every area, and either can review a pull request.
+These people maintain deplens. The maintainers share responsibility for every area, and any maintainer can review a pull request.
 
 | Name | GitHub |
 |------|--------|

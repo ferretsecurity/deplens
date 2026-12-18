@@ -2,6 +2,7 @@
 
 With `--json`, deplens prints the whole scan as one JSON document: the dependency sources it found, their dependencies, the check runs, and the findings.
 Use it when a script or another tool reads the result. To pick values out of it, see [Process the output](#process-the-output).
+For where the report fits in a scan, see [How a scan works](how-a-scan-works.md#print-the-report).
 
 ```shell
 deplens --json testdata/findings/npm-missing
@@ -55,7 +56,7 @@ To list the name of every dependency:
    jq -r '.sources[].dependencies[]?.name' scan.json
    ```
 
-Example output:
+The project declares one dependency, so the command prints one name:
 
 ```plaintext
 express
@@ -84,7 +85,7 @@ The `package_type` values are listed in [Package types](dependency-reference.md#
 | `schema_version` | number | The version of this format. It is `1`. |
 | `root` | string | The absolute path of the scanned directory. |
 | `sources` | array | One object per dependency source. See [Source fields](#source-fields). |
-| `check_runs` | array | One object per check and project root. See [Checks](checks.md#finding-fields). |
+| `check_runs` | array | One object per check and project root. See [Check runs](checks.md#check-runs). |
 | `findings` | array | One object per problem a check found. See [Checks](checks.md#finding-fields). |
 | `generation` | object | Present only with `--generate`. See [Generation fields](#generation-fields). |
 
@@ -104,7 +105,13 @@ The `package_type` values are listed in [Package types](dependency-reference.md#
 | `dependencies` | array | The dependency references. Omitted when empty. See the [dependency reference](dependency-reference.md). |
 | `diagnostics` | array | Problems found while reading the source. Omitted when empty. See [Diagnostics](#diagnostics). |
 
-In `lockfiles`, an empty array means deplens found no candidate lockfile for a supported manifest. `null` means deplens established no mapping for this source. The mapping includes competing lockfiles and supported workspace relationships. It does not identify the package manager a build uses, or prove that a shared lockfile resolves every member dependency.
+In `lockfiles`:
+
+- `[]` means deplens maps lockfiles for this manifest, and found none.
+- `null` means deplens does not map lockfiles for this source, for example a lockfile itself.
+- A list can have more than one lockfile. For example, a `package.json` with both `package-lock.json` and `yarn.lock` beside it lists both. A workspace member lists the shared workspace lockfile.
+
+The list does not say which package manager the build uses. It does not prove that a shared lockfile resolves every dependency of a member.
 
 JSON lists every source, including sources with presence `absent`. Human output hides those, except sources with `projects`, unless you add `--show-without-dependencies`.
 
@@ -185,22 +192,22 @@ Each diagnostic has these fields:
 
 Codes marked "warning or error" are `warning` when the analyzer extracted some references (extraction `partial`), and `error` when it extracted none (extraction `failed`).
 
-| Code | Severity | Cause |
-|------|----------|-------|
-| `source-read-failed` | error | deplens cannot open the file, for example because of a missing permission or a link to a missing file. |
-| `source-analysis-failed` | error | The analyzer cannot parse the file, for example malformed JSON. |
-| `dependency-extraction-incomplete` | warning | The analyzer skipped part of the file. Examples: a variable or unknown option in an install command, an unresolved Gradle catalog alias, a missing local parent POM. See [Scan and extraction notes](extraction-notes.md). |
-| `included-requirement-unreadable` | warning or error | A file that a requirements file includes with `-r` cannot be read. |
-| `unsupported-python-requirement` | warning | A requirements line has a syntax that deplens cannot classify. The reference keeps only `raw`. |
-| `unsupported-lockfile-version` | warning | A lockfile declares a format version that deplens does not support. See [Lockfile version compatibility](lockfile-version-compatibility.md). |
-| `unsupported-manifest-version` | warning | A `buf.yaml` declares a version other than `v1beta1`, `v1`, or `v2`. |
-| `python-pyproject-incomplete` | warning or error | `pyproject.toml` has a `project.dynamic` value that deplens cannot follow. |
-| `python-call-incomplete` | warning or error | A `setup()` call uses a value that is not a literal, for example `install_requires=requirements`. |
-| `javascript-catalog-unresolved` | warning | deplens cannot resolve a `catalog:` reference in `package.json`, for example because no catalog configuration owns the manifest. |
-| `python-cdk-incomplete` | warning or error | A Python CDK Glue job declares its Python modules with a value that deplens cannot read statically. |
-| `typescript-cdk-incomplete` | warning or error | A TypeScript CDK Glue job declares its Python modules with a value that deplens cannot read statically. |
-| `terraform-glue-incomplete` | warning or error | A Terraform Glue job declares its Python modules with a value that deplens cannot evaluate statically, for example a variable. |
-| `databricks-bundle-incomplete` | warning or error | A Databricks bundle job, task, or library is malformed or unsupported, for example an empty `pypi.package`. |
+| Code | Severity | Cause | What to do |
+|------|----------|-------|------------|
+| `source-read-failed` | error | deplens cannot open the file, for example because of a missing permission or a link to a missing file. | Fix the permission or the link, then scan again. |
+| `source-analysis-failed` | error | The analyzer cannot parse the file, for example malformed JSON. | Fix the syntax error that the message names. |
+| `dependency-extraction-incomplete` | warning | The analyzer skipped part of the file. Examples: a variable or unknown option in an install command, an unresolved Gradle catalog alias, a missing local parent POM. See the format page of the file in the [docs index](README.md#check-what-deplens-reads-from-your-files). | Read the part of the file that the message names. Add the missing file, if any. |
+| `included-requirement-unreadable` | warning or error | A file that a requirements file includes with `-r` cannot be read, or the includes form a loop. | Add the included file, fix its path, or remove the loop. |
+| `unsupported-python-requirement` | warning | A requirements line has a syntax that deplens cannot classify. The reference keeps only `raw`. | Read the `raw` text of the reference. |
+| `unsupported-lockfile-version` | warning | A lockfile declares a format version that deplens does not support. See [Lockfile version compatibility](lockfile-version-compatibility.md). | Use a lockfile version from that page, or read the lockfile with another tool. |
+| `unsupported-manifest-version` | warning | A `buf.yaml` declares a version other than `v1beta1`, `v1`, or `v2`. | Use one of those versions. |
+| `python-pyproject-incomplete` | warning or error | `pyproject.toml` has a `project.dynamic` value that deplens cannot follow. | Read the file that the dynamic value points to. |
+| `python-call-incomplete` | warning or error | A `setup()` call uses a value that is not a literal, for example `install_requires=requirements`. | Read the code that builds the value, or write the list as a literal. |
+| `javascript-catalog-unresolved` | warning | deplens cannot resolve a `catalog:` reference in `package.json`, for example because no catalog configuration owns the manifest. | Check that the workspace catalog configuration is in the scan and defines the entry. |
+| `python-cdk-incomplete` | warning or error | A Python CDK Glue job declares its Python modules with a value that deplens cannot read statically. | Read the code that builds the value, or write the modules as a literal. |
+| `typescript-cdk-incomplete` | warning or error | A TypeScript CDK Glue job declares its Python modules with a value that deplens cannot read statically. | Read the code that builds the value, or write the modules as a literal. |
+| `terraform-glue-incomplete` | warning or error | A Terraform Glue job declares its Python modules with a value that deplens cannot evaluate statically, for example a variable. | Read the variable value, or write the modules as a literal. |
+| `databricks-bundle-incomplete` | warning or error | A Databricks bundle job, task, or library is malformed or unsupported, for example an empty `pypi.package`. | Fix the entry that the message names. |
 
 ## Generation fields
 
@@ -222,6 +229,14 @@ With `--generate`, the `generation` object reports what deplens wrote:
 | `1` | An error stopped deplens, for example an invalid flag, an invalid rule file, an unknown detector or check ID, a directory that cannot be scanned, or a generation error. |
 
 The exit status is the same with and without `--json`.
+
+To fail a CI job when deplens reports a finding, test the `findings` array:
+
+```shell
+deplens --json . | jq -e '.findings | length == 0'
+```
+
+`jq -e` exits with status `1` when the scan has findings, and `0` when it has none.
 
 ## Schema stability
 

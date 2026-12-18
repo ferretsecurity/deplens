@@ -20,7 +20,7 @@ internal/render
 
 ### Scan flow
 
-For each regular file under the scan root:
+For each regular file under the scan root, outside ignored directories:
 
 1. Normalize its root-relative path to `/` separators.
 1. Evaluate detectors in configured order.
@@ -28,16 +28,17 @@ For each regular file under the scan root:
 1. If the detector has no analyzer, return an identified source with `unknown` presence and `unsupported` extraction.
 1. Otherwise, read the file once and call `sourceAnalyzer.Analyze`.
 1. Continue to later detectors when an analyzer does not recognize the content.
-1. On recognition, apply the rule's default package type, derive VERS where supported, and return the first result.
-1. Convert file-read or total analyzer errors to `unknown` + `failed` with an error diagnostic.
+1. On recognition, apply the rule's default package type, derive the [`vers`](docs/dependency-reference.md#vers-normalization) field where supported, and return the first result.
+1. Convert file read errors and analyzer errors to `unknown` + `failed` with an error diagnostic.
+
+After the walk:
+
 1. Sort source results by path, then detector ID.
-1. Build ecosystem-specific project and workspace ownership from the immutable source set and normalized paths.
+1. Build ecosystem-specific project and workspace ownership from the sorted sources and their paths.
    Resolve used JavaScript catalog references through their owning workspace or project configuration before policy evaluation, including scans without checks.
 1. Parse evaluator-specific policy inputs into repository facts.
 1. Evaluate configured checks in stable check-ID order, then sort check runs and findings by project root and check ID.
 1. When the caller requests generation, plan and validate every selected group before writing any output.
-
-Ignored directory names are skipped during traversal.
 
 ## Code map
 
@@ -65,19 +66,17 @@ To add a detector or analyzer, follow [CONTRIBUTING.md](CONTRIBUTING.md#add-a-de
 
 #### Repository relationships and checks
 
-Each evaluator registration connects configuration, prerequisite detectors, affected project roots, and check execution. The compiled evaluator handles disabled-detector skips before it evaluates repository evidence. The runner collects and sorts the results.
+Checks run after the walk, because one analyzer sees only one file.
 
-Missing-file and ownership checks run after traversal because a file-local analyzer cannot observe repository-wide policy. JavaScript package workspaces, pnpm workspaces, uv workspaces, and Cargo workspaces attach member manifests to explicit owners. A lockfile only satisfies the compatible owning project; directory ancestry by itself is insufficient.
+`checkEvaluators` in `checks.go` maps each evaluator type to its constructor. An evaluator names the detectors it needs and the project roots it checks. When one of those detectors is turned off, the evaluator returns `skipped` runs instead of checking.
 
-Generic source recognition remains separate from policy input collection. When the uv evaluator is configured, the scanner keeps `pyproject.toml` content from its single read. The evaluator parses it into uv facts, even if dependency queries did not recognize it as a dependency source. When dependency sources exist, the evaluator reads regular-file CODEOWNERS candidates directly from their standard root-relative locations. Directory-ignore settings then affect source discovery without disabling repository ownership policy.
+JavaScript, pnpm, uv, and Cargo workspaces attach their member manifests to the project that owns them. A lockfile satisfies a check only for a compatible project that owns it. A lockfile in a parent directory is not enough.
 
-A finding subject contains only its normalized `project_root`; concrete manifest anchors live in `locations`.
+The scanner also collects inputs for checks that detectors do not need. It keeps the content of every `pyproject.toml` from its single read, and `findings.go` parses uv projects from it, even when no detector recognized the file. The CODEOWNERS evaluator reads regular CODEOWNERS files from their standard locations, so ignored directories do not hide them. It reads them only when the scan found dependency sources.
 
 #### Generation
 
-Generation is an optional phase after scanning and checks. The CLI accepts the `python-requirements` and `maven-pom` formats. A source is eligible when its rule opts in with `generate: python-requirements`, or when its analyzer marks groups with the requested format. The Databricks bundle analyzer marks its Maven groups this way. Generation ignores other sources and turns each `ready` group into one requirements file or one `pom.xml`. `missing` and `empty` groups remain successful structured outcomes without paths.
-
-The INI analyzer supplies one independent group per configured key. The built-in `python-setup-cfg` rule selects runtime `options.install_requires`, build `options.setup_requires`, and one `options.extras_require.<key>` group per optional extra. Groups preserve only that key's declarations, without merging runtime into extras. Exact keys and an absent or empty wildcard section provide zero-output outcomes. Group diagnostics validate all selected text for export, including unsupported entries omitted by ordinary INI extraction. This keeps generation strict without changing ordinary extraction semantics.
+Generation is an optional phase after scanning and checks. A source is eligible when its rule sets `generate`, or when its analyzer marks groups with the requested format. For example, the Databricks bundle analyzer marks its Maven groups. For which sources can generate and what each file holds, see [Generate dependency sources](docs/generation.md).
 
 The generator performs a full preflight before its first write. It rejects:
 
@@ -88,15 +87,13 @@ The generator performs a full preflight before its first write. It rejects:
 - existing destinations, unless overwrite is enabled
 - non-regular overwrite targets
 
-This means a validation error cannot leave files from earlier plans behind.
-
 Without overwrite, files are created with exclusive create semantics. With overwrite, each planned regular file is written to a temporary file in the destination directory and renamed over the old file. Writes are atomic per file, not across the whole generation set. The generator does not remove stale output and does not follow destination symlinks.
 
 ### `internal/render`
 
 `render.go` holds the human and JSON renderers.
 
-Human rendering reads `SourceAnalysis` directly. It does not infer state from dependency count. Sources with project identities stay visible even when dependency presence is absent. Other sources with absent presence are hidden by default and shown with `--show-without-dependencies`.
+Human rendering reads `SourceAnalysis` directly. It does not infer state from dependency count. For which sources the human output hides, see [Source fields](docs/json-output.md#source-fields).
 
 Human output renders findings after dependency sources and prints a generation report only when generation was requested.
 
@@ -128,17 +125,7 @@ rules:
       type: go-mod
 ```
 
-Validation requires:
-
-- a non-empty, unique `id`;
-- a recognized `form`;
-- at least one unique, recognized role;
-- at least one selector;
-- valid regular expression and glob syntax;
-- one supported analyzer type when `analyzer` is present;
-- only fields known to the selected analyzer.
-
-The YAML decoder uses strict known-field checking. Legacy `name`, `dependency-type`, and top-level analyzer keys are rejected. Production code has no compatibility adapter.
+`loadRulesDocument` in `rules.go` rejects unknown keys and validates each rule before scanning starts. For the keys and their values, see [Rule file keys](docs/custom-rules.md#rule-file-keys).
 
 Checks are compiled from the same strict document:
 
@@ -152,7 +139,7 @@ checks:
     remediation: Run `npm install` and commit the generated lockfile.
 ```
 
-Nine dependency-policy evaluator types have empty configurations. The CODEOWNERS evaluator additionally accepts `platform: auto|github|gitlab`. Evaluator invariants are implemented in Go, not configured in YAML:
+For each evaluator type and its keys, see [Evaluator types](docs/custom-rules.md#evaluator-types). Evaluator invariants are implemented in Go, not configured in YAML:
 
 - manager evidence
 - dependency gating
@@ -163,7 +150,7 @@ Nine dependency-policy evaluator types have empty configurations. The CODEOWNERS
 - ownership matching
 - ambiguity handling
 
-JavaScript package publishability does not affect missing-lockfile eligibility. Ambiguous inputs produce skipped or failed check runs as appropriate; parsing failures produce failed runs; neither produces a policy finding.
+For when a check run is skipped or failed, see [Check runs](docs/checks.md#check-runs).
 
 ### Scanner and analyzers
 
@@ -171,101 +158,42 @@ JavaScript package publishability does not affect missing-lockfile eligibility. 
 type sourceAnalyzer interface {
     Analyze(path string, content []byte) (sourceAnalyzerResult, error)
 }
-
-type sourceAnalyzerResult struct {
-    Recognized   bool
-    Projects     []ProjectIdentity
-    Analysis     SourceAnalysis
-    Dependencies []DependencyReference
-    Diagnostics  []Diagnostic
-}
 ```
 
-`Recognized` distinguishes selector matching from semantic recognition. An unrecognized analyzer result allows a later detector to inspect the same file. A recognized result must use one of the valid analysis pairs defined in the glossary.
+`Analyze` returns a `sourceAnalyzerResult`, defined in `rules.go`. What it must return depends on the file:
 
-Dedicated extractors normally return present/complete or absent/complete. Presence-only analyzers return present/unsupported or absent/unsupported. Recoverable extraction problems with usable references return present/partial plus warning diagnostics. Total failures become unknown/failed plus an error diagnostic.
+| Case | `Analyze` returns |
+| --- | --- |
+| The file is not in the analyzer's format | `Recognized: false` and no error. The next detector whose selector matches tries the file. With none, deplens does not report the file. |
+| The analyzer extracted every reference in its scope | `present`/`complete` and the references |
+| The analyzer extracted some references but could not read part of the file | `present`/`partial`, the references, and a `warning` diagnostic |
+| The file has references, but the analyzer does not extract them | `present`/`unsupported` |
+| The file has no references | `absent`/`complete`, or `absent`/`unsupported` if the analyzer only checks presence |
+| The analyzer cannot tell whether the file has references | `unknown`/`unsupported` |
+| The analyzer cannot read or parse the file | An error, or `unknown`/`failed` with an `error` diagnostic. The scanner turns an error into `unknown`/`failed` with a `source-analysis-failed` diagnostic. |
 
-Constructors validate analyzer-specific configuration before scanning starts. Runtime syntax errors identify the selected source and appear as structured diagnostics; they do not abort the entire directory walk.
+If a result breaks these rules, for example `absent` with references, the scan stops with an error. For the human label of each pair, see [Analysis states](docs/json-output.md#analysis-states).
+
+Constructors validate the analyzer configuration before scanning starts.
 
 ### Scan results and their consumers
 
-```go
-type DependencySourceResult struct {
-    Detector     DetectorID
-    Path         string
-    Lockfiles    []string
-    Form         SourceForm
-    Roles        []SourceRole
-    Analysis     SourceAnalysis
-    Projects     []ProjectIdentity
-    Dependencies []DependencyReference
-    Diagnostics  []Diagnostic
-    Groups       []DependencyGroup
-    Generate     GenerationFormat
-}
+The result types are in `scan.go`:
 
-type DependencyGroup struct {
-    Name         string
-    Location     string
-    Dependencies []DependencyReference
-    State        DependencyGroupState // missing, empty, or ready
-    Format       GenerationFormat
-    Diagnostics  []Diagnostic
-}
+- `ScanResult`: the whole scan, which the [JSON output](docs/json-output.md) prints.
+- `DependencySourceResult`: one dependency source.
+- `SourceAnalysis`: the presence and extraction pair of a source.
+- `DependencyGroup`: one independent dependency group, with its `State`.
+- `DependencyReference`: one dependency reference. It keeps `Raw` and can add normalized fields.
 
-type SourceAnalysis struct {
-    Presence   DependencyPresence
-    Extraction ExtractionState
-}
-
-type ScanResult struct {
-    SchemaVersion int
-    Root          string
-    Sources       []DependencySourceResult
-    CheckRuns     []CheckRun
-    Findings      []Finding
-    Generation    *GenerationResult
-}
-```
-
-`Groups` and `Generate`, and a group's `Format` and `Diagnostics`, are internal scan-to-generation contracts and are not serialized. A group represents one independently writable unit, such as a Glue job or one selected YAML node. `Location` is stable source context, not a result index. `missing` means the selected group has no dependency declaration, `empty` means it declares no dependencies, and `ready` means every dependency was parsed and can be written. An analyzer reports unreadable or malformed declarations through its normal partial or failed extraction result instead of a group state.
-
-Dependency references preserve `Raw` and may add normalized fields:
-
-```go
-type DependencyReference struct {
-    PackageType       PackageType
-    Raw               string
-    Name              string
-    Version           string
-    ResolutionMarkers []string
-    VersionConstraint string
-    VERS              string
-    SourceGroup       string
-    OriginKind        OriginKind
-    Relationship      Relationship
-    Scope             DependencyScope
-    Attributes        map[string]string
-    MavenExclusions   []MavenExclusion
-}
-```
-
-`Version` is the selected version. The model has no `ResolvedVersion` field.
-
-JSON schema version 1 includes sources, check runs, findings, and an optional `generation` object. Required source fields are detector, path, form, roles, and analysis. The optional `projects` array records local project identities separately from dependency references. Empty projects, dependencies and diagnostics are omitted. `generation.format` identifies the requested format, `paths` contains root-relative written paths, and `outcomes` records every selected group with its source, name, location, status, and optional path. Both generation collections are empty arrays when no groups produce output.
+The `Groups` and `Generate` fields of a source, and the `Format` and `Diagnostics` fields of a group, are internal scan-to-generation contracts and are not serialized. A group represents one independently writable unit, such as a Glue job or one selected YAML node. `Location` is stable source context, not a result index. For the group states, see [Generation fields](docs/json-output.md#generation-fields). An analyzer reports unreadable or malformed declarations through its normal partial or failed extraction result instead of a group state.
 
 ## Cross-cutting concerns
 
 ### Testing
 
 Unit tests sit next to the code as `<name>_test.go`, scan tests as `<name>_scan_test.go`, and CLI tests in `cmd/deplens/*_test.go`.
-
-The main checks are:
-
-```shell
-go test ./...
-go vet ./...
-```
+To run them, see [Run tests and lint](CONTRIBUTING.md#run-tests-and-lint).
 
 Rule-schema tests verify:
 
@@ -279,7 +207,9 @@ Finding tests cover positive, clean, dependency-free, conflicting-lockfile, CODE
 
 ### Errors
 
-Configuration errors stop the CLI with exit status 1 before scanning. These include invalid flags, invalid rule files, and unknown detector or check IDs in exclusions. A file read error or a total analyzer error does not stop a scan: the source becomes `unknown` and `failed` with an error diagnostic. A generation error stops the CLI with exit status 1 before it prints any output.
+`run` in `cmd/deplens/main.go` stops at the first error from `parseArgs`, `ComposeRules`, `Ruleset.Exclude`, `Scan`, or `Generate`. It prints `error: <message>` and returns exit status `1` before it prints any output. For the exit status values, see [Exit status](docs/json-output.md#exit-status).
+
+A file read error or an analyzer error does not stop a scan. See [Scanner and analyzers](#scanner-and-analyzers).
 
 ### Configuration
 
