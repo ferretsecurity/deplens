@@ -13,10 +13,11 @@ Find every deplens doc here, grouped by what you want to do.
 - [Human output](human-output.md): each line of the default report
 - [JSON output](json-output.md): the fields that `--json` prints, and the exit status
 
-## Work with your scanner
+## Use deplens with other tools
 
 - [Coverage presets](coverage-presets.md): hide the files that your software composition analysis (SCA) scanner already covers, to see the gaps
 - [Generate dependency sources](generation.md): write the dependencies that deplens finds into files that your scanner reads
+- [Run deplens in CI](ci.md): scan every change, keep the JSON report, and fail the job on findings
 
 ## Change what deplens reports
 
