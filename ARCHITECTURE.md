@@ -157,12 +157,21 @@ type sourceAnalyzer interface {
 }
 ```
 
-`Analyze` returns a `sourceAnalyzerResult`, defined in `rules.go`.
-`Recognized` distinguishes selector matching from semantic recognition. An unrecognized analyzer result allows a later detector to inspect the same file. A recognized result must use one of the valid analysis pairs defined in the glossary.
+`Analyze` returns a `sourceAnalyzerResult`, defined in `rules.go`. What it must return depends on the file:
 
-Dedicated extractors normally return present/complete or absent/complete. Presence-only analyzers return present/unsupported or absent/unsupported. Recoverable extraction problems with usable references return present/partial plus warning diagnostics. Total failures become unknown/failed plus an error diagnostic.
+| Case | `Analyze` returns |
+| --- | --- |
+| The file is not in the analyzer's format | `Recognized: false` and no error. The next detector whose selector matches tries the file. With none, deplens does not report the file. |
+| The analyzer extracted every reference in its scope | `present`/`complete` and the references |
+| The analyzer extracted some references but could not read part of the file | `present`/`partial`, the references, and a `warning` diagnostic |
+| The file has references, but the analyzer does not extract them | `present`/`unsupported` |
+| The file has no references | `absent`/`complete`, or `absent`/`unsupported` if the analyzer only checks presence |
+| The analyzer cannot tell whether the file has references | `unknown`/`unsupported` |
+| The analyzer cannot read or parse the file | An error, or `unknown`/`failed` with an `error` diagnostic. The scanner turns an error into `unknown`/`failed` with a `source-analysis-failed` diagnostic. |
 
-Constructors validate analyzer-specific configuration before scanning starts. Runtime syntax errors identify the selected source and appear as structured diagnostics; they do not abort the entire directory walk.
+If a result breaks these rules, for example `absent` with references, the scan stops with an error. For the human label of each pair, see [Analysis states](docs/json-output.md#analysis-states).
+
+Constructors validate the analyzer configuration before scanning starts.
 
 ### Scan results and their consumers
 
