@@ -171,16 +171,9 @@ JavaScript package publishability does not affect missing-lockfile eligibility. 
 type sourceAnalyzer interface {
     Analyze(path string, content []byte) (sourceAnalyzerResult, error)
 }
-
-type sourceAnalyzerResult struct {
-    Recognized   bool
-    Projects     []ProjectIdentity
-    Analysis     SourceAnalysis
-    Dependencies []DependencyReference
-    Diagnostics  []Diagnostic
-}
 ```
 
+`Analyze` returns a `sourceAnalyzerResult`, defined in `rules.go`.
 `Recognized` distinguishes selector matching from semantic recognition. An unrecognized analyzer result allows a later detector to inspect the same file. A recognized result must use one of the valid analysis pairs defined in the glossary.
 
 Dedicated extractors normally return present/complete or absent/complete. Presence-only analyzers return present/unsupported or absent/unsupported. Recoverable extraction problems with usable references return present/partial plus warning diagnostics. Total failures become unknown/failed plus an error diagnostic.
@@ -189,66 +182,15 @@ Constructors validate analyzer-specific configuration before scanning starts. Ru
 
 ### Scan results and their consumers
 
-```go
-type DependencySourceResult struct {
-    Detector     DetectorID
-    Path         string
-    Lockfiles    []string
-    Form         SourceForm
-    Roles        []SourceRole
-    Analysis     SourceAnalysis
-    Projects     []ProjectIdentity
-    Dependencies []DependencyReference
-    Diagnostics  []Diagnostic
-    Groups       []DependencyGroup
-    Generate     GenerationFormat
-}
+The result types are in `scan.go`:
 
-type DependencyGroup struct {
-    Name         string
-    Location     string
-    Dependencies []DependencyReference
-    State        DependencyGroupState // missing, empty, or ready
-    Format       GenerationFormat
-    Diagnostics  []Diagnostic
-}
+- `ScanResult`: the whole scan, which the JSON output prints.
+- `DependencySourceResult`: one dependency source.
+- `SourceAnalysis`: the presence and extraction pair of a source.
+- `DependencyGroup`: one independent dependency group, with its `State`.
+- `DependencyReference`: one dependency reference. It keeps `Raw` and can add normalized fields.
 
-type SourceAnalysis struct {
-    Presence   DependencyPresence
-    Extraction ExtractionState
-}
-
-type ScanResult struct {
-    SchemaVersion int
-    Root          string
-    Sources       []DependencySourceResult
-    CheckRuns     []CheckRun
-    Findings      []Finding
-    Generation    *GenerationResult
-}
-```
-
-`Groups` and `Generate`, and a group's `Format` and `Diagnostics`, are internal scan-to-generation contracts and are not serialized. A group represents one independently writable unit, such as a Glue job or one selected YAML node. `Location` is stable source context, not a result index. `missing` means the selected group has no dependency declaration, `empty` means it declares no dependencies, and `ready` means every dependency was parsed and can be written. An analyzer reports unreadable or malformed declarations through its normal partial or failed extraction result instead of a group state.
-
-Dependency references preserve `Raw` and may add normalized fields:
-
-```go
-type DependencyReference struct {
-    PackageType       PackageType
-    Raw               string
-    Name              string
-    Version           string
-    ResolutionMarkers []string
-    VersionConstraint string
-    VERS              string
-    SourceGroup       string
-    OriginKind        OriginKind
-    Relationship      Relationship
-    Scope             DependencyScope
-    Attributes        map[string]string
-    MavenExclusions   []MavenExclusion
-}
-```
+The `Groups` and `Generate` fields of a source, and the `Format` and `Diagnostics` fields of a group, are internal scan-to-generation contracts and are not serialized. A group represents one independently writable unit, such as a Glue job or one selected YAML node. `Location` is stable source context, not a result index. `missing` means the selected group has no dependency declaration, `empty` means it declares no dependencies, and `ready` means every dependency was parsed and can be written. An analyzer reports unreadable or malformed declarations through its normal partial or failed extraction result instead of a group state.
 
 `Version` is the selected version. The model has no `ResolvedVersion` field.
 
