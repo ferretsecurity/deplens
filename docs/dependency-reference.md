@@ -1,16 +1,12 @@
 # Dependency reference
 
-A dependency reference is one dependency value extracted from a dependency
-source. It preserves a source-facing representation and adds normalized fields
-when the analyzer can determine them.
-
-Dependency references are part of the versioned JSON output. The fields and
-examples below apply to the dependency object in JSON schema version 1.
+In `deplens --json` output, each dependency of a source is an object in the `dependencies` array.
+The fields below are those of JSON schema version 1.
+For what each file format puts in these fields, see the format pages listed in the [docs index](README.md#file-formats).
 
 ## Examples
 
-A direct npm declaration can contain a native constraint and its normalized
-[VERS](https://github.com/package-url/vers-spec) value:
+An npm declaration in `package.json`:
 
 ```json
 {
@@ -26,32 +22,60 @@ A direct npm declaration can contain a native constraint and its normalized
 }
 ```
 
-A resolved Git dependency can instead carry source details in `attributes`:
+A GitHub action in a workflow, with Git details in `attributes`:
 
 ```json
 {
-  "package_type": "generic",
-  "raw": "example/codec@a1b2c3d4",
-  "name": "example/codec",
-  "version": "a1b2c3d4",
-  "source_group": "dependencies",
+  "package_type": "github",
+  "raw": "actions/checkout@v4",
+  "name": "actions/checkout",
+  "version_constraint": "v4",
+  "source_group": "jobs.build.steps",
   "origin_kind": "git",
   "relationship": "direct",
   "scope": "runtime",
   "attributes": {
-    "source_url": "https://example.com/codec.git",
-    "source_ref": "a1b2c3d4",
-    "source_ref_kind": "revision"
+    "source_ref": "v4",
+    "source_url": "https://github.com/actions/checkout"
   }
 }
 ```
 
+## Fields
+
+Only `raw` is always present.
+deplens leaves out every other field when the file does not give enough information.
+A missing field means unknown or not applicable.
+It does not mean an empty value or a default.
+
+`resolution_markers` is an array of strings, and `attributes` is an object of strings.
+All other fields are strings.
+
+| Field | Meaning | Values |
+| --- | --- | --- |
+| `package_type` | The ecosystem or coordinate type. | Usually a Package URL type, such as `npm`, `pypi`, or `maven`. See [Package types](#package-types). |
+| `raw` | The dependency as the file writes it, or as deplens puts it together. For display and tracing. | Free text with no common grammar. Use the other fields instead of parsing it. |
+| `name` | The package name or coordinate, in the ecosystem's own form. | Free text, such as `react`, `github.com/gin-gonic/gin`, or `org.example:library`. |
+| `version` | The selected version or revision, usually from a lockfile. | Free text. An exact declaration goes in `version_constraint`. Exception: a `go.mod` requirement goes here. See [go.mod](formats/go.md#gomod). |
+| `resolution_markers` | The environment conditions of a `uv.lock` package entry. | The `resolution-markers` list, in file order. Missing for an empty list. |
+| `version_constraint` | The version requirement that the file declares, including an exact version. | Ecosystem syntax, such as `^19.0.0`, `>=2`, or `[1.0,2.0)`. |
+| `vers` | `version_constraint` in VERS form. | A `vers:` URI. See [VERS normalization](#vers-normalization). |
+| `source_group` | The section or group of the file that holds the dependency. | Depends on the file, such as `dependencies`, `devDependencies`, or `project.optional-dependencies.dev`. |
+| `origin_kind` | Where the dependency comes from. | `registry`, `git`, `path`, `url`, or `workspace`. See [Origin kind](#origin-kind). |
+| `relationship` | How the dependency relates to the scanned project. | `direct`, `transitive`, or `inconclusive`. See [Relationship](#relationship). |
+| `scope` | What the dependency is for. | `runtime`, `development`, `test`, `build`, or `optional`. See [Scope](#scope). |
+| `attributes` | Other facts of the ecosystem or the file. | An object of strings. See [Attributes](#attributes). |
+
+A dependency can have both `version` and `version_constraint`.
+For example, a lockfile can record that `^1.5.0` selected `1.5.2`.
+
 ## Project identities
 
-A source can report a `projects` array alongside `dependencies`. Each entry
-records an explicit local project name and version. Sources without project
-identities omit the array. For example, an editable root in `uv.lock` produces
-the following source fields when it has no dependencies.
+A source can also have a `projects` array next to `dependencies`.
+Each entry is a local project of the scanned repository, with its name and version.
+A source without projects has no `projects` array.
+
+For example, a `uv.lock` whose only project is an editable root gives:
 
 ```json
 {
@@ -62,46 +86,18 @@ the following source fields when it has no dependencies.
 }
 ```
 
-- `uv.lock` records editable roots at `.` or `./`, virtual projects and
-  explicit `workspace = true` entries. The kind is `editable`, `virtual` or
-  `workspace`. Editable and virtual entries keep their declared path.
-- .NET `*.deps.json` records each `libraries` entry of type `project` with
-  a name and version as kind `project`. This includes the application and
-  local projects it references. The manifest does not label which is the root.
-
-Project identities do not affect dependency counts or presence. Human
-output shows them as `project: name@version` even for project-only sources.
-
-## Fields
-
-Most fields hold strings. `resolution_markers` is an array of strings and
-`attributes` is an object with string keys and values. Only `raw` is always
-emitted. Every other field is omitted when the source or analyzer does not
-provide enough information. An omitted field means unknown or not applicable; it must
-not be read as an empty value or a default classification.
-
-| Field | Meaning | Values |
+| File | `kind` | Entries |
 | --- | --- | --- |
-| `package_type` | Package ecosystem or coordinate type. | Usually a Package URL type such as `npm`, `pypi`, or `maven`; open vocabulary. See [Package types](#package-types). |
-| `raw` | Source-facing dependency expression retained or assembled by the analyzer for display and traceability. | Free-form. It has no common grammar and consumers should not parse it instead of using the normalized fields. |
-| `name` | Package name or coordinate in the ecosystem's native naming convention. | Free-form; for example `react`, `github.com/gin-gonic/gin`, or `org.example:library`. |
-| `version` | Selected version or revision, commonly obtained from a lockfile. | Free-form native value. An exact declaration belongs in `version_constraint`, not here. Exception: a `go.mod` requirement puts its version here, because `go.mod` names the version the build uses; see [go.mod](formats/go.md#gomod). |
-| `resolution_markers` | Environment conditions for this package entry in `uv.lock`. | Strings from the package entry's `resolution-markers` list, in source order. Omitted for an absent or empty list. |
-| `version_constraint` | Version requirement declared by the source, including exact declaration specifiers. | Free-form ecosystem-native syntax such as `^19.0.0`, `>=2`, or `[1.0,2.0)`. |
-| `vers` | Canonical VERS representation derived from `version_constraint`. | A `vers:` URI. See [VERS normalization](#vers-normalization). |
-| `source_group` | Logical section or group in the source. | Open, source-specific vocabulary such as `dependencies`, `devDependencies`, or `project.optional-dependencies.dev`. |
-| `origin_kind` | How the dependency is obtained. | `registry`, `git`, `path`, `url`, or `workspace`. |
-| `relationship` | Relationship of the reference to the project being scanned. | `direct`, `transitive`, or `inconclusive`. |
-| `scope` | Purpose or lifecycle scope of the dependency. | `runtime`, `development`, `test`, `build`, or `optional`. |
-| `attributes` | Extra source- or ecosystem-specific facts that do not belong in the shared fields. | Open string-to-string object. See [Attributes](#attributes). |
+| `uv.lock` | `editable`, `virtual`, or `workspace` | An editable root at `.` or `./`, a virtual project, or an entry with `workspace = true`. Editable and virtual entries keep their `path`. |
+| `*.deps.json` | `project` | Each `libraries` entry with `type: "project"`, a name, and a version. This includes the application and the local projects that it uses. The file does not say which one is the root. |
 
-`version` and `version_constraint` may both be present. For example, a lockfile
-can record that `1.5.2` was selected for a declaration constrained to `^1.5.0`.
+Projects do not count as dependencies and do not change the presence.
+Human output shows each one as `project: name@version`.
 
 ## Package types
 
-`package_type` follows the Package URL type vocabulary where possible. The
-built-in rules emit these values:
+`package_type` uses the Package URL types where possible.
+The built-in rules use these values:
 
 ```plaintext
 apk, cargo, cocoapods, composer, conan, conda, cpan, cran, deb, docker, gem, generic,
@@ -109,115 +105,112 @@ github, golang, hackage, hex, julia, luarocks, maven, npm, nuget, opam, pub,
 pypi, swift, vcpkg
 ```
 
-`generic` means that deplens has a normalized reference but no more
-specific supported package type fits it. Absence of `package_type` means that
-the analyzer could not assign one; it does not mean `generic`.
+`generic` means that no more specific type fits.
+A missing `package_type` means that deplens could not set one, not `generic`.
 
-Custom rules may use other values. deplens recognizes the following additional
-Package URL types for advisory validation, and preserves unknown values with a
-warning so future ecosystems are not rejected:
+Custom rules can use other values.
+deplens also knows these Package URL types:
 
 ```plaintext
 alpm, bazel, bitbucket, bitnami, chrome-extension, huggingface,
 mlflow, oci, otp, qpkg, rpm, swid, vscode-extension, yocto
 ```
 
-Consumers must therefore treat `package_type` as an open string, not a closed
-enum.
+deplens keeps an unknown value and gives a warning.
+Treat `package_type` as an open string, not a fixed list.
 
 ## VERS normalization
 
-`vers` is derived only from `version_constraint`; it is not derived from
-`version`. In schema version 1, deplens attempts normalization for these package
-types:
+deplens writes `vers` from `version_constraint`, never from `version`.
+It does this for these package types:
 
 ```plaintext
 cargo, gem, golang, maven, npm, pypi
 ```
 
-The field is omitted when the package type is unsupported, the constraint is
-empty or templated, or the native constraint cannot be parsed. Consumers can
-always fall back to `version_constraint`, which preserves the native syntax.
+`vers` is missing when the package type is not in the list, the constraint is empty or has a variable, or deplens cannot parse the constraint.
+`version_constraint` always keeps the original syntax.
 
-Go dependencies use the canonical `vers:go/` scheme while retaining
-`package_type: "golang"`. PyPI equality uses a bare version, such as
-`vers:pypi/1.2.3` for `==1.2.3`; `==1.2.*` becomes
-`vers:pypi/>=1.2.dev0|<1.3.dev0`. Cargo upper bounds can include `-0` to
-exclude prereleases, such as `vers:cargo/>=1.0.0|<2.0.0-0` for `>=1.0,<2.0`.
+Some conversions:
+
+| Package type | `version_constraint` | `vers` |
+| --- | --- | --- |
+| `golang` | `^1.2.0` | `vers:go/^1.2.0` |
+| `pypi` | `==1.2.3` | `vers:pypi/1.2.3` |
+| `pypi` | `==1.2.*` | `vers:pypi/>=1.2.dev0\|<1.3.dev0` |
+| `cargo` | `>=1.0,<2.0` | `vers:cargo/>=1.0.0\|<2.0.0-0` |
+
+Go uses the `vers:go/` scheme with `package_type: "golang"`.
+In Cargo, `-0` on an upper bound leaves out prereleases.
 
 ## Classification fields
 
 ### Origin kind
 
-- `registry`: obtained from a package or artifact registry.
-- `git`: obtained from a Git repository.
-- `path`: obtained from a local filesystem path.
-- `url`: obtained directly from a URL outside a more specific origin kind.
-- `workspace`: provided by another member of the same workspace.
+- `registry`: from a package or artifact registry.
+- `git`: from a Git repository.
+- `path`: from a local path.
+- `url`: from a URL that is not a registry or a Git repository.
+- `workspace`: from another member of the same workspace.
 
-`package_type` identifies an ecosystem, not an origin. A Python local path can
-have `package_type: "pypi"` and `origin_kind: "path"`. An omitted `origin_kind`
-does not imply `registry`. Some analyzers use `name` for an import alias or a
-workspace reference, so a name alone does not establish registry identity.
+`package_type` names an ecosystem, not an origin.
+For example, a Python local path has `package_type: "pypi"` and `origin_kind: "path"`.
+A missing `origin_kind` does not mean `registry`.
+Some analyzers put an import alias or a workspace reference in `name`, so a name alone does not mean a registry package.
 
 ### Relationship
 
-- `direct`: declared or referenced directly by the project or source.
-- `transitive`: introduced through another dependency.
-- `inconclusive`: the source contains the reference, but does not provide enough
-  information to classify it as direct or transitive.
+- `direct`: the project or the file declares the dependency.
+- `transitive`: another dependency brings it in.
+- `inconclusive`: the file lists the dependency, but does not say whether it is direct or transitive.
 
-An absent `relationship` means the analyzer did not classify it. It is distinct
-from `inconclusive`, which is an explicit classification based on limited source
-information.
+A missing `relationship` means that deplens did not classify the dependency.
+`inconclusive` means that deplens classified it and the file did not give enough information.
 
 ### Scope
 
-- `runtime`: needed for normal execution or the default dependency group.
-- `development`: used for local development tooling or development-only code.
-- `test`: used for tests.
-- `build`: needed to build, package, generate, or otherwise produce the project.
-- `optional`: enabled only through an optional feature or dependency group.
+- `runtime`: for normal use, or the default dependency group.
+- `development`: for development tools or development-only code.
+- `test`: for tests.
+- `build`: to build, package, or generate the project.
+- `optional`: only with an optional feature or dependency group.
 
-Scopes normalize source-specific groups. `source_group` retains the original
-group information, so both fields may be present. When a format can express
-multiple or more detailed scopes, the analyzer chooses the closest shared scope
-and may retain details in `source_group` or `attributes`.
+`scope` maps the groups of each file to these values.
+`source_group` keeps the original group.
+When a file has more detailed scopes, deplens uses the closest value, and can keep the detail in `source_group` or `attributes`.
 
 ## Attributes
 
-`attributes` is the extension point for information that is not shared by all
-ecosystems. deplens intentionally keeps no closed list of keys.
-Consumers must tolerate unknown keys.
+`attributes` holds facts that not all ecosystems share.
+The list of keys is open, so expect keys that are not listed here.
+All values are strings, also numbers, Booleans, and lists.
 
-Common cross-ecosystem conventions include:
+These keys have the same meaning in all ecosystems:
 
 | Attribute | Meaning |
 | --- | --- |
-| `source_url` | Registry, repository, or download URL. |
-| `source_path` | Path within a repository, archive, or local source. |
-| `source_ref` | Branch, tag, revision, or other source reference. |
-| `source_ref_kind` | Kind of `source_ref`, such as `branch`, `tag`, `commit`, `revision`, or `ref`. |
-| `source_requested_ref` | Requested branch, tag, or other ref when the lockfile also records a resolved revision. |
-| `checksum` | Ecosystem-native checksum. |
-| `digest` | Content or image digest, including its algorithm when available. |
-| `integrity` | Ecosystem-native integrity value. |
-| `declared_name` | Name used at the declaration site when it differs from normalized `name`. |
-| `registry` | Registry identifier when `package_type` alone is not specific enough. |
+| `source_url` | The registry, repository, or download URL. |
+| `source_path` | The path in a repository, an archive, or a local source. |
+| `source_ref` | The branch, tag, revision, or other ref. |
+| `source_ref_kind` | The kind of `source_ref`, such as `branch`, `tag`, `commit`, `revision`, or `ref`. |
+| `source_requested_ref` | The requested branch, tag, or ref, when the lockfile also records the resolved revision. |
+| `checksum` | The checksum, in the ecosystem's format. |
+| `digest` | The content or image digest, with its algorithm when known. |
+| `integrity` | The integrity value, in the ecosystem's format. |
+| `declared_name` | The name in the declaration, when it differs from `name`. |
+| `registry` | The registry, when `package_type` does not say enough. |
 
-Other keys are analyzer-specific. Examples include Python `extras` and `marker`,
-Docker `platform` and `stage`, Gradle `classifier` and `version_ref`, and
-ecosystem identifiers such as `uuid`, `channel`, or `package_id`. All attribute
-values remain strings even when the source represents a number, Boolean, or
-list.
+Other keys belong to one ecosystem, such as Python `extras` and `marker`, Docker `platform` and `stage`, Gradle `classifier` and `version_ref`, and identifiers such as `uuid`, `channel`, and `package_id`.
+The format pages describe them.
 
-## Stability and consumer guidance
+## Use the fields
 
-- The enclosing JSON document's `schema_version` governs the dependency object.
-- Adding a new value to an open field or a new `attributes` key does not change
-  the object shape. Consumers should preserve and tolerate values they do not
-  recognize.
-- Use normalized fields for comparisons and policy. Use `raw` for display and
-  traceability.
-- Do not infer missing classifications. An omitted field means that deplens did
-  not provide that fact for this reference.
+- The `schema_version` of the JSON document applies to the dependency object.
+- A new value in an open field, or a new `attributes` key, does not change the object shape. Keep and accept values that you do not know.
+- Compare and write policies on the normalized fields. Use `raw` for display and tracing.
+- Do not guess a missing field. deplens did not have that fact for this dependency.
+
+## Related topics
+
+- [JSON output](json-output.md), for the source object and the analysis states
+- [Lockfile version compatibility](lockfile-version-compatibility.md), for lockfile versions that deplens supports
