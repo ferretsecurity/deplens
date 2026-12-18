@@ -95,6 +95,7 @@ Other material goes in these places:
 | Content | Location |
 | --- | --- |
 | Designs that are not built yet | An issue in the [issue tracker](https://github.com/ferretsecurity/deplens/issues) |
+| Decisions that are hard to reverse, and why | [`docs/adr/`](docs/adr/) |
 | Research findings | [`docs/research/`](docs/research/) |
 | Evidence that a change worked | [`docs/verification/`](docs/verification/) |
 
