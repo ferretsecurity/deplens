@@ -9,7 +9,7 @@ Public issues are visible to everyone, so use the private channel.
 
 Include:
 
-- The affected version
+- The deplens version. To print it, run `go version -m "$(command -v deplens)"` and read the `mod` line.
 - Steps to reproduce the issue
 - The impact you observed
 
