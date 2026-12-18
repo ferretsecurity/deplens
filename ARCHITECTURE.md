@@ -28,10 +28,13 @@ For each regular file under the scan root, outside ignored directories:
 1. If the detector has no analyzer, return an identified source with `unknown` presence and `unsupported` extraction.
 1. Otherwise, read the file once and call `sourceAnalyzer.Analyze`.
 1. Continue to later detectors when an analyzer does not recognize the content.
-1. On recognition, apply the rule's default package type, derive VERS where supported, and return the first result.
-1. Convert file-read or total analyzer errors to `unknown` + `failed` with an error diagnostic.
+1. On recognition, apply the rule's default package type, derive the [`vers`](docs/dependency-reference.md#vers-normalization) field where supported, and return the first result.
+1. Convert file read errors and analyzer errors to `unknown` + `failed` with an error diagnostic.
+
+After the walk:
+
 1. Sort source results by path, then detector ID.
-1. Build ecosystem-specific project and workspace ownership from the immutable source set and normalized paths.
+1. Build ecosystem-specific project and workspace ownership from the sorted sources and their paths.
    Resolve used JavaScript catalog references through their owning workspace or project configuration before policy evaluation, including scans without checks.
 1. Parse evaluator-specific policy inputs into repository facts.
 1. Evaluate configured checks in stable check-ID order, then sort check runs and findings by project root and check ID.
@@ -183,7 +186,7 @@ The result types are in `scan.go`:
 - `DependencyGroup`: one independent dependency group, with its `State`.
 - `DependencyReference`: one dependency reference. It keeps `Raw` and can add normalized fields.
 
-The `Groups` and `Generate` fields of a source, and the `Format` and `Diagnostics` fields of a group, are internal scan-to-generation contracts and are not serialized. A group represents one independently writable unit, such as a Glue job or one selected YAML node. `Location` is stable source context, not a result index. `missing` means the selected group has no dependency declaration, `empty` means it declares no dependencies, and `ready` means every dependency was parsed and can be written. An analyzer reports unreadable or malformed declarations through its normal partial or failed extraction result instead of a group state.
+The `Groups` and `Generate` fields of a source, and the `Format` and `Diagnostics` fields of a group, are internal scan-to-generation contracts and are not serialized. A group represents one independently writable unit, such as a Glue job or one selected YAML node. `Location` is stable source context, not a result index. For the group states, see [Generation fields](docs/json-output.md#generation-fields). An analyzer reports unreadable or malformed declarations through its normal partial or failed extraction result instead of a group state.
 
 ## Cross-cutting concerns
 
