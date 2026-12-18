@@ -63,13 +63,13 @@ To add a detector or analyzer, follow [CONTRIBUTING.md](CONTRIBUTING.md#add-a-de
 
 #### Repository relationships and checks
 
-Each evaluator registration connects configuration, prerequisite detectors, affected project roots, and check execution. The compiled evaluator handles disabled-detector skips before it evaluates repository evidence. The runner collects and sorts the results.
+Checks run after the walk, because one analyzer sees only one file.
 
-Missing-file and ownership checks run after traversal because a file-local analyzer cannot observe repository-wide policy. JavaScript package workspaces, pnpm workspaces, uv workspaces, and Cargo workspaces attach member manifests to explicit owners. A lockfile only satisfies the compatible owning project; directory ancestry by itself is insufficient.
+`checkEvaluators` in `checks.go` maps each evaluator type to its constructor. An evaluator names the detectors it needs and the project roots it checks. When one of those detectors is turned off, the evaluator returns `skipped` runs instead of checking.
 
-Generic source recognition remains separate from policy input collection. When the uv evaluator is configured, the scanner keeps `pyproject.toml` content from its single read. The evaluator parses it into uv facts, even if dependency queries did not recognize it as a dependency source. When dependency sources exist, the evaluator reads regular-file CODEOWNERS candidates directly from their standard root-relative locations. Directory-ignore settings then affect source discovery without disabling repository ownership policy.
+JavaScript, pnpm, uv, and Cargo workspaces attach their member manifests to the project that owns them. A lockfile satisfies a check only for a compatible project that owns it. A lockfile in a parent directory is not enough.
 
-A finding subject contains only its normalized `project_root`; concrete manifest anchors live in `locations`.
+The scanner also collects inputs for checks that detectors do not need. It keeps the content of every `pyproject.toml` from its single read, and `findings.go` parses uv projects from it, even when no detector recognized the file. The CODEOWNERS evaluator reads regular CODEOWNERS files from their standard locations, so ignored directories do not hide them. It reads them only when the scan found dependency sources.
 
 #### Generation
 
