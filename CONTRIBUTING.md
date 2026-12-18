@@ -95,9 +95,11 @@ Other material goes in these places:
 | Content | Location |
 | --- | --- |
 | Designs that are not built yet | An issue in the [issue tracker](https://github.com/ferretsecurity/deplens/issues) |
-| Research, such as vendor coverage reports | `docs/research/` |
+| Evidence behind a coverage preset | `docs/research/` |
 | Evidence that a change works on real repositories | `docs/verification/` |
 | Performance measurements | `docs/benchmarks/` |
+
+When you change a coverage preset, update its research report and its research date.
 
 Update `README.md` only when a change affects why someone would use deplens, how they install it, or how they run their first scan.
 
