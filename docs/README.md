@@ -2,10 +2,9 @@
 
 Find every deplens doc here, grouped by what you want to do.
 
-<!-- Add this section only when the repository has an overview page:
 ## Start here
 
-- [How <name> works](<overview>.md): <one line> -->
+- [How a scan works](how-a-scan-works.md): one example through each step of a scan, with a link to the page for each step
 
 ## Understand the report
 

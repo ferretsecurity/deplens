@@ -59,8 +59,7 @@ The path defaults to the current directory. Run `deplens --help` for all options
 
 ## Documentation
 
-<!-- Add this line only when the repository has an overview page:
-Start here: [How <name> works](docs/<overview>.md). -->
+Start here: [How a scan works](docs/how-a-scan-works.md).
 For every doc, see the [documentation index](docs/README.md).
 
 ## Contributing
