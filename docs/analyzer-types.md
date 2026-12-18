@@ -1,7 +1,8 @@
 # Analyzer types
 
-An analyzer reads each file that a detector selects, and returns its dependency references, presence, and extraction.
+An analyzer reads each file that a detector selects, and returns its dependency references and its [analysis state](json-output.md#analysis-states): presence and extraction.
 In a [custom rule](custom-rules.md), the `analyzer` key sets the analyzer type. Some types take more keys.
+When an analyzer does not recognize a file, the next detector that matches the file can take it. See [Rule order and IDs](custom-rules.md#rule-order-and-ids).
 For each of these types, the sections below list the keys and give an example.
 
 To try an example, put the detector under `rules:` in `analyzers.yaml`, put the file in `project`, and run:
@@ -28,14 +29,6 @@ Every other type in the Analyzer column of [Dependency coverage](dependency-cove
 | [`python`](#python) | Exactly one of `call` or `cdk_construct` | Dependency references from a function call or a construct call |
 | [`typescript`](#typescript) | `cdk_construct` | Dependency references from a construct call |
 | [`terraform`](#terraform) | `resource_type` and `conditions` | Presence `unknown` and extraction `unsupported` for a matching resource |
-
-## Detector order
-
-deplens runs the built-in detectors before the detectors of an extension file.
-The exception is the built-in `python-compiled-requirements-lock` detector, which runs after them.
-The first detector whose analyzer recognizes a file reports it.
-So a custom rule has no effect on a file that a built-in detector recognizes, for example `package.json`.
-When an analyzer does not recognize a file and no other detector does, deplens does not report the file.
 
 ## Query paths
 
@@ -358,7 +351,7 @@ The key defaults to `false`. Use it when a file name, such as `deps.txt` or `*.l
 
 The analyzer recognizes the file when all of these hold:
 
-- A line is a registry pin of the form `name==version`, without `-e`.
+- At least one line is a registry pin of the form `name==version`, without `-e`.
 - The file has a `pip-compile` header, a `uv` header followed by its `uv pip compile` command comment, or a `--hash` option with a full SHA-256 digest on a pin.
 - Every line is valid pip requirements syntax. Known file options and include directives are allowed. Continuation lines can be indented. A standalone line indented as a Markdown code block is not allowed.
 
@@ -600,6 +593,10 @@ A value that uses a variable, a reference, or a function never matches.
 
 If a resource matches, the result is presence `unknown` and extraction `unsupported`. Otherwise the analyzer does not recognize the file.
 
+The built-in `terraform-providers` detector runs first and takes every `.tf` and `.tofu` file that has a resource.
+So a rule with this type takes a file only when you turn off `terraform-providers`.
+deplens then does not report Terraform providers.
+
 Rule:
 
 ```yaml
@@ -622,6 +619,12 @@ resource "aws_lambda_function" "api" {
   function_name = "api"
   runtime       = "python3.12"
 }
+```
+
+Command:
+
+```shell
+deplens --disable-rule terraform-providers --extend-rules analyzers.yaml project
 ```
 
 Output, trimmed:
