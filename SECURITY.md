@@ -13,7 +13,7 @@ Include:
 - Steps to reproduce the issue
 - The impact you observed
 
-## Response timeline
+## Response
 
 The maintainers listed in [MAINTAINERS.md](MAINTAINERS.md) respond as soon as they can.
 
