@@ -34,6 +34,7 @@ Find every deplens doc here, grouped by what you want to do.
 
 ## Look up details
 
+- [Command-line flags](cli.md): every flag, with a link to the page that explains it
 - [Dependency reference](dependency-reference.md): the fields of each dependency in JSON output
 - [Lockfile version compatibility](lockfile-version-compatibility.md): which lockfile format versions deplens reads
 - [Glossary](../GLOSSARY.md): terms used in these docs
