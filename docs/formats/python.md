@@ -122,6 +122,11 @@ For each expression that deplens cannot follow, it adds a diagnostic and reports
 It still reports the plain values it can read.
 Empty lists and dictionaries give `no dependency references`.
 
+Each requirement keeps its text in `raw`.
+A registry requirement also has `name`, and `version_constraint`, `attributes.extras`, and `attributes.marker` when it has them.
+For example, `requests[socks]>=2` gives `name: "requests"`, `version_constraint: ">=2"`, and `attributes.extras: "socks"`.
+Another requirement, such as a direct URL, has `raw` only.
+
 ## setup.cfg
 
 deplens reads `install_requires` and `setup_requires` in `[options]`, and each key in `[options.extras_require]`.

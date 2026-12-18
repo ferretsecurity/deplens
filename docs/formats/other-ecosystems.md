@@ -153,8 +153,9 @@ A map with a missing or broken delimiter fails.
 deplens reads `[[Package]]` records of the old format and `[[deps.Package]]` records of the new format.
 Each record with a `uuid` is one dependency, with its UUID in `attributes.uuid` and its version, if any, in `version`.
 `source_group` is the record name, such as `JSON` or `deps.JSON`.
+`raw` is `name@version`, or `name` for a record without a version, such as a standard library.
 
-deplens skips other keys and tables.
+deplens skips other keys and tables, also the extension and weak dependency tables inside a record.
 It does not set the origin, the scope, or the relationship.
 
 ## Buf

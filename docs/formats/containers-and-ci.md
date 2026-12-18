@@ -167,6 +167,10 @@ Each `uses` value in a step or a job is one dependency.
 | `./.github/actions/setup` | `path` | `raw` and `attributes.source_path` hold the `./` path, with no version. |
 | `docker://alpine:3.20` | `registry` | A Docker image. |
 
+A ref that is a commit hash can have a comment, such as `actions/checkout@<hash> # v4.1.1`.
+`attributes.version_comment` holds the comment text, such as `v4.1.1`.
+deplens does not check that the comment matches the commit.
+
 deplens reports a local reusable workflow only when it is directly under `./.github/workflows/`.
 
 deplens also reports the image of `jobs.<id>.container` and of each service in `jobs.<id>.services`.

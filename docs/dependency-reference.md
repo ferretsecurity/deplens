@@ -46,14 +46,6 @@ A resolved Git dependency can instead carry source details in `attributes`:
 }
 ```
 
-Julia manifest references use `package_type: "julia"`, the package table name
-as `name`, and the optional selected `version`. `raw` is `name@version`, or
-just `name` for versionless entries such as standard libraries. `source_group`
-is the table path, for example `JSON` or `deps.JSON`, and `attributes.uuid`
-preserves the package UUID. Manifest metadata and nested extension or weak
-dependency tables are not separate package references. Origin, scope, and
-relationship are omitted because the manifest alone does not establish them.
-
 ## Project identities
 
 A source can report a `projects` array alongside `dependencies`. Each entry
@@ -79,17 +71,6 @@ the following source fields when it has no dependencies.
 
 Project identities do not affect dependency counts or presence. Human
 output shows them as `project: name@version` even for project-only sources.
-
-## Lockfile version warnings
-
-Deno, NuGet, Swift, Conan, Pixi, Crystal, and Buf lockfiles with an explicit
-unsupported `version` retain references that pass the existing extraction rules.
-Their analysis is `present` with `partial` extraction when references survive,
-or `unknown` with `unsupported` extraction when none survive. Both outcomes
-include a warning diagnostic with code `unsupported-lockfile-version`.
-Existing incomplete extraction diagnostics remain alongside the version warning.
-See [lockfile version compatibility](lockfile-version-compatibility.md) for
-the supported version sets and limits of recovery for each format.
 
 ## Fields
 
@@ -179,35 +160,6 @@ have `package_type: "pypi"` and `origin_kind: "path"`. An omitted `origin_kind`
 does not imply `registry`. Some analyzers use `name` for an import alias or a
 workspace reference, so a name alone does not establish registry identity.
 
-For Python requirements, `.` produces the following reference:
-
-```json
-{
-  "package_type": "pypi",
-  "raw": ".",
-  "origin_kind": "path",
-  "attributes": { "source_path": "." }
-}
-```
-
-Python local paths use `attributes.source_path`. URL and Git references use
-`attributes.source_url`. Editable installs add `attributes.editable` with the
-string value `"true"`. Named direct references retain their declared package
-name. Bare URLs and local paths omit `name` when no package name is declared.
-Neither paths nor URLs become version constraints or VERS values.
-
-Requirements files accept the legacy `sys.platform` environment marker.
-For `demo>=1; sys.platform == 'win32'`, `version_constraint` is `>=1` and
-`attributes.marker` preserves `sys.platform == 'win32'`. The scanner records
-the condition for every platform without evaluating it.
-
-For `setup.py`, readable `install_requires` and `extras_require` strings retain
-their original `raw` value. Supported registry requirements also carry `name`,
-`version_constraint` when declared, and `attributes.extras` or
-`attributes.marker` when present. For example, `requests[socks]>=2` has name
-`requests`, constraint `>=2` and extras `socks`. Unsupported literals such
-as direct URLs retain their raw representation.
-
 ### Relationship
 
 - `direct`: declared or referenced directly by the project or source.
@@ -218,15 +170,6 @@ as direct URLs retain their raw representation.
 An absent `relationship` means the analyzer did not classify it. It is distinct
 from `inconclusive`, which is an explicit classification based on limited source
 information.
-
-Gradle references inside a `constraints` block within `dependencies` use
-`relationship: "inconclusive"`. A constraint applies if the module appears in
-the dependency graph, but does not introduce the module. The `source_group`
-retains the configuration with a `constraints.` prefix, such as
-`constraints.implementation` or `constraints.api`. Scope derives from the
-original configuration, so both examples have runtime scope. A direct declaration
-of the same coordinate remains a separate reference with its original group and
-`relationship: "direct"`.
 
 ### Scope
 
@@ -256,7 +199,6 @@ Common cross-ecosystem conventions include:
 | `source_ref` | Branch, tag, revision, or other source reference. |
 | `source_ref_kind` | Kind of `source_ref`, such as `branch`, `tag`, `commit`, `revision`, or `ref`. |
 | `source_requested_ref` | Requested branch, tag, or other ref when the lockfile also records a resolved revision. |
-| `version_comment` | Unverified version label from the whole trailing YAML comment on a SHA-pinned GitHub Actions `uses` value. Preserves the spelling in the file, including major-only and four-part labels. |
 | `checksum` | Ecosystem-native checksum. |
 | `digest` | Content or image digest, including its algorithm when available. |
 | `integrity` | Ecosystem-native integrity value. |
