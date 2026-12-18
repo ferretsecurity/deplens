@@ -17,7 +17,6 @@ Find every deplens doc here, grouped by what you want to do.
 
 - [Coverage presets](coverage-presets.md): hide the files that your software composition analysis (SCA) scanner already covers, to see the gaps
 - [Generate dependency sources](generation.md): write the dependencies that deplens finds into files that your scanner reads
-- [Scan generated Python requirements in CI](generated-requirements-vendor-ci.md): pass generated requirements files to a vendor scanner in CI
 
 ## Change what deplens reports
 

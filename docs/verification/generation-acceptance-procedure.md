@@ -1,14 +1,14 @@
 # Scan generated Python requirements in CI
 
-This recipe keeps deplens independent of Socket and Snyk. deplens writes requirements files and JSON metadata; CI owns vendor calls, installation, and resolution. For how generation works, see [Generate dependency sources](generation.md).
+This recipe keeps deplens independent of Socket and Snyk. deplens writes requirements files and JSON metadata; CI owns vendor calls, installation, and resolution. For how generation works, see [Generate dependency sources](../generation.md).
 
-The inputs in [`examples/vendor-ci`](../examples/vendor-ci) cover custom YAML, TypeScript CDK Glue, and Python CDK Glue. Each source has independent groups with incompatible `urllib3` constraints. The YAML input also has empty and missing groups, which are valid zero-output cases.
+The inputs in [`examples/vendor-ci`](../../examples/vendor-ci) cover custom YAML, TypeScript CDK Glue, and Python CDK Glue. Each source has independent groups with incompatible `urllib3` constraints. The YAML input also has empty and missing groups, which are valid zero-output cases.
 
 ## Generate and select files
 
 Prerequisites:
 
-- Go and a C compiler, as listed in the [README](../README.md#install)
+- Go and a C compiler, as listed in the [README](../../README.md#install)
 - `jq`
 
 Use a fresh checkout so an old output cannot affect the result:
@@ -136,4 +136,4 @@ Read `.generation.paths[]` using the recipe above, then scan the copy with `sock
 
 Runtime, build, and each optional extra remain independent declaration sets. For example, the `setup-cfg-generation` fixture produces `setup.cfg-options.install_requires.generated-requirements.txt`, `setup.cfg-options.setup_requires.generated-requirements.txt`, and separate `setup.cfg-options.extras_require.<extra>.generated-requirements.txt` files. Extras contain their own declarations only. Use separate environments if installing these files for Snyk, and choose any runtime-plus-extra installation deliberately.
 
-For what was tested against Socket and Snyk, and what was not, see [Generated requirements acceptance](verification/generation-acceptance.md).
+For what was tested against Socket and Snyk, and what was not, see [Generated requirements acceptance](generation-acceptance.md).

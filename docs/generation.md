@@ -234,7 +234,6 @@ The rule reads each entry as a Python requirement, so `maven-pom` does not work 
 ## Related topics
 
 - [Generation fields](json-output.md#generation-fields), for the `generation` object in JSON output
-- [Scan generated Python requirements in CI](generated-requirements-vendor-ci.md)
 - [Custom rules](custom-rules.md)
 
 ## Troubleshooting
