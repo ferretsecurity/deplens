@@ -33,6 +33,25 @@ To see which file names or paths a detector matches, read its `filename-regex` o
 
 ## Files that deplens does not read
 
+deplens skips these folders at any depth below the scan root: `.git`, `node_modules`, `.venv`, `venv`, `vendor`, `.tox`, `.mypy_cache`, and `.pytest_cache`.
+
+To choose the folders yourself, pass `--ignore` with a comma-separated list of folder names:
+
+```shell
+deplens --ignore .git,node_modules,build .
+```
+
+The list replaces the defaults.
+In this example, deplens skips `build` but reads `.venv` again. Example output, trimmed:
+
+```plaintext
+.venv/lib/package.json [manifest · 1 dependency]
+app/package.json [manifest · 1 dependency]
+```
+
+To keep a default, repeat it in the list.
+`--ignore` matches folder names, not paths. For example, `--ignore sub/foo` skips nothing.
+
 deplens reads regular files, and symbolic links to regular files.
 
 - It skips named pipes, sockets, and devices, and symbolic links to them.
