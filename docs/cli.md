@@ -17,7 +17,7 @@ deplens accepts each flag with one or two dashes.
 | Flag | What it does | Details |
 | --- | --- | --- |
 | `--json` | Prints the report as JSON. | [JSON output](json-output.md) |
-| `--show-without-dependencies` | Shows sources without dependency references in the human output. | [Source fields](json-output.md#source-fields) |
+| `--show-without-dependencies` | Shows sources without dependency references in the human output. | [Source entries](human-output.md#source-entries) |
 | `--ignore <names>` | Skips folders with these names, instead of the default folders. | [Files that deplens does not read](dependency-coverage.md#files-that-deplens-does-not-read) |
 | `--extend-rules <file>` | Adds the detectors and checks of a rule file to the built-in rules. Repeatable. | [Report a file that deplens skips](custom-rules.md#report-a-file-that-deplens-skips) |
 | `--rules <file>` | Replaces the built-in rules with a rule file. | [Replace the built-in rules](custom-rules.md#replace-the-built-in-rules) |

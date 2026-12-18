@@ -11,6 +11,7 @@ Find every deplens doc here, grouped by what you want to do.
 
 - [Dependency coverage](dependency-coverage.md): which files deplens detects, and what it reads from each
 - [Checks](checks.md): what each finding means, and how to fix it
+- [Human output](human-output.md): each line of the default report
 - [JSON output](json-output.md): the fields that `--json` prints, and the exit status
 
 ## Work with your scanner
