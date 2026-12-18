@@ -1,0 +1,18 @@
+apiVersion: skaffold/v4beta14
+kind: Config
+requires:
+  - path: ../base
+build:
+  artifacts:
+    - image: local/app
+      requires:
+        - image: local/base
+test:
+  - image: local/app
+    structureTests: [checks.yaml]
+deploy:
+  helm:
+    releases:
+      - name: app
+        setValues:
+          image: local/app

@@ -184,6 +184,10 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newDockerfileParser)
 	case "docker-compose":
 		return decodeAndCreate(raw.Analyzer, newDockerComposeParser)
+	case "skaffold-images":
+		return decodeAndCreate(raw.Analyzer, newSkaffoldParser)
+	case "kubernetes-images":
+		return decodeAndCreate(raw.Analyzer, newKubernetesParser)
 	case "maven-pom":
 		return decodeAndCreate(raw.Analyzer, newMavenPOMParser)
 	case "java-ivy":

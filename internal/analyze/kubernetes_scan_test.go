@@ -1,0 +1,245 @@
+package analyze
+
+import (
+	"path/filepath"
+	"testing"
+)
+
+func TestKubernetesWorkloadsScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "workloads.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 3 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	if got := s.Dependencies[1]; got.Name != "registry.example.com:5000/team/worker" || got.Version != "2.1" || got.PackageType != "docker" {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestArgoCronWorkflowScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "argo.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "alpine" || d.Version != "3.20" || d.SourceGroup != "spec.workflowSpec.templates[0].containerSet.containers[0].image" || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestKubernetesJSONScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "jobs.json")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "example.org/report" || d.Version != "v2" || d.SourceGroup != "items[0].spec.template.spec.containers[0].image" {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestDynamoGraphScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "dynamo.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "registry.example.org/worker" || d.Version != "v2" || d.SourceGroup != "spec.components[0].podTemplate.spec.containers[0].image" {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestOpenShiftTemplateScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "openshift.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "registry.example.org/worker" || d.Version != "v3" || d.SourceGroup != "objects[0].spec.template.spec.containers[0].image" {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestKubeVelaScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "vela.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "nginx" || d.Version != "1.27" || d.SourceGroup != "spec.components[0].properties.image" {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestTektonPipelineRunScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "tekton.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	want := map[string]string{
+		"golang:1.24": "spec.pipelineSpec.tasks[0].taskSpec.steps[0].image",
+		"alpine:3.20": "spec.pipelineSpec.finally[0].taskSpec.steps[0].image",
+	}
+	for _, d := range s.Dependencies {
+		key := d.Name + ":" + d.Version
+		if d.SourceGroup != want[key] || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, key)
+	}
+}
+
+func TestArgoRolloutScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "rollout.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "nginx" || d.Version != "1.27" || d.SourceGroup != "spec.template.spec.containers[0].image" || d.Scope != ScopeRuntime {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestKindNodeImagesScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "kind.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "kindest/node" || d.Version != "v1.31.0" || d.SourceGroup != "nodes[0].image" || d.Scope != ScopeRuntime {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestKubeVirtContainerDiskScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "container-disk.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "registry.example.com:5000/disks/demo" || d.Version != "1.0" || d.SourceGroup != "spec.template.spec.volumes[0].containerDisk.image" || d.Scope != ScopeRuntime {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestRayServiceScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "ray-service.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	want := map[string]string{
+		"rayproject/ray": "spec.rayClusterConfig.headGroupSpec.template.spec.containers[0].image",
+		"example/worker": "spec.rayClusterConfig.workerGroupSpecs[0].template.spec.containers[0].image",
+	}
+	for _, d := range s.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Version == "" {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
+
+func TestKubernetesTemplateScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "templates/test.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "busybox" || d.Version != "1.37" || d.SourceGroup != "spec.containers[0].image" || d.Scope != ScopeTest {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestScorecardScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "scorecard.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "quay.io/operator-framework/scorecard-test" || d.Version != "v1.37.0" || d.SourceGroup != "stages[0].tests[0].image" || d.Scope != ScopeTest {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestKubernetesEmbeddedScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "embedded.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 2 {
+		t.Fatalf("%+v", s)
+	}
+	want := map[string]DependencyScope{
+		"metadata.annotations.config.kubernetes.io/function.container.image": ScopeBuild,
+		"spec.templates[0].resource.manifest.spec.containers[0].image":       ScopeRuntime,
+	}
+	for _, d := range s.Dependencies {
+		if d.Scope != want[d.SourceGroup] || d.Version == "" {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.SourceGroup)
+	}
+}
+
+func TestKubernetesDynamicTemplateScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "templates/dynamic.yaml")
+	if s.Detector != "kubernetes-images" || s.Analysis.Extraction != ExtractionUnsupported || len(s.Dependencies) != 0 || len(s.Diagnostics) == 0 {
+		t.Fatalf("%+v", s)
+	}
+}

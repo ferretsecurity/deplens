@@ -1,0 +1,20 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: example
+spec:
+  pipelineSpec:
+    tasks:
+      - name: build
+        taskSpec:
+          steps:
+            - name: compile
+              image: golang:1.24
+              script: go build ./...
+    finally:
+      - name: cleanup
+        taskSpec:
+          steps:
+            - name: clean
+              image: alpine:3.20
+              script: echo done

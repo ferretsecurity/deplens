@@ -1,0 +1,5 @@
+apiVersion: skaffold/v4beta14
+kind: Config
+build:
+  artifacts:
+    - image: local/base
