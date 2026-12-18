@@ -1,6 +1,6 @@
 # Generated requirements acceptance
 
-The runs below show which files from the [generated requirements CI recipe](generation-acceptance-procedure.md) Socket and Snyk ingested, with which CLI versions, and which checks did not run.
+The runs below show which files from the [generated requirements acceptance procedure](generation-acceptance-procedure.md) Socket and Snyk ingested, with which CLI versions, and which checks did not run.
 
 ## Six-file vendor acceptance
 
