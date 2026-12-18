@@ -487,7 +487,7 @@ func TestGenerateJSONAndNoFlag(t *testing.T) {
 	}
 }
 
-func TestGeneratePreflightLeavesDestinationsUntouched(t *testing.T) {
+func TestGeneratePreflightIsolatesSources(t *testing.T) {
 	for _, tc := range []struct {
 		name, second string
 		existing     bool
@@ -506,8 +506,8 @@ func TestGeneratePreflightLeavesDestinationsUntouched(t *testing.T) {
 			if code := run([]string{"--rules", rules, "--generate", "python-requirements", project}, &out, &stderr); code == 0 {
 				t.Fatal("generation succeeded")
 			}
-			if _, err := os.Stat(filepath.Join(project, "workflow-a.yaml-first.generated-requirements.txt")); !os.IsNotExist(err) {
-				t.Fatal("preflight wrote early destination")
+			if data, err := os.ReadFile(filepath.Join(project, "workflow-a.yaml-first.generated-requirements.txt")); err != nil || string(data) != "paramiko\n" {
+				t.Fatalf("valid source: %q, %v", data, err)
 			}
 			if tc.existing {
 				data, _ := os.ReadFile(filepath.Join(project, "workflow-z.yaml-later.generated-requirements.txt"))
@@ -568,14 +568,13 @@ func TestGenerateOverwriteReplacesOnlyPlannedRegularFiles(t *testing.T) {
 	}
 }
 
-func TestGenerateOverwritePreflightLeavesAllDestinationsUntouched(t *testing.T) {
+func TestGenerateOverwritePreflightPreservesFailedSource(t *testing.T) {
 	dir := t.TempDir()
 	project := filepath.Join(dir, "project")
 	rules := filepath.Join(dir, "rules.yaml")
 	writeFile(t, rules, groupedRules)
-	writeFile(t, filepath.Join(project, "workflow-a.yaml"), "workflows: [{name: first, configuration: {python: {dependencies: [paramiko]}}}]\n")
-	writeFile(t, filepath.Join(project, "workflow-z.yaml"), "workflows: [{name: broken, configuration: {python: {dependencies: [\"git+https://example.test/repo\"]}}}]\n")
-	firstDestination := filepath.Join(project, "workflow-a.yaml-first.generated-requirements.txt")
+	writeFile(t, filepath.Join(project, "workflow.yaml"), "workflows: [{name: first, configuration: {python: {dependencies: [paramiko]}}}, {name: broken, configuration: {python: {dependencies: [\"git+https://example.test/repo\"]}}}]\n")
+	firstDestination := filepath.Join(project, "workflow.yaml-first.generated-requirements.txt")
 	writeFile(t, firstDestination, "old\n")
 	if err := os.Chmod(firstDestination, 0o600); err != nil {
 		t.Fatal(err)
@@ -593,7 +592,7 @@ func TestGenerateOverwritePreflightLeavesAllDestinationsUntouched(t *testing.T) 
 	if err != nil || info.Mode().Perm() != 0o600 {
 		t.Fatalf("existing destination mode changed: %v, %v", info, err)
 	}
-	if _, err := os.Stat(filepath.Join(project, "workflow-z.yaml-broken.generated-requirements.txt")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(project, "workflow.yaml-broken.generated-requirements.txt")); !os.IsNotExist(err) {
 		t.Fatal("generation created later destination")
 	}
 }
@@ -854,5 +853,75 @@ glue.CfnJob(self, "job", default_arguments={"--job-language": "python", "--addit
 	}
 	if _, err := os.Stat(filepath.Join(project, "job.py-job.generated-requirements.txt")); !os.IsNotExist(err) {
 		t.Fatal("disabled detector generated a file")
+	}
+}
+
+func TestGenerateReportsEveryFailureAndWritesValidSources(t *testing.T) {
+	project := t.TempDir()
+	writeFile(t, filepath.Join(project, "a/setup.cfg"), `[options]
+install_requires =
+    requests
+    ${first}
+    ${second}
+setup_requires = wheel
+[options.extras_require]
+dev = ${third}
+`)
+	writeFile(t, filepath.Join(project, "b/setup.cfg"), "[options]\ninstall_requires = ${fourth}\n")
+	writeFile(t, filepath.Join(project, "infra/jobs.py"), `from aws_cdk import aws_glue as glue
+glue.CfnJob(self, "nightly", default_arguments={
+    "--job-language": "python",
+    "--additional-python-modules": "idna==3.10,pandas==2.2.1",
+})
+`)
+	var out, stderr bytes.Buffer
+	if code := run([]string{"--json", "--generate", "python-requirements", project}, &out, &stderr); code != 1 {
+		t.Fatalf("exit=%d stderr=%s", code, &stderr)
+	}
+	const path = "infra/jobs.py-nightly.generated-requirements.txt"
+	if data, err := os.ReadFile(filepath.Join(project, path)); err != nil || string(data) != "idna==3.10\npandas==2.2.1\n" {
+		t.Errorf("valid source: %q, %v", data, err)
+	}
+	if files, err := filepath.Glob(filepath.Join(project, "*", "setup.cfg-*.generated-requirements.txt")); err != nil || len(files) != 0 {
+		t.Fatalf("partial files: %v, %v", files, err)
+	}
+	var report struct {
+		Generation struct {
+			Paths    []string
+			Outcomes []struct {
+				Source, Group, Status, Path string
+				Diagnostics                 []string
+			}
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+		t.Fatalf("decode generation report: %v, stderr=%s", err, &stderr)
+	}
+	if !slices.Equal(report.Generation.Paths, []string{path}) {
+		t.Fatalf("paths: %v", report.Generation.Paths)
+	}
+	want := map[string][]string{
+		"a/setup.cfg:options.install_requires":   {"${first}", "${second}"},
+		"a/setup.cfg:options.extras_require.dev": {"${third}"},
+		"b/setup.cfg:options.install_requires":   {"${fourth}"},
+	}
+	for _, outcome := range report.Generation.Outcomes {
+		if outcome.Status != "failed" {
+			continue
+		}
+		key := outcome.Source + ":" + outcome.Group
+		messages, ok := want[key]
+		if !ok || outcome.Path != "" || len(outcome.Diagnostics) != len(messages) {
+			t.Fatalf("unexpected failure: %+v", outcome)
+		}
+		for _, message := range messages {
+			if !strings.Contains(strings.Join(outcome.Diagnostics, "\n"), message) || !strings.Contains(stderr.String(), message) {
+				t.Errorf("missing %s in %+v or stderr=%s", message, outcome, &stderr)
+			}
+		}
+		delete(want, key)
+	}
+	if len(want) > 0 {
+		t.Fatalf("missing failures: %v", want)
 	}
 }
