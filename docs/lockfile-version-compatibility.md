@@ -27,12 +27,11 @@ Prerequisites:
 
 ## Results for an unsupported version
 
-An explicit unsupported version produces an `unsupported-lockfile-version` warning:
-
-- When deplens can read references, the source has presence `present` and extraction `partial`.
-- When it reads no references, the source has presence `unknown` and extraction `unsupported`. This includes an empty lockfile.
+- When deplens can read references, the source shows `partial`. In JSON, presence is `present` and extraction is `partial`.
+- When it reads none, the source shows `identified only`. In JSON, presence is `unknown` and extraction is `unsupported`. This includes an empty lockfile.
 
 Other diagnostics for incomplete extraction stay in the output. See [Analysis states](json-output.md#analysis-states).
+For what each lockfile can still give, see [What deplens reads with an unsupported version](#what-deplens-reads-with-an-unsupported-version).
 
 ## Supported versions and upstream evidence
 
@@ -53,49 +52,49 @@ Other diagnostics for incomplete extraction stay in the output. See [Analysis st
 | Julia `Manifest.toml` | `manifest_format` strings with major version 1 or 2, including newer 2.x versions | [Pkg's reader](https://github.com/JuliaLang/Pkg.jl/blob/9b2dc8e5eb2c6c6f9a934f95c67887d0ad6a21dc/src/manifest.jl). Version syntax follows [Julia's `VersionNumber`](https://github.com/JuliaLang/julia/blob/8f0cfa8fcadee72312c55013b0ab094c80936b13/base/version.jl). |
 | Rebar `rebar.lock` | An unversioned list, and string tags `1.1.0` and `1.2.0` | [Rebar's supported versions](https://github.com/erlang/rebar3/blob/4990da474ff7e3ed822aa9b90e696dfd6616aac2/apps/rebar/src/rebar.hrl). Other string tags produce a warning, as in [Rebar's reader](https://github.com/erlang/rebar3/blob/4990da474ff7e3ed822aa9b90e696dfd6616aac2/apps/rebar/src/rebar_config.erl). |
 | Jsonnet `jsonnetfile.lock.json` | Integers `0`, `1` | [The jsonnet-bundler reader](https://github.com/jsonnet-bundler/jsonnet-bundler/blob/1ed9abf9464091454c4a4248e7cb2380b60fb074/pkg/jsonnetfile/jsonnetfile.go). |
-| Deno `deno.lock` | Strings `1` through `5` | [Deno reader](https://github.com/denoland/deno/blob/e619bfc68843e4f0b4333622a979e2e9d47ae4b8/libs/lockfile/lib.rs) transforms versions 2 through 4 to 5. Historical v1 has no version header. Keep deplens' existing acceptance of explicit `1`; headerless files remain unrecognized. |
-| NuGet `packages.lock.json` | Integers `1`, `2` | [NuGet reader](https://github.com/NuGet/NuGet.Client/blob/7a84dac70389380433c19c244f6c26fc2df55688/src/NuGet.Core/NuGet.ProjectModel/ProjectLockFile/PackagesLockFileFormat.cs) reads v1/v2 dependencies by framework. V3 uses alias keys at the root and remains unsupported here. |
+| Deno `deno.lock` | Strings `1` through `5` | [Deno reader](https://github.com/denoland/deno/blob/e619bfc68843e4f0b4333622a979e2e9d47ae4b8/libs/lockfile/lib.rs) transforms versions 2 through 4 to 5. The first format had no version field. deplens reads an explicit `1`, and does not read a file without a version. |
+| NuGet `packages.lock.json` | Integers `1`, `2` | [NuGet reader](https://github.com/NuGet/NuGet.Client/blob/7a84dac70389380433c19c244f6c26fc2df55688/src/NuGet.Core/NuGet.ProjectModel/ProjectLockFile/PackagesLockFileFormat.cs) reads v1/v2 dependencies by framework. deplens does not read v3, which uses alias keys at the root. |
 | Swift `Package.resolved` | Integers `1`, `2`, `3` | [Swift storage](https://github.com/swiftlang/swift-package-manager/blob/8b500f898137eaf55a74832b90a84d23992b2378/Sources/PackageGraph/ResolvedPackagesStore.swift) uses `object.pins` in v1, top-level `pins` in v2/v3, and adds `originHash` in v3. |
 | Conan `conan.lock` | Strings `0.4`, `0.5` | [Conan 1](https://github.com/conan-io/conan/blob/a249ba4ace8e10e366d1c3248617ddad44c1adec/conans/model/graph_lock.py) uses graph nodes in v0.4. [Conan 2](https://github.com/conan-io/conan/blob/b8b50f879e3915274b7082648bc93426732bd42f/conan/internal/model/lockfile.py) uses requirement lists in v0.5. |
 | Pixi `pixi.lock` | Integer `7` | [Rattler versions](https://github.com/conda/rattler/blob/1d72701fa2212b1f1b6e4f0b8416e7d4d3290cf5/crates/rattler_lock/src/file_format_version.rs) define versions 1 through 7 with layout changes. Version 6 changes package locators; v7 adds relative paths. deplens supports only schema 7. |
 | Crystal `shard.lock` | Exact `1.0`, `2.0` | [Shards reader](https://github.com/crystal-lang/shards/blob/f4595e712fb362eb447998981cbf03073d7136a0/src/lock.cr) accepts these exact versions and reads both through the shard dependency representation. |
-| Buf `buf.lock` | Exact `v1`, `v2` | [Buf reader](https://github.com/bufbuild/buf/blob/6a58a10b603381bf3c3d3ac0dc8ab4672de8f400/private/bufpkg/bufconfig/buf_lock_file.go) uses the same legacy dependency shape for `v1beta1` and `v1`, and a named-module shape for `v2`. `v1beta1` remains outside deplens' supported set. |
+| Buf `buf.lock` | Exact `v1`, `v2` | [Buf reader](https://github.com/bufbuild/buf/blob/6a58a10b603381bf3c3d3ac0dc8ab4672de8f400/private/bufpkg/bufconfig/buf_lock_file.go) uses the same legacy dependency shape for `v1beta1` and `v1`, and a named-module shape for `v2`. deplens does not support `v1beta1`. |
 
-## Recovery limits
+## Lockfiles without a version
 
-- Python: missing and malformed version metadata keeps its earlier handling. The PyPA and Pipfile analyzers ignore malformed metadata. Typed TOML decoding errors still fail extraction. An empty supported PyPA lockfile produces no source result.
-- Cargo: TOML has no null value. `version = null` and malformed version fields fail parsing.
-- Nix: extraction reads only GitHub inputs with `owner`, `repo`, and `rev` in `locked`. A version 5 input that keeps its revision only in the separate `info` object produces an incomplete-extraction diagnostic. An unsupported lockfile without the known `root` and `nodes` layout reports presence `unknown`. A missing or null version is not recognized.
-- Julia: missing format metadata keeps legacy `[[Package]]` extraction. Non-string or malformed version metadata keeps its earlier handling.
-- Rebar: atom tags and unrecognized tuple shapes keep their earlier handling.
-- Jsonnet: missing and null versions keep legacy extraction. Version metadata with an invalid type or integer representation is ignored. Dependency arrays use the Git reference extraction.
-- Malformed TOML, Erlang, and JSON syntax produces a parse error.
-- Deno reads remote URL keys and resolved JSR/npm package keys from the known
-  nested and top-level maps. It does not derive references from specifiers.
-- NuGet reads resolved packages only from the known framework dependency maps.
-  A v3 alias layout is visible with unknown presence and unsupported extraction.
-  Supporting its new layout requires a separate parser change.
-- Swift tries both pin locations for unsupported versions. Pins still require
-  an identity, source location, and resolved revision.
-- Conan tries both requirement lists and graph nodes for unsupported versions.
-  The existing per-reference validation and source groups still apply.
-- Pixi requires the existing selection-to-artifact join, explicit name and
-  version, and unique package metadata. Earlier `kind`/`url` records and
-  dependency identities inferred from artifact filenames are not recovered.
-  Unsupported versions without the known layout remain visible without references.
-- Crystal keeps the existing source and resolved-version requirements for shards.
-- Buf tries named modules and legacy remote/owner/repository fields. Conflicting
-  names in those layouts are not recovered. Every reference requires a commit.
+A null or empty version counts as no version.
 
-For Deno, NuGet, Swift, Conan, Pixi, Crystal, and Buf, missing, null, and empty string version values keep their earlier handling.
-Malformed JSON/YAML and values that fail the typed decoders still fail.
-Pixi rejects non-integer schema values.
+| Lockfile | Without a version |
+| --- | --- |
+| `poetry.lock`, `pylock.toml`, `Pipfile.lock`, `Manifest.toml`, `jsonnetfile.lock.json` | deplens reads it as usual. A `Manifest.toml` without `manifest_format` is read in the old `[[Package]]` format. |
+| `Cargo.lock` | deplens reads it as the old format, when it has a `[[package]]` entry with a name and a version. |
+| `rebar.lock` | An unversioned list is a supported format. |
+| `uv.lock`, `pdm.lock`, `flake.lock`, `deno.lock`, `packages.lock.json`, `Package.resolved`, `conan.lock`, `pixi.lock`, `shard.lock`, `buf.lock` | deplens does not report the file. |
 
-## Related topics
+A version value of the wrong type:
 
-- [Dependency coverage](dependency-coverage.md)
-- [Analysis states](json-output.md#analysis-states)
-- [Diagnostic codes](json-output.md#diagnostic-codes)
+- Is ignored in `pylock.toml`, `Pipfile.lock`, `Manifest.toml`, `jsonnetfile.lock.json`, and `rebar.lock`. deplens reads the file as usual.
+- Fails in `Cargo.lock`, such as `version = "3"`, with a `source-analysis-failed` error.
+- Makes deplens skip a `pixi.lock`, such as `version: "7"`. The file is not reported.
+
+An empty `pylock.toml` with a supported version is not reported.
+A lockfile that is not valid TOML, YAML, JSON, or Erlang, or that has a field of the wrong type, such as `name = 5`, fails with a `source-analysis-failed` error.
+
+## What deplens reads with an unsupported version
+
+For most lockfiles, deplens reads an unsupported version as it reads a supported one.
+These lockfiles have more rules:
+
+| Lockfile | deplens reads | deplens does not read |
+| --- | --- | --- |
+| `deno.lock` | Remote URL keys, and resolved JSR and npm package keys, in the nested and top-level maps. | Specifiers. |
+| `packages.lock.json` | Packages in the dependency map of each framework. | The v3 layout, with alias keys at the root. The source shows `identified only`. |
+| `Package.resolved` | Pins in `object.pins` and in top-level `pins`. Each pin needs an identity, a location, and a resolved revision. | Other pins. |
+| `conan.lock` | `requires` lists and `graph_lock` nodes. | Invalid references. |
+| `pixi.lock` | Packages that have a name, a version, unique metadata, and a matching artifact. | Older `kind` and `url` records, and names taken from artifact file names. A file without the known layout shows `identified only`. |
+| `shard.lock` | Shards that have a source and a resolved version. | Other shards. |
+| `buf.lock` | Entries with `name`, and entries with `remote`, `owner`, and `repository`. Each entry needs a commit. | Entries whose two names conflict. |
+| `flake.lock` | GitHub inputs with `owner`, `repo`, and `rev` in `locked`, as for a supported version. | A file without `root` and `nodes`: the source shows `identified only`. A v5 input that has its revision only in `info`: a `dependency-extraction-incomplete` warning. |
 
 ## Troubleshooting
 
@@ -103,3 +102,9 @@ Pixi rejects non-integer schema values.
 
 The lockfile declares a format version that is not in the [supported versions table](#supported-versions-and-upstream-evidence).
 The references deplens kept are correct but can be incomplete. For a complete list, write the lockfile in a supported version.
+
+## Related topics
+
+- [Dependency coverage](dependency-coverage.md)
+- [Analysis states](json-output.md#analysis-states)
+- [Diagnostic codes](json-output.md#diagnostic-codes)
