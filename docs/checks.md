@@ -4,6 +4,7 @@ Besides listing dependencies, deplens runs checks.
 A check looks at each project as a whole.
 A single file cannot show some problems, for example a project with dependencies but no lockfile.
 Each problem a check reports is a finding.
+For where checks fit in a scan, see [How a scan works](how-a-scan-works.md#run-checks).
 
 For example, `testdata/findings/npm-missing` has a `package.json` with one dependency and no lockfile:
 

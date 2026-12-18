@@ -2,6 +2,7 @@
 
 Without `--json`, deplens prints a report for people to read: the dependency sources it found, their dependencies, and the check results.
 Use this page to read each line of the report. When a script reads the result, use [JSON output](json-output.md) instead.
+For where the report fits in a scan, see [How a scan works](how-a-scan-works.md#print-the-report).
 
 ```shell
 deplens .

@@ -4,6 +4,7 @@ deplens decides what to report with rules.
 [Detectors](../GLOSSARY.md#core-terms) find the files that declare dependencies, and [checks](../GLOSSARY.md#checks) report problems in them, such as a missing lockfile.
 The built-in rules are in [`default_rules.yaml`](../internal/analyze/default_rules.yaml).
 To change what deplens reports, write your own rules in a YAML file in the same format.
+For where rules fit in a scan, see [How a scan works](how-a-scan-works.md#detect-dependency-sources).
 
 ## When to write your own rules
 

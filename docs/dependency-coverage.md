@@ -3,6 +3,7 @@
 deplens reports only the files that a built-in detector matches, and skips all other files without a message.
 The [built-in detectors](#built-in-detectors) table lists every detector and how much deplens gets from the files it matches.
 To report a file that no detector matches, see [Report a file that deplens skips](custom-rules.md#report-a-file-that-deplens-skips).
+For where detection fits in a scan, see [How a scan works](how-a-scan-works.md#detect-dependency-sources).
 
 ## Check which detector reports your file
 

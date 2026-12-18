@@ -2,6 +2,7 @@
 
 With `--json`, deplens prints the whole scan as one JSON document: the dependency sources it found, their dependencies, the check runs, and the findings.
 Use it when a script or another tool reads the result. To pick values out of it, see [Process the output](#process-the-output).
+For where the report fits in a scan, see [How a scan works](how-a-scan-works.md#print-the-report).
 
 ```shell
 deplens --json testdata/findings/npm-missing

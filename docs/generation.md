@@ -11,6 +11,7 @@ You then point your SCA scanner at the new file.
 One file can hold separate sets of dependencies, for example the runtime dependencies and each extra in `setup.cfg`.
 deplens calls each set a [dependency group](../GLOSSARY.md#coverage) and writes one file per group, so that the SCA scanner does not mix them.
 A scan without `--generate` writes no files.
+For where generation fits in a scan, see [How a scan works](how-a-scan-works.md#generate-dependency-sources).
 
 For example, this `setup.cfg` has runtime dependencies, build dependencies, and three extras:
 
