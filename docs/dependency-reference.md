@@ -2,7 +2,7 @@
 
 In `deplens --json` output, each dependency of a source is an object in the `dependencies` array.
 The fields below are those of JSON schema version 1.
-For what each file format puts in these fields, see the format pages listed in the [docs index](README.md#file-formats).
+For what each file format puts in these fields, see the format pages listed in the [docs index](README.md#check-what-deplens-reads-from-your-files).
 
 ## Examples
 

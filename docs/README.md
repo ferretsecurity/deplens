@@ -24,14 +24,14 @@ Find every deplens doc here, grouped by what you want to do.
 - [Custom rules](custom-rules.md): report files that deplens skips, or turn off built-in detectors and checks
 - [Analyzer types](analyzer-types.md): the analyzers a custom rule can use to read a file, and their keys
 
-## File formats
+## Check what deplens reads from your files
 
-- [Go](formats/go.md): what deplens reports for each Go file
-- [Python](formats/python.md): what deplens reports for each Python file
-- [JavaScript](formats/javascript.md): what deplens reports for npm, Yarn, pnpm, Bun, Bower, Deno, and import map files
-- [Java and other JVM languages](formats/java.md): what deplens reports for Maven, Gradle, sbt, Mill, Ivy, Ant, and Clojure files
-- [Containers, infrastructure, and CI](formats/containers-and-ci.md): what deplens reports for container, infrastructure, and CI files
-- [Ruby, .NET, Haskell, Elixir, Julia, and Buf](formats/other-ecosystems.md): what deplens reports for each file of these ecosystems
+- [Go](formats/go.md): `go.mod`, `go.sum`, dep, and Glide files
+- [Python](formats/python.md): requirements files, `pyproject.toml`, `setup.py`, `setup.cfg`, `Pipfile`, Conda files, and lockfiles
+- [JavaScript](formats/javascript.md): npm, Yarn, pnpm, Bun, Bower, Deno, and import map files
+- [Java and other JVM languages](formats/java.md): Maven, Gradle, sbt, Mill, Ivy, Ant, and Clojure files
+- [Containers, infrastructure, and CI](formats/containers-and-ci.md): Docker, Compose, Helm, Terraform, GitHub Actions, GitLab CI, Travis CI, and Makefiles
+- [Ruby, .NET, Haskell, Elixir, Julia, and Buf](formats/other-ecosystems.md): the files of these ecosystems
 
 ## Look up details
 

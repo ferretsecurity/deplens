@@ -55,7 +55,7 @@ The Capabilities column of the table says how much deplens gets from the files t
 | `relate` | Sets how each dependency relates to the project, for example `direct`, when the file shows it. | The `relationship` field in JSON output |
 
 In a custom rule, the `exists`, `exists-any`, and `table-exists-any` analyzer keys assess presence. See [Analyzer types](analyzer-types.md).
-For what deplens reads from each file, see the [file format pages](README.md#file-formats).
+For what deplens reads from each file, see the [file format pages](README.md#check-what-deplens-reads-from-your-files).
 
 ## Built-in detectors
 
@@ -265,7 +265,7 @@ The Capabilities column is written by hand from what each analyzer does.
 
 ## Related topics
 
-- [File formats](README.md#file-formats), for what deplens reads from each file
+- [File formats](README.md#check-what-deplens-reads-from-your-files), for what deplens reads from each file
 - [Lockfile version compatibility](lockfile-version-compatibility.md), for the lockfile versions deplens reads
 - [Analysis states](json-output.md#analysis-states), for the labels in the report
 - [Custom rules](custom-rules.md), to report a file that no detector matches
