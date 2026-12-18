@@ -96,8 +96,7 @@ Other material goes in these places:
 | --- | --- |
 | Designs that are not built yet | An issue in the [issue tracker](https://github.com/ferretsecurity/deplens/issues) |
 | Evidence behind a coverage preset | `docs/research/` |
-| Evidence that a change works on real repositories | `docs/verification/` |
-| Performance measurements | `docs/benchmarks/` |
+| Evidence that a change works, such as checks on real repositories or performance measurements | `docs/verification/` |
 
 When you change a coverage preset, update its research report and its research date.
 

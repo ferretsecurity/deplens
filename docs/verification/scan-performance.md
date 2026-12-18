@@ -39,8 +39,8 @@ Small mappings, duplicate keys, merge keys, aliases used as keys, and non-string
 Build the baseline and changed versions, then run from the same repository root:
 
 ```bash
-python3 docs/benchmarks/scan-performance.py /absolute/path/to/baseline-deplens baseline
-python3 docs/benchmarks/scan-performance.py /absolute/path/to/changed-deplens after
+python3 docs/verification/scan-performance.py /absolute/path/to/baseline-deplens baseline
+python3 docs/verification/scan-performance.py /absolute/path/to/changed-deplens after
 ```
 
 Outputs and machine-readable timings are saved under `/tmp/deplens-159-evidence`. Use an otherwise idle machine when collecting comparative measurements.
