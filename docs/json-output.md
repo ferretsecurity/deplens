@@ -229,6 +229,14 @@ With `--generate`, the `generation` object reports what deplens wrote:
 
 The exit status is the same with and without `--json`.
 
+To fail a CI job when deplens reports a finding, test the `findings` array:
+
+```shell
+deplens --json . | jq -e '.findings | length == 0'
+```
+
+`jq -e` exits with status `1` when the scan has findings, and `0` when it has none.
+
 ## Schema stability
 
 - `schema_version` governs the whole document, including the dependency objects.

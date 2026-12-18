@@ -57,7 +57,9 @@ deplens reads regular files, and symbolic links to regular files.
 - It skips named pipes, sockets, and devices, and symbolic links to them.
 - It does not follow a symbolic link to a directory.
 - It reports a symbolic link to a regular file at the path of the link.
-- A broken symbolic link that a detector matches gives a `source-read-failed` error.
+- A broken symbolic link that a detector matches gives a `source-read-failed` error when deplens reads the file.
+  A detector without an analyzer does not read the file, so the broken link shows as `identified only`.
+  The exceptions are `.yarnrc.yml` and `pnpm-workspace.yaml`, which deplens reads for checks.
 - A `CODEOWNERS` file must be a regular file. A symbolic link gives `codeowners-read-failed` in the `dependency-source-codeowners-missing` check.
 
 ## Capabilities

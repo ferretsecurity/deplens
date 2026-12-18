@@ -48,6 +48,16 @@ All built-in checks have severity `medium`.
 | `ruby-gemfile-lockfile-missing-for-application` | A Ruby application has dependencies but no `Gemfile.lock`. | Run `bundle install` and commit `Gemfile.lock`. |
 | `dependency-source-codeowners-missing` | A dependency source has no code owner in a CODEOWNERS file. | Create or update CODEOWNERS so the dependency source matches at least one valid owner. |
 
+The npm, pnpm, and Yarn lockfile checks run only for a JavaScript project that has dependencies and shows which package manager it uses:
+
+- `packageManager` in `package.json`, for example `"packageManager": "npm@10.8.0"`
+- a `pnpm-workspace.yaml` file, for pnpm
+- a `.yarnrc.yml` file, for Yarn
+- a lockfile of that package manager
+
+A project without any of these signs gets no check run and no finding.
+With signs of more than one package manager, the check is skipped with `ambiguous-package-manager`.
+
 The CODEOWNERS check reads `.github/CODEOWNERS`, `.gitlab/CODEOWNERS`, `CODEOWNERS`, or `docs/CODEOWNERS`, and detects whether the repository uses GitHub or GitLab rules.
 
 ## Turn off a check
