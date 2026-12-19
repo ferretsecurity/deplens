@@ -1,0 +1,6 @@
+jobs:
+  publish:
+    uses: team/ci/.gitea/workflows/release.yml@stable
+  checks:
+    steps:
+      - uses: actions/checkout@v4

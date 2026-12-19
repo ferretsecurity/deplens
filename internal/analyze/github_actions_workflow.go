@@ -7,19 +7,23 @@ import (
 	"strings"
 
 	"github.com/distribution/reference"
+	"go.yaml.in/yaml/v4"
 )
 
-type githubActionsWorkflowMatcherConfig struct{}
-type githubActionsWorkflowParser struct{}
+type githubActionsWorkflowMatcherConfig struct {
+	Forge    bool `yaml:"forge"`
+	Template bool `yaml:"template"`
+}
+type githubActionsWorkflowParser struct{ forge, template bool }
 
 type githubActionsDefaults struct{ Run struct{ Shell string } }
 
-func newGithubActionsWorkflowParser(githubActionsWorkflowMatcherConfig) (sourceAnalyzer, error) {
-	return githubActionsWorkflowParser{}, nil
+func newGithubActionsWorkflowParser(config githubActionsWorkflowMatcherConfig) (sourceAnalyzer, error) {
+	return githubActionsWorkflowParser{forge: config.Forge, template: config.Template}, nil
 }
 
-func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	var workflow struct {
+func (p githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	type workflowDocument struct {
 		Defaults githubActionsDefaults
 		Jobs     map[string]struct {
 			Defaults  githubActionsDefaults
@@ -29,19 +33,46 @@ func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceA
 			Services  any
 		}
 	}
+	var workflow workflowDocument
+	var incomplete []string
 	node, err := decodeGitHubActionsYAML(content, &workflow)
+	if err != nil && node != nil {
+		incomplete = dropDuplicateStepEnv(node)
+		if len(incomplete) > 0 {
+			workflow = workflowDocument{}
+			err = node.Decode(&workflow)
+		}
+	}
 	if err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse GitHub Actions workflow %q: %w", path, err)
 	}
+	if p.forge && len(workflow.Jobs) == 0 {
+		return sourceAnalyzerResult{}, nil
+	}
+	if p.template {
+		if githubYAMLField(node, "on") == nil {
+			return sourceAnalyzerResult{}, nil
+		}
+		hasJob := false
+		for _, job := range workflow.Jobs {
+			if len(job.Steps) > 0 || strings.TrimSpace(job.Uses) != "" {
+				hasJob = true
+				break
+			}
+		}
+		if !hasJob {
+			return sourceAnalyzerResult{}, nil
+		}
+	}
 	var dependencies []DependencyReference
-	var incomplete []string
+	var local localSetup
 	jobsNode := githubYAMLField(node, "jobs")
 	for _, id := range sortedStringKeys(workflow.Jobs) {
 		job := workflow.Jobs[id]
 		jobNode := githubYAMLField(jobsNode, id)
 		group := "jobs." + id
 		uses := strings.TrimSpace(job.Uses)
-		if dep, ok := githubRepositoryDependency(uses, group+".uses"); ok && isReusableWorkflow(dep) {
+		if dep, ok := p.repositoryDependency(uses, group+".uses"); ok && p.isReusableWorkflow(dep) {
 			addGitHubVersionComment(&dep, githubYAMLField(jobNode, "uses"))
 			dependencies = append(dependencies, dep)
 		}
@@ -49,7 +80,11 @@ func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceA
 		if shell == "" {
 			shell = workflow.Defaults.Run.Shell
 		}
-		steps, messages := githubActionsStepDependencies(job.Steps, githubYAMLField(jobNode, "steps"), group+".steps", shell)
+		stepNodes := githubYAMLField(jobNode, "steps")
+		if !p.forge && !p.template {
+			local.collect(stepNodes, group+".steps", nil)
+		}
+		steps, messages := p.stepDependencies(job.Steps, stepNodes, group+".steps", shell)
 		dependencies = append(dependencies, steps...)
 		incomplete = append(incomplete, messages...)
 		images, messages := githubActionsWorkflowContainerDependencies(job.Container, job.Services, group)
@@ -57,7 +92,11 @@ func (githubActionsWorkflowParser) Analyze(path string, content []byte) (sourceA
 		incomplete = append(incomplete, messages...)
 	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if len(local.calls) > 0 {
+		result.localSetup = &local
+	}
+	return result, nil
 }
 
 func githubActionsWorkflowContainerDependencies(container, rawServices any, group string) ([]DependencyReference, []string) {
@@ -74,11 +113,13 @@ func githubActionsWorkflowContainerDependencies(container, rawServices any, grou
 			incomplete = append(incomplete, fmt.Sprintf("%s contains unresolved interpolation: %s", location, image))
 			return
 		}
-		dependency, ok := dockerImageDependency(image)
-		if _, err := reference.Parse(image); err != nil || !ok {
+		ref := strings.TrimPrefix(image, "docker://")
+		dependency, ok := dockerImageDependency(ref)
+		if _, err := reference.Parse(ref); err != nil || !ok {
 			incomplete = append(incomplete, fmt.Sprintf("%s could not be parsed as a Docker image: %s", location, image))
 			return
 		}
+		dependency.Raw = image
 		dependency.SourceGroup = location
 		dependency.Relationship = RelationshipDirect
 		dependency.Scope = ScopeRuntime
@@ -110,11 +151,52 @@ func githubActionsWorkflowContainerDependencies(container, rawServices any, grou
 	return dependencies, incomplete
 }
 
-func isReusableWorkflow(dep DependencyReference) bool {
+func (p githubActionsWorkflowParser) isReusableWorkflow(dep DependencyReference) bool {
 	path := dep.Attributes["source_path"]
 	if dep.OriginKind == OriginPath {
 		path = strings.TrimPrefix(path, "./")
 	}
 	filename, ok := strings.CutPrefix(path, ".github/workflows/")
+	if p.forge && !ok {
+		filename, ok = strings.CutPrefix(path, ".forgejo/workflows/")
+		if !ok {
+			filename, ok = strings.CutPrefix(path, ".gitea/workflows/")
+		}
+	}
 	return ok && !strings.Contains(filename, "/") && (strings.HasSuffix(filename, ".yml") || strings.HasSuffix(filename, ".yaml"))
+}
+
+// Step environment variables do not participate in dependency extraction.
+// Discard both conflicting entries and retry normal validation of all other keys.
+func dropDuplicateStepEnv(root *yaml.Node) []string {
+	jobs := githubYAMLField(root, "jobs")
+	if jobs == nil || jobs.Kind != yaml.MappingNode {
+		return nil
+	}
+	var warnings []string
+	for i := 0; i < len(jobs.Content); i += 2 {
+		steps := githubYAMLField(jobs.Content[i+1], "steps")
+		if steps == nil || steps.Kind != yaml.SequenceNode {
+			continue
+		}
+		for _, step := range steps.Content {
+			if step.Kind != yaml.MappingNode || step.Anchor != "" {
+				continue
+			}
+			var fields []*yaml.Node
+			count := 0
+			for j := 0; j < len(step.Content); j += 2 {
+				if step.Content[j].Value == "env" {
+					count++
+					continue
+				}
+				fields = append(fields, step.Content[j], step.Content[j+1])
+			}
+			if count > 1 {
+				step.Content = fields
+				warnings = append(warnings, fmt.Sprintf("line %d: duplicate step env keys ignored", step.Line))
+			}
+		}
+	}
+	return warnings
 }

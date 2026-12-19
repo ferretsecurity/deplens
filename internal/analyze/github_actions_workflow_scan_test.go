@@ -67,3 +67,21 @@ func TestGithubActionVersionComments(t *testing.T) {
 		}
 	}
 }
+
+func TestGithubActionsTemplates(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "github-actions", "templates"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	template := sourceForPath(t, result, "workflow-templates/ci.yml")
+	nested := sourceForPath(t, result, ".github/workflows/examples/build/release.yaml")
+	if template.Detector != "github-actions-template" || nested.Detector != "github-actions-nested" {
+		t.Fatalf("unexpected detectors %s, %s", template.Detector, nested.Detector)
+	}
+	if dep := dependencyByName(t, template.Dependencies, "node"); dep.VersionConstraint != "22" {
+		t.Errorf("%+v", dep)
+	}
+	if dep := dependencyByName(t, nested.Dependencies, "acme/shared/.github/workflows/release.yml"); dep.Attributes["source_url"] != "https://github.com/acme/shared" || dep.VersionConstraint != "v1" {
+		t.Errorf("%+v", dep)
+	}
+}

@@ -2,9 +2,12 @@ package analyze
 
 import (
 	"fmt"
+	"net/url"
+	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/distribution/reference"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -35,17 +38,46 @@ func (githubActionsActionParser) Analyze(path string, content []byte) (sourceAna
 	}
 
 	steps, _ := runs["steps"].([]any)
-	dependencies, incomplete := githubActionsStepDependencies(steps, githubYAMLField(node, "runs", "steps"), "runs.steps", "")
+	dir := "/" + filepath.ToSlash(filepath.Clean(path))
+	parser := githubActionsWorkflowParser{forge: strings.Contains(dir, "/.forgejo/") || strings.Contains(dir, "/.gitea/")}
+	dependencies, incomplete := parser.stepDependencies(steps, githubYAMLField(node, "runs", "steps"), "runs.steps", "")
+	if using == "docker" {
+		raw, _ := runs["image"].(string)
+		raw = strings.TrimSpace(raw)
+		if image, ok := strings.CutPrefix(raw, "docker://"); ok {
+			dep, parsed := (githubActionsWorkflowParser{}).actionDependency(raw, "runs.image")
+			if _, err := reference.Parse(image); err != nil || !parsed {
+				incomplete = append(incomplete, "runs.image could not be parsed as a Docker image: "+raw)
+			} else {
+				dependencies = append(dependencies, dep)
+			}
+		}
+	}
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	result := semanticAnalyzerResult(dependencies, incomplete)
+	if !parser.forge && using == "composite" {
+		result.localSetup = &localSetup{}
+		result.localSetup.collect(githubYAMLField(node, "runs", "steps"), "runs.steps", githubYAMLField(node, "inputs"))
+	}
+	return result, nil
 }
 
-func githubActionsStepDependencies(steps []any, nodes *yaml.Node, group, defaultShell string) ([]DependencyReference, []string) {
+func (p githubActionsWorkflowParser) stepDependencies(steps []any, nodes *yaml.Node, group, defaultShell string) ([]DependencyReference, []string) {
 	dependencies := make([]DependencyReference, 0)
 	var incomplete []string
 	for index, rawStep := range steps {
 		step, ok := asStringMap(rawStep)
 		if !ok {
+			continue
+		}
+		var stepNode *yaml.Node
+		if nodes != nil && nodes.Kind == yaml.SequenceNode && index < len(nodes.Content) {
+			stepNode = nodes.Content[index]
+		}
+		if parallel, ok := step["parallel"].([]any); ok && step["uses"] == nil && step["run"] == nil {
+			nested, messages := p.stepDependencies(parallel, githubYAMLField(stepNode, "parallel"), fmt.Sprintf("%s[%d].parallel", group, index), defaultShell)
+			dependencies = append(dependencies, nested...)
+			incomplete = append(incomplete, messages...)
 			continue
 		}
 		shell, _ := step["shell"].(string)
@@ -65,12 +97,16 @@ func githubActionsStepDependencies(steps []any, nodes *yaml.Node, group, default
 		if !ok {
 			continue
 		}
-		dependency, ok := githubActionsActionDependency(uses, group)
+		dependency, ok := p.actionDependency(uses, group)
 		if ok {
-			if nodes != nil && nodes.Kind == yaml.SequenceNode && index < len(nodes.Content) {
-				addGitHubVersionComment(&dependency, githubYAMLField(nodes.Content[index], "uses"))
+			if p.forge && dependency.OriginKind == OriginGit {
+				dependency.PackageType = "generic"
 			}
 			dependencies = append(dependencies, dependency)
+			if stepNode != nil {
+				addGitHubVersionComment(&dependencies[len(dependencies)-1], githubYAMLField(stepNode, "uses"))
+				dependencies = appendGitHubSetupDependencies(dependencies, dependency, stepNode, group, index)
+			}
 		} else if strings.HasPrefix(strings.TrimSpace(uses), "docker://") {
 			incomplete = append(incomplete, fmt.Sprintf("%s[%d].uses could not be parsed as a Docker image: %s", group, index, strings.TrimSpace(uses)))
 		}
@@ -79,7 +115,7 @@ func githubActionsStepDependencies(steps []any, nodes *yaml.Node, group, default
 	return dependencies, incomplete
 }
 
-func githubActionsActionDependency(raw, group string) (DependencyReference, bool) {
+func (p githubActionsWorkflowParser) actionDependency(raw, group string) (DependencyReference, bool) {
 	raw = strings.TrimSpace(raw)
 	if image, ok := strings.CutPrefix(raw, "docker://"); ok {
 		if strings.Contains(image, "$") {
@@ -96,10 +132,10 @@ func githubActionsActionDependency(raw, group string) (DependencyReference, bool
 		return dependency, true
 	}
 
-	return githubRepositoryDependency(raw, group)
+	return p.repositoryDependency(raw, group)
 }
 
-func githubRepositoryDependency(raw, group string) (DependencyReference, bool) {
+func (p githubActionsWorkflowParser) repositoryDependency(raw, group string) (DependencyReference, bool) {
 	if strings.HasPrefix(raw, "./") {
 		if strings.Contains(raw, "${{") {
 			return DependencyReference{}, false
@@ -119,19 +155,35 @@ func githubRepositoryDependency(raw, group string) (DependencyReference, bool) {
 		return DependencyReference{}, false
 	}
 
+	host := "https://github.com"
+	if p.forge {
+		// Shorthand actions resolve through the instance's configured host.
+		host = ""
+		if strings.ContainsAny(raw, "$ \t\n\r") || strings.Contains(ref, "@") {
+			return DependencyReference{}, false
+		}
+		if strings.Contains(name, ":") {
+			u, err := url.Parse(name)
+			if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.RawPath != "" {
+				return DependencyReference{}, false
+			}
+			host = "https://" + u.Host
+			name = strings.TrimPrefix(u.Path, "/")
+		}
+	}
 	parts := strings.Split(name, "/")
 	if len(parts) < 2 {
 		return DependencyReference{}, false
 	}
 	for _, part := range parts {
-		if strings.TrimSpace(part) == "" {
+		if strings.TrimSpace(part) == "" || (p.forge && (part == "." || part == "..")) {
 			return DependencyReference{}, false
 		}
 	}
 
-	attributes := map[string]string{
-		"source_url": "https://github.com/" + strings.Join(parts[:2], "/"),
-		"source_ref": ref,
+	attributes := map[string]string{"source_ref": ref}
+	if host != "" {
+		attributes["source_url"] = host + "/" + strings.Join(parts[:2], "/")
 	}
 	if len(parts) > 2 {
 		attributes["source_path"] = strings.Join(parts[2:], "/")
@@ -164,7 +216,15 @@ func decodeGitHubActionsYAML(content []byte, target any) (*yaml.Node, error) {
 	return root, root.Decode(target)
 }
 
+func githubYAMLTarget(node *yaml.Node) *yaml.Node {
+	if node != nil && node.Kind == yaml.AliasNode {
+		return node.Alias
+	}
+	return node
+}
+
 func githubYAMLField(node *yaml.Node, path ...string) *yaml.Node {
+	node = githubYAMLTarget(node)
 	for _, key := range path {
 		if node == nil || node.Kind != yaml.MappingNode {
 			return nil
@@ -173,7 +233,7 @@ func githubYAMLField(node *yaml.Node, path ...string) *yaml.Node {
 		node = nil
 		for i := 0; i < len(fields); i += 2 {
 			if fields[i].Value == key {
-				node = fields[i+1]
+				node = githubYAMLTarget(fields[i+1])
 				break
 			}
 		}
@@ -189,6 +249,14 @@ func addGitHubVersionComment(dep *DependencyReference, uses *yaml.Node) {
 		return
 	}
 	label := strings.TrimSpace(strings.TrimPrefix(uses.LineComment, "#"))
+	// A ratchet annotation repeats the full action path, including any subpath.
+	path, _, _ := strings.Cut(dep.Raw, "@")
+	for _, prefix := range []string{"ratchet:" + path + "@", "tag=", "@", "pin @"} {
+		if version, ok := strings.CutPrefix(label, prefix); ok {
+			label = version
+			break
+		}
+	}
 	if githubVersionLabel.MatchString(label) {
 		dep.Attributes["version_comment"] = label
 	}
