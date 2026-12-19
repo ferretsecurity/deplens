@@ -5,7 +5,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
-| `package.json` | `js` | Each entry in `dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`, and `overrides`, with its version constraint. See [package.json](#packagejson). |
+| `package.json` | `js` | Each entry in `dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`, and `overrides`, with its version constraint. Also reports tool requirements and package replacements. See [package.json](#packagejson). |
 | `package-lock.json` | `js-npm-lock` | Each package, with its locked version. See [npm lockfiles](#npm-lockfiles). |
 | `npm-shrinkwrap.json` | `js-npm-shrinkwrap` | Each package, with its locked version. See [npm lockfiles](#npm-lockfiles). |
 | `yarn.lock` | `js-yarn` | Each package, with its locked version. See [yarn.lock](#yarnlock). |
@@ -16,8 +16,9 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `importmap.json` | `js-importmap` | Each entry in `imports` and `scopes`. |
 | `deno.json`, `deno.jsonc` | `deno-json`, `deno-jsonc` | Each entry in `imports`, with its version constraint. |
 | `deno.lock` | `deno-lock` | Each `jsr`, `npm`, and `remote` entry. |
+| `package.js` | `meteor-package` | In a Meteor file with a top-level `Package.describe` call, literal npm dependencies from top-level `Npm.depends` calls. |
 | `*.js` | `js-banner-block-start`, `js-banner-plain-block-start`, `js-banner-multiline-preserved`, `js-banner-line-comment`, `js-banner-version-tagged` | The library name and version in a banner comment, such as `/*! jQuery v3.7.1 */`, in `raw` only. |
-| `pnpm-workspace.yaml`, `pnpm-workspace.yml` | `js-pnpm-workspace` | The file only, as `identified only`. deplens uses its catalogs. See [Catalogs](#catalogs). |
+| `pnpm-workspace.yaml`, `pnpm-workspace.yml` | `js-pnpm-workspace` | Each override, or `identified only` if the file has no overrides. See [Catalogs](#catalogs). |
 | `.yarnrc.yml` | `js-yarnrc` | The file only, as `identified only`. deplens uses its catalogs. |
 | `.npmrc` | `js-npmrc` | The file only, as `identified only`. |
 | `.pnp.cjs`, `.pnp.loader.mjs` | `js-pnp` | The file only, as `identified only`. |
@@ -26,6 +27,19 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 `identified only` means that deplens found the file but does not read it.
 
 ## package.json
+
+### Tools and replacements
+
+deplens reads known runtimes, plugin hosts, and build tools from `engines`, `volta`, and `devEngines`.
+It skips redirects such as `"npm": "please-use-yarn"`.
+It reports `packageManager` requirements for npm, pnpm, Yarn, Bun, vlt, nub, and aube.
+A partial version such as `npm@11` stays partial.
+A trailing `+` after an exact version gives a warning and leaves the version constraint empty.
+
+Yarn `resolutions`, `pnpm.overrides`, and pnpm workspace `overrides` can select registry packages, local paths, workspaces, and catalog entries.
+deplens skips pnpm removals (`-`).
+Yarn resolutions can also select portals, patched packages, and esy manifests at a Git commit.
+Tools and replacements alone do not trigger a missing-lockfile finding.
 
 ### Overrides
 
@@ -50,7 +64,7 @@ A `catalog:` version takes its value from a catalog in one of these files:
 | Yarn | `.yarnrc.yml` of the project |
 | Bun | The root `package.json` of the project |
 
-deplens finds the file with the same workspace rules that it uses for lockfiles and checks.
+A Yarn workspace member can use the root catalog when its own `.yarnrc.yml` contains only settings such as `nodeLinker`.
 A nested project has its own catalog file.
 When a workspace pattern both includes and excludes a project, the exclusion wins, in any order.
 deplens resolves catalogs also when checks are off.
@@ -63,8 +77,7 @@ A path in a catalog entry stays relative to the catalog file.
 A catalog or entry that is missing, ambiguous, malformed, or unsupported gives a `javascript-catalog-unresolved` diagnostic.
 The dependency stays, and the source shows `partial`.
 
-deplens reports only the catalog entries that a `package.json` uses.
-The catalog files are `identified only`.
+deplens reports only catalog entries that a declaration or replacement uses.
 
 #### Catalog names
 

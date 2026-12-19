@@ -62,16 +62,19 @@ func (packageJSONParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 		}
 	}
 
+	// Only install declarations, including malformed ones, require a lockfile.
+	constraintsOnly := len(dependencies) == 0 && len(incomplete) == 0
 	if raw, ok := root["overrides"]; ok {
 		var manager string
 		_ = json.Unmarshal(root["packageManager"], &manager)
 		refs, messages := packageJSONOverrides(raw, hasBunCatalogs(root) || normalizeJavaScriptManager(manager) == "bun")
-		result := semanticAnalyzerResult(append(dependencies, refs...), append(incomplete, messages...))
-		// The missing-lockfile check needs install declarations, including malformed ones.
-		result.constraintsOnly = len(dependencies) == 0 && len(incomplete) == 0
-		return result, nil
+		dependencies = append(dependencies, refs...)
+		incomplete = append(incomplete, messages...)
 	}
-	return semanticAnalyzerResult(dependencies, incomplete), nil
+	refs, messages := packageJSONConstraints(root)
+	result := semanticAnalyzerResult(append(dependencies, refs...), append(incomplete, messages...))
+	result.constraintsOnly = constraintsOnly
+	return result, nil
 }
 
 func packageJSONOptionalPeers(raw json.RawMessage) map[string]bool {
@@ -107,7 +110,13 @@ func packageJSONDependency(declaredName, specifier, group string, scope Dependen
 	switch {
 	case strings.HasPrefix(specifier, "npm:"):
 		dependency.OriginKind = OriginRegistry
-		targetName, constraint := parseNPMAlias(strings.TrimPrefix(specifier, "npm:"))
+		// Yarn can use the registry protocol without renaming the package.
+		value := strings.TrimPrefix(specifier, "npm:")
+		if packageLockExactVersion(value) || (strings.IndexAny(value, "^~<>=*") == 0 && npmOverrideRegistrySpec(value)) {
+			dependency.VersionConstraint = value
+			break
+		}
+		targetName, constraint := parseNPMAlias(value)
 		if targetName != "" {
 			dependency.Name = targetName
 			dependency.VersionConstraint = constraint

@@ -60,7 +60,7 @@ deplens reads regular files, and symbolic links to regular files.
 - It reports a symbolic link to a regular file at the path of the link.
 - A broken symbolic link that a detector matches gives a `source-read-failed` error when deplens reads the file.
   A detector without an analyzer does not read the file, so the broken link shows as `identified only`.
-  The exceptions are `.yarnrc.yml` and `pnpm-workspace.yaml`, which deplens reads for checks.
+  The exception is `.yarnrc.yml`, which deplens reads for checks.
 - A `CODEOWNERS` file must be a regular file. A symbolic link gives `codeowners-read-failed` in the `dependency-source-codeowners-missing` check.
 
 ## Capabilities
@@ -117,7 +117,8 @@ To report them, scan the Unity project folder itself.
 | `deno-json` | `manifest` | `declaration, constraint` | `deno-json` | select, recognize, extract, normalize, relate |
 | `deno-jsonc` | `manifest` | `declaration, constraint` | `deno-jsonc` | select, recognize, extract, normalize, relate |
 | `js-pnp` | `vendored-file` | `inventory, resolution` | none | select |
-| `js-pnpm-workspace` | `workspace-definition` | `workspace, configuration` | none | select |
+| `meteor-package` | `manifest` | `declaration, constraint` | `meteor-package` | select, recognize, extract, normalize, relate |
+| `js-pnpm-workspace` | `workspace-definition` | `workspace, configuration` | `pnpm-workspace` | select, recognize, extract, normalize, relate |
 | `js-npmrc` | `tool-config` | `configuration` | none | select |
 | `js-yarnrc` | `tool-config` | `configuration` | none | select |
 | `js-importmap` | `manifest` | `declaration, constraint` | `importmap` | select, recognize, extract, normalize, relate |

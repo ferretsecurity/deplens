@@ -264,10 +264,20 @@ rules:
     form: vendored-file
     roles: [inventory, resolution]
     filename-regex: '^\.pnp\.(cjs|loader\.mjs)$'
+  - id: meteor-package
+    package-type: npm
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^package\.js$'
+    analyzer:
+      type: meteor-package
   - id: js-pnpm-workspace
+    package-type: npm
     form: workspace-definition
     roles: [workspace, configuration]
     filename-regex: '^pnpm-workspace\.ya?ml$'
+    analyzer:
+      type: pnpm-workspace
   - id: js-npmrc
     form: tool-config
     roles: [configuration]

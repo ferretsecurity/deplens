@@ -203,6 +203,25 @@ These keys have the same meaning in all ecosystems:
 Other keys belong to one ecosystem, such as Python `extras` and `marker`, Docker `platform` and `stage`, Gradle `classifier` and `version_ref`, and identifiers such as `uuid`, `channel`, and `package_id`.
 The format pages describe them.
 
+### JavaScript tools and replacements
+
+For [JavaScript files](formats/javascript.md), `source_group` identifies the field or call that supplied the reference.
+Meteor `Npm.depends` entries are direct runtime dependencies.
+A `packageManager` requirement is a direct build dependency.
+Engine constraints, development tools, and replacements have `relationship: "inconclusive"`.
+
+For `packageManager` and `devEngines.packageManager`, `raw` keeps the Corepack integrity suffix.
+`version_constraint` omits that suffix.
+For example, `yarn@1.22.22+sha1.0123456789abcdef0123456789abcdef01234567` gives `1.22.22`.
+
+| Attribute | Value |
+|-----------|-------|
+| `selector` | Original replacement selector when it differs from the selected package name. |
+| `declared_name` | Alias for a replacement target, including an exact Yarn patch target. |
+| `patch` | Outermost Yarn patch fragment. The underlying source supplies the constraint. |
+| `protocol`, `path` | Local replacement protocol and path. |
+| `source_url`, `manifest`, `source_ref` | Repository, JSON manifest, and commit of an esy resolution. |
+
 ### Kubernetes and Skaffold images
 
 For [Kubernetes workloads](formats/containers-and-ci.md#kubernetes-workload-images), `source_group` identifies the image field, including list indexes and enclosing manifest fields.

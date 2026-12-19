@@ -75,8 +75,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		// Group 1f: JavaScript/Node ecosystem extensions
 		{name: ".pnp.cjs", want: DetectorID("js-pnp")},
 		{name: ".pnp.loader.mjs", want: DetectorID("js-pnp")},
-		{name: "pnpm-workspace.yaml", want: DetectorID("js-pnpm-workspace")},
-		{name: "pnpm-workspace.yml", want: DetectorID("js-pnpm-workspace")},
 		{name: ".npmrc", want: DetectorID("js-npmrc")},
 		{name: ".yarnrc.yml", want: DetectorID("js-yarnrc")},
 		// Group 1h: Systems languages extensions
@@ -4092,6 +4090,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("deno-json"),
 		DetectorID("deno-jsonc"),
 		DetectorID("js-pnp"),
+		DetectorID("meteor-package"),
 		DetectorID("js-pnpm-workspace"),
 		DetectorID("js-npmrc"),
 		DetectorID("js-yarnrc"),

@@ -11,10 +11,12 @@ func TestJavaScriptCatalogScanResolvesUsedEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := sourceForPath(t, result, "package.json")
-	if root.Analysis.Extraction != ExtractionComplete || len(root.Dependencies) != 1 {
+	if root.Analysis.Extraction != ExtractionComplete || len(root.Dependencies) != 2 {
 		t.Fatalf("root = %+v", root)
 	}
-	dependency := root.Dependencies[0]
+	manager := dependencyByName(t, root.Dependencies, "pnpm")
+	assertDependency(t, manager, "pnpm", "10.12.0", "packageManager", RelationshipDirect, ScopeBuild)
+	dependency := dependencyByName(t, root.Dependencies, "react")
 	assertDependency(t, dependency, "react", "^18.3.1", "dependencies", RelationshipDirect, ScopeRuntime)
 	if dependency.Raw != "react@catalog:" || dependency.VERS != "vers:npm/>=18.3.1|<19.0.0" || dependency.OriginKind != OriginRegistry ||
 		dependency.Attributes["catalog_name"] != "default" || dependency.Attributes["catalog_source"] != "pnpm-workspace.yaml" ||
@@ -117,6 +119,10 @@ func TestJavaScriptCatalogScanWorkspaceOwnership(t *testing.T) {
 		{"pnpm excluded", "packages/excluded/package.json", map[string]string{"pnpm-workspace.yaml": "packages: ['packages/*', '!packages/excluded']\ncatalog: {react: ^18.3.1}\n"}, ""},
 		{"unrelated nested package", "examples/app/package.json", map[string]string{"pnpm-workspace.yaml": "packages: ['packages/*']\ncatalog: {react: ^18.3.1}\n"}, ""},
 		{"yarn member", "packages/app/package.json", map[string]string{"package.json": `{"workspaces":{"packages":["packages/*"]}}`, ".yarnrc.yml": "catalog: {react: ^18.3.1}\n"}, "^18.3.1"},
+		{"yarn with mirrored manifest catalog", "packages/app/package.json", map[string]string{"package.json": `{"packageManager":"yarn@4.18.0","workspaces":["packages/*"],"catalog":{"react":"^17"}}`, ".yarnrc.yml": "catalog: {react: ^18.3.1}\n"}, "^18.3.1"},
+		{"yarn member settings only", "packages/app/package.json", map[string]string{"package.json": `{"workspaces":["packages/*"]}`, ".yarnrc.yml": "catalog: {react: ^18.3.1}\n", "packages/app/.yarnrc.yml": "nodeLinker: node-modules\n"}, "^18.3.1"},
+		{"yarn settings outside workspace", "other/app/package.json", map[string]string{"package.json": `{"workspaces":["packages/*"]}`, ".yarnrc.yml": "catalog: {react: ^18.3.1}\n", "other/app/.yarnrc.yml": "nodeLinker: node-modules\n"}, ""},
+		{"yarn member with own catalog", "packages/app/package.json", map[string]string{"package.json": `{"workspaces":["packages/*"]}`, ".yarnrc.yml": "catalog: {react: ^18.3.1}\n", "packages/app/.yarnrc.yml": "catalog: {react: ^19}\n"}, "^19"},
 		{"yarn unrelated nested package", "examples/app/package.json", map[string]string{"package.json": `{"workspaces":["packages/*"]}`, ".yarnrc.yml": "catalog: {react: ^18.3.1}\n"}, ""},
 		{"nested workspace owns itself", "packages/nested/package.json", map[string]string{"pnpm-workspace.yaml": "packages: ['packages/**']\ncatalog: {react: ^18.3.1}\n", "packages/nested/pnpm-workspace.yaml": "packages: ['apps/*']\ncatalog: {react: ^19.0.0}\n"}, "^19.0.0"},
 		{"nested workspace member", "packages/nested/apps/app/package.json", map[string]string{"pnpm-workspace.yaml": "packages: ['packages/**']\ncatalog: {react: ^18.3.1}\n", "packages/nested/pnpm-workspace.yaml": "packages: ['apps/*']\ncatalog: {react: ^19.0.0}\n"}, "^19.0.0"},
