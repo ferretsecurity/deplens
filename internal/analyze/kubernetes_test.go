@@ -1,0 +1,594 @@
+package analyze
+
+import "testing"
+
+func TestKubernetesListSkipsUnrelatedImages(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("items.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: custom.example/v1
+    kind: Deployment
+    spec: {template: {spec: {containers: [{image: wrong}]}}}
+  - apiVersion: v1
+    kind: Pod
+    spec:
+      containers: [{image: "${IMAGE}"}]
+      ephemeralContainers: [{image: "redis:7@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}]
+`))
+	if err != nil || len(result.Dependencies) != 1 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "redis" || d.Version != "7" || d.Attributes["digest"] == "" || d.SourceGroup != "items[1].spec.ephemeralContainers[0].image" {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestArgoTemplateImages(t *testing.T) {
+	for _, kind := range []string{"Workflow", "WorkflowTemplate", "ClusterWorkflowTemplate"} {
+		t.Run(kind, func(t *testing.T) {
+			result, err := (kubernetesParser{}).Analyze("workflow.yaml", []byte(`apiVersion: argoproj.io/v1alpha1
+kind: `+kind+`
+spec:
+  templates:
+    - container: {image: "redis:7"}
+      sidecars: [{image: "proxy:v2"}]
+      initContainers: [{image: "init:1"}]
+      metadata: {image: wrong}
+    - script: {image: "python:3"}
+    - container: {image: "{{inputs.parameters.image}}"}
+`))
+			if err != nil || result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 4 {
+				t.Fatalf("%+v %v", result, err)
+			}
+			want := map[string]string{"redis": "templates[0].container", "proxy": "templates[0].sidecars[0]", "init": "templates[0].initContainers[0]", "python": "templates[1].script"}
+			for _, d := range result.Dependencies {
+				path, ok := want[d.Name]
+				if !ok || d.SourceGroup != "spec."+path+".image" {
+					t.Fatalf("%+v", d)
+				}
+				delete(want, d.Name)
+			}
+		})
+	}
+}
+
+func TestArgoIgnoresUnrelatedTemplates(t *testing.T) {
+	for _, header := range []string{"other.example/v1alpha1\nkind: Workflow", "argoproj.io/v2\nkind: Workflow", "argoproj.io/v1alpha1\nkind: Task", "argoproj.io/v1alpha1\nkind: CronWorkflow"} {
+		result, err := (kubernetesParser{}).Analyze("other.yaml", []byte("apiVersion: "+header+"\nspec: {templates: [{container: {image: wrong}}]}"))
+		if err != nil || len(result.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", header, result, err)
+		}
+	}
+}
+
+func TestKubernetesJSONRequiresWorkloadObject(t *testing.T) {
+	const pod = `{"kind":"Pod","apiVersion":"v1","spec":{"containers":[{"image":"redis:7"}]}}`
+	for _, content := range []string{
+		pod + pod, "[" + pod + "]", `{"example":` + pod + "}",
+		`{"kind":"Pod","apiVersion":"other/v1","spec":{"containers":[{"image":"wrong"}]}}`,
+		"kind: Pod\napiVersion: v1\nspec: {containers: [{image: wrong}]}",
+	} {
+		result, err := (kubernetesParser{}).Analyze("fixture.JSON", []byte(content))
+		if err != nil || len(result.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", content, result, err)
+		}
+	}
+}
+
+func TestDynamoAndGrovePodSpecs(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("graph.yaml", []byte(`apiVersion: nvidia.com/v1alpha1
+kind: DynamoGraphDeployment
+spec:
+  services:
+    Gateway:
+      extraPodSpec:
+        mainContainer: {image: "gateway:3"}
+---
+apiVersion: nvidia.com/v1beta1
+kind: DynamoGraphDeployment
+spec:
+  components:
+    - roles:
+        - podTemplate:
+            spec:
+              initContainers: [{image: "loader:1"}]
+---
+apiVersion: nvidia.com/v1beta1
+kind: DynamoComponentDeployment
+spec:
+  podTemplate:
+    spec:
+      containers: [{image: "worker:2"}]
+---
+apiVersion: grove.io/v1alpha1
+kind: PodCliqueSet
+spec:
+  template:
+    cliques:
+      - spec:
+          podSpec:
+            containers: [{image: "proxy:4"}, {image: "${IMAGE}"}]
+`))
+	want := map[string]string{
+		"gateway": "spec.services.Gateway.extraPodSpec.mainContainer.image",
+		"loader":  "spec.components[0].roles[0].podTemplate.spec.initContainers[0].image",
+		"worker":  "spec.podTemplate.spec.containers[0].image",
+		"proxy":   "spec.template.cliques[0].spec.podSpec.containers[0].image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if group, ok := want[d.Name]; !ok || d.SourceGroup != group {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
+
+func TestDynamoIgnoresUnrelatedTemplates(t *testing.T) {
+	for _, header := range []string{"other.example/v1beta1\nkind: DynamoGraphDeployment", "nvidia.com/v1alpha1\nkind: DynamoGraphDeployment", "nvidia.com/v1beta1\nkind: Other"} {
+		result, err := (kubernetesParser{}).Analyze("other.yaml", []byte("apiVersion: "+header+"\nspec: {components: [{podTemplate: {spec: {containers: [{image: wrong}]}}}]}"))
+		if err != nil || len(result.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", header, result, err)
+		}
+	}
+}
+
+func TestOpenShiftTemplateWorkloadPaths(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("template.yaml", []byte(`apiVersion: template.openshift.io/v1
+kind: Template
+parameters: [{name: IMAGE, value: wrong}]
+objects:
+  - apiVersion: other.example/v1
+    kind: DeploymentConfig
+    spec: {template: {spec: {containers: [{image: wrong}]}}}
+  - apiVersion: v1
+    kind: PodTemplate
+    template:
+      spec:
+        initContainers: [{image: "busybox:1"}]
+        containers: [{image: "${IMAGE}"}]
+  - apiVersion: v1
+    kind: ConfigMap
+    data: {image: wrong}
+`))
+	if err != nil || len(result.Dependencies) != 1 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "busybox" || d.Version != "1" || d.SourceGroup != "objects[1].template.spec.initContainers[0].image" {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestIgnoreUnrelatedTemplateObjects(t *testing.T) {
+	for _, header := range []string{"other.example/v1\nkind: Template", "template.openshift.io/v2\nkind: Template", "template.openshift.io/v1\nkind: Other", "v1\nkind: List"} {
+		result, err := (kubernetesParser{}).Analyze("other.yaml", []byte("apiVersion: "+header+"\nobjects: [{apiVersion: v1, kind: Pod, spec: {containers: [{image: wrong}]}}]"))
+		if err != nil || len(result.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", header, result, err)
+		}
+	}
+}
+
+func TestKubeVelaComponentImages(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("apps.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: example.org/v1beta1
+    kind: Application
+    spec:
+      components: [{type: worker, properties: {image: wrong}}]
+  - apiVersion: core.oam.dev/v1beta1
+    kind: Application
+    spec:
+      components:
+        - type: myworker
+          properties: {image: wrong}
+        - type: worker
+          properties: {image: "example.org/worker:v2"}
+        - type: webservice
+          properties: {image: "${IMAGE}"}
+`))
+	if err != nil || len(result.Dependencies) != 1 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "example.org/worker" || d.Version != "v2" || d.SourceGroup != "items[1].spec.components[1].properties.image" {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestTektonBuildImages(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("tasks.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: tekton.dev/v1
+    kind: Task
+    spec:
+      steps: [{ref: {name: external}}, {image: "golang:1.24"}, {image: "$(params.image)"}]
+      sidecars: [{image: "redis:7"}]
+      params: [{image: wrong}]
+  - apiVersion: tekton.dev/v1beta1
+    kind: TaskRun
+    spec:
+      taskSpec: {steps: [{image: "node:22"}]}
+  - apiVersion: tekton.dev/v1beta1
+    kind: StepAction
+    spec: {image: "python:3"}
+  - apiVersion: tekton.dev/v1
+    kind: Pipeline
+    spec:
+      tasks:
+        - taskRef: {name: external}
+        - pipelineSpec:
+            tasks:
+              - taskSpec: {steps: [{image: "busybox:1"}]}
+  - apiVersion: custom.example/v1
+    kind: Task
+    spec: {steps: [{image: wrong}]}
+`))
+	want := map[string]string{
+		"golang":  "items[0].spec.steps[1].image",
+		"redis":   "items[0].spec.sidecars[0].image",
+		"node":    "items[1].spec.taskSpec.steps[0].image",
+		"python":  "items[2].spec.image",
+		"busybox": "items[3].spec.tasks[1].pipelineSpec.tasks[0].taskSpec.steps[0].image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.Scope != ScopeBuild || d.SourceGroup != want[d.Name] {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
+
+func TestSandboxPodTemplates(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("sandbox.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: agents.x-k8s.io/v1beta1
+    kind: Sandbox
+    spec:
+      podTemplate: {spec: {containers: [{image: "python:3"}]}}
+      template: {spec: {containers: [{image: wrong}]}}
+  - apiVersion: extensions.agents.x-k8s.io/v1beta1
+    kind: SandboxTemplate
+    spec:
+      podTemplate: {spec: {initContainers: [{image: "busybox:1"}]}}
+  - apiVersion: agents.x-k8s.io/v1beta1
+    kind: SandboxTemplate
+    spec: {podTemplate: {spec: {containers: [{image: wrong}]}}}
+  - apiVersion: custom.example/v1alpha1
+    kind: Rollout
+    spec: {template: {spec: {containers: [{image: wrong}]}}}
+  - apiVersion: argoproj.io/v1alpha1
+    kind: Rollout
+    status: {template: {spec: {containers: [{image: wrong}]}}}
+`))
+	if err != nil || len(result.Dependencies) != 2 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	want := map[string]string{
+		"python":  "items[0].spec.podTemplate.spec.containers[0].image",
+		"busybox": "items[1].spec.podTemplate.spec.initContainers[0].image",
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
+
+func TestOperatorImages(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("operators.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: operators.coreos.com/v1alpha1
+    kind: ClusterServiceVersion
+    spec:
+      relatedImages:
+        - name: database
+          image: redis:7
+        - image: "${IMAGE}"
+      install:
+        strategy: deployment
+        spec:
+          deployments:
+            - spec:
+                template:
+                  spec:
+                    initContainers: [{image: "busybox:1"}]
+                    containers: [{image: "example/operator:2"}]
+                    volumes: [{rbd: {image: wrong}}]
+    status: {relatedImages: [{image: wrong}]}
+  - apiVersion: operators.coreos.com/v1alpha1
+    kind: ClusterServiceVersion
+    spec:
+      install:
+        strategy: other
+        spec:
+          deployments: [{spec: {template: {spec: {containers: [{image: wrong}]}}}}]
+  - apiVersion: custom.example/v1alpha1
+    kind: ClusterServiceVersion
+    spec: {relatedImages: [{image: wrong}]}
+  - apiVersion: custom.example/v1alpha4
+    kind: Cluster
+    nodes: [{image: wrong}]
+`))
+	const base = "items[0].spec.install.spec.deployments[0].spec.template.spec."
+	want := map[string]string{
+		"redis":            "items[0].spec.relatedImages[0].image",
+		"busybox":          base + "initContainers[0].image",
+		"example/operator": base + "containers[0].image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
+
+func TestKubernetesComponentImagePaths(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("components.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: kops.k8s.io/v1alpha2
+    kind: Cluster
+    spec:
+      etcdClusters: [{image: etcd, manager: {image: manager}}]
+      hooks: [{execContainer: {image: hook}}]
+      networking: {kindnet: {image: kindnet}}
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ClusterServingRuntime
+    spec: {containers: [{image: serving}]}
+  - apiVersion: serving.knative.dev/v1
+    kind: Service
+    spec: {template: {spec: {containers: [{image: server}]}}}
+  - apiVersion: caching.internal.knative.dev/v1alpha1
+    kind: Image
+    spec: {image: cache}
+  - apiVersion: sparkoperator.k8s.io/v1beta2
+    kind: SparkApplication
+    spec: {image: spark}
+  - apiVersion: ceph.rook.io/v1
+    kind: CephCluster
+    spec: {cephVersion: {image: ceph}}
+    status: {image: wrong}
+  - apiVersion: nemoclaw.nvidia.com/managed-inference/v1
+    kind: ServingRecipe
+    spec: {runtime: {image: inference}}
+  - apiVersion: kops.k8s.io/v1alpha2
+    kind: InstanceGroup
+    spec: {image: wrong}
+  - apiVersion: v1
+    kind: Service
+    spec: {template: {spec: {containers: [{image: wrong}]}}}
+`))
+	want := map[string]string{
+		"etcd":      "items[0].spec.etcdClusters[0].image",
+		"manager":   "items[0].spec.etcdClusters[0].manager.image",
+		"hook":      "items[0].spec.hooks[0].execContainer.image",
+		"kindnet":   "items[0].spec.networking.kindnet.image",
+		"serving":   "items[1].spec.containers[0].image",
+		"server":    "items[2].spec.template.spec.containers[0].image",
+		"cache":     "items[3].spec.image",
+		"spark":     "items[4].spec.image",
+		"ceph":      "items[5].spec.cephVersion.image",
+		"inference": "items[6].spec.runtime.image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
+
+func TestKubeVirtInstanceDisks(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("disks.yaml", []byte(`apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+spec:
+  volumes:
+    - rbd: {image: wrong}
+    - containerDisk: {image: "example/disk:1"}
+---
+apiVersion: example.org/v1
+kind: VirtualMachineInstance
+spec:
+  volumes: [{containerDisk: {image: wrong}}]
+`))
+	if err != nil || len(result.Dependencies) != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "example/disk" || d.SourceGroup != "spec.volumes[1].containerDisk.image" {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestOpenSandboxReleaseImages(t *testing.T) {
+	const digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	result, err := (kubernetesParser{}).Analyze("release.yaml", []byte(`apiVersion: opensandbox.io/v1
+kind: UmbrellaRelease
+images:
+  server: {image: "example/server", tag: release-1, digest: "`+digest+`"}
+  pending: {image: example/pending, tag: release-1, digest: PENDING}
+  invalid: {image: example/invalid, tag: "bad:tag", digest: "`+digest+`"}
+  missing: {image: example/missing}
+metadata: {image: wrong}
+`))
+	if err != nil || len(result.Dependencies) != 1 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "example/server" || d.Version != "release-1" || d.Attributes["digest"] != digest || d.SourceGroup != "images.server.image" || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestWorkloadComponentPaths(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("workloads.yaml", []byte(`apiVersion: v1
+kind: List
+items:
+  - apiVersion: numaflow.numaproj.io/v1alpha1
+    kind: MonoVertex
+    spec:
+      source: {udsource: {container: {image: input}}, transformer: {container: {image: transform}}}
+      sink: {udsink: {container: {image: output}}}
+      metadata: {container: {image: wrong}}
+  - apiVersion: numaplane.numaproj.io/v1alpha1
+    kind: PipelineRollout
+    spec:
+      pipeline: {spec: {vertices: [{}, {udf: {container: {image: process}}}]}}
+  - apiVersion: agones.dev/v1
+    kind: Fleet
+    spec: {template: {spec: {template: {spec: {containers: [{image: game}]}}}}}
+  - apiVersion: minio.min.io/v2
+    kind: Tenant
+    spec: {image: storage}
+    status: {image: wrong}
+  - apiVersion: ray.io/v1
+    kind: RayJob
+    spec: {rayClusterSpec: {workerGroupSpecs: [{template: {spec: {initContainers: [{image: setup}]}}}]}}
+  - apiVersion: custom.example/v1
+    kind: Tenant
+    spec: {image: wrong}
+  - apiVersion: ray.io/v1
+    kind: Other
+    spec: {headGroupSpec: {template: {spec: {containers: [{image: wrong}]}}}}
+`))
+	want := map[string]string{
+		"input":     "items[0].spec.source.udsource.container.image",
+		"transform": "items[0].spec.source.transformer.container.image",
+		"output":    "items[0].spec.sink.udsink.container.image",
+		"process":   "items[1].spec.pipeline.spec.vertices[1].udf.container.image",
+		"game":      "items[2].spec.template.spec.template.spec.containers[0].image",
+		"storage":   "items[3].spec.image",
+		"setup":     "items[4].spec.rayClusterSpec.workerGroupSpecs[0].template.spec.initContainers[0].image",
+	}
+	if err != nil || len(result.Dependencies) != len(want) || result.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
+
+func TestKubernetesTemplateLiteralImages(t *testing.T) {
+	content := []byte(`{{- if .Values.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  template:
+    spec:
+      initContainers:
+        - image: "example/init:2"
+      containers:
+        - image: "example/app:{{ .Values.tag }}"
+        - image: {{ .Values.image }}
+        - image: 'nginx:1.27'
+{{- end }}
+`)
+	result, err := (kubernetesParser{}).Analyze("chart/templates/app.yaml", content)
+	if err != nil || len(result.Dependencies) != 2 || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", result, err)
+	}
+	want := map[string]string{"example/init": "spec.template.spec.initContainers[0].image", "nginx": "spec.template.spec.containers[2].image"}
+	for _, d := range result.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+	for _, tc := range []struct {
+		path    string
+		content []byte
+	}{
+		{"app.yaml", content},
+		{"templates/app.yaml", append([]byte("{{/*\n"), content...)},
+		{"templates/app.yaml", append(content, []byte("bad: [")...)},
+		{"templates/other.yaml", []byte("{{ if .enabled }}\napiVersion: v1\nkind: ConfigMap\ndata:\n  image: wrong\n{{ end }}")},
+		{"templates/invalid.yaml", []byte("{{ if .enabled }}\napiVersion: v1\nkind: Pod\nspec:\n  containers:\n    - image: invalid!\n{{ end }}")},
+		{"templates/invalid.yaml", []byte("{{ if .enabled }}\napiVersion: v1\nkind: Pod\nspec:\n  containers:\n    - image: TEMPLATE$\n{{ end }}")},
+	} {
+		got, err := (kubernetesParser{}).Analyze(tc.path, tc.content)
+		if err != nil || got.Recognized || len(got.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", tc.path, got, err)
+		}
+	}
+}
+
+func TestEmbeddedManifestBoundaries(t *testing.T) {
+	const pod = "  apiVersion: v1\n  kind: Pod\n  spec: {containers: [{image: 'example/app:1'}]}\n"
+	const task = "type: file\npath: /etc/kubernetes/manifests/app.yaml\ncontents: |\n"
+	for _, tc := range []struct{ content, group string }{
+		{task + pod, "contents.spec.containers[0].image"},
+		{"Name: app\nLocation: manifests/app.yaml\nContents: |\n" + pod, "Contents.spec.containers[0].image"},
+		{"type: file\npath: /tmp/app.yaml\ncontents: |\n" + pod, ""},
+		{task + pod + "  ---\n" + pod, ""},
+		{task + "  kind: [\n" + pod, ""},
+		{"apiVersion: v1\nkind: ConfigMap\ndata:\n  example: |\n  " + pod, ""},
+		{`apiVersion: v1
+kind: ConfigMap
+data:
+  katib-config.yaml: |
+    apiVersion: config.kubeflow.org/v1beta1
+    kind: KatibConfig
+    runtime:
+      suggestions: [{image: example/app:1}]
+`, "data.katib-config.yaml.runtime.suggestions[0].image"},
+		{`apiVersion: policy.open-cluster-management.io/v1
+kind: Policy
+spec:
+  policy-templates:
+    - objectDefinition:
+        kind: ConfigurationPolicy
+        apiVersion: policy.open-cluster-management.io/v1
+        spec:
+          object-templates:
+            - complianceType: mustnothave
+              objectDefinition: {apiVersion: v1, kind: Pod, spec: {containers: [{image: wrong:1}]}}
+            - complianceType: musthave
+              objectDefinition: {apiVersion: v1, kind: Pod, spec: {containers: [{image: example/app:1}]}}
+`, "spec.policy-templates[0].objectDefinition.spec.object-templates[1].objectDefinition.spec.containers[0].image"},
+	} {
+		got, err := (kubernetesParser{}).Analyze("embedded.yaml", []byte(tc.content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.group == "" && len(got.Dependencies) == 0 {
+			continue
+		}
+		if len(got.Dependencies) != 1 || got.Dependencies[0].SourceGroup != tc.group || got.Dependencies[0].Name != "example/app" {
+			t.Fatalf("%s: %+v", tc.content, got)
+		}
+	}
+}
+
+func TestKubernetesTemplateSourceWithoutLiteralImages(t *testing.T) {
+	for _, value := range []string{"{{ .image }}", "'{{ .repository }}:1'", "app:{{ .tag }}"} {
+		content := "{{ if .enabled }}\napiVersion: v1\nkind: Pod\nspec:\n  containers:\n    - image: " + value + "\n{{ end }}"
+		got, err := (kubernetesParser{}).Analyze("templates/dynamic.yaml", []byte(content))
+		if err != nil || !got.Recognized || got.Analysis.Presence != PresencePresent || got.Analysis.Extraction != ExtractionUnsupported || len(got.Dependencies) != 0 {
+			t.Fatalf("%s: %+v %v", value, got, err)
+		}
+	}
+}

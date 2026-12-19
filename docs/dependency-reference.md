@@ -203,6 +203,15 @@ These keys have the same meaning in all ecosystems:
 Other keys belong to one ecosystem, such as Python `extras` and `marker`, Docker `platform` and `stage`, Gradle `classifier` and `version_ref`, and identifiers such as `uuid`, `channel`, and `package_id`.
 The format pages describe them.
 
+### Kubernetes and Skaffold images
+
+For [Kubernetes workloads](formats/containers-and-ci.md#kubernetes-workload-images), `source_group` identifies the image field, including list indexes and enclosing manifest fields.
+For example, `spec.template.spec.initContainers[0].image` identifies the first init container.
+The tag goes in `version` and the digest goes in `attributes.digest`.
+
+For [Skaffold inputs](formats/containers-and-ci.md#skaffold-images), `origin_kind` is `workspace` when the image matches a local build artifact.
+The `scope` distinguishes build, test, and runtime uses of the same image.
+
 ## Use the fields
 
 - The `schema_version` of the JSON document applies to the dependency object.

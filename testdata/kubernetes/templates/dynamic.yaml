@@ -1,0 +1,9 @@
+{{- if .Values.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+spec:
+  template:
+    spec:
+      containers:
+        - image: "{{ .Values.repository }}:{{ .Values.tag }}"
+{{- end }}

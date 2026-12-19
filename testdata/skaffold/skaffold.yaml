@@ -1,0 +1,19 @@
+apiVersion: skaffold/v4beta14
+kind: Config
+build:
+  artifacts:
+    - image: example/app
+      requires:
+        - image: example/base
+    - image: example/base
+customActions:
+  - name: migrate
+    containers:
+      - name: migrator
+        image: example/migrate:2
+profiles:
+  - name: smoke
+    verify:
+      - name: smoke
+        container:
+          image: alpine:3.20

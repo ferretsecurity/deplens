@@ -7,6 +7,8 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 |------|----------|----------------------|
 | `Dockerfile`, `Containerfile`, and their variants | `docker-dockerfile` | Each base image, and each package that a `RUN` command installs. See [Dockerfile](#dockerfile). |
 | `compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml` | `docker-compose` | The image of each service. See [Docker Compose](#docker-compose). |
+| Kubernetes YAML and JSON manifests | `kubernetes-images` | [Workload images](#kubernetes-workload-images) and their field paths. |
+| Skaffold Config YAML | `skaffold-images` | [Build, test, and deployment inputs](#skaffold-images). |
 | `Chart.yaml` | `helm-chart` | Each chart dependency, with its version constraint. See [Helm](#helm). |
 | `Chart.lock` | `helm-chart-lock` | Each chart dependency, with its locked version. |
 | `*.tf`, `*.tofu` | `terraform-providers` | Each provider, with its version constraint. See [Terraform and OpenTofu](#terraform-and-opentofu). |
@@ -88,6 +90,119 @@ In it, deplens reads each top-level mapping that has an `image` key, and skips `
 The `source_group` is `<service>.image`.
 
 A service with `build` and no `image` adds no dependency.
+
+## Skaffold images
+
+The `skaffold-images` detector reads Skaffold v2, v3 and v4 Config YAML,
+including beta versions. It matches `build.artifacts[].requires[].image`
+with build scope and `test[].image` with test scope. Helm releases under
+`deploy.helm.releases` can reference built images through `setValues.image`
+and `artifactOverrides.image` with runtime scope. Unmatched Helm values
+are ignored. Artifact and test requirements without a match produce a
+diagnostic. An output name alone does not declare a dependency.
+
+An exact match to a base or current profile artifact has workspace origin.
+The detector also checks directly required local YAML files or a directory's
+`skaffold.yaml` within the scan root. It skips requirements with config
+selectors and does not apply patches, activate imported profiles, follow
+transitive requirements, or fetch remote modules. In v4, custom action
+containers use build scope and verification containers use test scope.
+Those containers have registry origin if no workspace artifact matches.
+
+## Kubernetes workload images
+
+The `kubernetes-images` detector reads Pod, Deployment, ReplicaSet, DaemonSet,
+StatefulSet, ReplicationController, Job, and CronJob manifests in YAML or JSON. It supports
+multi-document YAML files and v1 Lists. Each literal image in a container, init
+container or ephemeral container is a direct runtime Docker dependency.
+The tag goes in `version` and the digest goes in `attributes.digest`.
+The `source_group` gives the field path within the document, for example
+`spec.template.spec.containers[0].image`. Unresolved image values produce
+an incomplete extraction diagnostic.
+
+Embedded manifests retain their parent field in `source_group`. kOps file tasks
+use `contents` or `Contents`. Argo resource templates use
+`spec.templates[i].resource.manifest` for create, apply and replace actions.
+Katib ConfigMaps use `data.katib-config.yaml.runtime`. KRM function annotations
+use `metadata.annotations.config.kubernetes.io/function.container.image`
+with build scope. Only single YAML documents are decoded, one level deep.
+Open Cluster Management policies include workload objects marked `musthave`
+or `mustonlyhave`.
+
+If YAML parsing fails before any images are found in a `templates/` directory,
+the detector retries with single-line Go template actions masked. It reads
+literal images from Pods, Deployments, StatefulSets, DaemonSets, ReplicaSets,
+Jobs and CronJobs. It reports partial extraction because conditions and values
+are unresolved. Images with templated names or tags are skipped. If all images
+are templated, the file has `present` presence and `unsupported` extraction.
+No package names or versions are inferred. Recovered
+workloads annotated with `helm.sh/hook` set to `test`, `test-success` or
+`test-failure` have test scope. The detector never executes templates.
+
+For KubeVirt `kubevirt.io/v1`, the detector reads `containerDisk.image` in
+`spec.volumes[]` on VirtualMachineInstance and `spec.template.spec.volumes[]`
+on VirtualMachine. Other volume types are ignored.
+
+For OpenSandbox `opensandbox.io/v1` UmbrellaRelease manifests, each
+`images.<component>` entry supplies an image name, tag and digest. The
+detector combines these into `name:tag@digest` for `raw` and reports the
+path `images.<component>.image`. Incomplete pins produce a diagnostic.
+
+Operator Framework Scorecard `Configuration` files declare test images in
+`stages[].tests[].image`. These additional fields declare runtime images.
+
+| Resource | Image fields |
+| --- | --- |
+| Agones GameServer and Fleet | Pod containers in the game server template, including the nested template in a Fleet |
+| MinIO Tenant | `spec.image` |
+| RayCluster, RayJob and RayService | Head and worker pod templates under `spec` (RayCluster), `spec.rayClusterSpec` (RayJob), and `spec.rayClusterConfig` (RayService) |
+| Numaflow MonoVertex and Pipeline, including Numaplane rollouts | Container images under `source.udsource`, `source.transformer`, `sink.udsink` and `udf` in the vertex specification |
+| kOps Cluster | `spec.etcdClusters[].image`, `spec.etcdClusters[].manager.image`, `spec.hooks[].execContainer.image`, `spec.networking.kindnet.image` |
+| KServe ServingRuntime and ClusterServingRuntime | `spec.containers[].image` |
+| Knative Service | Pod containers under `spec.template.spec` |
+| Knative cache Image and SparkApplication | `spec.image` |
+| Rook CephCluster | `spec.cephVersion.image` |
+| NemoClaw ServingRecipe | `spec.runtime.image` |
+
+For kind clusters (`kind.x-k8s.io/v1alpha4`), only explicit `nodes[].image`
+values count. For ClusterServiceVersion (`operators.coreos.com/v1alpha1`),
+the detector reads `spec.relatedImages[].image`. When `spec.install.strategy`
+is `deployment`, it also reads container images in each pod template under
+`spec.install.spec.deployments[]`. These images have runtime scope.
+
+The detector also reads PodTemplate (`v1`) at `template.spec` and OpenShift
+DeploymentConfig (`apps.openshift.io/v1`) at `spec.template.spec`. In an
+OpenShift Template (`template.openshift.io/v1`), it reads supported workload
+objects directly under `objects` and prefixes each field path with its object
+index. It does not substitute template parameters.
+
+For Argo Workflows (`argoproj.io/v1alpha1`), the detector reads
+`spec.templates` in Workflow, WorkflowTemplate and ClusterWorkflowTemplate,
+and `spec.workflowSpec.templates` in CronWorkflow. It extracts images from
+`container`, `script`, `initContainers`, `sidecars` and
+`containerSet.containers`. Template expressions remain unresolved.
+The scanner never runs scripts or fetches referenced templates.
+
+The detector reads runtime images from `spec.template.spec` in Argo Rollouts
+(`argoproj.io/v1alpha1`) and from `spec.podTemplate.spec` in Sandbox
+(`agents.x-k8s.io/v1beta1`) and SandboxTemplate
+(`extensions.agents.x-k8s.io/v1beta1`) resources.
+
+For Tekton, the detector reports literal step and sidecar images in Tasks
+and inline task specs in TaskRuns, Pipelines and PipelineRuns, including
+`finally` tasks. It also reads `spec.image` in alpha and beta StepActions.
+These images have build scope. The detector does not resolve parameters
+or follow references to external tasks or steps.
+
+For KubeVela Application resources (`core.oam.dev/v1beta1`), the detector
+reads `spec.components[i].properties.image` for `webservice` and `worker`
+components. Custom component definitions are left unresolved.
+
+For NVIDIA Dynamo, the detector reads service main containers in
+`nvidia.com/v1alpha1` DynamoGraphDeployment resources. In `nvidia.com/v1beta1`
+it reads pod templates in graph components, component roles and
+DynamoComponentDeployment resources. For Grove `grove.io/v1alpha1`
+PodCliqueSet resources it reads each clique's `spec.podSpec`.
 
 ## Helm
 

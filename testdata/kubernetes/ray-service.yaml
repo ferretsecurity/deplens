@@ -1,0 +1,14 @@
+apiVersion: ray.io/v1
+kind: RayService
+metadata:
+  name: demo
+spec:
+  rayClusterConfig:
+    headGroupSpec:
+      template:
+        spec:
+          containers: [{name: head, image: "rayproject/ray:2.46.0"}]
+    workerGroupSpecs:
+      - template:
+          spec:
+            containers: [{name: worker, image: "example/worker:2"}]
