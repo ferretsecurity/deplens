@@ -124,6 +124,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPackageLockParser)
 	case "bun-lock":
 		return decodeAndCreate(raw.Analyzer, newBunLockParser)
+	case "meteor-package":
+		return decodeAndCreate(raw.Analyzer, newMeteorParser)
 	case "package-json":
 		return decodeAndCreate(raw.Analyzer, newPackageJSONParser)
 	case "ocaml-esy":
@@ -144,6 +146,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newJSONNetLockParser)
 	case "deno-lock":
 		return decodeAndCreate(raw.Analyzer, newDenoLockParser)
+	case "pnpm-workspace":
+		return decodeAndCreate(raw.Analyzer, newPNPMWorkspaceParser)
 	case "pnpm-lock":
 		return decodeAndCreate(raw.Analyzer, newPNPMLockParser)
 	case "composer-lock":

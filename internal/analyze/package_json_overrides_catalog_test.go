@@ -18,7 +18,14 @@ func TestPackageJSONBunCatalogOverridesPreserveDeclarations(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if result.Analysis.Extraction != ExtractionComplete || len(result.Dependencies) != 1 || len(result.Diagnostics) != 0 {
+			want := 1
+			if strings.HasPrefix(declaration, `"packageManager"`) {
+				want = 2
+				if dep := dependencyByName(t, result.Dependencies, "bun"); dep.SourceGroup != "packageManager" {
+					t.Fatalf("manager: %+v", dep)
+				}
+			}
+			if result.Analysis.Extraction != ExtractionComplete || len(result.Dependencies) != want || len(result.Diagnostics) != 0 {
 				t.Fatalf("source = %+v", result)
 			}
 			dependency := result.Dependencies[0]
@@ -43,8 +50,14 @@ func TestPackageJSONNonBunCatalogOverridesStayUnsupported(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if result.Analysis.Extraction != ExtractionUnsupported || len(result.Dependencies) != 0 || len(result.Diagnostics) != 1 ||
-				!strings.Contains(result.Diagnostics[0].Message, "unsupported replacement specifier") {
+			if strings.HasPrefix(declaration, `"packageManager"`) {
+				if result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 1 || result.Dependencies[0].SourceGroup != "packageManager" {
+					t.Fatalf("expected only the manager requirement: %+v", result)
+				}
+			} else if result.Analysis.Extraction != ExtractionUnsupported || len(result.Dependencies) != 0 {
+				t.Fatalf("unexpected dependencies: %+v", result)
+			}
+			if len(result.Diagnostics) != 1 || !strings.Contains(result.Diagnostics[0].Message, "unsupported replacement specifier") {
 				t.Fatalf("source = %+v", result)
 			}
 		})
