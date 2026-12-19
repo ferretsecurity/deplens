@@ -46,6 +46,7 @@ func TestPackageJSONExtractsGroupsAliasesAndOrigins(t *testing.T) {
 		{Raw: "loose-peer@^1.0.0", Name: "loose-peer", VersionConstraint: "^1.0.0", SourceGroup: "peerDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
 		{Raw: "react-dom@^19.0.0", Name: "react-dom", VersionConstraint: "^19.0.0", SourceGroup: "peerDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeOptional},
 		{Raw: "fsevents@^2.3.3", Name: "fsevents", VersionConstraint: "^2.3.3", SourceGroup: "optionalDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeOptional},
+		{Raw: "pnpm@10.12.0", Name: "pnpm", PackageType: "generic", VersionConstraint: "10.12.0", SourceGroup: "packageManager", Scope: ScopeBuild, Relationship: RelationshipDirect},
 	}
 	if !reflect.DeepEqual(result.Dependencies, want) {
 		t.Fatalf("dependencies mismatch:\n got: %#v\nwant: %#v", result.Dependencies, want)
@@ -241,5 +242,26 @@ func TestPackageJSONOverridesKeepSupportedSiblings(t *testing.T) {
 	dep := result.Dependencies[0]
 	if dep.Name != "@scope/_pkg" || dep.OriginKind != OriginPath || dep.Attributes["path"] != "../pkg" || dep.VersionConstraint != "" {
 		t.Fatalf("path replacement: %+v", dep)
+	}
+}
+
+func TestPackageJSONRegistryProtocol(t *testing.T) {
+	for _, tc := range []struct{ spec, name, constraint string }{
+		{"npm:^18.2.0", "ui", "^18.2.0"},
+		{"npm:~1.2", "ui", "~1.2"},
+		{"npm:>=1 <3", "ui", ">=1 <3"},
+		{"npm:*", "ui", "*"},
+		{"npm:4.3.2", "ui", "4.3.2"},
+		{"npm:@demo/ui@^2", "@demo/ui", "^2"},
+		{"npm:other", "other", ""},
+		{"npm:2fast", "2fast", ""},
+	} {
+		d := packageJSONDependency("ui", tc.spec, "dependencies", ScopeRuntime)
+		if d.Name != tc.name || d.VersionConstraint != tc.constraint || d.OriginKind != OriginRegistry || d.Raw != "ui@"+tc.spec {
+			t.Errorf("%s: %+v", tc.spec, d)
+		}
+		if (d.Attributes["declared_name"] == "ui") != (tc.name != "ui") {
+			t.Errorf("unexpected alias metadata for %s: %+v", tc.spec, d)
+		}
 	}
 }
