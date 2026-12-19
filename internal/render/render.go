@@ -21,6 +21,9 @@ func displayDependency(d analyze.DependencyReference) string {
 		return d.Name + "@" + d.Version
 	}
 	if d.Name != "" && d.VersionConstraint != "" {
+		if strings.HasSuffix(d.Raw, "@"+d.VersionConstraint) {
+			return d.Name + "@" + d.VersionConstraint
+		}
 		return d.Name + d.VersionConstraint
 	}
 	if d.Name != "" {
