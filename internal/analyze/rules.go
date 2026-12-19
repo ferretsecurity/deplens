@@ -264,6 +264,7 @@ type rootSourceAnalyzer interface {
 
 type sourceAnalyzerResult struct {
 	constraintsOnly  bool
+	localSetup       *localSetup
 	packageLockLinks []packageLockLink
 	helmRequirements bool
 
@@ -531,6 +532,7 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 			base.Diagnostics = result.Diagnostics
 			base.Groups = result.Groups
 			base.constraintsOnly = result.constraintsOnly
+			base.localSetup = result.localSetup
 			base.packageLockLinks = result.packageLockLinks
 			base.helmRequirements = result.helmRequirements
 			if name == "package.json" {

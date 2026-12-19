@@ -71,6 +71,7 @@ jobs:
 func TestGithubActionsWorkflowInvalidImagesKeepOtherReferences(t *testing.T) {
 	for _, declaration := range []string{
 		"container: ${{ matrix.image }}",
+		"container: docker://node:${{ matrix.version }}",
 		"container: {image: 'node:${{ matrix.version }}'}",
 		"container: [node:22]",
 		"container: {image: [node:22]}",
@@ -101,6 +102,10 @@ func TestGithubActionsWorkflowInvalidImagesKeepOtherReferences(t *testing.T) {
 func TestGithubActionsWorkflowMalformedImageReferences(t *testing.T) {
 	for _, image := range []string{
 		"https://registry.example.com/acme/tool:1",
+		"docker://",
+		"docker://docker://node:22",
+		"docker://team//tool:1",
+		"docker://rust@sha256:abc123",
 		"ghcr.io/acme/tool:",
 		"acme//tool:1",
 		"Acme/Tool:1",
@@ -141,6 +146,106 @@ jobs:
 	for _, diagnostic := range result.Diagnostics {
 		if diagnostic.Severity != DiagnosticWarning || !strings.Contains(diagnostic.Message, "unresolved interpolation") {
 			t.Fatalf("diagnostic = %+v", diagnostic)
+		}
+	}
+}
+
+func TestWorkflowTemplateRequiresTriggerAndJob(t *testing.T) {
+	parser := githubActionsWorkflowParser{template: true}
+	for _, input := range []string{
+		"jobs: {build: {uses: acme/shared@v1}}",
+		"on: push\njobs: {}",
+		"on: push\njobs: {build: {steps: []}}",
+		"on: push\njobs: {build: {uses: ' '}}",
+		"name: example",
+	} {
+		result, err := parser.Analyze("ci.yaml", []byte(input))
+		if err != nil || result.Recognized {
+			t.Errorf("%q: got %+v, %v", input, result, err)
+		}
+	}
+}
+
+func TestGitHubActionPinAnnotations(t *testing.T) {
+	const sha = "de0fac2e4500dabe0009e67214ff5f5447ce83dd"
+	for _, tc := range []struct{ comment, want string }{
+		{"ratchet:owner/actions/test@v1.2.3", "v1.2.3"},
+		{"tag=v3", "v3"},
+		{"@2.10.0", "2.10.0"},
+		{"pin @v2.0.0-beta.1", "v2.0.0-beta.1"},
+		{"ratchet:other/actions/test@v1", ""},
+		{"ratchet:owner/actions@v1", ""},
+		{"tag=v3 # extra", ""},
+		{"@main", ""},
+		{"pin @@v2", ""},
+		{"tag=@v2", ""},
+	} {
+		raw := "owner/actions/test@" + sha
+		input := "jobs:\n  test:\n    steps:\n      - uses: '" + raw + "' # " + tc.comment + "\n"
+		got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(input))
+		if err != nil || len(got.Dependencies) != 1 {
+			t.Fatalf("%+v %v", got, err)
+		}
+		dep := got.Dependencies[0]
+		if dep.Attributes["version_comment"] != tc.want || dep.Attributes["source_ref"] != sha || dep.VersionConstraint != sha || dep.Raw != raw || dep.Version != "" {
+			t.Errorf("%q: %+v", tc.comment, dep)
+		}
+	}
+}
+
+func TestWorkflowDuplicateStepEnv(t *testing.T) {
+	const workflow = `
+jobs:
+  test:
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: 3.10}
+        env: {A: first}
+        env: {B: second}
+`
+	parser := githubActionsWorkflowParser{}
+	got, err := parser.Analyze("ci.yml", []byte(workflow))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 || !strings.Contains(got.Diagnostics[0].Message, "duplicate step env") || len(got.Dependencies) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if dep := dependencyByName(t, got.Dependencies, "python"); dep.VersionConstraint != "3.10" {
+		t.Errorf("%+v", dep)
+	}
+	if _, err := parser.Analyze("ci.yml", []byte(workflow+"        uses: other/action@v2\n")); err == nil {
+		t.Error("conflicting action declarations must fail")
+	}
+}
+
+func TestWorkflowDockerScheme(t *testing.T) {
+	const digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	got, err := (githubActionsWorkflowParser{}).Analyze("ci.yml", []byte(`
+jobs:
+  test:
+    container: docker://rust:1.90.0
+  build:
+    container:
+      image: docker://localhost:5000/org/tool:v2
+    services:
+      db:
+        image: docker://postgres:16@`+digest))
+	if err != nil || got.Analysis.Extraction != ExtractionComplete || len(got.Dependencies) != 3 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, tc := range []struct{ name, version, group string }{
+		{"rust", "1.90.0", "jobs.test.container"},
+		{"localhost:5000/org/tool", "v2", "jobs.build.container.image"},
+		{"postgres", "16", "jobs.build.services.db.image"},
+	} {
+		dep := dependencyByName(t, got.Dependencies, tc.name)
+		raw := "docker://" + tc.name + ":" + tc.version
+		if tc.name == "postgres" {
+			raw += "@" + digest
+			if dep.Attributes["digest"] != digest {
+				t.Errorf("%+v", dep)
+			}
+		}
+		if dep.Raw != raw || dep.Version != tc.version || dep.SourceGroup != tc.group || dep.OriginKind != OriginRegistry || dep.Scope != ScopeRuntime || dep.PackageType != "docker" {
+			t.Errorf("%+v", dep)
 		}
 	}
 }

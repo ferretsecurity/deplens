@@ -8,6 +8,42 @@ rules:
     filename-regex: '\.ya?ml$'
     analyzer:
       type: github-actions-workflow
+  - id: github-actions-template
+    package-type: github
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/workflow-templates/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: github-actions-workflow
+      template: true
+  - id: github-actions-nested
+    package-type: github
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.github/workflows/*/**/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: github-actions-workflow
+      template: true
+  - id: forgejo-actions-workflow
+    package-type: generic
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.forgejo/workflows/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: github-actions-workflow
+      forge: true
+  - id: gitea-actions-workflow
+    package-type: generic
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.gitea/workflows/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: github-actions-workflow
+      forge: true
   - id: github-actions-lock
     package-type: github
     form: lockfile
