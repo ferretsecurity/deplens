@@ -5,7 +5,8 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
-| `package.json` | `js` | Each entry in `dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`, and `overrides`, with its version constraint. See [package.json](#packagejson). |
+| Meteor `package.js` | `meteor-package` | Literal npm dependencies in top-level `Npm.depends` calls when the file also calls `Package.describe` at the top level. |
+| `package.json` | `js` | Each entry in `dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`, and `overrides`, with its version constraint. Also tool requirements and replacement packages. See [package.json](#packagejson). |
 | `package-lock.json` | `js-npm-lock` | Each package, with its locked version. See [npm lockfiles](#npm-lockfiles). |
 | `npm-shrinkwrap.json` | `js-npm-shrinkwrap` | Each package, with its locked version. See [npm lockfiles](#npm-lockfiles). |
 | `yarn.lock` | `js-yarn` | Each package, with its locked version. See [yarn.lock](#yarnlock). |
@@ -17,7 +18,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `deno.json`, `deno.jsonc` | `deno-json`, `deno-jsonc` | Each entry in `imports`, with its version constraint. |
 | `deno.lock` | `deno-lock` | Each `jsr`, `npm`, and `remote` entry. |
 | `*.js` | `js-banner-block-start`, `js-banner-plain-block-start`, `js-banner-multiline-preserved`, `js-banner-line-comment`, `js-banner-version-tagged` | The library name and version in a banner comment, such as `/*! jQuery v3.7.1 */`, in `raw` only. |
-| `pnpm-workspace.yaml`, `pnpm-workspace.yml` | `js-pnpm-workspace` | The file only, as `identified only`. deplens uses its catalogs. See [Catalogs](#catalogs). |
+| `pnpm-workspace.yaml`, `pnpm-workspace.yml` | `js-pnpm-workspace` | Each `overrides` entry. Without overrides, the file is `identified only`. See [Catalogs](#catalogs). |
 | `.yarnrc.yml` | `js-yarnrc` | The file only, as `identified only`. deplens uses its catalogs. |
 | `.npmrc` | `js-npmrc` | The file only, as `identified only`. |
 | `.pnp.cjs`, `.pnp.loader.mjs` | `js-pnp` | The file only, as `identified only`. |
@@ -27,7 +28,15 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 ## package.json
 
+deplens reads runtime and build requirements from `engines`, `volta`, `devEngines`, and `packageManager`.
+For example, `"packageManager": "pnpm@9.12"` gives a build requirement of `9.12`.
+The original declaration in `raw` keeps any Corepack integrity hash.
+Tool requirements and replacements alone do not trigger a missing-lockfile finding.
+
 ### Overrides
+
+deplens reads replacement targets from Yarn and esy `resolutions`, `pnpm.overrides`, and pnpm workspace `overrides`.
+For example, `"parent>child": "link:./shim"` in `pnpm.overrides` gives a path dependency named `child`.
 
 deplens reports each npm `overrides` entry in the `package.json` that declares it.
 An override has `source_group: "overrides"` and `relationship: "inconclusive"`.
@@ -50,7 +59,7 @@ A `catalog:` version takes its value from a catalog in one of these files:
 | Yarn | `.yarnrc.yml` of the project |
 | Bun | The root `package.json` of the project |
 
-deplens finds the file with the same workspace rules that it uses for lockfiles and checks.
+A Yarn workspace member can use the root catalog even if its own `.yarnrc.yml` contains only settings such as `nodeLinker`.
 A nested project has its own catalog file.
 When a workspace pattern both includes and excludes a project, the exclusion wins, in any order.
 deplens resolves catalogs also when checks are off.
@@ -63,8 +72,7 @@ A path in a catalog entry stays relative to the catalog file.
 A catalog or entry that is missing, ambiguous, malformed, or unsupported gives a `javascript-catalog-unresolved` diagnostic.
 The dependency stays, and the source shows `partial`.
 
-deplens reports only the catalog entries that a `package.json` uses.
-The catalog files are `identified only`.
+deplens reports only the catalog entries that a manifest or workspace override uses.
 
 #### Catalog names
 
