@@ -178,8 +178,10 @@ To report them, scan the Unity project folder itself.
 | `dotnet-fsproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
 | `dotnet-vbproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
 | `dotnet-directory-build` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
+| `dotnet-msbuild-packages` | `build-definition` | `declaration, constraint, configuration` | `dotnet-central-packages` | select, recognize, extract, normalize, relate |
 | `dotnet-paket-references` | `requirements` | `declaration, constraint` | `dotnet-paket-references` | select, recognize, extract, normalize, relate |
-| `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | none | select |
+| `dotnet-global-json` | `tool-config` | `configuration, constraint` | `dotnet-global-json` | select, recognize, extract, normalize, relate |
+| `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | `dotnet-tools-manifest` | select, recognize, extract, normalize, relate |
 | `go-mod` | `manifest` | `declaration, constraint, resolution` | `go-mod` | select, recognize, extract, normalize |
 | `go-sum` | `checksum-file` | `integrity` | `go-sum` | select, recognize, extract, normalize |
 | `go-work` | `workspace-definition` | `workspace, configuration` | none | select |

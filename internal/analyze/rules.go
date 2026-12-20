@@ -222,7 +222,9 @@ type ivyMatcherConfig struct{}
 type cargoManifestMatcherConfig struct{}
 type composerManifestMatcherConfig struct{}
 type dotnetProjectMatcherConfig struct{}
-type dotnetCentralPackagesMatcherConfig struct{}
+type dotnetCentralPackagesMatcherConfig struct {
+	RequirePackageItems bool `yaml:"require-package-items"`
+}
 type dotnetPackagesConfigMatcherConfig struct{}
 type dotnetPackagesLockMatcherConfig struct{}
 type dotnetPaketLockMatcherConfig struct{}
