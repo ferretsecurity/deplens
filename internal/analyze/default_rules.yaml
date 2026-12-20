@@ -1106,10 +1106,14 @@ rules:
     form: workspace-definition
     roles: [workspace, configuration]
     filename-regex: '^WORKSPACE(\.bazel)?$'
+    analyzer:
+      type: bazel-workspace
   - id: bazel-module
     form: manifest
     roles: [declaration, constraint]
-    filename-regex: '^MODULE\.bazel$'
+    filename-regex: '^(?:.+\.)?MODULE\.bazel$'
+    analyzer:
+      type: bazel-module
   - id: bazel-module-lock
     form: lockfile
     roles: [resolution, integrity]
@@ -1118,6 +1122,12 @@ rules:
     form: build-definition
     roles: [declaration, constraint, configuration]
     filename-regex: '^BUILD\.bazel$'
+  - id: bazel-archive-macro
+    form: build-definition
+    roles: [declaration, constraint, configuration]
+    filename-regex: '^.+\.bzl$'
+    analyzer:
+      type: bazel-archive-macro
   - id: bazel-third-party-bzl
     form: build-definition
     roles: [declaration, constraint, configuration]

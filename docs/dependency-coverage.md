@@ -252,10 +252,11 @@ To report them, scan the Unity project folder itself.
 | `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `makefile-go-install` | `automation-definition` | `configuration, usage` | `makefile-go-install` | select, recognize, extract, normalize, relate |
 | `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract, normalize, relate |
-| `bazel-workspace` | `workspace-definition` | `workspace, configuration` | none | select |
-| `bazel-module` | `manifest` | `declaration, constraint` | none | select |
+| `bazel-workspace` | `workspace-definition` | `workspace, configuration` | `bazel-workspace` | select, recognize, extract, normalize, relate |
+| `bazel-module` | `manifest` | `declaration, constraint` | `bazel-module` | select, recognize, extract, normalize, relate |
 | `bazel-module-lock` | `lockfile` | `resolution, integrity` | none | select |
 | `bazel-build-file` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `bazel-archive-macro` | `build-definition` | `declaration, constraint, configuration` | `bazel-archive-macro` | select, recognize, extract, normalize, relate |
 | `bazel-third-party-bzl` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `js-nx` | `tool-config` | `configuration` | none | select |
 | `js-lerna` | `tool-config` | `configuration` | none | select |
