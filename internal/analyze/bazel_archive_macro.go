@@ -15,7 +15,7 @@ func newBazelArchiveMacroParser(struct{}) (sourceAnalyzer, error) {
 const bazelHTTPRules = "@bazel_tools//tools/build_defs/repo:http.bzl"
 
 func (bazelArchiveMacroParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	if !bytes.Contains(content, []byte(bazelHTTPRules)) && !bytes.Contains(content, []byte(bazelJVMRules)) {
+	if !bytes.Contains(content, []byte(bazelHTTPRules)) && !bytes.Contains(content, []byte(bazelJVMRules)) && !bytes.Contains(content, []byte(bazelGitRules)) {
 		return sourceAnalyzerResult{}, nil
 	}
 	result, err := bazelCalls(path, content, bazelMacroFile)
@@ -26,15 +26,16 @@ func (bazelArchiveMacroParser) Analyze(path string, content []byte) (sourceAnaly
 }
 
 // A local binding can shadow an imported rule. Suppress only that rule.
-func bazelStatements(root *sitter.Node, content []byte, kind bazelFileKind) ([]*sitter.Node, bool, bool) {
+func bazelStatements(root *sitter.Node, content []byte, kind bazelFileKind) ([]*sitter.Node, map[string]bool) {
 	statements := namedChildren(root)
 	if kind == bazelModuleFile {
-		return statements, false, false
+		return statements, nil
 	}
-	archive := kind == bazelWorkspaceFile || loadsBazelRule(root, content, bazelHTTPRules, "http_archive")
-	maven := loadsBazelRule(root, content, bazelJVMRules, "maven_install")
-	if kind == bazelWorkspaceFile && !maven {
-		return statements, archive, false
+	rules := map[string]bool{
+		"http_archive":       kind == bazelWorkspaceFile || loadsBazelRule(root, content, bazelHTTPRules, "http_archive"),
+		"maven_install":      loadsBazelRule(root, content, bazelJVMRules, "maven_install"),
+		"git_repository":     loadsBazelRule(root, content, bazelGitRules, "git_repository"),
+		"new_git_repository": loadsBazelRule(root, content, bazelGitRules, "new_git_repository"),
 	}
 	if kind == bazelMacroFile {
 		statements = nil
@@ -50,16 +51,11 @@ func bazelStatements(root *sitter.Node, content []byte, kind bazelFileKind) ([]*
 			case "call", "argument_list", "attribute":
 				return true
 			}
-			switch n.Utf8Text(content) {
-			case "http_archive":
-				archive = false
-			case "maven_install":
-				maven = false
-			}
+			delete(rules, n.Utf8Text(content))
 		}
-		return archive || maven
+		return true
 	})
-	return statements, archive, maven
+	return statements, rules
 }
 
 func loadsBazelRule(root *sitter.Node, content []byte, module, symbol string) bool {

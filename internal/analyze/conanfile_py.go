@@ -4,14 +4,16 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	python "github.com/tree-sitter/tree-sitter-python/bindings/go"
 )
 
 type conanfilePyParser struct{}
 
 var (
-	conanfilePyConanImport          = regexp.MustCompile(`(?m)^\s*from\s+conans?\s+import\b.*\bConanFile\b`)
-	conanfilePyRequirementCall      = regexp.MustCompile(`(?m)^[\t ]*self\.(requires|build_requires|tool_requires|test_requires|python_requires)[\t ]*\(`)
-	conanfilePyRequirementAttribute = regexp.MustCompile(`(?m)^[\t ]+(requires|build_requires|tool_requires|test_requires|python_requires)[\t ]*=`)
+	conanfilePyConanImport     = regexp.MustCompile(`(?m)^\s*from\s+conans?\s+import\b.*\bConanFile\b`)
+	conanfilePyRequirementCall = regexp.MustCompile(`(?m)^[\t ]*self\.(requires|build_requires|tool_requires|test_requires|python_requires)[\t ]*\(`)
 )
 
 func newConanfilePyParser(conanfilePyMatcherConfig) (sourceAnalyzer, error) {
@@ -45,10 +47,14 @@ func (conanfilePyParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 	}
 
-	for _, match := range conanfilePyRequirementAttribute.FindAllStringSubmatchIndex(source, -1) {
-		group := conanfileDependencyGroups[source[match[2]:match[3]]]
-		references, ok := conanfilePyStringTuple(source, match[1])
-		if !ok {
+	attributes, err := conanRecipeAttributes(content)
+	if err != nil {
+		return sourceAnalyzerResult{}, err
+	}
+	for _, attribute := range attributes {
+		group := attribute.group
+		references := attribute.values
+		if len(references) == 0 {
 			incomplete = append(incomplete, fmt.Sprintf("conanfile.py %s attribute has a dynamic dependency reference", group.name))
 			continue
 		}
@@ -78,31 +84,6 @@ func conanfilePyFirstStringArgument(source string, offset int) (string, bool) {
 		return "", false
 	}
 	return value, true
-}
-
-func conanfilePyStringTuple(source string, offset int) ([]string, bool) {
-	lineEnd := strings.IndexByte(source[offset:], '\n')
-	if lineEnd < 0 {
-		lineEnd = len(source)
-	} else {
-		lineEnd += offset
-	}
-	value := source[offset:lineEnd]
-	references := make([]string, 0)
-	for index := 0; ; {
-		for index < len(value) && strings.ContainsRune(" \t,[]()", rune(value[index])) {
-			index++
-		}
-		if index == len(value) || value[index] == '#' {
-			return references, len(references) > 0
-		}
-		reference, next, ok := conanfilePyString(value, index)
-		if !ok {
-			return nil, false
-		}
-		references = append(references, reference)
-		index = next
-	}
 }
 
 func conanfilePyString(source string, offset int) (string, int, bool) {
@@ -148,4 +129,91 @@ func conanfilePyString(source string, offset int) (string, int, bool) {
 		value.WriteByte(char)
 	}
 	return "", start, false
+}
+
+type conanRecipeAttribute struct {
+	group  conanfileDependencyGroup
+	values []string
+}
+
+// Restrict attribute declarations to the class body. Method locals and
+// examples in docstrings can also look like multiline requirements.
+func conanRecipeAttributes(content []byte) ([]conanRecipeAttribute, error) {
+	var attrs []conanRecipeAttribute
+	parser := sitter.NewParser()
+	defer parser.Close()
+	if err := parser.SetLanguage(sitter.NewLanguage(python.Language())); err != nil {
+		return nil, err
+	}
+	tree := parser.Parse(content, nil)
+	defer tree.Close()
+	for _, stmt := range namedChildren(tree.RootNode()) {
+		if stmt.Kind() == "decorated_definition" {
+			stmt = stmt.ChildByFieldName("definition")
+		}
+		if stmt == nil || stmt.Kind() != "class_definition" {
+			continue
+		}
+		body := stmt.ChildByFieldName("body")
+		if body == nil {
+			continue
+		}
+		for _, item := range namedChildren(body) {
+			left, right := pythonPlainAssignment(item)
+			if left == nil || right == nil || item.HasError() {
+				continue
+			}
+			group, ok := conanfileDependencyGroups[left.Utf8Text(content)]
+			if !ok {
+				continue
+			}
+			attrs = append(attrs, conanRecipeAttribute{group, conanRecipeValues(right, content)})
+		}
+	}
+	return attrs, nil
+}
+
+// Older recipes may pair a requirement with flags such as "override".
+// The flags themselves are never package references.
+func conanRecipeValues(value *sitter.Node, content []byte) []string {
+	items := []*sitter.Node{value}
+	switch value.Kind() {
+	case "list", "tuple", "expression_list":
+		items = namedChildren(value)
+	}
+	var refs []string
+	for _, item := range items {
+		if item.Kind() == "comment" {
+			continue
+		}
+		if item.Kind() == "tuple" || item.Kind() == "parenthesized_expression" {
+			var ref *sitter.Node
+			for _, part := range namedChildren(item) {
+				if part.Kind() == "comment" {
+					continue
+				}
+				if ref == nil {
+					ref = part
+					continue
+				}
+				flag, ok := pythonDependencyStringLiteral(part.Utf8Text(content))
+				if !ok || (flag != "override" && flag != "private") {
+					return nil
+				}
+			}
+			if ref == nil {
+				return nil
+			}
+			item = ref
+		}
+		if item.Kind() != "string" {
+			return nil
+		}
+		ref, ok := pythonDependencyStringLiteral(item.Utf8Text(content))
+		if !ok {
+			return nil
+		}
+		refs = append(refs, ref)
+	}
+	return refs
 }

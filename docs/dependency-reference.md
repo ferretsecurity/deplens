@@ -267,6 +267,19 @@ The `source_group` field identifies the declaration.
 | `msbuild-sdks` | A NuGet SDK constraint with `relationship: "inconclusive"`. | `build` |
 | `Project.Sdk`, `Sdk`, `Import.Sdk`, `DotNetCliToolReference` | A direct NuGet dependency. `attributes.condition` records the build condition when present. | `build` |
 | `tools` | The NuGet package name from `dotnet-tools.json`. | `development` |
+For `git_repository` and `new_git_repository`, load the rule by name from `@bazel_tools//tools/build_defs/repo:git.bzl` in a workspace or macro.
+In a module, bind the rule with `use_repo_rule`.
+deplens reads a literal GitHub HTTPS URL and either a tag or a 40-digit hexadecimal commit.
+It stores the repository as `owner/repository`, the URL in `attributes.source_url`, and the pin in `attributes.source_ref`.
+`attributes.source_ref_kind` identifies a `tag` or `commit`.
+deplens skips branches and computed pins.
+
+### Conan recipe revisions
+
+In `conanfile.txt` and `conanfile.py`, deplens separates the recipe revision from the version constraint.
+For example, `lib/1.0@org/stable#abc123` sets `version_constraint` to `1.0` and `attributes.recipe_revision` to `abc123`.
+`attributes.user` and `attributes.channel` keep `org` and `stable`.
+Python class attributes can contain multiline lists and tuples of literal requirements.
 
 ### JavaScript replacements
 
