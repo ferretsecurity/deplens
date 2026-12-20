@@ -253,8 +253,14 @@ To report them, scan the Unity project folder itself.
 | `forgejo-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |
 | `gitea-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |
 | `github-actions-lock` | `lockfile` | `resolution, integrity` | `github-actions-lock` | select, recognize, extract, normalize |
+| `circleci` | `automation-definition` | `configuration, usage` | `circleci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-components` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-config` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-directory` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-hidden-directory` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-parts` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `makefile-go-install` | `automation-definition` | `configuration, usage` | `makefile-go-install` | select, recognize, extract, normalize, relate |
 | `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract, normalize, relate |
 | `bazel-workspace` | `workspace-definition` | `workspace, configuration` | `bazel-workspace` | select, recognize, extract, normalize, relate |

@@ -1,0 +1,3 @@
+test:
+  services: [redis:7]
+  script: echo test

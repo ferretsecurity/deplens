@@ -1,0 +1,3 @@
+build:
+  image: alpine:3.20
+  script: echo build

@@ -51,11 +51,18 @@ rules:
     path-glob: '**/.github/workflows/actions.lock'
     analyzer:
       type: github-actions-lock
+  - id: circleci
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.circleci/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: circleci
   - id: gitlab-ci
     package-type: docker
     form: automation-definition
     roles: [configuration, usage]
-    filename-regex: '^(.*\.)?gitlab-ci(-[A-Za-z0-9_-]+)?\.ya?ml$'
+    filename-regex: '^((.*\.)?gitlab-ci(-[A-Za-z0-9_-]+)?|\.gitlab-[A-Za-z0-9_-]+-ci)\.ya?ml$'
     analyzer:
       type: gitlab-ci
   - id: gitlab-ci-fragment
@@ -1452,6 +1459,49 @@ rules:
     analyzer:
       type: py-requirements
       require-compiled-lock: true
+
+  - id: gitlab-ci-components
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/ci/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
+      require-component: true
+  - id: gitlab-ci-config
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/gitlab-ci-config/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
+      require-component: true
+  - id: gitlab-ci-directory
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/gitlab-ci/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
+  - id: gitlab-ci-hidden-directory
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.gitlab-ci/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
+  - id: gitlab-ci-parts
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.gitlab-ci.d/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
 
 checks:
   - id: javascript-npm-lockfile-missing

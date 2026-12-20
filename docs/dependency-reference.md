@@ -214,6 +214,8 @@ These keys have the same meaning in all ecosystems:
 | --- | --- |
 | `source_url` | The registry, repository, or download URL. |
 | `source_path` | The path in a repository, an archive, or a local source. |
+| `component` | The component name in a GitLab CI component include. |
+| `host` | The literal host of a GitLab CI component, with the port if present. deplens omits this field for `$CI_SERVER_FQDN` and `${CI_SERVER_FQDN}`. |
 | `source_ref` | The branch, tag, revision, or other ref. |
 | `source_ref_kind` | The kind of `source_ref`, such as `branch`, `tag`, `commit`, `revision`, or `ref`. |
 | `source_requested_ref` | The requested branch, tag, or ref, when the lockfile also records the resolved revision. |

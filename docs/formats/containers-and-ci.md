@@ -25,7 +25,13 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | YAML files in `.gitea/workflows/` | `gitea-actions-workflow` | Actions, tools, images, and packages in Gitea jobs. |
 | `action.yml`, `action.yaml` | `github-actions-action` | Composite action steps and Docker registry images in `runs.image`. |
 | `.github/workflows/actions.lock` | `github-actions-lock` | Each pinned action, with its commit hash. See [GitHub Actions lockfile](#github-actions-lockfile). |
-| `.gitlab-ci.yml` and other GitLab CI names | `gitlab-ci` | Each image, service, and package that a script installs. See [GitLab CI](#gitlab-ci). |
+| YAML files under `.circleci/` | `circleci` | Docker images and external orbs. See [CircleCI](#circleci). |
+| YAML files under `ci/` | `gitlab-ci-components` | GitLab CI dependencies if the file includes a component. |
+| YAML files under `gitlab-ci-config/` | `gitlab-ci-config` | GitLab CI dependencies if the file includes a component. |
+| YAML files under `gitlab-ci/` | `gitlab-ci-directory` | The same as `gitlab-ci`. |
+| YAML files under `.gitlab-ci/` | `gitlab-ci-hidden-directory` | The same as `gitlab-ci`. |
+| YAML files under `.gitlab-ci.d/` | `gitlab-ci-parts` | The same as `gitlab-ci`. |
+| `.gitlab-ci.yml` and other GitLab CI names | `gitlab-ci` | Images, services, packages from install commands, and component and project includes. See [GitLab CI](#gitlab-ci). |
 | `*.yml` and `*.yaml` under `.gitlab/` | `gitlab-ci-fragment` | The same as `gitlab-ci`. |
 | `.travis.yml`, `.travis.yaml` | `travis-ci` | Each npm package that a command installs. |
 | `Makefile`, `makefile`, `GNUmakefile`, `*.mk` | `makefile-go-install` | Each Go package that `go install` installs. |
@@ -360,10 +366,18 @@ In v0.0.3, `attributes.source_url` is set only when the entry has a host.
 When several workflows use the same pin, deplens reports it once.
 The pin has no `relationship`, because the lockfile does not say which workflow uses it.
 
+## CircleCI
+
+For `config.yml` and `config.yaml`, deplens reads versions `2`, `2.0`, and `2.1`.
+It reports Docker images from jobs and executors and external orbs from `orbs`.
+It skips inline orbs and stores numeric orb selectors in `version_constraint`.
+For other YAML files, deplens also requires a dependency and a nonempty `jobs`, `executors`, `commands`, or `workflows` mapping.
+
 ## GitLab CI
 
 The `gitlab-ci` detector reads these names, with `.yml` or `.yaml`:
 
+- `.gitlab-<name>-ci.yml`, such as `.gitlab-extra-ci.yml`.
 - `.gitlab-ci.yml`
 - A name that ends in `.gitlab-ci.yml`, such as `deploy.gitlab-ci.yml`.
 - `gitlab-ci-<suffix>.yml`, such as `gitlab-ci-windows.yml`.
@@ -375,6 +389,10 @@ See [Custom rules](../custom-rules.md).
 deplens reports the `image` and `services` of each job, hidden job such as `.template`, `default`, and the top level.
 An image is a string or a mapping with `name`.
 The `source_group` is the field path, such as `.template.image` or `services[0]`.
+
+For a top-level `include.component`, deplens reports the project path and the selector after `@`.
+For `include.project`, deplens requires a literal project path and a nonempty file name or list of file names.
+It stores the component selector or literal project `ref` in `version_constraint` and `attributes.source_ref`.
 
 deplens reads each file alone.
 It does not fetch `include` files, expand variables or `parallel: matrix`, or apply `extends`.

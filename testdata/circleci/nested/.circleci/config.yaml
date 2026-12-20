@@ -1,0 +1,8 @@
+version: 2
+defaults: &defaults
+  docker:
+    - image: registry.example.org:5000/org/demo:1.0
+jobs:
+  build:
+    <<: *defaults
+    steps: [checkout]

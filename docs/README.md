@@ -30,7 +30,7 @@ Find every deplens doc here, grouped by what you want to do.
 - [Python](formats/python.md): requirements files, `pyproject.toml`, `setup.py`, `setup.cfg`, `Pipfile`, Conda files, and lockfiles
 - [JavaScript](formats/javascript.md): npm, Yarn, pnpm, Bun, Bower, Deno, and import map files
 - [Java and other JVM languages](formats/java.md): Maven, Gradle, sbt, Mill, Ivy, Ant, and Clojure files
-- [Containers, infrastructure, and CI](formats/containers-and-ci.md): Docker, Compose, Helm, Terraform, GitHub Actions, GitLab CI, Travis CI, and Makefiles
+- [Containers, infrastructure, and CI](formats/containers-and-ci.md): Docker, Compose, Helm, Terraform, GitHub Actions, CircleCI, GitLab CI, Travis CI, and Makefiles
 - [Ruby, .NET, Haskell, Elixir, Julia, and Buf](formats/other-ecosystems.md): the files of these ecosystems
 
 ## Look up details
