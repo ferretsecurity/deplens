@@ -45,7 +45,7 @@ CI runs `go vet ./...`, `go test ./...`, and `govulncheck` on every pull request
 To run the vulnerability check locally:
 
 ```shell
-go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 ```
 
 ## Add a detector
