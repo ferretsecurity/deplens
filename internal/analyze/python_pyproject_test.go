@@ -127,3 +127,72 @@ func TestPythonPyprojectMalformedDynamic(t *testing.T) {
 		})
 	}
 }
+
+func TestPyprojectRuntimeWithDependencies(t *testing.T) {
+	p, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p.Analyze("pyproject.toml", []byte(`[project]
+requires-python = ">=3.10,<3.14"
+dependencies = ["requests"]
+dynamic = ["optional-dependencies"]
+`))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	d := dependencyByName(t, got.Dependencies, "python")
+	if d.Scope != ScopeRuntime || d.SourceGroup != "project.requires-python" || d.Version != "" || d.VersionConstraint != ">=3.10,<3.14" {
+		t.Fatalf("%+v", d)
+	}
+	for _, value := range []string{"true", `"{{version}}"`, `"python==3"`} {
+		got, err = p.Analyze("pyproject.toml", []byte("[project]\nrequires-python="+value))
+		if err != nil || len(got.Dependencies) > 0 || len(got.Diagnostics) == 0 {
+			t.Fatalf("%+v %v", got, err)
+		}
+	}
+}
+
+func TestPoetryInterpreterRequirements(t *testing.T) {
+	p, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, value := range []string{"*", "^3.10,<3.13", ">=3.9,<3.9.7 || >3.9.7,<3.14"} {
+		got, err := p.Analyze("pyproject.toml", []byte("project.requires-python = '>=3.8'\ntool.poetry.dependencies.python = '"+value+"'"))
+		if err != nil || len(got.Dependencies) != 2 {
+			t.Fatal(value, got, err)
+		}
+		if got.Dependencies[0].SourceGroup != "project.requires-python" || got.Dependencies[1].Raw != value || got.Dependencies[1].VersionConstraint != value {
+			t.Fatal(got)
+		}
+	}
+	for _, value := range []string{"true", "'{{version}}'", "'3.10 ||'", "{version='3.9'}"} {
+		got, err := p.Analyze("pyproject.toml", []byte("[tool.poetry.dependencies]\nrequests='^2'\npython="+value))
+		if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "requests" || len(got.Diagnostics) == 0 {
+			t.Fatal(value, got, err)
+		}
+	}
+}
+
+func TestPyprojectDevelopmentRequirements(t *testing.T) {
+	parser, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := parser.Analyze("pyproject.toml", []byte(`
+[tool.uv]
+dev-dependencies = ["pytest>=8", 1, "{env:UNKNOWN}"]
+[tool.hatch.envs.test]
+dependencies = "bad"
+scripts = ["ignore"]
+[tool.other]
+dependencies = ["unrelated"]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis.Extraction != ExtractionPartial || !slices.Equal(dependencyNames(result.Dependencies), []string{"pytest>=8"}) {
+		t.Fatalf("unexpected result: %+v", result)
+	}
+}

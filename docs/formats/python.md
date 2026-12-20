@@ -9,10 +9,11 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `requirements/*.txt` | `python-requirements-dir` | Each requirement, as in a requirements file. |
 | `constraints.txt` | `python-constraints` | Each constraint, as in a requirements file. |
 | `.lock` files in pip format | `python-compiled-requirements-lock` | Each requirement, as in a requirements file. See [Compiled requirements locks](#compiled-requirements-locks). |
-| `pyproject.toml` | `python-pyproject` | Project, optional, build system, dependency group, and Poetry dependencies. See [pyproject.toml](#pyprojecttoml). |
+| `pyproject.toml` | `python-pyproject` | Python runtime constraints, package dependencies, and development groups. See [pyproject.toml](#pyprojecttoml). |
 | `setup.py` | `python-setup-py` | `install_requires` and `extras_require`. See [setup.py](#setuppy). |
 | `setup.cfg` | `python-setup-cfg` | `install_requires`, `setup_requires`, and extras. See [setup.cfg](#setupcfg). |
-| `Pipfile` | `python-pipfile` | Each entry in `[packages]`, `[dev-packages]`, and other package tables, in `raw` only, without a name or version. |
+| `.python-version` | `python-version` | Each numeric interpreter selector, such as `3.12.5` or `3.13t`, as a build constraint. |
+| `Pipfile` | `python-pipfile` | Registry package names and version constraints in `[packages]` and `[dev-packages]`. Other package entries stay in `raw`. |
 | `uv.lock` | `python-uv` | Each package, with its version. See [uv.lock](#uvlock). |
 | `poetry.lock` | `python-poetry-lock` | Each package, with its version. See [poetry.lock](#poetrylock). |
 | `Pipfile.lock` | `python-pipfile-lock` | Each package in `default` and `develop`, with its version. |
@@ -23,6 +24,13 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `conda.yml` and `conda.yaml` | `python-conda-env-alt` | The same as `environment.yml`. |
 | `conda-lock.yml` | `python-conda-lock` | Only whether the file has packages, as `references present, not extracted`. |
 | Python CDK files with AWS Glue jobs | `python.cdk.aws_glue_job.python` | The Python modules of each job. See [Generate dependency sources](../generation.md). |
+
+For a `Pipfile` registry entry with a version, deplens also keeps the extras, index name, and environment marker when present.
+See the [Pipfile example](../../testdata/toml/pipfile-inline/Pipfile).
+
+In `.python-version`, deplens skips blank lines and comments.
+If a file mixes numeric selectors with names such as `system`, deplens reports the numeric selectors and marks extraction as `partial`.
+It skips files with no supported selector.
 
 ## Requirements files
 
@@ -52,6 +60,15 @@ A file can be UTF-8, or UTF-16 with a byte order mark.
 
 `python-pyproject` reads `[project] dependencies`, `[project.optional-dependencies]`, `[build-system] requires`, `[dependency-groups]`, and the Poetry tables.
 
+deplens reports `project.requires-python` and `tool.poetry.dependencies.python` as separate runtime constraints on `python`.
+It reads development requirements from these arrays and keeps each array path in `source_group`:
+
+- `tool.uv.dev-dependencies`
+- `tool.pdm.dev-dependencies.<group>`
+- `tool.hatch.envs.<name>.dependencies` and `extra-dependencies`
+
+See the [development groups example](../../testdata/python-tool-groups/pyproject.toml).
+
 ### Dynamic dependencies
 
 When `project.dynamic` lists `dependencies` or `optional-dependencies`, deplens reads the files that `[tool.setuptools.dynamic]` names.
@@ -66,7 +83,7 @@ deplens keeps the references it can read and reports `partial`, or `failed` when
 ### Poetry tables
 
 deplens reads `[tool.poetry.dependencies]`, `[tool.poetry.group.<name>.dependencies]`, and the old `[tool.poetry.dev-dependencies]`.
-The `python` key in these tables is the interpreter version, so deplens skips it.
+Only the main table supplies a Python runtime constraint.
 See the [dev-dependencies fixture](../../testdata/python/pyproject-poetry-dev/pyproject.toml) for an example.
 
 Each entry has the whole assignment in `raw`, the table path in `source_group`, and `relationship: "direct"`.
@@ -104,7 +121,8 @@ It reads the text of the `setup()` call for `install_requires` and `extras_requi
 
 deplens can follow:
 
-- Lists and dictionaries of plain strings.
+- Lists, tuples, and dictionaries of plain strings.
+- The built-in `list()` applied to a named list, tuple, set, or union of named sets, as in the [setup example](../../testdata/python/setup-collections/setup.py).
 - An extra whose value is one quoted, single-line requirement, such as `"docs": "sphinx"`.
 - Names assigned earlier at module level, for the lists and for the extras dictionary, including list names inside that dictionary.
 - `extras_require=dict(test=deps, docs=["sphinx"])` with keyword arguments, when `dict` is the built-in.

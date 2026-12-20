@@ -69,6 +69,9 @@ All other fields are strings.
 A dependency can have both `version` and `version_constraint`.
 For example, a lockfile can record that `^1.5.0` selected `1.5.2`.
 
+[Python interpreter requirements](formats/python.md#pyprojecttoml) use `name: "python"`, `package_type: "generic"`, and `version_constraint`.
+The scope is `runtime` for `pyproject.toml` and `build` for `.python-version`.
+
 ## Project identities
 
 A source can also have a `projects` array next to `dependencies`.

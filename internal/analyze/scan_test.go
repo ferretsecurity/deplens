@@ -1917,6 +1917,7 @@ func TestScanMatchesPyprojectDependenciesFromFixture(t *testing.T) {
 		{PackageType: "pypi", Raw: `private-lib = { branch = "main", git = "https://github.com/acme/private-lib.git" }`, Name: "private-lib", SourceGroup: "tool.poetry.dependencies", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"source_url": "https://github.com/acme/private-lib.git", "source_ref": "main", "source_ref_kind": "branch"}},
 		{PackageType: "pypi", Raw: `factory-boy = { markers = "python_version >= '3.11'", version = "^3.3" }`, Name: "factory-boy", VersionConstraint: "^3.3", SourceGroup: "tool.poetry.group.test.dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest, Attributes: map[string]string{"marker": "python_version >= '3.11'"}},
 		{PackageType: "pypi", Raw: `pytest-cov = "^5.0"`, Name: "pytest-cov", VersionConstraint: "^5.0", SourceGroup: "tool.poetry.group.test.dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
+		{PackageType: "generic", Raw: "^3.12", Name: "python", VersionConstraint: "^3.12", SourceGroup: "tool.poetry.dependencies.python", Relationship: RelationshipDirect, Scope: ScopeRuntime},
 	}
 	if !equalDependencies(source.Dependencies, want) {
 		t.Fatalf("unexpected dependencies: %+v", source.Dependencies)
@@ -4076,6 +4077,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-pixi-lock"),
 		DetectorID("python-conda-lock"),
 		DetectorID("python-conda-env-alt"),
+		DetectorID("python-version"),
 		DetectorID("python-pyproject"),
 		DetectorID("python-conda-environment"),
 		DetectorID("python-pipfile"),

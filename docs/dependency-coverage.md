@@ -99,9 +99,10 @@ To report them, scan the Unity project folder itself.
 | `python-pixi-lock` | `lockfile` | `resolution, integrity` | `pixi-lock` | select, recognize, extract selected PyPI artifacts (schema 7), normalize |
 | `python-conda-lock` | `lockfile` | `resolution, integrity` | `yaml` | select, recognize, assess-presence |
 | `python-conda-env-alt` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
+| `python-version` | `tool-config` | `configuration, constraint` | `python-version` | select, recognize, extract, normalize |
 | `python-pyproject` | `manifest` | `declaration, constraint` | `python-pyproject` | select, recognize, extract, normalize |
 | `python-conda-environment` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
-| `python-pipfile` | `manifest` | `declaration, constraint` | `toml` | select, recognize, extract, normalize |
+| `python-pipfile` | `manifest` | `declaration, constraint` | `pipfile` | select, recognize, extract, normalize |
 | `python-setup-py` | `manifest` | `declaration, constraint` | `python` | select, recognize, extract, normalize |
 | `python-setup-cfg` | `manifest` | `declaration, constraint` | `ini` | select, recognize, extract, normalize |
 | `python-constraints` | `constraint-file` | `constraint` | `py-requirements` | select, recognize, extract, normalize |

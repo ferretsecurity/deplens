@@ -60,7 +60,7 @@ Prerequisites:
 If the format is YAML, TOML, JSON, XML, or INI, you add a rule and no Go code:
 
 1. In `internal/analyze/default_rules.yaml`, add a rule with `id`, `form`, `roles`, a selector such as `filename-regex`, and an `analyzer` whose `type` is `yaml`, `toml`, `json`, `xml`, or `ini`.
-   The `python-pipfile` rule is an example of the `toml` type.
+   The `python-setup-cfg` rule is an example of the `ini` type.
 
 If the format needs its own extraction logic, write an analyzer:
 
