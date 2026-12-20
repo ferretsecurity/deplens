@@ -7,7 +7,7 @@ import (
 
 func TestScanMavenExtensions(t *testing.T) {
 	rules := mustLoadDefaultRules(t)
-	result, err := Scan("../../testdata/java/maven-extensions", nil, rules)
+	result, err := Scan("../../testdata/java/maven-inputs/extensions", nil, rules)
 	if err != nil {
 		t.Fatal(err)
 	}

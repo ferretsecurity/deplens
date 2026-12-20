@@ -25,9 +25,10 @@ func TestMavenPluginInputVersions(t *testing.T) {
 		{name: "versionless project", managed: `<version>1</version>`, project: `<scope>test</scope>`, processor: "[1]", item: "[1]", processorOrigin: "dependencyManagement", itemOrigin: "dependencyManagement"},
 		{name: "explicit input", managed: `<version>1</version>`, project: `<version>3</version>`, input: `<version>4</version>`, processor: "[4]", item: "[4]"},
 		{name: "unresolved input", managed: `<version>1</version>`, project: `<version>3</version>`, input: `<version>${missing}</version>`, processor: "${missing}", item: "${missing}"},
-		{name: "type mismatch", managed: `<type>pom</type><version>1</version>`, project: `<type>pom</type><version>3</version>`},
-		{name: "classifier mismatch", managed: `<classifier>tests</classifier><version>1</version>`, project: `<classifier>tests</classifier><version>3</version>`},
+		{name: "type mismatch", managed: `<type>pom</type><version>1</version>`, project: `<type>pom</type><version>3</version>`, item: "[3]", itemOrigin: "dependencies"},
+		{name: "classifier mismatch", managed: `<classifier>tests</classifier><version>1</version>`, project: `<classifier>tests</classifier><version>3</version>`, item: "[3]", itemOrigin: "dependencies"},
 		{name: "matching identity", managed: `<type>test-jar</type><classifier>tests</classifier><version>[1,3)</version>`, input: `<type>test-jar</type><classifier>tests</classifier>`, processor: "[1,3)", item: "[1,3)", processorOrigin: "dependencyManagement", itemOrigin: "dependencyManagement"},
+		{name: "unresolved project", managed: `<version>1</version>`, project: `<version>${missing}</version>`, processor: "[1]", processorOrigin: "dependencyManagement"},
 		{name: "unresolved management", managed: `<version>${missing}</version>`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -145,6 +146,45 @@ func TestMavenPluginInputVersionInheritance(t *testing.T) {
 			}
 			if found != 2 {
 				t.Fatalf("found %d inputs", found)
+			}
+		})
+	}
+}
+
+func TestMavenArtifactItemVersionFallback(t *testing.T) {
+	const ga = `<groupId>example</groupId><artifactId>tool</artifactId>`
+	declaration := func(identity, version string) string {
+		return `<dependency>` + ga + identity + `<version>` + version + `</version></dependency>`
+	}
+	for _, tc := range []struct{ name, project, managed, input, version, origin string }{
+		{name: "exact management before loose project", project: declaration(`<type>pom</type>`, "3"), managed: declaration("", "1"), version: "[1]", origin: "dependencyManagement"},
+		{name: "exact project before earlier loose project", project: declaration(`<type>pom</type>`, "3") + declaration("", "4"), managed: declaration("", "1"), version: "[4]", origin: "dependencies"},
+		{name: "loose management", managed: declaration(`<classifier>tests</classifier>`, "1"), version: "[1]", origin: "dependencyManagement"},
+		{name: "loose project first declaration", project: declaration(`<type>zip</type>`, "3") + declaration(`<type>pom</type>`, "4"), version: "[3]", origin: "dependencies"},
+		{name: "loose project reversed declaration", project: declaration(`<type>pom</type>`, "4") + declaration(`<type>zip</type>`, "3"), version: "[4]", origin: "dependencies"},
+		{name: "loose management first declaration", managed: declaration(`<type>zip</type>`, "1") + declaration(`<type>pom</type>`, "2"), version: "[1]", origin: "dependencyManagement"},
+		{name: "loose management reversed declaration", managed: declaration(`<type>pom</type>`, "2") + declaration(`<type>zip</type>`, "1"), version: "[2]", origin: "dependencyManagement"},
+		{name: "loose project before loose management", project: declaration(`<classifier>tests</classifier>`, "3"), managed: declaration(`<type>pom</type>`, "1"), input: `<type>zip</type>`, version: "[3]", origin: "dependencies"},
+		{name: "exact management after loose management", managed: declaration(`<type>pom</type>`, "1") + declaration("", "2"), version: "[2]", origin: "dependencyManagement"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pom := `<project><dependencies>` + tc.project + `</dependencies><dependencyManagement><dependencies>` + tc.managed + `</dependencies></dependencyManagement>` + mavenPluginVersionInputs(ga+tc.input, ga+tc.input) + `</project>`
+			result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, ref := range result.Dependencies {
+				if ref.SourceGroup != "build.plugins.artifactItems" {
+					continue
+				}
+				found = true
+				if ref.VersionConstraint != tc.version || ref.Attributes["maven_managed_by"] != "pom.xml#"+tc.origin || ref.Raw != "example:tool" {
+					t.Errorf("input = %+v, want version %q origin %q", ref, tc.version, tc.origin)
+				}
+			}
+			if !found {
+				t.Fatal("artifact item missing")
 			}
 		})
 	}

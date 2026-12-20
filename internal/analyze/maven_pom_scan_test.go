@@ -469,7 +469,7 @@ func TestScanMavenMissingGrandparentKeepsParentDependencies(t *testing.T) {
 }
 
 func TestScanMavenCompilerExecutionProcessor(t *testing.T) {
-	result, err := Scan("../../testdata/java/maven-processors", nil, mustLoadDefaultRules(t))
+	result, err := Scan("../../testdata/java/maven-inputs/processors", nil, mustLoadDefaultRules(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -480,18 +480,36 @@ func TestScanMavenCompilerExecutionProcessor(t *testing.T) {
 }
 
 func TestScanMavenDependencyExecutionArtifact(t *testing.T) {
-	result, err := Scan("../../testdata/java/maven-artifacts", nil, mustLoadDefaultRules(t))
+	result, err := Scan("../../testdata/java/maven-inputs/artifacts", nil, mustLoadDefaultRules(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	dep := dependencyByName(t, sourceForPath(t, result, "pom.xml").Dependencies, "example:bundle")
-	if dep.SourceGroup != "build.plugins.artifactItems" || dep.Relationship != RelationshipDirect || dep.Scope != ScopeBuild || dep.VersionConstraint != "[1.0]" || dep.Raw != "example:bundle:${project.version}" {
-		t.Fatal(dep)
+	want := map[string]string{"example:bundle:": "[1.0]", "example:bundle:sources": "[3]", "example:tool:": "[4]"}
+	for _, dep := range sourceForPath(t, result, "pom.xml").Dependencies {
+		if dep.SourceGroup != "build.plugins.artifactItems" {
+			continue
+		}
+		key := dep.Name + ":" + dep.Attributes["classifier"]
+		version, ok := want[key]
+		if !ok || dep.VersionConstraint != version || dep.Relationship != RelationshipDirect || dep.Scope != ScopeBuild {
+			t.Fatal(dep)
+		}
+		if key == "example:bundle:" {
+			if dep.Raw != "example:bundle:${project.version}" || dep.Attributes["maven_managed_by"] != "" {
+				t.Fatal(dep)
+			}
+		} else if dep.Attributes["maven_managed_by"] != "pom.xml#dependencies" {
+			t.Fatal(dep)
+		}
+		delete(want, key)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
 	}
 }
 
 func TestScanNamedMavenPOM(t *testing.T) {
-	result, err := Scan("../../testdata/java/maven-named", nil, mustLoadDefaultRules(t))
+	result, err := Scan("../../testdata/java/maven-inputs/named", nil, mustLoadDefaultRules(t))
 	if err != nil {
 		t.Fatal(err)
 	}

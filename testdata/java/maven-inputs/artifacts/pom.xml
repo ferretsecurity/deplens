@@ -3,6 +3,18 @@
   <groupId>example</groupId>
   <artifactId>app</artifactId>
   <version>1.0</version>
+  <dependencies>
+    <dependency>
+      <groupId>example</groupId>
+      <artifactId>bundle</artifactId>
+      <version>3</version>
+    </dependency>
+    <dependency>
+      <groupId>example</groupId>
+      <artifactId>tool</artifactId>
+      <version>4</version>
+    </dependency>
+  </dependencies>
   <build>
     <plugins>
       <plugin>
@@ -16,6 +28,15 @@
                   <groupId>example</groupId>
                   <artifactId>bundle</artifactId>
                   <version>${project.version}</version>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>example</groupId>
+                  <artifactId>tool</artifactId>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>example</groupId>
+                  <artifactId>bundle</artifactId>
+                  <classifier>sources</classifier>
                 </artifactItem>
               </artifactItems>
             </configuration>

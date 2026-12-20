@@ -6,7 +6,7 @@ import (
 )
 
 func TestScanMavenBoot(t *testing.T) {
-	result, err := Scan(filepath.Join("..", "..", "testdata", "java", "maven-boot"), nil, mustLoadDefaultRules(t))
+	result, err := Scan(filepath.Join("..", "..", "testdata", "java", "maven-inputs", "boot"), nil, mustLoadDefaultRules(t))
 	if err != nil {
 		t.Fatal(err)
 	}
