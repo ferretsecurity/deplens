@@ -306,6 +306,18 @@ Only a literal string in `options.version` supplies `version`.
 Deplens identifies projects that use other runtimes without running their code.
 It skips separate package declarations, plugins, and function calls.
 
+## Typst imports and includes
+
+In `.typ` files, deplens reads literal paths and package names from lines that start with `#import` or `#include`.
+It reports each reference as a direct build dependency with package type `generic`.
+The `raw` field holds the text inside the quotes, and `source_group` identifies the directive.
+
+- For `#import "@preview/example:1.2.3"`, deplens sets `name` to `preview/example` and `version` to `1.2.3`.
+- For `#import "lib.typ"` and `#include "chapters/intro.typ"`, deplens sets `origin_kind` to `path` and stores the path in `attributes.source_path`.
+
+deplens skips comments, raw examples and computed paths.
+It does not resolve files or download packages.
+
 ## Use the fields
 
 - The `schema_version` of the JSON document applies to the dependency object.

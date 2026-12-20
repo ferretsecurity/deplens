@@ -307,6 +307,7 @@ To report them, scan the Unity project folder itself.
 | `html-external-scripts` | `markup` | `usage` | `html` | select, recognize, extract, normalize |
 | `terragrunt` | `manifest` | `declaration, constraint` | `terragrunt` | select, recognize, extract, normalize, relate |
 | `terraform-providers` | `manifest` | `declaration, constraint` | `terraform-providers` | select, recognize, extract, normalize, relate |
+| [`typst-imports`](dependency-reference.md#typst-imports-and-includes) | `source-code` | `usage, inventory` | `typst-imports` | extract literal package imports, local imports and includes |
 | `terraform.aws_glue_job.python` | `source-code` | `usage, inventory` | `terraform-glue-python` | select, recognize, extract, normalize, relate |
 | `databricks.bundle.task.python` | `manifest` | `declaration, usage, inventory` | `databricks-bundle` | select, recognize, extract, normalize, relate |
 | `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize, relate |
