@@ -67,9 +67,13 @@ func (jenkinsParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 			if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") || p.Source.Version != nil {
 				return sourceAnalyzerResult{}, nil
 			}
-			d.Raw += ":::" + location
 			d.OriginKind = OriginURL
-			d.Attributes = map[string]string{"source_url": location}
+			if u.User != nil {
+				notes = append(notes, "Omitted Jenkins plugin URL with embedded credentials")
+			} else {
+				d.Raw += ":::" + location
+				d.Attributes = map[string]string{"source_url": location}
+			}
 		} else if p.Source.Version != nil {
 			if v, ok := p.Source.Version.(string); ok && jenkinsVersion.MatchString(v) {
 				d.Raw += ":" + v

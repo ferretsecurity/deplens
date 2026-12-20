@@ -34,3 +34,20 @@ func TestUnrelatedPluginLists(t *testing.T) {
 		}
 	}
 }
+
+func TestJenkinsOmitsURLCredentials(t *testing.T) {
+	const location = "https://user:password@example.org/tool.hpi"
+	for path, input := range map[string]string{
+		"plugins.txt": "git:2.1\ntool:::" + location,
+		"plugins.yml": "plugins:\n- artifactId: git\n- artifactId: tool\n  source: {url: " + location + "}",
+	} {
+		got, err := (jenkinsParser{}).Analyze(path, []byte(input))
+		if err != nil || len(got.Dependencies) != 2 || got.Analysis.Extraction != ExtractionPartial {
+			t.Fatal(got, err)
+		}
+		tool := got.Dependencies[1]
+		if tool.Raw != "tool" || tool.OriginKind != OriginURL || tool.Attributes["source_url"] != "" {
+			t.Fatal(tool)
+		}
+	}
+}

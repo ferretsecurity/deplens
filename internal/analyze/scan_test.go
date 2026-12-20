@@ -84,9 +84,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "dist.ini", want: DetectorID("perl-dist-ini")},
 		{name: "demo.opam.locked", want: DetectorID("ocaml-opam-locked")},
 		// DRAFT (Group 3): {name: "dune", want: DetectorID("ocaml-dune")},
-		// Group 1l: Infrastructure and ops tooling
-		{name: "Puppetfile", want: DetectorID("puppet-puppetfile")},
-		{name: "manifest.toml", want: DetectorID("gleam-manifest")},
 		// Group 1m: Game engines
 		{name: "MyGame.uproject", want: DetectorID("unreal-uproject")},
 		{name: "MyPlugin.uplugin", want: DetectorID("unreal-uplugin")},
@@ -310,6 +307,7 @@ func TestMatchSelectorOnlySourceIgnoresAnalyzerBackedSources(t *testing.T) {
 
 	testCases := []string{
 		"Puppetfile",
+		"manifest.toml",
 		"MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel",
 		"constraints.txt",
 		"requirements.txt",

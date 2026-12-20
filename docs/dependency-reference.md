@@ -277,6 +277,13 @@ For GitHub archives in `http_archive`, deplens records the repository as `owner/
 In macros, the file must load `http_archive` by name from `@bazel_tools//tools/build_defs/repo:http.bzl`.
 deplens reports declarations even when the macro never runs.
 
+For `git_repository` and `new_git_repository`, load the rule by name from `@bazel_tools//tools/build_defs/repo:git.bzl` in a workspace or macro.
+In a module, bind the rule with `use_repo_rule`.
+deplens reads a literal GitHub HTTPS URL and either a tag or a 40-digit hexadecimal commit.
+It stores the repository as `owner/repository`, the URL in `attributes.source_url`, and the pin in `attributes.source_ref`.
+`attributes.source_ref_kind` identifies a `tag` or `commit`.
+deplens skips branches and computed pins.
+
 ### .NET tools and SDKs
 
 deplens reports three-part versions, including prerelease suffixes, in `version_constraint`.
@@ -288,12 +295,6 @@ The `source_group` field identifies the declaration.
 | `msbuild-sdks` | A NuGet SDK constraint with `relationship: "inconclusive"`. | `build` |
 | `Project.Sdk`, `Sdk`, `Import.Sdk`, `DotNetCliToolReference` | A direct NuGet dependency. `attributes.condition` records the build condition when present. | `build` |
 | `tools` | The NuGet package name from `dotnet-tools.json`. | `development` |
-For `git_repository` and `new_git_repository`, load the rule by name from `@bazel_tools//tools/build_defs/repo:git.bzl` in a workspace or macro.
-In a module, bind the rule with `use_repo_rule`.
-deplens reads a literal GitHub HTTPS URL and either a tag or a 40-digit hexadecimal commit.
-It stores the repository as `owner/repository`, the URL in `attributes.source_url`, and the pin in `attributes.source_ref`.
-`attributes.source_ref_kind` identifies a `tag` or `commit`.
-deplens skips branches and computed pins.
 
 ### Conan recipe revisions
 
@@ -415,12 +416,12 @@ The group and artifact IDs must be literals.
 For a version like `${codec.version}`, deplens uses a unique top-level property with a literal value and keeps the expression in `raw`.
 For example, a value of `2.4.0` gives a `version_constraint` of `[2.4.0]`.
 deplens does not run targets or load external properties.
-### CI tools and Renovate presets
+## CI tools and Renovate presets
 
 | Input | Dependency fields |
 | --- | --- |
 | Travis CI `node_js` | `name` is `node`. The `raw` field keeps the selector text, including trailing zeros. The `version_constraint` field drops the leading `v` on numeric versions. |
-| Jenkins plugin | `name` holds the plugin ID. A literal string selector sets `version_constraint`. A download URL sets `origin_kind` to `url` and goes in `attributes.source_url`. |
+| Jenkins plugin | `name` holds the plugin ID. A literal string selector sets `version_constraint`. A download URL sets `origin_kind` to `url`. deplens omits URLs with embedded credentials from both `raw` and `attributes.source_url`. Other URLs appear in both fields. |
 | Buildkite plugin | `name` holds the GitHub repository, such as `buildkite-plugins/docker-buildkite-plugin` for `docker#v5.12.0`. The attributes include `alias`, `source_url`, and `source_ref`. The ref also sets `version_constraint`. |
 | Renovate repository preset | `name` holds the repository. The `platform` attribute holds `github`, `gitlab`, or `local`. The optional `preset`, `source_path`, and `source_ref` attributes hold the parts after `:`, `//`, and `#`. |
 
