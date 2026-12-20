@@ -17,16 +17,15 @@ func displayDependency(d analyze.DependencyReference) string {
 	if d.PackageType == "npm" && d.Relationship == analyze.RelationshipDirect && d.Raw != "" {
 		return d.Raw
 	}
-	// Python declaration attributes carry extras, markers, and source details.
-	if d.PackageType == "pypi" && d.Relationship == analyze.RelationshipDirect && len(d.Attributes) > 0 && d.Raw != "" {
-		return d.Raw
-	}
 	if d.Name != "" && d.Version != "" {
 		return d.Name + "@" + d.Version
 	}
 	if d.Name != "" && d.VersionConstraint != "" {
+		if d.PackageType == "pypi" {
+			return d.Name + " " + d.VersionConstraint
+		}
 		if d.PackageType == "npm" || strings.HasSuffix(d.Raw, "@"+d.VersionConstraint) ||
-			(d.PackageType == "generic" && strings.HasPrefix(d.Raw, d.Name+"@")) {
+			(d.PackageType == "generic" && (d.SourceGroup == ".python-version" || strings.HasPrefix(d.Raw, d.Name+"@"))) {
 			return d.Name + "@" + d.VersionConstraint
 		}
 		return d.Name + d.VersionConstraint

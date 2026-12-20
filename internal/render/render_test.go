@@ -115,14 +115,14 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 				PackageType: "pypi", Raw: "requests (>=2)", Name: "requests", VersionConstraint: ">=2",
 				Relationship: analyze.RelationshipDirect,
 			},
-			want: "requests>=2",
+			want: "requests >=2",
 		},
 		{
 			dependency: analyze.DependencyReference{
 				PackageType: "pypi", Name: "requests", VersionConstraint: ">=2", Relationship: analyze.RelationshipDirect,
 				Attributes: map[string]string{"extras": "socks"},
 			},
-			want: "requests>=2",
+			want: "requests >=2",
 		},
 		{
 			dependency: analyze.DependencyReference{
@@ -139,7 +139,7 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 	}
 }
 
-func TestHumanRetainsPythonDeclarationMetadata(t *testing.T) {
+func TestHumanSummarizesPythonDependencies(t *testing.T) {
 	rules, err := analyze.LoadDefaultRules()
 	if err != nil {
 		t.Fatal(err)
@@ -157,12 +157,12 @@ colorama = {version = "*", sys_platform = "== 'win32'"}
 [dev-packages]
 pytest = {version = ">=8", markers = "python_version >= '3.10'"}
 `,
-			want: []string{
-				`psycopg = { extras = ["binary", "pool"], version = "==3.3.6" }`,
-				`requests = { index = "private", version = ">=2" }`,
-				`colorama = { sys_platform = "== 'win32'", version = "*" }`,
-				`pytest = { markers = "python_version >= '3.10'", version = ">=8" }`,
-			},
+			want: []string{"psycopg ==3.3.6", "requests >=2", "colorama *", "pytest >=8"},
+		},
+		{
+			name: "interpreter selectors", filename: ".python-version",
+			content: "3.12.5\n3.13t\n",
+			want:    []string{"python@3.12.5", "python@3.13t"},
 		},
 		{
 			name: "development tools", filename: "pyproject.toml",
@@ -174,14 +174,7 @@ extra-dependencies = ["local @ {root:uri}/../local"]
 [tool.pdm.dev-dependencies]
 docs = ["sphinx[docs]>=7; python_version >= '3.10'", "checkout @ git+https://example.test/repo.git@main"]
 `,
-			want: []string{
-				"pytest[testing]>=8; python_version >= '3.10'",
-				"archive @ https://example.test/archive.whl",
-				"httpx[http2]; sys_platform == 'linux'",
-				"local @ {root:uri}/../local",
-				"sphinx[docs]>=7; python_version >= '3.10'",
-				"checkout @ git+https://example.test/repo.git@main",
-			},
+			want: []string{"pytest >=8", "archive", "httpx", "local", "sphinx >=7", "checkout"},
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -199,7 +192,7 @@ docs = ["sphinx[docs]>=7; python_version >= '3.10'", "checkout @ git+https://exa
 			output := Human(result, HumanOptions{})
 			for _, want := range test.want {
 				if !strings.Contains(output, "    - "+want+"\n") {
-					t.Errorf("expected complete declaration %q in output:\n%s", want, output)
+					t.Errorf("expected dependency %q in output:\n%s", want, output)
 				}
 			}
 		})
