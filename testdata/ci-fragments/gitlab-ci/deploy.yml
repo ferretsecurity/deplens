@@ -1,0 +1,4 @@
+include:
+  - project: team/ci
+    file: [/deploy.yml, /test.yml]
+    ref: release/1

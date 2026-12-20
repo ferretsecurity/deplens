@@ -68,6 +68,10 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 		want       string
 	}{
 		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "include.project", Raw: "team/ci", Name: "team/ci", VersionConstraint: "release/1"},
+			want:       "team/ci@release/1",
+		},
+		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: ".node-version", Raw: "20", Name: "node", VersionConstraint: "20"},
 			want:       "node@20",
 		},

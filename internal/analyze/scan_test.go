@@ -4061,6 +4061,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("forgejo-actions-workflow"),
 		DetectorID("gitea-actions-workflow"),
 		DetectorID("github-actions-lock"),
+		DetectorID("circleci"),
 		DetectorID("gitlab-ci"),
 		DetectorID("gitlab-ci-fragment"),
 		DetectorID("makefile-go-install"),
@@ -4275,6 +4276,11 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("typescript.cdk.aws_glue_job.python"),
 		DetectorID("python.cdk.aws_glue_job.python"),
 		DetectorID("python-compiled-requirements-lock"),
+		DetectorID("gitlab-ci-components"),
+		DetectorID("gitlab-ci-config"),
+		DetectorID("gitlab-ci-directory"),
+		DetectorID("gitlab-ci-hidden-directory"),
+		DetectorID("gitlab-ci-parts"),
 	}
 	got := ruleset.DetectorIDs()
 	if !slices.Equal(got, want) {

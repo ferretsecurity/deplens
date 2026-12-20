@@ -1,0 +1,2 @@
+include:
+  - component: gitlab.example/team/project/lint@v1
