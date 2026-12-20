@@ -35,6 +35,9 @@ func displayDependency(d analyze.DependencyReference) string {
 			return d.Name + " " + d.VersionConstraint
 		}
 		if d.PackageType == "generic" {
+			if strings.HasPrefix(d.SourceGroup, "features.ghcr.io/devcontainers/features/") {
+				return d.Name + "@" + d.VersionConstraint
+			}
 			switch d.SourceGroup {
 			case ".python-version", ".nvmrc", ".node-version", ".ruby-version", ".bun-version",
 				".terraform-version", ".bazelversion", "rust-toolchain", "rust-toolchain.toml",

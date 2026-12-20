@@ -5,6 +5,8 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
+| `devcontainer.json`, `.devcontainer.json` | `devcontainer` | [Images, features, and explicit runtime versions](../dependency-reference.md#dev-containers). |
+| `*.container`, `*.image`, `*.volume` | `quadlet` | [Podman Quadlet images and local units](../dependency-reference.md#podman-quadlet). |
 | `Dockerfile`, `Containerfile`, and their variants | `docker-dockerfile` | Each base image, and each package that a `RUN` command installs. See [Dockerfile](#dockerfile). |
 | `compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`, and their variants | `docker-compose` | The image of each service. See [Docker Compose](#docker-compose). |
 | Other YAML files directly inside a `compose` directory | `docker-compose-directory` | Images under `services` in files with Compose keys. |

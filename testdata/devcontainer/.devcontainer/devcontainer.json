@@ -1,0 +1,7 @@
+{
+  // Feature and runtime versions are independent.
+  "image": "example.org:5000/base:3.20",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {"version": "22.10.0"},
+  },
+}

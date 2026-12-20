@@ -245,6 +245,9 @@ To report them, scan the Unity project folder itself.
 | `unity-packages-manifest` | `manifest` | `declaration, constraint` | `json` | select, recognize, assess-presence |
 | `unity-packages-lock` | `lockfile` | `resolution, integrity` | none | select |
 | `snapcraft` | `build-definition` | `declaration, configuration` | `snapcraft` | select, recognize, extract, normalize, relate |
+| `devcontainer` | `tool-config` | `configuration, usage` | `devcontainer` | select, recognize, extract, normalize, relate |
+| `devbox` | `tool-config` | `configuration, constraint` | `devbox` | select, recognize, extract, normalize, relate |
+| `quadlet` | `deployment-definition` | `declaration, configuration` | `quadlet` | select, recognize, extract, normalize, relate |
 | `docker-dockerfile` | `deployment-definition` | `declaration, configuration` | `dockerfile` | select, recognize, extract, normalize, relate |
 | `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |
 | `docker-compose-directory` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |

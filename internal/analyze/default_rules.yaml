@@ -1140,6 +1140,26 @@ rules:
     filename-regex: '^snapcraft\.yaml$'
     analyzer:
       type: snapcraft
+  - id: devcontainer
+    form: tool-config
+    roles: [configuration, usage]
+    filename-regex: '^\.?devcontainer\.json$'
+    analyzer:
+      type: devcontainer
+  - id: devbox
+    package-type: generic
+    form: tool-config
+    roles: [configuration, constraint]
+    filename-regex: '^devbox[.]json$'
+    analyzer:
+      type: devbox
+  - id: quadlet
+    package-type: docker
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '^.+\.(container|image|volume)$'
+    analyzer:
+      type: quadlet
   - id: docker-dockerfile
     package-type: docker
     form: deployment-definition

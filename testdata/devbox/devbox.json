@@ -1,0 +1,9 @@
+{
+  // Development environment
+  "packages": [
+    "python@3.12",
+    "path:tools#helper",
+    "github:example/tools/main?dir=cli#client",
+  ],
+  "shell": {"init_hook": ["echo ignore@1"]}
+}
