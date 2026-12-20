@@ -182,6 +182,10 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newGradleVersionCatalogParser)
 	case "scala-mill":
 		return decodeAndCreate(raw.Analyzer, newScalaMillParser)
+	case "scalafmt":
+		return decodeAndCreate(raw.Analyzer, newScalafmtParser)
+	case "java-ant":
+		return decodeAndCreate(raw.Analyzer, newAntParser)
 	case "scala-sbt-build":
 		return decodeAndCreate(raw.Analyzer, newScalaSBTBuildParser)
 	case "gemfile":

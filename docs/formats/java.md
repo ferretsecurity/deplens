@@ -13,15 +13,20 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `gradle/verification-metadata.xml` | `java-gradle-verification-metadata` | Each component, with its version. |
 | `settings.gradle` and `settings.gradle.kts` | `java-gradle-settings` and `java-gradle-settings-kts` | The file only, as `identified only`. |
 | `gradle/wrapper/gradle-wrapper.properties` | `java-gradle-wrapper` | The Gradle version from a literal HTTP or HTTPS `distributionUrl` ending in `gradle-<version>-bin.zip` or `gradle-<version>-all.zip`. |
+| `.scalafmt.conf` | `scalafmt` | `scalameta/scalafmt` as a build dependency for a single top-level `version` such as `3.8.6`. |
 | `build.sbt` | `scala-sbt-build` | Each dependency, including `%%` and `%%%` cross-built ones. |
 | `project/plugins.sbt`, `project/Dependencies.scala`, and `project/build.properties` | `scala-sbt-plugins`, `scala-sbt-dependencies`, and `scala-sbt-build-props` | The file only, as `identified only`. |
 | `build.sc` | `scala-mill` | Each dependency, including `import $ivy` build plugins. |
 | `ivy.xml` | `java-ivy` | Each dependency. |
 | `ivysettings.xml` | `java-ivy-settings` | The file only, as `identified only`. |
-| Ant `build.xml` | `java-ant-build` | The file only, as `identified only`. |
+| Ant `build.xml` | `java-ant-build` | [Maven task dependencies](../dependency-reference.md#maven-tasks-in-ant-builds). Other builds appear as `identified only`. |
+| `bb.edn` | `clojure-deps-edn` | Babashka dependencies from `:deps` and each task's `:extra-deps`. |
 | `deps.edn`, `project.clj`, and `build.boot` | `clojure-deps-edn`, `clojure-project-clj`, and `clojure-boot` | Each dependency, with a scope from its alias or profile. |
 
-`identified only` means that deplens found the file but does not read it.
+For Clojure, deplens reads dependency maps and profiles with metadata.
+It skips regular expression literals and forms that start with `#_`.
+
+`identified only` means that deplens reports the file without extracting dependencies.
 
 ## Maven POM sections
 

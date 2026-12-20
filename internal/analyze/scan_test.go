@@ -64,7 +64,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "turbo.json", want: DetectorID("js-turbo")},
 		// Group 1c: JVM ecosystem extensions
 		{name: "ivysettings.xml", want: DetectorID("java-ivy-settings")},
-		{name: "build.xml", want: DetectorID("java-ant-build")},
 		// Group 1d: C/C++ ecosystem extensions
 		{name: "CMakeLists.txt", want: DetectorID("cpp-cmake")},
 		{name: "configure.ac", want: DetectorID("cpp-autotools")},
@@ -4110,6 +4109,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("java-gradle-version-catalog"),
 		DetectorID("java-gradle-wrapper"),
 		DetectorID("java-maven-extensions"),
+		DetectorID("scalafmt"),
 		DetectorID("scala-sbt-build"),
 		DetectorID("scala-sbt-plugins"),
 		DetectorID("scala-sbt-dependencies"),

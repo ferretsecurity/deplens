@@ -68,6 +68,10 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 		want       string
 	}{
 		{
+			dependency: analyze.DependencyReference{PackageType: "github", SourceGroup: "version", Raw: "3.8.6", Name: "scalameta/scalafmt", VersionConstraint: "3.8.6"},
+			want:       "scalameta/scalafmt@3.8.6",
+		},
+		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: ".node-version", Raw: "20", Name: "node", VersionConstraint: "20"},
 			want:       "node@20",
 		},

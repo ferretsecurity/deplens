@@ -137,12 +137,13 @@ To report them, scan the Unity project folder itself.
 | `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
 | `java-gradle-wrapper` | `tool-config` | `configuration` | `gradle-wrapper` | select, recognize, extract, normalize |
 | `java-maven-extensions` | `manifest` | `declaration, constraint` | `maven-extensions` | select, recognize, extract, normalize |
+| `scalafmt` | `tool-config` | `configuration, constraint` | `scalafmt` | select, recognize, extract, normalize, relate |
 | `scala-sbt-build` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
 | `scala-sbt-plugins` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `scala-sbt-dependencies` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `scala-sbt-build-props` | `tool-config` | `configuration` | none | select |
 | `scala-mill` | `build-definition` | `declaration, constraint, configuration` | `scala-mill` | select, recognize, extract, normalize, relate |
-| `java-ant-build` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `java-ant-build` | `build-definition` | `declaration, constraint, configuration` | `java-ant` | select, recognize, extract, normalize, relate |
 | `java-ivy` | `manifest` | `declaration, constraint` | `java-ivy` | select, recognize, extract, normalize, relate |
 | `java-ivy-settings` | `tool-config` | `configuration` | none | select |
 | `ruby-gemfile` | `manifest` | `declaration, constraint` | `gemfile` | select, recognize, extract, normalize, relate |

@@ -263,6 +263,23 @@ The tag goes in `version` and the digest goes in `attributes.digest`.
 For [Skaffold inputs](formats/containers-and-ci.md#skaffold-images), `origin_kind` is `workspace` when the image matches a local build artifact.
 The `scope` distinguishes build, test, and runtime uses of the same image.
 
+## Babashka tasks
+
+In `bb.edn`, deplens gives top-level `:deps` the `runtime` scope.
+For a task named `check`, it reports `:extra-deps` with `source_group` set to `tasks.check.extra-deps` and `scope` set to `build`.
+It skips task bodies.
+
+## Maven tasks in Ant builds
+
+In `build.xml`, deplens reads tasks in the `antlib:org.apache.maven.artifact.ant` namespace directly under the project or a target.
+It reports each `dependency` under `pom` or `dependencies` as `direct`.
+For entries under `pom` in `dependencyManagement`, it sets `source_group` to `dependencyManagement` and `relationship` to `inconclusive`.
+
+The group and artifact IDs must be literals.
+For a version like `${codec.version}`, deplens uses a unique top-level property with a literal value and keeps the expression in `raw`.
+For example, a value of `2.4.0` gives a `version_constraint` of `[2.4.0]`.
+deplens does not run targets or load external properties.
+
 ## Pulumi projects
 
 For inline YAML resources, `pulumi-project` reports the provider package in `name` and the resource type in `raw`.
