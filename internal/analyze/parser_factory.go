@@ -58,6 +58,12 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newNixFlakeLockParser)
 	case "circleci":
 		return decodeAndCreate(raw.Analyzer, newCircleCIParser)
+	case "google-cloud-build":
+		return decodeAndCreate(raw.Analyzer, newCloudBuildParser)
+	case "woodpecker":
+		return decodeAndCreate(raw.Analyzer, newWoodpeckerParser)
+	case "droneci":
+		return decodeAndCreate(raw.Analyzer, newDroneCIParser)
 	case "travis-ci":
 		return decodeAndCreate(raw.Analyzer, newTravisCIParser)
 	case "makefile-go-install":

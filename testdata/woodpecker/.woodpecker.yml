@@ -1,0 +1,8 @@
+steps:
+  - name: test
+    image: golang:1.24
+    commands:
+      - go test ./...
+services:
+  db:
+    image: postgres:17
