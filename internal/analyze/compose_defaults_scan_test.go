@@ -17,7 +17,8 @@ func TestScanComposeDefaultImages(t *testing.T) {
 		t.Fatal(db)
 	}
 	api := dependencyByName(t, s.Dependencies, "registry.example:5000/org/api")
-	if api.Attributes["default_image"] != "registry.example:5000/org/api:2.1@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" || api.Version != "" || api.VersionConstraint != "2.1" || api.Relationship != RelationshipInconclusive {
+	const digest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if api.Attributes["digest"] != digest || api.Attributes["default_image"] != "registry.example:5000/org/api:2.1@"+digest || api.Version != "" || api.VersionConstraint != "2.1" || api.Relationship != RelationshipInconclusive {
 		t.Fatal(api)
 	}
 	worker := dependencyByName(t, s.Dependencies, "alpine")

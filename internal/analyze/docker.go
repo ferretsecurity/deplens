@@ -327,11 +327,12 @@ func composeDefaultDependency(raw string) (DependencyReference, bool) {
 	dep.Raw = raw
 	dep.VersionConstraint, dep.Version = dep.Version, ""
 	dep.Relationship = RelationshipInconclusive
-	dep.Attributes = map[string]string{
-		"default_image":    parts[3],
-		"variable":         parts[1],
-		"default_operator": parts[2],
+	if dep.Attributes == nil {
+		dep.Attributes = make(map[string]string)
 	}
+	dep.Attributes["default_image"] = parts[3]
+	dep.Attributes["variable"] = parts[1]
+	dep.Attributes["default_operator"] = parts[2]
 	return dep, true
 }
 
@@ -359,14 +360,14 @@ func legacyComposeServices(root map[string]any) bool {
 		}
 		for key := range service {
 			switch key {
-			case "image", "build", "extends", "command", "entrypoint", "container_name",
+			case "image", "build", "dockerfile", "extends", "command", "entrypoint", "container_name",
 				"environment", "env_file", "labels", "links", "external_links", "depends_on",
 				"ports", "expose", "net", "networks", "network_mode", "hostname", "domainname",
 				"dns", "dns_search", "extra_hosts", "mac_address", "volumes", "volumes_from",
 				"volume_driver", "tmpfs", "working_dir", "user", "restart", "logging", "log_driver",
 				"log_opt", "healthcheck", "deploy", "cap_add", "cap_drop", "devices", "privileged",
 				"read_only", "security_opt", "stdin_open", "tty", "cpu_shares", "cpu_quota", "cpuset",
-				"mem_limit", "memswap_limit", "ulimits", "pid", "ipc", "stop_signal", "stop_grace_period":
+				"cgroup_parent", "shm_size", "mem_swappiness", "mem_limit", "memswap_limit", "ulimits", "pid", "ipc", "stop_signal", "stop_grace_period":
 			default:
 				return false
 			}
