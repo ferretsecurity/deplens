@@ -155,7 +155,7 @@ rules:
     form: tool-config
     roles: [configuration, constraint]
     package-type: generic
-    filename-regex: '^\.(nvmrc|node-version|ruby-version|bun-version|terraform-version|bazelversion)$'
+    filename-regex: '^(?:\.(nvmrc|node-version|ruby-version|bun-version|terraform-version|bazelversion)|rust-toolchain(?:\.toml)?)$'
     analyzer:
       type: tool-version-file
   - id: python-version

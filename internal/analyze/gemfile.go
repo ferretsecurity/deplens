@@ -11,26 +11,29 @@ type gemfileParser struct{}
 type gemfileLockParser struct{}
 
 var (
-	gemfileCall          = regexp.MustCompile(`^\s*gem(?:\s+|\s*\()`)
-	gemfileQuotedString  = regexp.MustCompile(`["']((?:\\.|[^"'\\])*)["']`)
-	gemfileOption        = regexp.MustCompile(`\b(git|github|path|source)\s*:\s*["']([^"']+)["']`)
-	gemfileAnyOption     = regexp.MustCompile(`\b[A-Za-z_][A-Za-z0-9_]*\s*:`)
-	gemfileGroupBlock    = regexp.MustCompile(`^\s*group\s+(.+?)\s+do\s*$`)
-	gemfileBlockStart    = regexp.MustCompile(`\bdo\s*(?:\|[^|]*\|)?\s*$`)
-	gemfileGroupOption   = regexp.MustCompile(`\bgroups?\s*:\s*(\[[^\]]*\]|:[A-Za-z_][A-Za-z0-9_]*|["'][^"']+["'])`)
-	gemfileSymbol        = regexp.MustCompile(`:([A-Za-z_][A-Za-z0-9_]*)`)
-	gemfileSourceCall    = regexp.MustCompile(`^\s*source\s*(?:\(\s*)?["']([^"']+)["']`)
-	gemfileGemspecCall   = regexp.MustCompile(`^\s*gemspec(?:\s|\(|$)`)
-	gemfileStaticCall    = regexp.MustCompile(`^\s*gem(?:\s+|\s*\()\s*["'][^"']+["']`)
-	gemfileLockSpec      = regexp.MustCompile(`^\s{4}([^\s(]+)\s+\(([^)]+)\)\s*$`)
-	gemfileLockDirect    = regexp.MustCompile(`^\s{2}([^\s(!]+)(?:\s+\(([^)]+)\))?!?\s*$`)
-	gemfileLockAttribute = regexp.MustCompile(`^\s{2}(remote|revision|branch|ref|tag):\s*(.+?)\s*$`)
+	gemfileRubyCall       = regexp.MustCompile(`^ruby(?:\s+|\s*\(\s*)("[^"]+"|'[^']+')\s*\)?$`)
+	gemfileRubyConstraint = regexp.MustCompile(`^(?:(?:~>|>=?|<=?|!=|=)\s*)?[0-9]+(?:\.[0-9A-Za-z]+)*(?:-[0-9A-Za-z.-]+)?$`)
+	gemfileCall           = regexp.MustCompile(`^\s*gem(?:\s+|\s*\()`)
+	gemfileQuotedString   = regexp.MustCompile(`["']((?:\\.|[^"'\\])*)["']`)
+	gemfileOption         = regexp.MustCompile(`\b(git|github|path|source)\s*:\s*["']([^"']+)["']`)
+	gemfileAnyOption      = regexp.MustCompile(`\b[A-Za-z_][A-Za-z0-9_]*\s*:`)
+	gemfileGroupBlock     = regexp.MustCompile(`^\s*group\s+(.+?)\s+do\s*$`)
+	gemfileBlockStart     = regexp.MustCompile(`\bdo\s*(?:\|[^|]*\|)?\s*$`)
+	gemfileGroupOption    = regexp.MustCompile(`\bgroups?\s*:\s*(\[[^\]]*\]|:[A-Za-z_][A-Za-z0-9_]*|["'][^"']+["'])`)
+	gemfileSymbol         = regexp.MustCompile(`:([A-Za-z_][A-Za-z0-9_]*)`)
+	gemfileSourceCall     = regexp.MustCompile(`^\s*source\s*(?:\(\s*)?["']([^"']+)["']`)
+	gemfileGemspecCall    = regexp.MustCompile(`^\s*gemspec(?:\s|\(|$)`)
+	gemfileStaticCall     = regexp.MustCompile(`^\s*gem(?:\s+|\s*\()\s*["'][^"']+["']`)
+	gemfileLockSpec       = regexp.MustCompile(`^\s{4}([^\s(]+)\s+\(([^)]+)\)\s*$`)
+	gemfileLockDirect     = regexp.MustCompile(`^\s{2}([^\s(!]+)(?:\s+\(([^)]+)\))?!?\s*$`)
+	gemfileLockAttribute  = regexp.MustCompile(`^\s{2}(remote|revision|branch|ref|tag):\s*(.+?)\s*$`)
 )
 
 type gemfileParseResult struct {
-	dependencies []DependencyReference
-	incomplete   []string
-	hasGemspec   bool
+	dependencies   []DependencyReference
+	incomplete     []string
+	hasGemspec     bool
+	rubyConstraint string
 }
 
 func newGemfileParser(gemfileMatcherConfig) (sourceAnalyzer, error) {
@@ -46,6 +49,14 @@ func (gemfileParser) Analyze(path string, content []byte) (sourceAnalyzerResult,
 	if err != nil {
 		return sourceAnalyzerResult{}, err
 	}
+	// Keep the runtime separate from gems when evaluating lockfile checks.
+	if v := parsed.rubyConstraint; v != "" {
+		parsed.dependencies = append(parsed.dependencies, DependencyReference{
+			Name: "ruby", PackageType: "generic", Raw: "ruby@" + v, VersionConstraint: v,
+			SourceGroup: "ruby", Scope: ScopeBuild, Relationship: RelationshipDirect,
+		})
+	}
+	sortDependencyReferences(parsed.dependencies)
 	return semanticAnalyzerResult(parsed.dependencies, parsed.incomplete), nil
 }
 
@@ -65,10 +76,17 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 	if err != nil {
 		return gemfileParseResult{}, err
 	}
+	rubyPreamble := true
 	for lineNumber, line := range statements {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" {
 			continue
+		}
+		if rubyPreamble && !gemfilePreambleStatement(trimmed) {
+			rubyPreamble = false
+			if len(blockStack) == 0 {
+				result.rubyConstraint = gemfileRubyVersion(trimmed)
+			}
 		}
 		if match := gemfileSourceCall.FindStringSubmatch(line); match != nil {
 			globalSource = match[1]
@@ -170,9 +188,31 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 	}
 
-	sortDependencyReferences(dependencies)
 	result.dependencies = dependencies
 	return result, nil
+}
+
+// Only accept a runtime directive before arbitrary Ruby code. A later
+// line that looks like a directive may be inside a method or heredoc.
+func gemfilePreambleStatement(line string) bool {
+	if strings.ContainsAny(line, "%`") || strings.Contains(line, "<<") || strings.HasSuffix(line, "\\") {
+		return false
+	}
+	return gemfileStaticCall.MatchString(line) || gemfileSourceCall.MatchString(line) ||
+		gemfileGroupBlock.MatchString(line) || strings.HasPrefix(line, "platforms ") ||
+		(strings.HasPrefix(line, "git_source(") && strings.HasSuffix(line, "}")) || line == "end"
+}
+
+func gemfileRubyVersion(line string) string {
+	match := gemfileRubyCall.FindStringSubmatch(line)
+	if match == nil {
+		return ""
+	}
+	v := strings.TrimSpace(match[1][1 : len(match[1])-1])
+	if !gemfileRubyConstraint.MatchString(v) {
+		return ""
+	}
+	return v
 }
 
 func executableDSLStatements(path, content string) ([]string, error) {

@@ -16,6 +16,8 @@ func (toolVersionParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 	file := filepath.Base(path)
 	var name string
 	switch file {
+	case "rust-toolchain", "rust-toolchain.toml":
+		return rustToolchain(file, content)
 	case ".nvmrc", ".node-version":
 		name = "node"
 	case ".ruby-version":

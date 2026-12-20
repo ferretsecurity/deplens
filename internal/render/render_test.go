@@ -72,6 +72,14 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 			want:       "node@20",
 		},
 		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "rust-toolchain", Name: "rust", VersionConstraint: "1.90.0"},
+			want:       "rust@1.90.0",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "rust-toolchain.toml", Name: "rust", VersionConstraint: "nightly-2025-02-01"},
+			want:       "rust@nightly-2025-02-01",
+		},
+		{
 			dependency: analyze.DependencyReference{
 				PackageType: "docker", Raw: "${DB_IMAGE-redis:7}", Name: "redis", VersionConstraint: "7",
 				Attributes: map[string]string{"default_image": "redis:7"},
