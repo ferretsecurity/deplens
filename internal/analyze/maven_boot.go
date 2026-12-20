@@ -13,7 +13,7 @@ type mavenBootImage struct {
 	Buildpacks []string `xml:"buildpacks>buildpack"`
 }
 
-var bootBuildpackID = regexp.MustCompile(`^([a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*)@([0-9A-Za-z][0-9A-Za-z._+-]*)$`)
+var bootBuilderBuildpackID = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*@[0-9A-Za-z][0-9A-Za-z._+-]*$`)
 
 func appendMavenBootImage(deps []DependencyReference, incomplete []string, image mavenBootImage, group string, relationship Relationship, plugin string, properties mavenInterpolationProperties) ([]DependencyReference, []string) {
 	add := func(field, raw string) {
@@ -23,7 +23,7 @@ func appendMavenBootImage(deps []DependencyReference, incomplete []string, image
 		}
 		value, resolved := resolveMavenValue(raw, properties)
 		source := group + ".image." + field
-		if field == "buildpacks" && strings.HasPrefix(value, "urn:cnb:builder:") {
+		if resolved && field == "buildpacks" && (strings.HasPrefix(value, "urn:cnb:builder:") || bootBuilderBuildpackID.MatchString(value)) {
 			// This selects a buildpack already bundled in the builder.
 			return
 		}
@@ -51,14 +51,22 @@ func appendMavenBootImage(deps []DependencyReference, incomplete []string, image
 }
 
 func mavenBootInput(value string, buildpack bool) (DependencyReference, bool) {
-	if buildpack {
-		if match := bootBuildpackID.FindStringSubmatch(value); match != nil {
-			return DependencyReference{PackageType: "buildpacks-registry", Name: match[1], Version: match[2], OriginKind: OriginRegistry}, true
-		}
+	image, explicit := strings.CutPrefix(value, "docker://")
+	if explicit {
+		image = strings.TrimPrefix(image, "/")
 	}
-	image := strings.TrimPrefix(value, "docker://")
-	if _, err := reference.Parse(image); err != nil {
+	parsed, err := reference.Parse(image)
+	if err != nil {
 		return DependencyReference{}, false
+	}
+	if buildpack && !explicit {
+		// Bare buildpack IDs and local paths can also parse as image names.
+		// Only a tag or digest makes an implicit image reference unambiguous.
+		_, tagged := parsed.(reference.Tagged)
+		_, digested := parsed.(reference.Digested)
+		if !tagged && !digested {
+			return DependencyReference{}, false
+		}
 	}
 	return dockerImageDependency(image)
 }

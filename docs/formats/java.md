@@ -60,8 +60,10 @@ deplens appends the suffix to the plugin's `source_group`.
 | Spring Boot | Builder image, run image, and external buildpacks | `.image.builder`, `.image.runImage`, and `.image.buildpacks` |
 
 Spring Boot images use `package_type: docker`.
-Buildpacks such as `example/java@1.2.3` use `package_type: buildpacks-registry`.
-deplens skips buildpacks that select a component of the builder with `urn:cnb:builder:`.
+For buildpacks, deplens recognizes images with a `docker://` prefix, a tag, or a digest.
+It skips builder selections such as `urn:cnb:builder:example/java` and `example/java@1.2.3`.
+Local paths and ambiguous names such as `example/java` produce a warning and `partial` extraction.
+Use `docker://` to distinguish an untagged image from a buildpack ID.
 
 An unresolved version or coordinate keeps its expression, such as `${revision}`, and gives an extraction warning.
 POMs can use the HTML 4 named entities that Maven accepts, such as `&ndash;` and `&copy;`. An unknown entity is a parse error.
@@ -83,7 +85,9 @@ Version expressions use the properties of the project or profile that uses the d
 
 An explicit version wins, even when deplens cannot resolve it.
 An imported BOM stays a declaration: deplens does not read the versions in it.
-Managed versions apply only to project and profile dependencies.
+Maven Compiler annotation processors without a version use the same `dependencyManagement` lookup.
+For a Maven Dependency Plugin artifact item without a version, deplens first checks matching project dependencies, then `dependencyManagement`.
+For example, `attributes.maven_managed_by` can point to `pom.xml#dependencies` when a project dependency supplies the version.
 
 ## Maven profiles
 
