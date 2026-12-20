@@ -2,12 +2,17 @@ package analyze
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"go.yaml.in/yaml/v4"
 )
 
 type dartPubspecParser struct{}
+
+const dartSDKVersion = `[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?`
+
+var dartSDKConstraint = regexp.MustCompile(`^(?:\^?` + dartSDKVersion + `|[<>]=?\s*` + dartSDKVersion + `|>=?\s*` + dartSDKVersion + `\s+<=?\s*` + dartSDKVersion + `)$`)
 
 type dartPubspecDependencyGroup struct {
 	name  string
@@ -32,6 +37,16 @@ func (dartPubspecParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 
 	dependencies := make([]DependencyReference, 0)
 	incomplete := make([]string, 0)
+	if env, ok := anyStringMap(manifest["environment"]); ok {
+		sdk, _ := env["sdk"].(string)
+		if constraint := strings.TrimSpace(sdk); dartSDKConstraint.MatchString(constraint) {
+			dependencies = append(dependencies, DependencyReference{
+				Name: "dart", Raw: "dart@" + constraint, PackageType: "generic",
+				VersionConstraint: constraint, SourceGroup: "environment.sdk",
+				Relationship: RelationshipDirect, Scope: ScopeBuild,
+			})
+		}
+	}
 	for _, group := range dartPubspecDependencyGroups {
 		entries, exists := manifest[group.name]
 		if !exists || entries == nil {

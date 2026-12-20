@@ -963,28 +963,29 @@ func TestScanMatchesPubspecYAMLWithDependencies(t *testing.T) {
 	if result.Sources[0].Analysis.Presence != PresencePresent {
 		t.Fatalf("expected presence=present, got %+v", result.Sources[0].Analysis)
 	}
-	dependencies := result.Sources[0].Dependencies
-	if len(dependencies) != 1 || dependencies[0].Name != "http" || dependencies[0].VersionConstraint != "^1.2.0" ||
-		dependencies[0].OriginKind != OriginRegistry || dependencies[0].Scope != ScopeRuntime {
-		t.Fatalf("expected extracted Pub dependency, got %+v", dependencies)
+	s := result.Sources[0]
+	http := dependencyByName(t, s.Dependencies, "http")
+	if len(s.Dependencies) != 2 || http.VersionConstraint != "^1.2.0" || http.OriginKind != OriginRegistry || http.Scope != ScopeRuntime || http.PackageType != "pub" {
+		t.Fatal(s)
+	}
+	sdk := dependencyByName(t, s.Dependencies, "dart")
+	if sdk.SourceGroup != "environment.sdk" || sdk.VersionConstraint != "^3.4.0" || sdk.PackageType != "generic" {
+		t.Fatal(sdk)
 	}
 }
 
-func TestScanMatchesPubspecYAMLWithoutDependencies(t *testing.T) {
-	ruleset := mustLoadDefaultRules(t)
-
-	result, err := Scan(filepath.Join("..", "..", "testdata", "yaml", "pubspec-no-deps"), nil, ruleset)
+func TestScanPubspecWithOnlyDartSDK(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "yaml", "pubspec-no-deps"), nil, mustLoadDefaultRules(t))
 	if err != nil {
-		t.Fatalf("scan failed: %v", err)
+		t.Fatal(err)
 	}
-	if len(result.Sources) != 1 {
-		t.Fatalf("expected 1 dependency source, got %d", len(result.Sources))
+	s := sourceForPath(t, result, "pubspec.yaml")
+	if s.Analysis.Presence != PresencePresent || s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 1 {
+		t.Fatal(s)
 	}
-	if result.Sources[0].Analysis.Presence != PresenceAbsent {
-		t.Fatalf("expected presence=absent, got %+v", result.Sources[0].Analysis)
-	}
-	if len(result.Sources[0].Dependencies) != 0 || result.Sources[0].Analysis.Extraction != ExtractionComplete {
-		t.Fatalf("expected complete empty extraction, got %+v", result.Sources[0])
+	d := dependencyByName(t, s.Dependencies, "dart")
+	if d.Scope != ScopeBuild || d.Relationship != RelationshipDirect || d.Raw != "dart@^3.4.0" || d.Version != "" || d.VersionConstraint != "^3.4.0" {
+		t.Fatal(d)
 	}
 }
 
@@ -4122,6 +4123,9 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("ruby-gemfile-lock"),
 		DetectorID("ruby-gemspec"),
 		DetectorID("ruby-appraisal"),
+		DetectorID("unity-editor"),
+		DetectorID("fvm"),
+		DetectorID("xcodegen"),
 		DetectorID("swift-package"),
 		DetectorID("ios-podfile"),
 		DetectorID("ios-cartfile"),

@@ -466,6 +466,27 @@ rules:
     form: manifest
     roles: [declaration, constraint]
     path-glob: '**/gemfiles/*.gemfile'
+  - id: unity-editor
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    path-glob: "**/ProjectSettings/ProjectVersion.txt"
+    analyzer:
+      type: unity-editor
+  - id: fvm
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: github
+    filename-regex: '^(?:\.fvmrc|fvm_config\.json)$'
+    analyzer:
+      type: fvm
+  - id: xcodegen
+    package-type: swift
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^project\.ya?ml$'
+    analyzer:
+      type: xcodegen
   - id: swift-package
     package-type: swift
     form: manifest

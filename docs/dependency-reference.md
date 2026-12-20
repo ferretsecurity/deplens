@@ -263,6 +263,32 @@ The tag goes in `version` and the digest goes in `attributes.digest`.
 For [Skaffold inputs](formats/containers-and-ci.md#skaffold-images), `origin_kind` is `workspace` when the image matches a local build artifact.
 The `scope` distinguishes build, test, and runtime uses of the same image.
 
+## Dart, Flutter, and Unity build requirements
+
+deplens reports these tools as direct build dependencies.
+It keeps the constraint in `version_constraint` and the field name in `source_group`.
+
+| File | Field | Dependency | Accepted values |
+| --- | --- | --- | --- |
+| `pubspec.yaml` | `environment.sdk` | `dart` | An exact version, a caret constraint, or a comparison such as `>=3.0.0 <4.0.0`. |
+| `.fvmrc` | `flutter` | `flutter/flutter` | A three-part version or a channel (`stable`, `beta`, `dev`, or `master`). |
+| `.fvm/fvm_config.json` | `flutterSdkVersion` | `flutter/flutter` | The same values as `.fvmrc`. |
+| `ProjectSettings/ProjectVersion.txt` | `m_EditorVersion` | `unity-editor` | An editor version such as `2022.3.11f1`. |
+
+A Dart requirement alone counts as a dependency in a pubspec.
+deplens skips Flutter flavor overrides and leaves channels unresolved.
+For Unity, deplens records `attributes.revision` when `m_EditorVersionWithRevision` repeats the editor version followed by 12 lowercase hexadecimal digits in parentheses.
+
+## XcodeGen Swift packages
+
+In `project.yml` or `project.yaml`, deplens looks for a project name, a `targets` map, and a `packages` map.
+Each package key names a direct Swift dependency.
+deplens stores local paths in `attributes.source_path` and Git URLs in `attributes.source_url`.
+
+For remote packages, `attributes.requirement` identifies the field, such as `exactVersion`, `branch`, or `revision`.
+The value appears in `version_constraint`.
+For paired `minVersion` and `maxVersion` fields, deplens sets `attributes.requirement` to `range` and joins the bounds as in `2.0.0 - 3.0.0`.
+
 ## Pulumi projects
 
 For inline YAML resources, `pulumi-project` reports the provider package in `name` and the resource type in `raw`.

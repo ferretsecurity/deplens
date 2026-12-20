@@ -37,9 +37,12 @@ func displayDependency(d analyze.DependencyReference) string {
 		if d.PackageType == "generic" {
 			switch d.SourceGroup {
 			case ".python-version", ".nvmrc", ".node-version", ".ruby-version", ".bun-version",
-				".terraform-version", ".bazelversion", "module", "terraform.source":
+				".terraform-version", ".bazelversion", "module", "terraform.source", "m_EditorVersion":
 				return d.Name + "@" + d.VersionConstraint
 			}
+		}
+		if d.PackageType == "github" && (d.SourceGroup == "flutter" || d.SourceGroup == "flutterSdkVersion") {
+			return d.Name + "@" + d.VersionConstraint
 		}
 		if d.PackageType == "npm" || strings.HasSuffix(d.Raw, "@"+d.VersionConstraint) ||
 			(d.PackageType == "generic" && strings.HasPrefix(d.Raw, d.Name+"@")) {
