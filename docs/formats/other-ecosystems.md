@@ -11,10 +11,17 @@ For the files of other ecosystems, see [Dependency coverage](../dependency-cover
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
 | `.ruby-version` | `tool-version-file` | The Ruby [version constraint](../dependency-reference.md#tool-version-files). |
-| `Gemfile` | `ruby-gemfile` | Each `gem`, with its version constraint. |
+| `Gemfile` | `ruby-gemfile` | Each `gem` and the literal Ruby runtime requirement, with their version constraints. |
 | `Gemfile.lock`, `Gemfile.next.lock` | `ruby-gemfile-lock` | Each gem, with its locked version. See [Gemfile.lock](#gemfilelock). |
 | `*.gemspec` | `ruby-gemspec` | Each `add_dependency`, `add_runtime_dependency`, and `add_development_dependency`, with its version constraint. |
 | `gemfiles/*.gemfile` | `ruby-appraisal` | The file only, as `identified only`. |
+
+deplens reads a top-level `ruby` call with one quoted requirement, such as `ruby '>= 3.2.0'`, before arbitrary Ruby code.
+It reports the runtime as a build dependency.
+A runtime requirement alone does not trigger a missing lockfile finding.
+
+In gemspecs, deplens reads quoted names and literal names such as `%q<rake>.freeze`.
+It skips commands, file lists such as `%W[lib/*]`, and heredoc content.
 
 ### Gemfile.lock
 

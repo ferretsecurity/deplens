@@ -37,7 +37,8 @@ func displayDependency(d analyze.DependencyReference) string {
 		if d.PackageType == "generic" {
 			switch d.SourceGroup {
 			case ".python-version", ".nvmrc", ".node-version", ".ruby-version", ".bun-version",
-				".terraform-version", ".bazelversion", "module", "terraform.source":
+				".terraform-version", ".bazelversion", "rust-toolchain", "rust-toolchain.toml",
+				"module", "terraform.source":
 				return d.Name + "@" + d.VersionConstraint
 			}
 		}

@@ -98,3 +98,43 @@ func TestGemspecFixtures(t *testing.T) {
 		})
 	}
 }
+
+func TestGemspecOpaqueExpressions(t *testing.T) {
+	for _, expression := range []string{
+		"`echo foo/*\ns.add_dependency 'fake'\n`",
+		"%W[/*file [nested]\ns.add_dependency 'fake'\n]",
+		"%x{echo /*\ns.add_dependency 'fake'\n}",
+		"<<~'TEXT'\ns.add_dependency 'fake'\nTEXT",
+		"nil\n=begin\ns.add_dependency 'fake'\n=end",
+	} {
+		source := "s.files = " + expression + "\ns.add_dependency %q<real>\ns.add_dependency %q<prefix> + suffix"
+		result, err := (gemspecParser{}).Analyze("example.gemspec", []byte(source))
+		if err != nil || result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 1 || result.Dependencies[0].Name != "real" {
+			t.Fatalf("%q: %+v, %v", expression, result, err)
+		}
+	}
+}
+
+func TestGemspecUnclosedLiteral(t *testing.T) {
+	for _, source := range []string{"s.files = `bad", "s.files = %w[bad", "s.description = <<~TEXT\nbad", "=begin\nbad"} {
+		if _, err := (gemspecParser{}).Analyze("example.gemspec", []byte(source)); err == nil {
+			t.Errorf("accepted %q", source)
+		}
+	}
+}
+
+func TestScanGemspecGlobs(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "ruby", "gemspec-globs"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "example.gemspec")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 2 {
+		t.Fatalf("unexpected source %+v", s)
+	}
+	rack := dependencyByName(t, s.Dependencies, "rack")
+	rake := dependencyByName(t, s.Dependencies, "rake")
+	if rack.Scope != ScopeRuntime || rack.VersionConstraint != "~> 3" || rake.Scope != ScopeDevelopment || rake.VersionConstraint != ">= 13" {
+		t.Fatalf("unexpected dependencies %+v", s.Dependencies)
+	}
+}

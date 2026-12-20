@@ -84,6 +84,12 @@ The `version_constraint` field omits the `ruby-` prefix for Ruby or the `v` pref
 For example, `20` and `20.1` leave the patch version open, while `v22.4.0` pins `22.4.0`.
 The file declares a requirement, so deplens leaves `version` unset.
 
+For Rust, deplens reads `toolchain.channel` from `rust-toolchain.toml` or `rust-toolchain`.
+The extensionless file also accepts a single plain-text selector.
+Selectors include releases such as `1.90` and `1.90.0`, and the channels `stable`, `beta`, and `nightly`.
+A channel can include a date, as in `nightly-2025-02-01`.
+deplens skips local toolchain paths and reports the selector as a build requirement for `rust`.
+
 ## Project identities
 
 A source can also have a `projects` array next to `dependencies`.
