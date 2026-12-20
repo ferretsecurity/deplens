@@ -21,6 +21,11 @@ type gradleLockParser struct{}
 type gradleVersionCatalogParser struct{}
 
 var (
+	// Limit partial extraction to dependency configurations. Other calls can
+	// contain interpolated coordinates as messages or metadata.
+	gradleVersionConfiguration = regexp.MustCompile(`^(?:classpath|provided|kapt|ksp|annotationProcessor|api|implementation|compile|compileOnly|compileOnlyApi|runtime|runtimeOnly|[a-zA-Z_]\w*(?:Api|Implementation|Compile|CompileOnly|Runtime|RuntimeOnly|AnnotationProcessor))$`)
+	gradleInterpolatedVersion  = regexp.MustCompile(`^([\w.-]+:[\w.-]+):\$(?:[a-zA-Z_]\w*(?:\.\w+)*|\{[a-zA-Z_]\w*(?:\.\w+)*\})$`)
+
 	validGradlePluginID    = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
 	gradleQuotedArgument   = regexp.MustCompile(`^("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')`)
 	gradlePlatformArgument = regexp.MustCompile(`^(?:enforcedPlatform|platform)\s*\(\s*`)
@@ -99,12 +104,17 @@ func (gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourc
 			switch declaration.form {
 			case gradleDoubleQuotedDeclaration, gradleSingleQuotedDeclaration, gradlePlatformDeclaration:
 				coordinate := declaration.coordinate
-				if strings.Contains(coordinate, "$") {
+				if declaration.staticName != "" && gradleVersionConfiguration.MatchString(configuration) {
+					message := fmt.Sprintf("dynamic Gradle version in configuration %s could not be extracted", configuration)
+					incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
+					coordinate = declaration.staticName
+				} else if strings.Contains(coordinate, "$") {
 					message := fmt.Sprintf("dynamic Gradle dependency in configuration %s could not be extracted: %s", configuration, coordinate)
 					incomplete = appendUniqueMessage(incomplete, dynamicSeen, message)
 					continue
 				}
 				dependency, _ = gradleCoordinateDependency(coordinate, configuration, segment.context)
+				dependency.Raw = declaration.coordinate
 			case gradleMapDeclaration:
 				values := declaration.mapValues
 				if values["group"] == "" || values["name"] == "" {
@@ -147,6 +157,11 @@ func (gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourc
 			dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 		}
 	}
+	if strings.HasSuffix(path, ".gradle") {
+		entries, messages := gradleExtraCatalogs(cleaned, code)
+		dependencies = append(dependencies, entries...)
+		incomplete = append(incomplete, messages...)
+	}
 
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
@@ -168,6 +183,7 @@ type gradleDeclaration struct {
 	configuration string
 	form          gradleDeclarationForm
 	coordinate    string
+	staticName    string
 	mapValues     map[string]string
 	alias         string
 	aliasComplete bool
@@ -227,7 +243,14 @@ func classifyGradleDeclaration(argument string) gradleDeclaration {
 			case match[1][0] == '\'':
 				form = gradleSingleQuotedDeclaration
 			}
-			return gradleDeclaration{form: form, coordinate: coordinate}
+			decl := gradleDeclaration{form: form, coordinate: coordinate}
+			tail := strings.TrimSpace(argument[len(match[1]):])
+			if strings.Contains(coordinate, "$") && match[1][0] == '"' && (tail == "" || platform != nil && tail == ")") {
+				if parts := gradleInterpolatedVersion.FindStringSubmatch(coordinate); parts != nil {
+					decl.staticName = parts[1]
+				}
+			}
+			return decl
 		}
 		return gradleDeclaration{}
 	}
@@ -720,12 +743,22 @@ func gradleBuildOwner(root *os.Root, buildDir string) (string, error) {
 	}
 }
 
+var gradleCatalogModule = regexp.MustCompile(`^[\w.-]+:[\w.-]+$`)
+
 func (gradleVersionCatalogParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	conventional := filepath.Base(filepath.Dir(path)) == "gradle"
 	var catalog gradleVersionCatalogFile
 	if err := toml.Unmarshal(content, &catalog); err != nil {
+		if !conventional {
+			return sourceAnalyzerResult{}, nil
+		}
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Gradle version catalog %q: %w", path, err)
 	}
 
+	if filepath.Base(path) != "libs.versions.toml" && catalog.Libraries == nil && catalog.Plugins == nil {
+		return sourceAnalyzerResult{}, nil
+	}
+	hasLibrary := false
 	dependencies := make([]DependencyReference, 0, len(catalog.Libraries)+len(catalog.Plugins))
 	var incomplete []string
 	for _, section := range []struct {
@@ -733,7 +766,16 @@ func (gradleVersionCatalogParser) Analyze(path string, content []byte) (sourceAn
 		entries map[string]any
 	}{{"libraries", catalog.Libraries}, {"plugins", catalog.Plugins}} {
 		for _, alias := range slices.Sorted(maps.Keys(section.entries)) {
-			dep, message, err := catalog.reference(section.group, alias, section.entries[alias])
+			entry := section.entries[alias]
+			if !conventional && section.group == "libraries" {
+				name, _, ok := gradleCatalogCoordinates(section.group, entry)
+				if !ok || !gradleCatalogModule.MatchString(name) {
+					incomplete = append(incomplete, fmt.Sprintf("Gradle version-catalog libraries alias %s has an invalid module", alias))
+					continue
+				}
+				hasLibrary = true
+			}
+			dep, message, err := catalog.reference(section.group, alias, entry)
 			if err != nil {
 				return sourceAnalyzerResult{}, fmt.Errorf("assemble Gradle version-catalog alias %s in %q: %w", alias, path, err)
 			}
@@ -744,6 +786,10 @@ func (gradleVersionCatalogParser) Analyze(path string, content []byte) (sourceAn
 				dependencies = append(dependencies, dep)
 			}
 		}
+	}
+	// Outside gradle/, a filename and section names alone are weak evidence.
+	if !conventional && len(dependencies) == 0 && !hasLibrary {
+		return sourceAnalyzerResult{}, nil
 	}
 	return semanticAnalyzerResult(dependencies, incomplete), nil
 }

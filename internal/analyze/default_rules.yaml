@@ -376,13 +376,16 @@ rules:
     package-type: maven
     form: version-catalog
     roles: [declaration, constraint]
-    path-glob: '**/gradle/libs.versions.toml'
+    filename-regex: '^.+\.versions\.toml$'
     analyzer:
       type: gradle-version-catalog
   - id: java-gradle-wrapper
+    package-type: generic
     form: tool-config
     roles: [configuration]
     path-glob: '**/gradle/wrapper/gradle-wrapper.properties'
+    analyzer:
+      type: gradle-wrapper
   - id: java-maven-extensions
     package-type: maven
     form: manifest
