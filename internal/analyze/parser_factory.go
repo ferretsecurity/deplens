@@ -320,6 +320,14 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newCrystalShardParser)
 	case "crystal-shard-lock":
 		return decodeAndCreate(raw.Analyzer, newCrystalShardLockParser)
+	case "asdf-tools":
+		return decodeAndCreate(raw.Analyzer, newAsdfParser)
+	case "mise-lock":
+		return decodeAndCreate(raw.Analyzer, newMiseLockParser)
+	case "mise-tools":
+		return decodeAndCreate(raw.Analyzer, newMiseParser)
+	case "gleam-manifest":
+		return decodeAndCreate(raw.Analyzer, newGleamLockParser)
 	case "gleam":
 		return decodeAndCreate(raw.Analyzer, newGleamParser)
 	case "yaml":

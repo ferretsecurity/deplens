@@ -1,0 +1,5 @@
+[tools]
+node = "22"
+"npm:@example/cli" = "1.2.3"
+"go:example.org/tools/cmd/demo" = "v1.0.0"
+"pipx:ruff" = { version = "0.12.1", uvx = true }

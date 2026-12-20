@@ -24,6 +24,9 @@ func displayDependency(d analyze.DependencyReference) string {
 		}
 		return image + "@" + digest
 	}
+	if d.Name != "" && d.VersionConstraint != "" && (d.SourceGroup == "tools" || d.SourceGroup == "tool-versions") {
+		return d.Name + "@" + d.VersionConstraint
+	}
 	if d.PackageType == "npm" && d.Relationship == analyze.RelationshipDirect && d.Raw != "" {
 		return d.Raw
 	}

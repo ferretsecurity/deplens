@@ -1,0 +1,9 @@
+lockfile_version = 3
+
+[[tools.gh]]
+backend = "aqua:cli/cli"
+version = "2.70.0"
+
+[[tools.node]]
+backend = "core:node"
+version = "22.14.0"

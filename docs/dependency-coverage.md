@@ -102,6 +102,11 @@ To report them, scan the Unity project folder itself.
 | `python-pixi-lock` | `lockfile` | `resolution, integrity` | `pixi-lock` | select, recognize, extract selected PyPI artifacts (schema 7), normalize |
 | `python-conda-lock` | `lockfile` | `resolution, integrity` | `yaml` | select, recognize, assess-presence |
 | `python-conda-env-alt` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
+| `asdf-tools` | `tool-config` | `configuration, constraint` | `asdf-tools` | select, recognize, extract, normalize |
+| `mise-lock` | `lockfile` | `resolution` | `mise-lock` | select, recognize, extract, normalize |
+| `mise-tools` | `tool-config` | `configuration, constraint` | `mise-tools` | select, recognize, extract, normalize |
+| `mise-config` | `tool-config` | `configuration, constraint` | `mise-tools` | select, recognize, extract, normalize |
+| `mise-dot-config` | `tool-config` | `configuration, constraint` | `mise-tools` | select, recognize, extract, normalize |
 | `tool-version-file` | `tool-config` | `configuration, constraint` | `tool-version-file` | select, recognize, extract, normalize |
 | `python-version` | `tool-config` | `configuration, constraint` | `python-version` | select, recognize, extract, normalize |
 | `python-pyproject` | `manifest` | `declaration, constraint` | `python-pyproject` | select, recognize, extract, normalize |
@@ -228,7 +233,7 @@ To report them, scan the Unity project folder itself.
 | `crystal-shard` | `manifest` | `declaration, constraint` | `crystal-shard` | select, recognize, extract, normalize, relate |
 | `crystal-shard-lock` | `lockfile` | `resolution, integrity` | `crystal-shard-lock` | select, recognize, extract, normalize, relate |
 | `gleam` | `manifest` | `declaration, constraint` | `gleam` | select, recognize, extract, normalize, relate |
-| `gleam-manifest` | `lockfile` | `resolution, integrity` | none | select |
+| `gleam-manifest` | `lockfile` | `resolution, integrity` | `gleam-manifest` | select, recognize, extract, normalize |
 | `fortran-fpm` | `manifest` | `declaration, constraint` | `fortran-fpm` | select, recognize, extract, normalize, relate |
 | `vlang` | `manifest` | `declaration, constraint` | `vlang` | select, recognize, extract, normalize, relate |
 | `helm-chart` | `deployment-definition` | `declaration, configuration` | `helm-chart` | select, recognize, extract, normalize, relate |

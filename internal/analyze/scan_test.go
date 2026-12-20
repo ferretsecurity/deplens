@@ -85,7 +85,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "dist.ini", want: DetectorID("perl-dist-ini")},
 		{name: "demo.opam.locked", want: DetectorID("ocaml-opam-locked")},
 		// DRAFT (Group 3): {name: "dune", want: DetectorID("ocaml-dune")},
-		{name: "manifest.toml", want: DetectorID("gleam-manifest")},
 		// Group 1l: Infrastructure and ops tooling
 		{name: "Puppetfile", want: DetectorID("puppet-puppetfile")},
 		// Group 1m: Game engines
@@ -4075,6 +4074,11 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-pixi-lock"),
 		DetectorID("python-conda-lock"),
 		DetectorID("python-conda-env-alt"),
+		DetectorID("asdf-tools"),
+		DetectorID("mise-lock"),
+		DetectorID("mise-tools"),
+		DetectorID("mise-config"),
+		DetectorID("mise-dot-config"),
 		DetectorID("tool-version-file"),
 		DetectorID("python-version"),
 		DetectorID("python-pyproject"),
