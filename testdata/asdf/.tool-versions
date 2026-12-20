@@ -1,0 +1,3 @@
+# Preferred runtime followed by fallback
+nodejs 22.1.0 20.0.0 system
+python 3.12.0 # local CLI

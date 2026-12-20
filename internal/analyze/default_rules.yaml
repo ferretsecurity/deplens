@@ -187,6 +187,43 @@ rules:
     filename-regex: '^conda\.ya?ml$'
     analyzer:
       type: conda-environment
+  - id: asdf-tools
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    filename-regex: '^\.tool-versions$'
+    analyzer:
+      type: asdf-tools
+  - id: mise-lock
+    form: lockfile
+    roles: [resolution]
+    package-type: generic
+    filename-regex: '^mise\.lock$'
+    analyzer:
+      type: mise-lock
+  - id: mise-tools
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    filename-regex: '^\.?mise(?:\.[A-Za-z0-9_-]+)?\.toml$'
+    analyzer:
+      type: mise-tools
+  - id: mise-config
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    path-glob: '**/mise/config.toml'
+    filename-regex: '^config\.toml$'
+    analyzer:
+      type: mise-tools
+  - id: mise-dot-config
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    path-glob: '**/.mise/config.toml'
+    filename-regex: '^config\.toml$'
+    analyzer:
+      type: mise-tools
   - id: tool-version-file
     form: tool-config
     roles: [configuration, constraint]
@@ -1061,6 +1098,9 @@ rules:
     analyzer:
       type: gleam
   - id: gleam-manifest
+    package-type: hex
+    analyzer:
+      type: gleam-manifest
     form: lockfile
     roles: [resolution, integrity]
     filename-regex: '^manifest\.toml$'

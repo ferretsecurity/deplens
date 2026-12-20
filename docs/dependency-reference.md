@@ -89,6 +89,27 @@ The extensionless file also accepts a single plain-text selector.
 Selectors include releases such as `1.90` and `1.90.0`, and the channels `stable`, `beta`, and `nightly`.
 A channel can include a date, as in `nightly-2025-02-01`.
 deplens skips local toolchain paths and reports the selector as a build requirement for `rust`.
+### asdf and mise tools
+
+In `.tool-versions`, deplens reports each literal selector as a separate `version_constraint`, including fallbacks in file order.
+It skips comments and `system`.
+The `source_group` is `tool-versions`.
+
+In `mise.toml`, `.mise.toml`, and environment files such as `mise.dev.toml`, deplens reads strings and table `version` fields under `[tools]`.
+It also reads `config.toml` directly inside `mise` or `.mise` directories.
+It skips arrays, templates, `system`, and tables with `path`, `ref`, `url`, `prefix`, or `source`.
+For `"pipx:ruff" = { version = "0.12.1" }`, the name is `ruff`, the package type is `pypi`, and `attributes.backend` is `pipx`.
+
+Both tools declare direct build dependencies.
+For mise, the `source_group` is `tools`.
+Configuration files supply `version_constraint`.
+In `mise.lock`, deplens uses the backend name instead of the alias and reports the resolved `version`.
+
+### Gleam lockfiles
+
+In `manifest.toml`, deplens looks for a `packages` array and a `[requirements]` table.
+It reports the name and locked `version` of each Hex package with a 64-digit hexadecimal `outer_checksum`.
+The `source_group` is `packages`, and the relationship is inconclusive.
 
 ## Project identities
 

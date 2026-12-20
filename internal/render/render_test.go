@@ -147,6 +147,14 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 			want: "replacement@1.2.3",
 		},
 		{
+			dependency: analyze.DependencyReference{SourceGroup: "tools", Name: "node", VersionConstraint: "22"},
+			want:       "node@22",
+		},
+		{
+			dependency: analyze.DependencyReference{SourceGroup: "tool-versions", Name: "python", VersionConstraint: "3.12"},
+			want:       "python@3.12",
+		},
+		{
 			dependency: analyze.DependencyReference{Raw: "requests (>=2)", Name: "requests", VersionConstraint: ">=2"},
 			want:       "requests>=2",
 		},
