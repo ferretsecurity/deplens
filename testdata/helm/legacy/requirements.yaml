@@ -1,0 +1,7 @@
+dependencies:
+  - name: cache
+    version: 3.x.x
+    repository: alias:stable
+  - name: shared
+    version: "1.0"
+    repository: file://../shared

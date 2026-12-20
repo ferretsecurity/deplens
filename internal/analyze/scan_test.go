@@ -86,8 +86,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "demo.opam.locked", want: DetectorID("ocaml-opam-locked")},
 		// DRAFT (Group 3): {name: "dune", want: DetectorID("ocaml-dune")},
 		{name: "manifest.toml", want: DetectorID("gleam-manifest")},
-		// Group 1l: Infrastructure and ops tooling
-		{name: "Puppetfile", want: DetectorID("puppet-puppetfile")},
 		// Group 1m: Game engines
 		{name: "MyGame.uproject", want: DetectorID("unreal-uproject")},
 		{name: "MyPlugin.uplugin", want: DetectorID("unreal-uplugin")},
@@ -310,6 +308,7 @@ func TestMatchSelectorOnlySourceIgnoresAnalyzerBackedSources(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
 	testCases := []string{
+		"Puppetfile",
 		"MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel",
 		"constraints.txt",
 		"requirements.txt",
@@ -4208,7 +4207,10 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("fortran-fpm"),
 		DetectorID("vlang"),
 		DetectorID("helm-chart"),
+		DetectorID("helm-requirements"),
+		DetectorID("ansible-tasks"),
 		DetectorID("ansible-requirements"),
+		DetectorID("ansible-galaxy"),
 		DetectorID("buf"),
 		DetectorID("homebrew-brewfile"),
 		DetectorID("jsonnet-bundler"),
@@ -4221,6 +4223,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("docker-compose-directory"),
 		DetectorID("pulumi-project"),
 		DetectorID("skaffold-images"),
+		DetectorID("kustomize-images"),
 		DetectorID("kubernetes-images"),
 		DetectorID("github-actions-action"),
 		DetectorID("bazel-workspace"),
@@ -4242,6 +4245,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("nix-default-shell"),
 		DetectorID("nix-flake"),
 		DetectorID("nix-flake-lock"),
+		DetectorID("gitops-sources"),
 		DetectorID("helm-chart-lock"),
 		DetectorID("homebrew-brewfile-lock"),
 		DetectorID("buf-lock"),

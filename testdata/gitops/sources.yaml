@@ -1,0 +1,32 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+spec:
+  url: https://example.org/team/config.git
+  ref:
+    branch: main
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+spec:
+  chart:
+    spec:
+      chart: web
+      version: "2.*"
+      sourceRef:
+        kind: HelmRepository
+        namespace: infra
+        name: stable
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+spec:
+  sourceRef:
+    kind: GitRepository
+    name: config
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+spec:
+  chart: demo
+  repo: https://charts.example.org
+  version: "1.2.3"

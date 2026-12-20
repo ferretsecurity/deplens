@@ -1010,15 +1010,35 @@ rules:
     filename-regex: '^Chart\.yaml$'
     analyzer:
       type: helm-chart
+  - id: helm-requirements
+    package-type: generic
+    form: requirements
+    roles: [declaration, constraint]
+    filename-regex: '^requirements\.yaml$'
+    analyzer:
+      type: helm-requirements
+  - id: ansible-tasks
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/tasks/**/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: ansible-tasks
   - id: ansible-requirements
+    package-type: generic
     form: requirements
     roles: [declaration, constraint]
     filename-regex: '^requirements\.ya?ml$'
     analyzer:
-      type: yaml
-      exists-any:
-        - roles
-        - collections
+      type: ansible-galaxy
+  - id: ansible-galaxy
+    package-type: generic
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^galaxy\.ya?ml$'
+    analyzer:
+      type: ansible-galaxy
   - id: buf
     package-type: generic
     form: manifest
@@ -1102,6 +1122,13 @@ rules:
     filename-regex: '(?i)\.ya?ml$'
     analyzer:
       type: skaffold-images
+  - id: kustomize-images
+    package-type: docker
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '^(kustomization\.ya?ml|Kustomization)$'
+    analyzer:
+      type: kustomize-images
   - id: kubernetes-images
     package-type: docker
     form: deployment-definition
@@ -1214,6 +1241,13 @@ rules:
     filename-regex: '^flake\.lock$'
     analyzer:
       type: nix-flake-lock
+  - id: gitops-sources
+    package-type: generic
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '(?i)\.(ya?ml|json)$'
+    analyzer:
+      type: gitops-sources
   - id: helm-chart-lock
     package-type: generic
     form: lockfile
@@ -1237,7 +1271,10 @@ rules:
   - id: puppet-puppetfile
     form: manifest
     roles: [declaration, constraint]
+    package-type: generic
     filename-regex: '^Puppetfile$'
+    analyzer:
+      type: puppet-puppetfile
   # DRAFT: puppet-cookbook-metadata — path-glob for Puppet cookbook layout
   # Constrained to standard Puppet repo layout; noisier alternative (not active):
   #   filename-regex: '^metadata\.json$'
