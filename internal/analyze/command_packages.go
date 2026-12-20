@@ -9,6 +9,7 @@ import (
 type shellWord struct {
 	value   string
 	literal bool
+	debPin  string
 }
 
 type commandSet uint8
@@ -42,7 +43,7 @@ func (packages *commandPackages) addCommand(commands commandSet, words []shellWo
 func (commands commandSet) argvPackages(argv []string, group string) commandPackages {
 	words := make([]shellWord, len(argv))
 	for i, word := range argv {
-		words[i] = shellWord{word, true}
+		words[i] = shellWord{value: word, literal: true}
 	}
 	var packages commandPackages
 	packages.addCommand(commands, words, group)
@@ -67,6 +68,9 @@ func (commands commandSet) shellPackages(script, group string) (commandPackages,
 			words := make([]shellWord, len(node.Args))
 			for i, word := range node.Args {
 				words[i].value, words[i].literal = shellLiteralParts(word.Parts, false)
+				if !words[i].literal && commands&commandSystemPackages != 0 {
+					words[i].debPin = debVariablePin(script[word.Pos().Offset():word.End().Offset()])
+				}
 			}
 			if len(words) > 0 && !functions[words[0].value] {
 				packages.addCommand(commands, words, group)

@@ -13,6 +13,37 @@ func TestDockerfileRunPackages(t *testing.T) {
 		name, recipe string
 		want         []string
 	}{
+		{"env assignments", `RUN env A= B='two words' _X3=a=b apt-get install -y curl; env apk add git; env LANG=C python3 -m pip install wheel`, []string{"apk:git", "deb:curl", "pypi:wheel"}},
+		{"chronic installs", `RUN chronic apt-get -qq install -y g++ curl && chronic apk add jq && chronic pip install requests`, []string{"apk:jq", "deb:curl", "deb:g++", "pypi:requests"}},
+		{"chronic exec", `RUN ["chronic","env","LANG=C","apt","install","git"]`, []string{"deb:git"}},
+		{"unresolved chronic", `RUN chronic -v apt install wrong; chronic $CMD install wrong; ./chronic apt install wrong; chronic apt remove wrong; chronic() { :; }; chronic apt install wrong`, nil},
+		{"wrapped exec", `RUN ["env","LANG=C","eatmydata","apt","install","git"]`, []string{"deb:git"}},
+		{"wrapped shell", `RUN sudo env DEBIAN_FRONTEND=noninteractive eatmydata apt-get install --no-install-recommends jq`, []string{"deb:jq"}},
+		{"unsupported wrappers", `RUN env; env KEY=val; env -i apt install wrong; env --help=1 apt install wrong; env K=$VAR apt install wrong; env $CMD apt install wrong; eatmydata --help apt install wrong; eatmydata apt remove wrong; ./env apt install wrong`, nil},
+		{"shadowed wrappers", `RUN env() { echo "$@"; }; eatmydata() { :; }; env apt install wrong; eatmydata apt install wrong`, nil},
+		{"sudo installers", `RUN sudo apt install -y jq; sudo /usr/bin/apt-get install curl=8.0; sudo apk add bash; sudo pip install requests`, []string{"apk:bash", "deb:curl=8.0", "deb:jq", "pypi:requests"}},
+		{"sudo exec", `RUN ["sudo","apt-get","install","git"]`, []string{"deb:git"}},
+		{"sudo noncommands", `RUN echo sudo apt install fake; sudo -u root apt install fake; sudo "$cmd" install fake; sudo ./apt install fake; sudo; sudo apt remove fake; sudo apt install $FLAGS fake`, nil},
+		{"sudo function", `RUN sudo() { echo "$@"; }; sudo apt install fake`, nil},
+		{"apt flags", `RUN apt-get -qqUy install jq; apt install -y -V curl; apt-get install --force-yes git`, []string{"deb:curl", "deb:git", "deb:jq"}},
+		{"version expansions", `RUN apt install libc6:amd64=$LIBC "jq=${JQ}" curl="$CURL" git=${GIT}`, []string{"deb:curl=$CURL", "deb:git=${GIT}", "deb:jq=${JQ}", "deb:libc6:amd64=$LIBC"}},
+		{"unknown operands", `RUN apt install $NAME=$VER; apt install foo=$(echo bad); apt install foo=${BAR:-2}; apt install -o foo=$VERSION; apt install --unknown foo=$VERSION; pip install foo=$VER; apk add foo=$VER`, nil},
+		{"quoted pattern", `RUN apt-get install 'kit=2.27.*+cuda12.9'`, []string{"deb:kit=2.27.*+cuda12.9"}},
+		{"unquoted glob", `RUN apt-get install kit=2.27.*`, nil},
+		{"ash grouped options", `SHELL ["/bin/ash","-euo","pipefail","-c"]
+RUN apk add jq`, []string{"apk:jq"}},
+		{"ash options after c", `SHELL ["ash","-e","-x","-c","-o","pipefail"]
+RUN apk --no-cache add curl`, []string{"apk:curl"}},
+		{"ash no execution", `SHELL ["ash","-eno","pipefail","-c"]
+RUN apk add fake
+SHELL ["ash","-c","-o","noexec"]
+RUN apk add fake
+SHELL ["ash","-eo","pipefail"]
+RUN apk add fake
+SHELL ["ash","-c","echo"]
+RUN apk add fake`, nil},
+		{"bash grouped options", "SHELL [\"/bin/bash\", \"-Eeuo\", \"pipefail\", \"-xc\"]\nRUN apt install jq", []string{"deb:jq"}},
+		{"bash no execution", "SHELL [\"/bin/bash\", \"-eno\", \"pipefail\", \"-c\"]\nRUN apt install fake", nil},
 		{"chains", `RUN apt-get update && apt-get install -y jq curl=8.0 && apk add --no-cache bash=5.2 && pip install 'requests==2.32'`, []string{"apk:bash=5.2", "deb:curl=8.0", "deb:jq", "pypi:requests==2.32"}},
 		{"executables", `RUN /usr/bin/apt install -y jq; /sbin/apk add bash; /venv/bin/python3.12 -m pip install --no-index -f /dist pyghidra; /usr/bin/pip3.12 install torch`, []string{"apk:bash", "deb:jq", "pypi:pyghidra", "pypi:torch"}},
 		{"exec", `RUN ["/usr/bin/pip3", "install", "requests>=2", "--index-url", "https://example.test/simple", "torch"]`, []string{"pypi:requests>=2", "pypi:torch"}},
@@ -112,6 +143,85 @@ func TestDockerfileRunPinMetadata(t *testing.T) {
 			}
 		default:
 			t.Errorf("unexpected reference: %+v", dep)
+		}
+	}
+}
+
+func TestScanDockerAptVersionOperands(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "docker", "apt-versions"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "Dockerfile")
+	for name, constraint := range map[string]string{"jq": "", "curl": "=7.88.*"} {
+		dep := dependencyByName(t, source.Dependencies, name)
+		if dep.PackageType != "deb" || dep.VersionConstraint != constraint || dep.Version != "" || dep.SourceGroup != "RUN" || dep.Scope != ScopeBuild {
+			t.Fatalf("%s: %+v", name, dep)
+		}
+	}
+}
+
+func TestScanAshStageShells(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "Dockerfile"), `FROM scratch AS base
+SHELL ["/bin/ash","-eo","pipefail","-c"]
+FROM base AS build
+RUN apk add build-base
+SHELL ["ash","-n","-c"]
+FROM build AS disabled
+RUN apk add fake
+FROM scratch
+RUN apk add curl
+`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	deps := sourceForPath(t, result, "Dockerfile").Dependencies
+	if len(deps) != 2 {
+		t.Fatalf("unexpected dependencies %+v", deps)
+	}
+	for _, name := range []string{"build-base", "curl"} {
+		d := dependencyByName(t, deps, name)
+		if d.PackageType != "apk" || d.Scope != ScopeBuild || d.SourceGroup != "RUN" {
+			t.Fatalf("unexpected package %+v", d)
+		}
+	}
+}
+
+func TestScanDockerSudo(t *testing.T) {
+	result, err := Scan("../../testdata/docker-sudo", nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatal(result, err)
+	}
+	deps := sourceForPath(t, result, "Dockerfile").Dependencies
+	if len(deps) != 2 {
+		t.Fatal(deps)
+	}
+	for _, name := range []string{"git", "curl"} {
+		d := dependencyByName(t, deps, name)
+		if d.PackageType != "deb" || d.Scope != ScopeBuild || d.SourceGroup != "RUN" || d.Version != "" {
+			t.Fatal(d)
+		}
+		if name == "curl" && d.Raw != "curl=$CURL_VERSION" {
+			t.Fatal(d)
+		}
+	}
+}
+
+func TestScanDockerWrappedInstallers(t *testing.T) {
+	result, err := Scan("../../testdata/docker-wrappers", nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatal(result, err)
+	}
+	deps := sourceForPath(t, result, "Dockerfile").Dependencies
+	if len(deps) != 3 {
+		t.Fatal(deps)
+	}
+	for _, name := range []string{"git", "curl", "g++"} {
+		d := dependencyByName(t, deps, name)
+		if d.PackageType != "deb" || d.Scope != ScopeBuild || d.SourceGroup != "RUN" || d.Raw != name || d.Relationship != RelationshipDirect {
+			t.Fatal(d)
 		}
 	}
 }
