@@ -69,6 +69,13 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 	}{
 		{
 			dependency: analyze.DependencyReference{
+				PackageType: "docker", Raw: "${DB_IMAGE-redis:7}", Name: "redis", VersionConstraint: "7",
+				Attributes: map[string]string{"default_image": "redis:7"},
+			},
+			want: "${DB_IMAGE-redis:7}",
+		},
+		{
+			dependency: analyze.DependencyReference{
 				PackageType: "npm", Raw: "server@npm:@acme/server@^3.2.0", Name: "@acme/server",
 				VersionConstraint: "^3.2.0", Relationship: analyze.RelationshipDirect,
 			},

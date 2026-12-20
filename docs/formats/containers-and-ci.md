@@ -6,7 +6,8 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
 | `Dockerfile`, `Containerfile`, and their variants | `docker-dockerfile` | Each base image, and each package that a `RUN` command installs. See [Dockerfile](#dockerfile). |
-| `compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml` | `docker-compose` | The image of each service. See [Docker Compose](#docker-compose). |
+| `compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`, and their variants | `docker-compose` | The image of each service. See [Docker Compose](#docker-compose). |
+| Other YAML files directly inside a `compose` directory | `docker-compose-directory` | Images under `services` in files with Compose keys. |
 | Kubernetes YAML and JSON manifests | `kubernetes-images` | [Workload images](#kubernetes-workload-images) and their field paths. |
 | Skaffold Config YAML | `skaffold-images` | [Build, test, and deployment inputs](#skaffold-images). |
 | `Chart.yaml` | `helm-chart` | Each chart dependency, with its version constraint. See [Helm](#helm). |
@@ -85,6 +86,11 @@ It reads the script of a `RUN <<EOF` heredoc as commands.
 
 ## Docker Compose
 
+deplens also checks variants such as `compose.dev.yaml`, `docker-compose-override.yml`, `compose2.yml`, and `compose(1).yaml`.
+A variant must have a `services` mapping or top-level service mappings with at least one image.
+For other filenames such as `compose/cache.yaml`, the detector requires a nonempty service image under `services`.
+It skips files with unknown top-level keys, except for `x-*` extensions.
+
 Each service `image` is one dependency with `scope: "runtime"`.
 The `source_group` is `services.<service>.image`.
 deplens ignores the `version` key.
@@ -92,6 +98,10 @@ deplens ignores the `version` key.
 A file with no `services` key and no `version` key is a format 1 file.
 In it, deplens reads each top-level mapping that has an `image` key, and skips `x-*` keys.
 The `source_group` is `<service>.image`.
+
+For `${IMAGE:-redis:7}` and `${IMAGE-redis:7}`, deplens reports `redis` with `relationship: "inconclusive"` and `version_constraint: "7"`.
+It keeps the interpolation warning because the environment can override the default.
+The default must contain a complete literal image reference.
 
 A service with `build` and no `image` adds no dependency.
 

@@ -11,6 +11,9 @@ import (
 )
 
 func displayDependency(d analyze.DependencyReference) string {
+	if d.PackageType == "docker" && d.Attributes["default_image"] != "" {
+		return d.Raw
+	}
 	if d.PackageType == "maven" && d.Raw != "" {
 		return d.Raw
 	}
