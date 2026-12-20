@@ -10,6 +10,8 @@ import (
 
 type pythonCollectionBindings struct {
 	values          map[string]string
+	builtinList     bool
+	sets            map[string]bool
 	updatedExtras   []string
 	updatedExtrasOK bool
 }
@@ -25,8 +27,8 @@ func (b *pythonCollectionBindings) resolve(name string) string {
 	return ""
 }
 
-func readPythonCollectionBindings(text string, start int, extrasName string) *pythonCollectionBindings {
-	result := &pythonCollectionBindings{values: map[string]string{}}
+func readPythonCollectionBindings(text string, start int, extrasName string, setup bool) *pythonCollectionBindings {
+	result := &pythonCollectionBindings{values: map[string]string{}, sets: map[string]bool{}}
 	bindings := result.values
 	source := []byte(text)
 	parser := sitter.NewParser()
@@ -37,7 +39,7 @@ func readPythonCollectionBindings(text string, start int, extrasName string) *py
 	tree := parser.Parse(source, nil)
 	defer tree.Close()
 	root := tree.RootNode()
-	statements, call := pythonPrecedingStatements(root, source, start, extrasName != "")
+	statements, call := pythonPrecedingStatements(root, source, start, setup)
 	invalid := map[string]bool{}
 	aliases := map[string][]string{}
 	var visit func(*sitter.Node, bool)
@@ -61,7 +63,18 @@ func readPythonCollectionBindings(text string, start int, extrasName string) *py
 				visit(n.NamedChild(i), false)
 			}
 			return
-		case "call", "delete_statement", "named_expression", "as_pattern", "import_statement", "import_from_statement":
+		case "call":
+			// set.union returns a new set. Its arguments can still mutate bindings.
+			fn := n.ChildByFieldName("function")
+			if fn != nil && fn.Kind() == "attribute" {
+				receiver, method := fn.ChildByFieldName("object"), fn.ChildByFieldName("attribute")
+				if receiver != nil && method != nil && result.sets[receiver.Utf8Text(source)] && method.Utf8Text(source) == "union" {
+					visit(n.ChildByFieldName("arguments"), true)
+					return
+				}
+			}
+			dirty = true
+		case "delete_statement", "named_expression", "as_pattern", "import_statement", "import_from_statement":
 			dirty = true
 		}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
@@ -101,12 +114,16 @@ func readPythonCollectionBindings(text string, start int, extrasName string) *py
 						}
 						dict.Write(source[pos:right.EndByte()])
 						bindings[name] = stripPythonCallComments(dict.String())
-					case "list":
+					case "list", "tuple", "set":
+						result.sets[name] = right.Kind() == "set"
 						bindings[name] = stripPythonCallComments(right.Utf8Text(source))
+					case "expression_list":
+						bindings[name] = "(" + stripPythonCallComments(right.Utf8Text(source)) + ")"
 					case "identifier":
 						target := right.Utf8Text(source)
 						if _, ok := bindings[target]; ok {
 							bindings[name] = target
+							result.sets[name] = result.sets[target]
 							aliases[name] = append(aliases[name], target)
 							aliases[target] = append(aliases[target], name)
 						}
@@ -131,6 +148,7 @@ func readPythonCollectionBindings(text string, start int, extrasName string) *py
 	for name := range invalid {
 		invalidate(name)
 	}
+	result.builtinList = setup && call != nil && !root.HasError() && pythonUsesBuiltin(root, source, "list")
 	if call != nil && !root.HasError() && pythonIdentifierRegexp.MatchString(extrasName) && result.resolve(extrasName) == "" {
 		result.updatedExtras, result.updatedExtrasOK = pythonUpdatedExtras(statements, call, source, extrasName)
 	}
@@ -138,7 +156,7 @@ func readPythonCollectionBindings(text string, start int, extrasName string) *py
 }
 
 // pythonDictCallExtras reads keyword values from an inline dict(...) constructor.
-func pythonDictCallExtras(source []byte, setupStart int, resolve func(string) string) ([]string, bool) {
+func pythonDictCallExtras(source []byte, setupStart int, resolve func(string) string, readValue func(string) ([]string, bool)) ([]string, bool) {
 	parser := sitter.NewParser()
 	defer parser.Close()
 	if parser.SetLanguage(sitter.NewLanguage(python.Language())) != nil {
@@ -147,7 +165,7 @@ func pythonDictCallExtras(source []byte, setupStart int, resolve func(string) st
 	tree := parser.Parse(source, nil)
 	defer tree.Close()
 	root := tree.RootNode()
-	if root.HasError() || !pythonUsesBuiltinDict(root, source) {
+	if root.HasError() || !pythonUsesBuiltin(root, source, "dict") {
 		return nil, false
 	}
 	args := root.NamedDescendantForByteRange(uint(setupStart), uint(setupStart+1))
@@ -178,7 +196,7 @@ func pythonDictCallExtras(source []byte, setupStart int, resolve func(string) st
 			}
 			seen[name] = true
 			value := stripPythonCallComments(entry.ChildByFieldName("value").Utf8Text(source))
-			items, readable := pythonExtraRequirements(resolve(value))
+			items, readable := readValue(resolve(value))
 			dependencies = append(dependencies, items...)
 			complete = complete && readable
 		}
@@ -187,9 +205,7 @@ func pythonDictCallExtras(source []byte, setupStart int, resolve func(string) st
 	return nil, false
 }
 
-func pythonUsesBuiltinDict(root *sitter.Node, source []byte) bool {
-	// Only trust the constructor when dict occurs exclusively as a callee.
-	// Wildcard imports and dynamic namespaces can also supply another dict.
+func pythonUsesBuiltin(root *sitter.Node, source []byte, name string) bool {
 	builtin := true
 	walkNamedNodes(root, func(n *sitter.Node) bool {
 		switch n.Kind() {
@@ -197,10 +213,18 @@ func pythonUsesBuiltinDict(root *sitter.Node, source []byte) bool {
 			builtin = false
 		case "identifier":
 			switch n.Utf8Text(source) {
-			case "exec", "globals", "locals", "__builtins__":
+			case "exec":
+				// exec(code, namespace) writes into a separate mapping.
+				if name != "list" || !pythonSeparateNamespace(n, source) {
+					builtin = false
+				}
+			case "globals", "locals", "__builtins__":
 				builtin = false
-			case "dict":
+			case name:
 				parent := n.Parent()
+				if parent.Kind() == "generic_type" && name == "list" {
+					break
+				}
 				if parent.Kind() != "call" || !parent.ChildByFieldName("function").Equals(*n) {
 					builtin = false
 				}
@@ -268,4 +292,66 @@ func pythonSetupMainGuard(call *sitter.Node, source []byte) *sitter.Node {
 		return guard
 	}
 	return nil
+}
+
+// A list conversion copies an existing collection. Only accept set unions
+// when every operand is a known set, never dictionaries or overloaded values.
+func (b *pythonCollectionBindings) listItems(expr string) ([]string, bool) {
+	if !b.builtinList {
+		return nil, false
+	}
+	names := strings.Split(expr, "|")
+	var items []string
+	complete := true
+	for _, part := range names {
+		name := strings.TrimSpace(part)
+		if !pythonIdentifierRegexp.MatchString(name) {
+			return nil, false
+		}
+		value := b.resolve(name)
+		if len(value) < 2 {
+			return nil, false
+		}
+		switch value[0] {
+		case '{':
+			if !b.sets[name] {
+				return nil, false
+			}
+		case '[', '(':
+			if len(names) != 1 {
+				return nil, false
+			}
+		default:
+			return nil, false
+		}
+		values, ok := pythonStringListLiteral("[" + value[1:len(value)-1] + "]")
+		items = append(items, values...)
+		complete = complete && ok
+	}
+	return items, complete
+}
+
+func pythonSeparateNamespace(n *sitter.Node, source []byte) bool {
+	call := n.Parent()
+	if call.Kind() != "call" || !call.ChildByFieldName("function").Equals(*n) {
+		return false
+	}
+	args := namedChildren(call.ChildByFieldName("arguments"))
+	if len(args) != 2 || args[1].Kind() != "identifier" {
+		return false
+	}
+	stmt := call
+	for stmt.Parent() != nil && stmt.Parent().Kind() != "module" {
+		stmt = stmt.Parent()
+	}
+	prev := stmt.PrevNamedSibling()
+	if prev == nil || prev.Kind() != "expression_statement" || prev.NamedChildCount() != 1 {
+		return false
+	}
+	a := prev.NamedChild(0)
+	if a.Kind() != "assignment" {
+		return false
+	}
+	left, right := a.ChildByFieldName("left"), a.ChildByFieldName("right")
+	return left != nil && left.Kind() == "identifier" && left.Utf8Text(source) == args[1].Utf8Text(source) && right != nil && right.Kind() == "dictionary" && right.NamedChildCount() == 0
 }

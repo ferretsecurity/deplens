@@ -1,0 +1,9 @@
+[packages]
+psycopg = {version = "==3.3.6", extras = ["binary", "pool"], index = "pypi"}
+colorama = {version = "*", sys_platform = "== 'win32'"}
+
+[dev-packages]
+pytest = {version = ">=8", markers = "python_version >= '3.10'"}
+
+[docs]
+sphinx = {version = ">=7"}

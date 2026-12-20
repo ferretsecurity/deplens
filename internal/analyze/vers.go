@@ -12,11 +12,17 @@ import (
 func applyDependencyVERS(dependencies []DependencyReference) {
 	for idx := range dependencies {
 		dependency := &dependencies[idx]
-		if dependency.PackageType == "pypi" && dependency.Relationship == RelationshipDirect && isPoetryDeclarationGroup(dependency.SourceGroup) {
-			dependency.VERS = poetryDependencyVERS(dependency.VersionConstraint)
-			continue
+		constraint := dependency.VersionConstraint
+		if dependency.PackageType == "pypi" && dependency.Relationship == RelationshipDirect {
+			if strings.TrimSpace(constraint) == "*" {
+				dependency.VERS = "vers:pypi/*"
+				continue
+			}
+			if isPoetryDeclarationGroup(dependency.SourceGroup) {
+				constraint, _ = parsePoetryConstraint(constraint)
+			}
 		}
-		dependency.VERS = dependencyVERS(dependency.PackageType, dependency.VersionConstraint)
+		dependency.VERS = dependencyVERS(dependency.PackageType, constraint)
 	}
 }
 

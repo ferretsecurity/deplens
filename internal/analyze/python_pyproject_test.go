@@ -1,8 +1,10 @@
 package analyze
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -125,5 +127,132 @@ func TestPythonPyprojectMalformedDynamic(t *testing.T) {
 				t.Fatalf("malformed dynamic declaration reported complete or lost static references: %+v", result)
 			}
 		})
+	}
+}
+
+func TestPyprojectRuntimeWithDependencies(t *testing.T) {
+	p, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p.Analyze("pyproject.toml", []byte(`[project]
+requires-python = ">=3.10,<3.14"
+dependencies = ["requests"]
+dynamic = ["optional-dependencies"]
+`))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	d := dependencyByName(t, got.Dependencies, "python")
+	if d.Scope != ScopeRuntime || d.SourceGroup != "project.requires-python" || d.Version != "" || d.VersionConstraint != ">=3.10,<3.14" {
+		t.Fatalf("%+v", d)
+	}
+	for _, value := range []string{"true", `"{{version}}"`, `"python==3"`} {
+		got, err = p.Analyze("pyproject.toml", []byte("[project]\nrequires-python="+value))
+		if err != nil || len(got.Dependencies) > 0 || len(got.Diagnostics) == 0 {
+			t.Fatalf("%+v %v", got, err)
+		}
+	}
+}
+
+func TestPoetryInterpreterRequirements(t *testing.T) {
+	p, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, value := range []string{"*", "^3.10,<3.13", ">=3.9,<3.9.7 || >3.9.7,<3.14"} {
+		got, err := p.Analyze("pyproject.toml", []byte("project.requires-python = '>=3.8'\ntool.poetry.dependencies.python = '"+value+"'"))
+		if err != nil || len(got.Dependencies) != 2 {
+			t.Fatal(value, got, err)
+		}
+		if got.Dependencies[0].SourceGroup != "project.requires-python" || got.Dependencies[1].Raw != value || got.Dependencies[1].VersionConstraint != value {
+			t.Fatal(got)
+		}
+	}
+	for _, value := range []string{"true", "'{{version}}'", "'3.10 ||'", "{version='3.9'}"} {
+		got, err := p.Analyze("pyproject.toml", []byte("[tool.poetry.dependencies]\nrequests='^2'\npython="+value))
+		if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "requests" || len(got.Diagnostics) == 0 {
+			t.Fatal(value, got, err)
+		}
+	}
+}
+
+func TestPyprojectRequiresPythonVersionSpecifiers(t *testing.T) {
+	parser, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, constraint := range []string{
+		">=3.10,<3.14", "~=3.10", "~=3.10.0rc1", ">=3.14.0.dev1",
+		"==3.10.*", "!=3.11.*", "==1!3.10.*", "~=1!3.10",
+		"==3.10+vendor.1", "!=3.10+vendor.1", "===legacy",
+		" >= 3.10 , < 4 ",
+	} {
+		t.Run(constraint, func(t *testing.T) {
+			result, err := parser.Analyze("pyproject.toml", []byte("[project]\nrequires-python = '"+constraint+"'\n"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(result.Dependencies) != 1 || len(result.Diagnostics) != 0 {
+				t.Fatalf("valid specifier rejected: %+v", result)
+			}
+			dependency := result.Dependencies[0]
+			if dependency.Name != "python" || dependency.Scope != ScopeRuntime || dependency.SourceGroup != "project.requires-python" || dependency.VersionConstraint != strings.TrimSpace(constraint) {
+				t.Fatalf("unexpected interpreter requirement: %+v", dependency)
+			}
+		})
+	}
+	for _, constraint := range []string{
+		">=banana", "~=3", ">=3.10.*", "~=3.10.*", "==3.10rc1.*",
+		"!=3.10.dev1.*", ">=3.10+vendor.1", "~=3.10+vendor.1",
+		"~=3rc1.post1", ">=3.10,banana", ">=3.10; python_version < 4", "",
+	} {
+		for _, hasDependency := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/with_dependency=%t", constraint, hasDependency), func(t *testing.T) {
+				manifest := "[project]\nrequires-python = '" + constraint + "'\n"
+				want := SourceAnalysis{Presence: PresenceUnknown, Extraction: ExtractionFailed}
+				if hasDependency {
+					manifest += "dependencies = ['requests']\n"
+					want = SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}
+				}
+				result, err := parser.Analyze("pyproject.toml", []byte(manifest))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if result.Analysis != want || len(result.Diagnostics) == 0 {
+					t.Fatalf("invalid specifier reported complete: %+v", result)
+				}
+				for _, dependency := range result.Dependencies {
+					if dependency.Name != "requests" {
+						t.Fatalf("invalid interpreter requirement extracted: %+v", dependency)
+					}
+				}
+				if hasDependency && len(result.Dependencies) != 1 {
+					t.Fatalf("valid dependency lost: %+v", result)
+				}
+			})
+		}
+	}
+}
+
+func TestPyprojectDevelopmentRequirements(t *testing.T) {
+	parser, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := parser.Analyze("pyproject.toml", []byte(`
+[tool.uv]
+dev-dependencies = ["pytest>=8", 1, "{env:UNKNOWN}"]
+[tool.hatch.envs.test]
+dependencies = "bad"
+scripts = ["ignore"]
+[tool.other]
+dependencies = ["unrelated"]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis.Extraction != ExtractionPartial || !slices.Equal(dependencyNames(result.Dependencies), []string{"pytest>=8"}) {
+		t.Fatalf("unexpected result: %+v", result)
 	}
 }

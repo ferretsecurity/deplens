@@ -427,20 +427,44 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 			unresolved = append(unresolved, "install_requires or extras_require may be supplied by unsupported **kwargs")
 		}
 	}
+	setup := m.module == "setuptools" && m.function == "setup"
 	var bindings *pythonCollectionBindings
+	getBindings := func() *pythonCollectionBindings {
+		if bindings == nil {
+			extrasName := ""
+			if setup {
+				extrasName, _ = pythonKeywordArgumentValue(args, "extras_require")
+			}
+			bindings = readPythonCollectionBindings(source, start, extrasName, setup)
+		}
+		return bindings
+	}
 	resolve := func(value string) string {
 		name := strings.TrimSpace(value)
 		if !pythonIdentifierRegexp.MatchString(name) {
 			return value
 		}
-		if bindings == nil {
-			extrasName := ""
-			if m.module == "setuptools" && m.function == "setup" {
-				extrasName, _ = pythonKeywordArgumentValue(args, "extras_require")
+		return getBindings().resolve(name)
+	}
+	readSequence := func(value string) ([]string, bool) {
+		expr := strings.TrimSpace(value)
+		if tail, ok := strings.CutPrefix(expr, "list"); setup && ok {
+			tail = strings.TrimSpace(tail)
+			if strings.HasPrefix(tail, "(") && strings.HasSuffix(tail, ")") {
+				return getBindings().listItems(tail[1 : len(tail)-1])
 			}
-			bindings = readPythonCollectionBindings(source, start, extrasName)
 		}
-		return bindings.resolve(name)
+		if setup && strings.HasPrefix(expr, "(") {
+			if end, ok := pythonMatchingDelimiter(expr, 0, '(', ')'); !ok || end != len(expr)-1 {
+				return nil, false
+			}
+			inner := expr[1 : len(expr)-1]
+			if strings.TrimSpace(inner) == "" || topLevelRuneIndex(inner, ',') >= 0 {
+				return pythonStringListLiteral("[" + inner + "]")
+			}
+			return nil, false
+		}
+		return pythonStringListLiteral(expr)
 	}
 	seen := make(map[string]struct{})
 	for _, extract := range m.extract {
@@ -453,17 +477,27 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 		var complete bool
 		switch extract.literal {
 		case pythonLiteralStringList:
-			extracted, complete = pythonStringListLiteral(resolve(value))
+			extracted, complete = readSequence(resolve(value))
 		case pythonLiteralDictStringList:
 			readValue := pythonStringListLiteral
-			if m.module == "setuptools" && m.function == "setup" && extract.keyword == "extras_require" {
-				readValue = pythonExtraRequirements
+			if setup && extract.keyword == "extras_require" {
+				inline := !pythonIdentifierRegexp.MatchString(value)
+				readValue = func(value string) ([]string, bool) {
+					// A stored dictionary may have captured an earlier binding.
+					if tail, ok := strings.CutPrefix(strings.TrimSpace(value), "list"); !inline && ok && strings.HasPrefix(strings.TrimSpace(tail), "(") {
+						return nil, false
+					}
+					if _, ok := pythonDependencyStringLiteral(value); ok {
+						return pythonExtraRequirements(value)
+					}
+					return readSequence(value)
+				}
 				if pythonIdentifierRegexp.MatchString(value) && resolve(value) == "" && bindings.updatedExtrasOK {
 					extracted, complete = bindings.updatedExtras, true
 					break
 				}
 				if tail, ok := strings.CutPrefix(value, "dict"); ok && strings.HasPrefix(strings.TrimSpace(tail), "(") {
-					extracted, complete = pythonDictCallExtras([]byte(source), start, resolve)
+					extracted, complete = pythonDictCallExtras([]byte(source), start, resolve, readValue)
 					break
 				}
 			}

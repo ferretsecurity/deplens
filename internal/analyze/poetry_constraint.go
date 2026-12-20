@@ -59,11 +59,3 @@ func validPoetryConstraintClause(operator, version string) bool {
 	}
 	return vers.ValidWithScheme(version, "pypi") || (version == "dev" && !strings.ContainsAny(operator, "^~"))
 }
-
-func poetryDependencyVERS(constraint string) string {
-	if strings.TrimSpace(constraint) == "*" {
-		return "vers:pypi/*"
-	}
-	pypiConstraint, _ := parsePoetryConstraint(constraint)
-	return dependencyVERS("pypi", pypiConstraint)
-}

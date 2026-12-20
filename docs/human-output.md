@@ -20,8 +20,8 @@ Dockerfile [deployment-definition · 1 dependency]
     - python@3.12
 
 requirements.txt [requirements · 2 dependencies · partial]
-  - requests==2.31.0
-  - flask>=3.0
+  - requests ==2.31.0
+  - flask >=3.0
   warning [included-requirement-unreadable]: could not read included requirements file "missing.txt": open /work/example/missing.txt: no such file or directory
 
 web/package.json [manifest · 2 dependencies]
@@ -72,10 +72,14 @@ deplens writes each dependency in the first form that fits:
 | A Docker image pinned by digest | Image name, optional tag, and full digest | `example/tools:3@sha256:0123…` (shortened) |
 | Other Maven dependencies and direct npm dependencies | The text from the file | `react@^18.2.0` |
 | Has a name and an exact version | `<name>@<version>` | `python@3.12` |
+| A PyPI package with a name and a constraint | `<name> <constraint>` | `pytest >=8` |
+| A Python selector from `.python-version` | `python@<selector>` | `python@3.13t` |
 | Has a name and the original reference ends in `@<constraint>` | `<name>@<constraint>` | `actions/setup-node@v4` |
-| Has a name and a version constraint | `<name><constraint>` | `flask>=3.0` |
+| Has a name and a version constraint | `<name><constraint>` | `python>=3.12` |
 | Has only a name | `<name>` | `requests` |
 | Has no name | The text from the file | |
+
+Use `--json` to see extras, markers, and source details for named PyPI packages.
 
 ## Check results
 

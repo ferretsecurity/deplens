@@ -22,7 +22,7 @@ Every other type in the Analyzer column of [Dependency coverage](dependency-cove
 | [`toml`](#toml) | One or more of `queries`, `table-queries`, `exists-any`, and `table-exists-any`. Optional `exclude-keys`. | Dependency references from `queries` and `table-queries`. Presence only from the other keys. |
 | [`json`](#json) | `exists-any` | Presence only |
 | [`xml`](#xml) | `exists-any` | Presence only |
-| [`html`](#html) | `external_scripts: true` | Script URLs as dependency references |
+| [`html`](#html) | `external_scripts: true` | Script URLs and cdnjs stylesheets |
 | [`ini`](#ini) | `queries` | Dependency references |
 | [`banner-regex`](#banner-regex) | `pattern` | One dependency reference at most |
 | [`py-requirements`](#py-requirements) | `require-compiled-lock: true` | Dependency references, only from files that look like a compiled requirements lock |
@@ -245,7 +245,14 @@ modules.xml [manifest · references present, not extracted]
 - The URLs in the `imports` of a `<script type="importmap">` element.
 - The URLs in `import ... from "https://..."` statements of inline scripts.
 
-If the file has no such URL, the analyzer does not recognize the file.
+The analyzer also reads cdnjs stylesheet links.
+For scripts and stylesheets under `cdnjs.cloudflare.com/ajax/libs/<name>/<version>/`, it reports the library name and version.
+The analyzer accepts cdnjs URLs that start with `//` in `src` and `href`.
+It keeps the full URL in `raw` and `attributes.source_url` and sets `source_group` to `cdnjs`.
+
+The analyzer reads assets inside Internet Explorer conditional comments such as `<!--[if lt IE 9]>...<![endif]-->`.
+It skips ordinary comments.
+If the file has no matching URL, the analyzer does not recognize the file.
 The built-in `html-external-scripts` detector already reads `.html`, `.htm`, `.xhtml`, `.tmpl`, `.gohtml`, `.mustache`, `.hbs`, and `.njk` files.
 
 Rule:
