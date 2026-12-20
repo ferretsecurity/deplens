@@ -1,0 +1,2 @@
+load("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
+git_repository(name = "lib", remote = "https://github.com/example/lib.git", tag = "v1.2")
