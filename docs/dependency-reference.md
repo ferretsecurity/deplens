@@ -248,6 +248,18 @@ For GitHub archives in `http_archive`, deplens records the repository as `owner/
 In macros, the file must load `http_archive` by name from `@bazel_tools//tools/build_defs/repo:http.bzl`.
 deplens reports declarations even when the macro never runs.
 
+### .NET tools and SDKs
+
+deplens reports three-part versions, including prerelease suffixes, in `version_constraint`.
+The `source_group` field identifies the declaration.
+
+| `source_group` | Dependency | `scope` |
+| --- | --- | --- |
+| `sdk.version` | The .NET SDK as `dotnet-sdk` with package type `generic`. | `build` |
+| `msbuild-sdks` | A NuGet SDK constraint with `relationship: "inconclusive"`. | `build` |
+| `Project.Sdk`, `Sdk`, `Import.Sdk`, `DotNetCliToolReference` | A direct NuGet dependency. `attributes.condition` records the build condition when present. | `build` |
+| `tools` | The NuGet package name from `dotnet-tools.json`. | `development` |
+
 ### JavaScript replacements
 
 For [JavaScript replacements](formats/javascript.md#overrides), `selector` keeps the original selector when it differs from the package name.
