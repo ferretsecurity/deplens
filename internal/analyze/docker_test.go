@@ -17,7 +17,12 @@ func TestDockerfileBasenames(t *testing.T) {
 		{"api.build.dOcKeRfIlE", true},
 		{"Containerfile", true},
 		{"containerFILE.dev", true},
-		{"api.Containerfile", false},
+		{"api.Containerfile", true},
+		{"ci.containerfile", true},
+		{"DockerfileBackendTests", true},
+		{"Dockerfile2.alpine", true},
+		{"Containerfile1", true},
+		{"DockerfileBackend.dockerignore", false},
 		{"Dockerfile-dev", true},
 		{"Dockerfile_build", true},
 		{"Containerfile_test", true},
@@ -146,6 +151,81 @@ services:
 	}
 }
 
+func TestDockerfileInstructionCheckDirectives(t *testing.T) {
+	got, err := (dockerfileParser{}).Analyze("Dockerfile", []byte(`FROM alpine:3.20 AS build
+# check=skip=all
+RUN echo ok
+# check=skip=all
+FROM busybox:1.36
+# check=skip=all
+COPY --from=build /etc/os-release /etc/os-release
+`))
+	if err != nil || len(got.Dependencies) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if dependencyByName(t, got.Dependencies, "busybox").Version != "1.36" {
+		t.Fatal(got.Dependencies)
+	}
+}
+
+func TestScanDockerfileNamedGoTest(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "dockerfile_parser_test.go"), "package dockerfile\nconst example = `\nFROM ignored:1\n`\n")
+	mustWriteFile(t, filepath.Join(root, "Dockerfile.go"), "FROM golang:1.25\n")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 || result.Sources[0].Path != "Dockerfile.go" {
+		t.Fatalf("%+v", result.Sources)
+	}
+}
+
+func TestDockerfileFrontendDirectivePosition(t *testing.T) {
+	got, err := (dockerfileParser{}).Analyze("Dockerfile", []byte("FROM alpine\n# syntax=wrong:1\n"))
+	if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "alpine" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	got, err = (dockerfileParser{}).Analyze("Dockerfile", []byte("# syntax=$FRONTEND\nFROM alpine\n"))
+	if err != nil || len(got.Dependencies) != 1 || got.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+func TestDockerfileFrontendSurvivesParseError(t *testing.T) {
+	for _, body := range []string{"FROM alpine\nFROM invalid extra", "FROM scratch\nRUN echo \\", "FROM alpine\nRUN <<EOF\nmissing"} {
+		got, err := (dockerfileParser{}).Analyze("Dockerfile", []byte("# syntax=docker/dockerfile:1\n"+body))
+		if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) != 1 || len(got.Dependencies) != 1 || got.Dependencies[0].SourceGroup != "syntax" {
+			t.Errorf("%q: %+v %v", body, got, err)
+		}
+	}
+	for _, prefix := range []string{"", "# syntax=$FRONTEND\n", "FROM alpine\n# syntax=docker/dockerfile:1\n"} {
+		got, err := (dockerfileParser{}).Analyze("Dockerfile", []byte(prefix+"FROM invalid extra"))
+		if err == nil || len(got.Dependencies) != 0 {
+			t.Errorf("%q: %+v %v", prefix, got, err)
+		}
+	}
+}
+
+func TestDockerfileVariantsRequireStage(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	for name, text := range map[string]string{
+		"DockerfileBuilder.cs": "namespace Example;\nFROM ubuntu:24.04\n",
+		"DockerfileStage.py":   "from os import path\n",
+		"Dockerfile21.ftl":     "<#-- template -->\nFROM alpine\n",
+		"ci.Containerfile":     "# syntax=docker/dockerfile:1\nARG BASE=alpine\n",
+		"DockerfileTest":       "RUN apt-get install fake\nFROM alpine\n",
+		"DockerfileCode":       "example " + `\` + "\n",
+		"Containerfile2":       "# only comments\n",
+	} {
+		path := filepath.Join(t.TempDir(), name)
+		mustWriteFile(t, path, text)
+		if source, found, err := rules.AnalyzeDependencySource(path, name); err != nil || found {
+			t.Errorf("%s: %+v %v", name, source, err)
+		}
+	}
+}
+
 func TestComposeRejectsUnresolvedDefaults(t *testing.T) {
 	for _, raw := range []string{`$IMAGE`, `${IMAGE}`, `${IMAGE:-}`, `${IMAGE:-app:$VERSION}`, `${IMAGE:-app}:1`, `${IMAGE:+app}`, `${IMAGE:?app}`, `${IMAGE:-app@sha256:abcd}`, `$${IMAGE:-foo}`, `${IMAGE:-${ALT:-foo}}`, `${IMAGE:-bad name}`} {
 		if _, ok := composeDefaultDependency(raw); ok {
@@ -266,10 +346,14 @@ func TestDockerfileFrontendFlagsPreserveBaseImage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Dependencies) != 1 {
+	if len(result.Dependencies) != 2 {
 		t.Fatalf("unexpected dependencies: %+v", result.Dependencies)
 	}
-	image := result.Dependencies[0]
+	frontend := dependencyByName(t, result.Dependencies, "docker/dockerfile")
+	if frontend.Version != "1-labs" || frontend.Scope != ScopeBuild || frontend.SourceGroup != "syntax" {
+		t.Fatalf("%+v", frontend)
+	}
+	image := dependencyByName(t, result.Dependencies, "alpine")
 	if image.Raw != "alpine:3.20" || image.Scope != ScopeRuntime || image.Attributes["platform"] != "linux/amd64" {
 		t.Fatalf("unexpected final image: %+v", image)
 	}

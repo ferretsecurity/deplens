@@ -182,6 +182,14 @@ A missing `relationship` means that deplens did not classify the dependency.
 `source_group` keeps the original group.
 When a file has more detailed scopes, deplens uses the closest value, and can keep the detail in `source_group` or `attributes`.
 
+In Dockerfiles, deplens reports the image in a literal `# syntax=` directive with `scope` set to `build` and `source_group` set to `syntax`.
+If an instruction fails to parse, deplens keeps the frontend image and marks extraction as `partial`.
+
+For `RUN` instructions, deplens reads package installs after plain `sudo`, `env`, `eatmydata`, and `chronic`.
+It accepts literal assignments after `env` and grouped Bash and ash options such as `-euo pipefail -c`.
+For `apt install jq=$V`, deplens keeps `jq=$V` in `raw` and reports `jq` without a version.
+For `apt install 'curl=7.*'`, it records `=7.*` in `version_constraint`.
+
 ## Attributes
 
 `attributes` holds facts that not all ecosystems share.

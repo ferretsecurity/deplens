@@ -32,6 +32,9 @@ To check your repository:
 If your file is not in the output, no detector matches it, or no detector recognizes its content.
 To see which file names or paths a detector matches, read its `filename-regex` or `path-glob` in [`default_rules.yaml`](../internal/analyze/default_rules.yaml).
 
+For names such as `DockerfileBuilder`, `Containerfile2`, and `ci.Containerfile`, deplens requires a build stage that starts with `FROM`.
+It skips matching Go files that declare a package, even when they contain Dockerfile examples.
+
 ## Files that deplens does not read
 
 deplens skips these folders at any depth below the scan root: `.git`, `node_modules`, `.venv`, `venv`, `vendor`, `.tox`, `.mypy_cache`, and `.pytest_cache`.

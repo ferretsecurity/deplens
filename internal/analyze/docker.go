@@ -3,6 +3,8 @@ package analyze
 import (
 	"bytes"
 	"fmt"
+	goparser "go/parser"
+	"go/token"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -11,12 +13,19 @@ import (
 
 	"github.com/distribution/reference"
 	"github.com/moby/buildkit/frontend/dockerfile/instructions"
+	"github.com/moby/buildkit/frontend/dockerfile/linter"
 	"github.com/moby/buildkit/frontend/dockerfile/parser"
 	"go.yaml.in/yaml/v4"
 )
 
 type dockerfileParser struct{}
 type dockerComposeParser struct{ requireServiceImage bool }
+
+// Attached suffixes also match names like DockerfileBuilderTests.cs.
+// Require a parsed build stage for these names and for *.Containerfile.
+var dockerfileVariant = regexp.MustCompile(`^(?:Dockerfile|Containerfile)[A-Z0-9]|(?i:\.containerfile)$`)
+
+var standardDockerfileName = regexp.MustCompile(`(?i)^((Dockerfile|Containerfile)([._-].+)?|.+\.Dockerfile)$`)
 
 var dockerVariable = regexp.MustCompile(`\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))`)
 
@@ -29,15 +38,29 @@ func newDockerComposeParser(config dockerComposeMatcherConfig) (sourceAnalyzer, 
 }
 
 func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	// Files such as dockerfile_parser_test.go can contain embedded Dockerfile examples.
+	if filepath.Ext(path) == ".go" {
+		if _, err := goparser.ParseFile(token.NewFileSet(), path, content, goparser.PackageClauseOnly); err == nil {
+			return sourceAnalyzerResult{}, nil
+		}
+	}
+	base := filepath.Base(path)
+	requireStage := dockerfileVariant.MatchString(base) && !standardDockerfileName.MatchString(base)
 	tree, err := parser.Parse(bytes.NewReader(content))
 	if err != nil {
+		if requireStage {
+			return sourceAnalyzerResult{}, nil
+		}
 		if err.Error() == "file with no instructions" && len(lastDockerfileLine(content)) == 0 {
 			return semanticAnalyzerResult(nil, nil), nil
 		}
-		return sourceAnalyzerResult{}, fmt.Errorf("parse Dockerfile %q: %w", path, err)
+		return dockerfileParseFailure(content, fmt.Errorf("parse Dockerfile %q: %w", path, err))
 	}
 	if dockerfileHasTrailingContinuation(tree, content) {
-		return sourceAnalyzerResult{}, fmt.Errorf("parse Dockerfile %q: unterminated line continuation", path)
+		if requireStage {
+			return sourceAnalyzerResult{}, nil
+		}
+		return dockerfileParseFailure(content, fmt.Errorf("parse Dockerfile %q: unterminated line continuation", path))
 	}
 
 	args := make(map[string]string)
@@ -51,10 +74,16 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	stageShells := make(map[string]bool)
 	incomplete := make([]string, 0)
 	finalImageIndex := -1
+	// BuildKit merges per-instruction check directives into this configuration.
+	lint := linter.New(&linter.Config{})
 
 	for _, node := range tree.AST.Children {
 		var imageFlag string
-		switch strings.ToUpper(node.Value) {
+		command := strings.ToUpper(node.Value)
+		if requireStage && command != "ARG" && command != "FROM" {
+			return sourceAnalyzerResult{}, nil
+		}
+		switch command {
 		case "FROM":
 			imageFlag = "--platform="
 		case "COPY":
@@ -72,7 +101,7 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			}
 			runNode := *node
 			runNode.Flags = nil
-			instruction, err := instructions.ParseInstruction(&runNode)
+			instruction, err := instructions.ParseInstructionWithLinter(&runNode, lint)
 			if err != nil {
 				incomplete = append(incomplete, fmt.Sprintf("Dockerfile RUN line %d: %v", node.StartLine, err))
 				continue
@@ -96,9 +125,12 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				imageNode.Flags = append(imageNode.Flags, flag)
 			}
 		}
-		instruction, err := instructions.ParseInstruction(&imageNode)
+		instruction, err := instructions.ParseInstructionWithLinter(&imageNode, lint)
 		if err != nil {
-			return sourceAnalyzerResult{}, fmt.Errorf("parse Dockerfile %q line %d: %w", path, node.StartLine, err)
+			if requireStage {
+				return sourceAnalyzerResult{}, nil
+			}
+			return dockerfileParseFailure(content, fmt.Errorf("parse Dockerfile %q line %d: %w", path, node.StartLine, err))
 		}
 		switch cmd := instruction.(type) {
 		case *instructions.ArgCommand:
@@ -108,6 +140,7 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				}
 			}
 		case *instructions.Stage:
+			requireStage = false
 			rawImage, platform, stage := cmd.BaseName, cmd.Platform, ""
 			if cmd.Name != "" {
 				stage = node.Next.Next.Next.Value
@@ -190,6 +223,9 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 		}
 	}
 
+	if requireStage {
+		return sourceAnalyzerResult{}, nil
+	}
 	if finalImageIndex >= 0 {
 		images[finalImageIndex].Scope = ScopeRuntime
 	}
@@ -201,9 +237,39 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	for _, dependency := range copyImages {
 		dependencies = appendOrMergeDockerDependency(dependencies, indexByRaw, dependency)
 	}
+	if frontend, warning := dockerfileFrontend(content); frontend != nil {
+		dependencies = append(dependencies, *frontend)
+	} else if warning != "" {
+		incomplete = append(incomplete, warning)
+	}
 	dependencies = append(dependencies, runPackages...)
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
+}
+
+func dockerfileFrontend(content []byte) (*DependencyReference, string) {
+	frontend, _, _, found := parser.ParseDirective("syntax", content)
+	if !found {
+		return nil, ""
+	}
+	dep, ok := dockerImageDependency(frontend)
+	if _, err := reference.Parse(frontend); err != nil || !ok {
+		return nil, "Dockerfile syntax directive is not a literal image"
+	}
+	dep.SourceGroup = "syntax"
+	dep.Relationship = RelationshipDirect
+	dep.Scope = ScopeBuild
+	return &dep, ""
+}
+
+// The frontend is selected before parsing the build instructions. A broken
+// instruction makes stage resolution unreliable but leaves this choice intact.
+func dockerfileParseFailure(content []byte, err error) (sourceAnalyzerResult, error) {
+	frontend, _ := dockerfileFrontend(content)
+	if frontend == nil {
+		return sourceAnalyzerResult{}, err
+	}
+	return semanticAnalyzerResult([]DependencyReference{*frontend}, []string{err.Error()}), nil
 }
 
 // BuildKit accepts an unfinished continuation at EOF. Keep reporting it as a
