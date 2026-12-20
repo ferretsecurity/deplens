@@ -1,0 +1,7 @@
+name: pets
+runtime: yaml
+resources:
+  pet:
+    type: random:RandomPet
+    options:
+      version: 4.12.0

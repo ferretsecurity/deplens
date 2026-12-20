@@ -251,6 +251,16 @@ The tag goes in `version` and the digest goes in `attributes.digest`.
 For [Skaffold inputs](formats/containers-and-ci.md#skaffold-images), `origin_kind` is `workspace` when the image matches a local build artifact.
 The `scope` distinguishes build, test, and runtime uses of the same image.
 
+## Pulumi projects
+
+For inline YAML resources, `pulumi-project` reports the provider package in `name` and the resource type in `raw`.
+For example, a resource named `pet` with type `random:RandomPet` has `name` set to `random` and `source_group` set to `resources.pet`.
+For an explicit provider such as `pulumi:providers:aws`, the package is `aws`.
+Only a literal string in `options.version` supplies `version`.
+
+Deplens identifies projects that use other runtimes without running their code.
+It skips separate package declarations, plugins, and function calls.
+
 ## Use the fields
 
 - The `schema_version` of the JSON document applies to the dependency object.

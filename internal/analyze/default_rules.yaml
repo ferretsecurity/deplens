@@ -1081,6 +1081,13 @@ rules:
     analyzer:
       type: docker-compose
       require-service-image: true
+  - id: pulumi-project
+    package-type: generic
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '^Pulumi\.ya?ml$'
+    analyzer:
+      type: pulumi-project
   - id: skaffold-images
     package-type: docker
     form: deployment-definition

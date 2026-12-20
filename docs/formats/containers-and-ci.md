@@ -9,6 +9,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`, and their variants | `docker-compose` | The image of each service. See [Docker Compose](#docker-compose). |
 | Other YAML files directly inside a `compose` directory | `docker-compose-directory` | Images under `services` in files with Compose keys. |
 | Kubernetes YAML and JSON manifests | `kubernetes-images` | [Workload images](#kubernetes-workload-images) and their field paths. |
+| `Pulumi.yaml`, `Pulumi.yml` | `pulumi-project` | Project files with a name and runtime. For the YAML runtime, deplens reads [inline providers](../dependency-reference.md#pulumi-projects). |
 | Skaffold Config YAML | `skaffold-images` | [Build, test, and deployment inputs](#skaffold-images). |
 | `Chart.yaml` | `helm-chart` | Each chart dependency, with its version constraint. See [Helm](#helm). |
 | `Chart.lock` | `helm-chart-lock` | Each chart dependency, with its locked version. |
