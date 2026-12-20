@@ -263,6 +263,37 @@ The tag goes in `version` and the digest goes in `attributes.digest`.
 For [Skaffold inputs](formats/containers-and-ci.md#skaffold-images), `origin_kind` is `workspace` when the image matches a local build artifact.
 The `scope` distinguishes build, test, and runtime uses of the same image.
 
+## Dev Containers
+
+In `devcontainer.json` and `.devcontainer.json`, deplens reads the top-level `image` and enabled registry entries in `features`.
+It accepts comments and trailing commas.
+These direct development dependencies use package type `docker`.
+The tag appears in `version` and the digest in `attributes.digest`.
+Dynamic images and local feature paths produce diagnostics.
+
+For Node.js, Python, Go, and Ruby features under `ghcr.io/devcontainers/features/`, an explicit `version` can add a separate `generic` dependency.
+Its `version_constraint` holds a numeric version or `latest`. Node.js also accepts `lts`.
+The feature tag only sets the version of the feature itself.
+
+## Devbox
+
+In `devbox.json`, deplens reads direct development dependencies from the `packages` list or object.
+The list entry `python@3.12` and the object entry `"python": {"version": "3.12"}` both produce `python` with `version_constraint` set to `3.12`.
+An empty or omitted object version leaves the constraint unset.
+Literal `path:` and `github:` flake selectors keep the output fragment in `name`.
+The source before the fragment appears in `attributes.source_path` or `attributes.source_url`.
+deplens runs no flakes or shell hooks.
+
+## Podman Quadlet
+
+deplens reads the last `Image=` assignment in the matching `[Container]`, `[Image]`, or `[Volume]` section.
+Volumes require `Driver=image`. The section and field form the `source_group`, for example `Container.Image`.
+Tags appear in `version` and digests in `attributes.digest`.
+Dynamic and multiline images produce diagnostics.
+
+A local unit such as `cache.build` or `base.image` produces a generic runtime dependency with path origin and `attributes.source_path`.
+deplens does not follow the link or infer an image from it.
+
 ## Pulumi projects
 
 For inline YAML resources, `pulumi-project` reports the provider package in `name` and the resource type in `raw`.

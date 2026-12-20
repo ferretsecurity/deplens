@@ -200,6 +200,12 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newChefPolicyfileParser)
 	case "chef-policyfile-lock":
 		return decodeAndCreate(raw.Analyzer, newChefPolicyfileLockParser)
+	case "devcontainer":
+		return decodeAndCreate(raw.Analyzer, newDevContainerParser)
+	case "devbox":
+		return decodeAndCreate(raw.Analyzer, newDevboxParser)
+	case "quadlet":
+		return decodeAndCreate(raw.Analyzer, newQuadletParser)
 	case "dockerfile":
 		return decodeAndCreate(raw.Analyzer, newDockerfileParser)
 	case "docker-compose":

@@ -68,6 +68,10 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 		want       string
 	}{
 		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "features.ghcr.io/devcontainers/features/node:1.version", Raw: "22.10.0", Name: "node", VersionConstraint: "22.10.0"},
+			want:       "node@22.10.0",
+		},
+		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: ".node-version", Raw: "20", Name: "node", VersionConstraint: "20"},
 			want:       "node@20",
 		},
