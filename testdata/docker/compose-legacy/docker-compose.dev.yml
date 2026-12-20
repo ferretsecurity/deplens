@@ -1,0 +1,8 @@
+web:
+  build: .
+  dockerfile: Dockerfile.dev
+  links: [db]
+db:
+  image: postgres:16-alpine
+cache:
+  image: ${CACHE:-redis:7}

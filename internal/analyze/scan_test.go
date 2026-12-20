@@ -4219,6 +4219,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("snapcraft"),
 		DetectorID("docker-dockerfile"),
 		DetectorID("docker-compose"),
+		DetectorID("docker-compose-directory"),
 		DetectorID("skaffold-images"),
 		DetectorID("kubernetes-images"),
 		DetectorID("github-actions-action"),

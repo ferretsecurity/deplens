@@ -137,8 +137,20 @@ services:
 	if err != nil {
 		t.Fatalf("Analyze: %v", err)
 	}
-	if result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 2 || len(result.Diagnostics) != 1 {
+	if result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 3 || len(result.Diagnostics) != 1 {
 		t.Fatalf("unexpected result: %+v", result)
+	}
+	d := dependencyByName(t, result.Dependencies, "worker")
+	if d.Version != "" || d.VersionConstraint != "latest" || d.Relationship != RelationshipInconclusive || d.Attributes["variable"] != "WORKER_IMAGE" || d.Attributes["default_operator"] != ":-" {
+		t.Fatal(d)
+	}
+}
+
+func TestComposeRejectsUnresolvedDefaults(t *testing.T) {
+	for _, raw := range []string{`$IMAGE`, `${IMAGE}`, `${IMAGE:-}`, `${IMAGE:-app:$VERSION}`, `${IMAGE:-app}:1`, `${IMAGE:+app}`, `${IMAGE:?app}`, `${IMAGE:-app@sha256:abcd}`, `$${IMAGE:-foo}`, `${IMAGE:-${ALT:-foo}}`, `${IMAGE:-bad name}`} {
+		if _, ok := composeDefaultDependency(raw); ok {
+			t.Errorf("accepted %q", raw)
+		}
 	}
 }
 
@@ -260,5 +272,95 @@ func TestDockerfileFrontendFlagsPreserveBaseImage(t *testing.T) {
 	image := result.Dependencies[0]
 	if image.Raw != "alpine:3.20" || image.Scope != ScopeRuntime || image.Attributes["platform"] != "linux/amd64" {
 		t.Fatalf("unexpected final image: %+v", image)
+	}
+}
+
+func TestComposeVariantSelection(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	for _, tc := range []struct {
+		name, content string
+		want          bool
+	}{
+		{"docker-compose.dev.yml", "services: {db: {image: redis:7}}", true},
+		{"docker-compose3.yaml", "services: {db: {image: redis:7}}", true},
+		{"compose-v3.yaml", "services: {db: {image: redis:7}}", true},
+		{"compose_override.yml", "services: {db: {image: redis:7}}", true},
+		{"composer.yml", "services: {db: {image: redis:7}}", false},
+		{"compose.notes.yaml", "notes: hello", false},
+		{"compose.notes.yml", "services: [foo]", false},
+		{"compose.bad.yml", "bad: [", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), tc.name)
+			mustWriteFile(t, path, tc.content)
+			source, found, err := rules.AnalyzeDependencySource(path, tc.name)
+			if err != nil || found != tc.want {
+				t.Fatalf("found=%v err=%v", found, err)
+			}
+			if found && (source.Detector != "docker-compose" || len(source.Dependencies) != 1 || source.Dependencies[0].Version != "7") {
+				t.Fatalf("%+v", source)
+			}
+		})
+	}
+}
+
+func TestScanComposeDirectory(t *testing.T) {
+	root := t.TempDir()
+	const services = "services: {db: {image: redis:7}}\n"
+	for path, body := range map[string]string{
+		"templates/compose/db.yaml": "x-extra: true\n" + services,
+		"compose/sidecar.yml":       services,
+		"compose/compose.yml":       services,
+		"compose/nested/db.yml":     services,
+		"other/db.yaml":             services,
+		"compose/bad.yml":           "services: [",
+		"compose/empty.yml":         "services: {db: {port: 80}}",
+		"compose/config.yaml":       "unrelated: true\n" + services,
+		"compose/list.yml":          "services: [redis]",
+		"compose/readme.txt":        services,
+	} {
+		mustWriteFile(t, filepath.Join(root, path), body)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]DetectorID{"templates/compose/db.yaml": "docker-compose-directory", "compose/sidecar.yml": "docker-compose-directory", "compose/compose.yml": "docker-compose"}
+	for _, source := range result.Sources {
+		if source.Detector != want[source.Path] || len(source.Dependencies) != 1 {
+			t.Fatalf("%+v", source)
+		}
+		d := source.Dependencies[0]
+		if d.Name != "redis" || d.Version != "7" || d.SourceGroup != "services.db.image" {
+			t.Fatal(d)
+		}
+		delete(want, source.Path)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}
+
+func TestComposeTopLevelServiceContext(t *testing.T) {
+	for _, body := range []string{
+		"x-template: {image: wrong}",
+		"volumes: {image: wrong}",
+		"metadata: {title: unrelated}\napp: {image: wrong}",
+		"app: {image: wrong}\nversion: '3'",
+		"invalid name: {image: wrong}",
+		"app: {image: [wrong]}",
+		"redis: {image: redis, key: !!example 'text'}",
+		"cover: {image: logo.png, description: brochure}",
+		"app: {build: .}",
+		"services: {}\napp: {image: wrong}",
+	} {
+		got, err := (dockerComposeParser{}).Analyze("compose.dev.yaml", []byte(body))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Fatal(body, got, err)
+		}
+	}
+	got, err := (dockerComposeParser{requireServiceImage: true}).Analyze("compose/custom.yaml", []byte("app: {image: wrong}"))
+	if err != nil || len(got.Dependencies) != 0 {
+		t.Fatal(got, err)
 	}
 }
