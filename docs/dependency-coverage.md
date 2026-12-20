@@ -99,6 +99,7 @@ To report them, scan the Unity project folder itself.
 | `python-pipfile-lock` | `lockfile` | `resolution, integrity` | `pipfile-lock` | select, recognize, extract, normalize |
 | `python-pdm-lock` | `lockfile` | `resolution, integrity` | `pdm-lock` | select, recognize, extract, normalize |
 | `python-pylock` | `lockfile` | `resolution, integrity` | `pylock` | select, recognize, extract, normalize |
+| `python-pixi` | `manifest` | `declaration, constraint` | `pixi-manifest` | select, recognize, extract, normalize |
 | `python-pixi-lock` | `lockfile` | `resolution, integrity` | `pixi-lock` | select, recognize, extract selected PyPI artifacts (schema 7), normalize |
 | `python-conda-lock` | `lockfile` | `resolution, integrity` | `yaml` | select, recognize, assess-presence |
 | `python-conda-env-alt` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
@@ -250,6 +251,7 @@ To report them, scan the Unity project folder itself.
 | `terraform-lock` | `lockfile` | `resolution, integrity` | `terraform-lock` | select, recognize, extract, normalize, relate |
 | `unity-packages-manifest` | `manifest` | `declaration, constraint` | `json` | select, recognize, assess-presence |
 | `unity-packages-lock` | `lockfile` | `resolution, integrity` | none | select |
+| `home-assistant` | `manifest` | `declaration, constraint` | `home-assistant` | select, recognize, extract, normalize |
 | `snapcraft` | `build-definition` | `declaration, configuration` | `snapcraft` | select, recognize, extract, normalize, relate |
 | `devcontainer` | `tool-config` | `configuration, usage` | `devcontainer` | select, recognize, extract, normalize, relate |
 | `devbox` | `tool-config` | `configuration, constraint` | `devbox` | select, recognize, extract, normalize, relate |

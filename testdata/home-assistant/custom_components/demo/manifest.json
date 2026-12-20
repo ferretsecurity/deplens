@@ -1,0 +1,6 @@
+{
+  "domain": "demo",
+  "name": "Demo",
+  "dependencies": ["mqtt"],
+  "requirements": ["demo.client==1.2.3"]
+}
