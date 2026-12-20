@@ -434,3 +434,109 @@ func TestMavenPOMManagedVersionProfileBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestMavenParentBuildReference(t *testing.T) {
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(`<project>
+ <parent><groupId>example</groupId><artifactId>base</artifactId>
+ <version>${revision}</version><relativePath/></parent>
+ <properties><revision>3.1</revision></properties></project>`))
+	if err != nil || len(result.Dependencies) != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "example:base" || d.Raw != "example:base:${revision}" || d.VersionConstraint != "[3.1]" || d.SourceGroup != "parent" || d.Scope != ScopeBuild {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestMavenCompilerProcessorContexts(t *testing.T) {
+	const config = `<configuration><annotationProcessorPaths>
+ <processorPath><groupId>demo</groupId><artifactId>proc</artifactId><version>${v}</version><classifier>extra</classifier></processorPath>
+ <annotationProcessorPath><groupId>demo</groupId><artifactId>bare</artifactId></annotationProcessorPath>
+ <ignored><groupId>demo</groupId><artifactId>wrong</artifactId></ignored>
+ </annotationProcessorPaths></configuration>`
+	const compiler = "<artifactId>maven-compiler-plugin</artifactId>"
+	plugins := "<plugin>" + compiler + config + "</plugin><plugin><groupId>other</groupId>" + compiler + config + "</plugin><plugin><artifactId>other</artifactId>" + config + "</plugin>"
+	pom := `<project><properties><v>1</v></properties><profiles><profile><id>docs</id><properties><v>2</v></properties><build><pluginManagement><plugins>` + plugins + `</plugins></pluginManagement></build></profile></profiles><reporting><plugins><plugin>` + compiler + config + `</plugin></plugins></reporting></project>`
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+	if err != nil || len(result.Dependencies) != 6 {
+		t.Fatal(result, err)
+	}
+	got := map[string]string{}
+	for _, d := range result.Dependencies {
+		if !strings.HasPrefix(d.Name, "demo:") {
+			continue
+		}
+		if d.Relationship != RelationshipInconclusive || d.Scope != ScopeBuild || d.SourceGroup != "profiles.docs.build.pluginManagement.annotationProcessorPaths" || d.Attributes["conditional"] != "true" || d.Attributes["maven_plugin"] != "org.apache.maven.plugins:maven-compiler-plugin" {
+			t.Fatal(d)
+		}
+		if d.Name == "demo:proc" && d.Attributes["classifier"] != "extra" {
+			t.Fatal(d)
+		}
+		got[d.Name] = d.VersionConstraint
+	}
+	if !reflect.DeepEqual(got, map[string]string{"demo:proc": "[2]", "demo:bare": ""}) {
+		t.Fatal(got)
+	}
+}
+
+func TestMavenArtifactItemContexts(t *testing.T) {
+	const config = `<configuration><artifactItems>
+ <artifactItem><groupId>example</groupId><artifactId>tool</artifactId><version>${v}</version><type>zip</type><classifier>bin</classifier></artifactItem>
+ <artifactItem><groupId>example</groupId><artifactId>data</artifactId><destFileName>other.jar</destFileName></artifactItem>
+ </artifactItems></configuration>`
+	const plugin = "<artifactId>maven-dependency-plugin</artifactId>"
+	plugins := "<plugin>" + plugin + config + "</plugin><plugin><groupId>custom</groupId>" + plugin + config + "</plugin><plugin><artifactId>other</artifactId>" + config + "</plugin>"
+	pom := `<project><properties><v>1</v></properties><profiles><profile><id>docs</id><properties><v>2</v></properties><build><pluginManagement><plugins>` + plugins + `</plugins></pluginManagement></build></profile></profiles><reporting><plugins><plugin>` + plugin + config + `</plugin></plugins></reporting></project>`
+	result, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+	if err != nil || len(result.Dependencies) != 6 {
+		t.Fatal(result, err)
+	}
+	got := map[string]string{}
+	for _, d := range result.Dependencies {
+		if !strings.HasPrefix(d.Name, "example:") {
+			continue
+		}
+		if d.Relationship != RelationshipInconclusive || d.Scope != ScopeBuild || d.SourceGroup != "profiles.docs.build.pluginManagement.artifactItems" || d.Attributes["conditional"] != "true" || d.Attributes["maven_plugin"] != "org.apache.maven.plugins:maven-dependency-plugin" {
+			t.Fatal(d)
+		}
+		if d.Name == "example:tool" && (d.Attributes["classifier"] != "bin" || d.Attributes["type"] != "zip") {
+			t.Fatal(d)
+		}
+		got[d.Name] = d.VersionConstraint
+	}
+	if !reflect.DeepEqual(got, map[string]string{"example:tool": "[2]", "example:data": ""}) {
+		t.Fatal(got)
+	}
+}
+
+func TestMavenPluginConfigurationArtifacts(t *testing.T) {
+	const config = `<configuration>
+ <signature><groupId>org.example</groupId><artifactId>api</artifactId><version>${api.version}</version></signature>
+ <reportPlugins><plugin><groupId>org.example</groupId><artifactId>report</artifactId><version>2</version></plugin></reportPlugins>
+ </configuration>`
+	for _, tc := range []struct{ group, id, artifact, field, version string }{
+		{"org.codehaus.mojo", "animal-sniffer-maven-plugin", "org.example:api", "signature", "[1.0]"},
+		{"org.apache.maven.plugins", "maven-site-plugin", "org.example:report", "reportPlugins", "[2]"},
+		{"other", "animal-sniffer-maven-plugin", "", "", ""},
+		{"other", "maven-site-plugin", "", "", ""},
+	} {
+		for _, body := range []string{config, "<executions><execution>" + config + "</execution></executions>"} {
+			pom := "<project><properties><api.version>1.0</api.version></properties><build><plugins><plugin><groupId>" + tc.group + "</groupId><artifactId>" + tc.id + "</artifactId>" + body + "</plugin></plugins></build></project>"
+			got, err := (mavenPOMParser{}).Analyze("pom.xml", []byte(pom))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.artifact == "" {
+				if len(got.Dependencies) != 1 {
+					t.Fatal(got)
+				}
+				continue
+			}
+			d := dependencyByName(t, got.Dependencies, tc.artifact)
+			if len(got.Dependencies) != 2 || d.Attributes["maven_plugin"] != tc.group+":"+tc.id || d.SourceGroup != "build.plugins."+tc.field || d.VersionConstraint != tc.version || d.Scope != ScopeBuild {
+				t.Fatal(got)
+			}
+		}
+	}
+}

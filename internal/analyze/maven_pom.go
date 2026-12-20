@@ -64,7 +64,23 @@ type mavenCoordinate struct {
 	Version    string `xml:"version"`
 }
 
+type mavenProcessorPaths struct {
+	Paths                    []mavenDependency `xml:"path"`
+	ProcessorPaths           []mavenDependency `xml:"processorPath"`
+	AnnotationProcessorPaths []mavenDependency `xml:"annotationProcessorPath"`
+}
+
 type mavenBuildDeclaration struct {
+	Signatures             []mavenDependency     `xml:"configuration>signature"`
+	ExecutionSignatures    []mavenDependency     `xml:"executions>execution>configuration>signature"`
+	ReportPlugins          []mavenDependency     `xml:"configuration>reportPlugins>plugin"`
+	ExecutionReportPlugins []mavenDependency     `xml:"executions>execution>configuration>reportPlugins>plugin"`
+	Images                 []mavenBootImage      `xml:"configuration>image"`
+	ExecutionImages        []mavenBootImage      `xml:"executions>execution>configuration>image"`
+	ArtifactItems          []mavenDependency     `xml:"configuration>artifactItems>artifactItem"`
+	ExecutionArtifactItems []mavenDependency     `xml:"executions>execution>configuration>artifactItems>artifactItem"`
+	Processors             []mavenProcessorPaths `xml:"configuration>annotationProcessorPaths"`
+	ExecutionProcessors    []mavenProcessorPaths `xml:"executions>execution>configuration>annotationProcessorPaths"`
 	mavenCoordinate
 	Dependencies []mavenDependency `xml:"dependencies>dependency"`
 }
@@ -136,9 +152,14 @@ func (parser mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyze
 	management := append(inherited.management, mavenDependencySource{pom.DependencyManagement.Dependencies, pomPath + "#dependencyManagement"})
 	dependencies := make([]DependencyReference, 0, pom.referenceCount()+len(pom.BuildExtensions))
 	incomplete := make([]string, 0)
-	dependencies, incomplete = pom.appendReferences(dependencies, incomplete, "", properties, management)
+	projectDependencies := slices.Clone(inherited.dependencies)
+	for index := range projectDependencies {
+		projectDependencies[index].location += "#dependencies"
+	}
+	projectDependencies = append(projectDependencies, mavenDependencySource{pom.Dependencies, pomPath + "#dependencies"})
+	dependencies, incomplete = pom.appendReferences(dependencies, incomplete, "", properties, management, projectDependencies)
 	dependencies, incomplete = appendMavenInheritedDependencies(dependencies, incomplete, pom.Dependencies, inherited.dependencies, properties, management)
-	dependencies, incomplete = appendMavenBuildReferences(dependencies, incomplete, pom.BuildExtensions, "build.extensions", RelationshipDirect, "", false, properties)
+	dependencies, incomplete = appendMavenBuildReferences(dependencies, incomplete, pom.BuildExtensions, "build.extensions", RelationshipDirect, "", false, properties, mavenPluginVersions{})
 	for index, profile := range pom.Profiles {
 		if profile.referenceCount() == 0 {
 			continue
@@ -153,7 +174,8 @@ func (parser mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyze
 		start := len(dependencies)
 		profileProperties := mavenPOMProperties(pom.mavenPOMModel, inherited.properties, profile.Properties)
 		profileManagement := append(slices.Clone(management), mavenDependencySource{profile.DependencyManagement.Dependencies, pomPath + "#" + group + ".dependencyManagement"})
-		dependencies, incomplete = profile.appendReferences(dependencies, incomplete, group+".", profileProperties, profileManagement)
+		profileDependencies := append(slices.Clone(projectDependencies), mavenDependencySource{profile.Dependencies, pomPath + "#" + group + ".dependencies"})
+		dependencies, incomplete = profile.appendReferences(dependencies, incomplete, group+".", profileProperties, profileManagement, profileDependencies)
 		for index := start; index < len(dependencies); index++ {
 			dependency := &dependencies[index]
 			if dependency.Attributes == nil {
@@ -165,6 +187,11 @@ func (parser mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyze
 				dependency.Attributes["maven_activation"] = strings.TrimSpace(profile.Activation.InnerXML)
 			}
 		}
+	}
+	if pom.Parent != (mavenParent{}) {
+		dependencies, incomplete = appendMavenReference(dependencies, incomplete, pom.Parent.mavenCoordinate, DependencyReference{
+			SourceGroup: "parent", Relationship: RelationshipDirect, Scope: ScopeBuild,
+		}, properties)
 	}
 	hasLocalIncomplete := len(incomplete) > 0
 	if inherited.warning != "" {
@@ -181,15 +208,16 @@ func (declarations mavenDeclarations) referenceCount() int {
 	return len(declarations.Dependencies) + len(declarations.DependencyManagement.Dependencies) + len(declarations.BuildPlugins) + len(declarations.ManagedPlugins) + len(declarations.ReportingPlugins)
 }
 
-func (declarations mavenDeclarations) appendReferences(dependencies []DependencyReference, incomplete []string, prefix string, properties mavenInterpolationProperties, management []mavenDependencySource) ([]DependencyReference, []string) {
+func (declarations mavenDeclarations) appendReferences(dependencies []DependencyReference, incomplete []string, prefix string, properties mavenInterpolationProperties, management, projectDependencies []mavenDependencySource) ([]DependencyReference, []string) {
+	versions := mavenManagedVersions(management, properties)
+	pluginVersions := mavenPluginVersions{managed: versions, management: management, project: projectDependencies}
 	if len(declarations.Dependencies) > 0 {
-		versions := mavenManagedVersions(management, properties)
 		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, declarations.Dependencies, prefix+"dependencies", RelationshipDirect, "", properties, versions)
 	}
 	dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, declarations.DependencyManagement.Dependencies, prefix+"dependencyManagement", RelationshipInconclusive, "", properties, nil)
-	dependencies, incomplete = appendMavenBuildReferences(dependencies, incomplete, declarations.BuildPlugins, prefix+"build.plugins", RelationshipDirect, "org.apache.maven.plugins", true, properties)
-	dependencies, incomplete = appendMavenBuildReferences(dependencies, incomplete, declarations.ManagedPlugins, prefix+"build.pluginManagement", RelationshipInconclusive, "org.apache.maven.plugins", true, properties)
-	return appendMavenBuildReferences(dependencies, incomplete, declarations.ReportingPlugins, prefix+"reporting.plugins", RelationshipDirect, "org.apache.maven.plugins", false, properties)
+	dependencies, incomplete = appendMavenBuildReferences(dependencies, incomplete, declarations.BuildPlugins, prefix+"build.plugins", RelationshipDirect, "org.apache.maven.plugins", true, properties, pluginVersions)
+	dependencies, incomplete = appendMavenBuildReferences(dependencies, incomplete, declarations.ManagedPlugins, prefix+"build.pluginManagement", RelationshipInconclusive, "org.apache.maven.plugins", true, properties, pluginVersions)
+	return appendMavenBuildReferences(dependencies, incomplete, declarations.ReportingPlugins, prefix+"reporting.plugins", RelationshipDirect, "org.apache.maven.plugins", false, properties, pluginVersions)
 }
 
 type mavenInterpolationProperties map[string]mavenPropertyValue
@@ -255,6 +283,12 @@ type mavenManagedVersion struct {
 	location   string
 }
 
+type mavenPluginVersions struct {
+	managed    map[mavenDependencyKey]mavenManagedVersion
+	management []mavenDependencySource
+	project    []mavenDependencySource
+}
+
 func mavenManagedVersions(sources []mavenDependencySource, properties mavenInterpolationProperties) map[mavenDependencyKey]mavenManagedVersion {
 	versions := make(map[mavenDependencyKey]mavenManagedVersion)
 	for _, source := range sources {
@@ -272,6 +306,64 @@ func mavenManagedVersions(sources []mavenDependencySource, properties mavenInter
 		}
 	}
 	return versions
+}
+
+func mavenArtifactItemVersions(items []mavenDependency, properties mavenInterpolationProperties, versions mavenPluginVersions) map[mavenDependencyKey]mavenManagedVersion {
+	selected := make(map[mavenDependencyKey]mavenManagedVersion)
+	for _, item := range items {
+		if strings.TrimSpace(item.Version) != "" {
+			continue
+		}
+		key, ok := mavenDependencyIdentity(item, properties)
+		if !ok {
+			continue
+		}
+		// The dependency plugin tries exact project and management matches before
+		// repeating those searches using only groupId and artifactId.
+		for _, loose := range []bool{false, true} {
+			version, found := findMavenArtifactItemVersion(key, versions.project, properties, versions.managed, loose)
+			if !found {
+				version, found = findMavenArtifactItemVersion(key, versions.management, properties, nil, loose)
+			}
+			if found {
+				if version.constraint != "" {
+					selected[key] = version
+				}
+				break
+			}
+		}
+	}
+	return selected
+}
+
+func findMavenArtifactItemVersion(key mavenDependencyKey, sources []mavenDependencySource, properties mavenInterpolationProperties, managed map[mavenDependencyKey]mavenManagedVersion, loose bool) (mavenManagedVersion, bool) {
+	// Local and profile declarations precede inherited declarations. Within a
+	// declaration list Maven uses the first match, so never iterate a map.
+	for _, source := range slices.Backward(sources) {
+		for _, declaration := range source.dependencies {
+			candidate, ok := mavenDependencyIdentity(declaration, properties)
+			if !ok || candidate.group != key.group || candidate.artifact != key.artifact || (!loose && candidate != key) {
+				continue
+			}
+			scope, scopeOK := resolveMavenValue(declaration.Scope, properties)
+			if !scopeOK || scope == "import" {
+				continue
+			}
+			if strings.TrimSpace(declaration.Version) == "" {
+				if version, found := managed[candidate]; found {
+					return version, true
+				}
+				continue
+			}
+			version, versionOK := resolveMavenValue(declaration.Version, properties)
+			if !versionOK || version == "" {
+				// An explicit unresolved version must not silently select another declaration.
+				return mavenManagedVersion{}, true
+			}
+			return mavenManagedVersion{normalizeMavenManifestConstraint(version), source.location}, true
+		}
+	}
+	return mavenManagedVersion{}, false
 }
 
 func mavenDependencyIdentity(dependency mavenDependency, properties mavenInterpolationProperties) (mavenDependencyKey, bool) {
@@ -371,7 +463,7 @@ func appendMavenDependencies(dependencies []DependencyReference, incomplete []st
 	return dependencies, incomplete
 }
 
-func appendMavenBuildReferences(dependencies []DependencyReference, incomplete []string, values []mavenBuildDeclaration, group string, relationship Relationship, defaultGroup string, includeDependencies bool, properties mavenInterpolationProperties) ([]DependencyReference, []string) {
+func appendMavenBuildReferences(dependencies []DependencyReference, incomplete []string, values []mavenBuildDeclaration, group string, relationship Relationship, defaultGroup string, includeDependencies bool, properties mavenInterpolationProperties, versions mavenPluginVersions) ([]DependencyReference, []string) {
 	ordered := slices.Clone(values)
 	for index := range ordered {
 		if strings.TrimSpace(ordered[index].GroupID) == "" {
@@ -389,8 +481,34 @@ func appendMavenBuildReferences(dependencies []DependencyReference, incomplete [
 		}
 		start := len(dependencies)
 		dependencies, incomplete = appendMavenReference(dependencies, incomplete, value.mavenCoordinate, dependency, properties)
-		if includeDependencies && len(value.Dependencies) > 0 && len(dependencies) > start {
-			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, value.Dependencies, group+".dependencies", relationship, dependencies[start].Name, properties, nil)
+		if !includeDependencies || len(dependencies) == start {
+			continue
+		}
+		plugin := dependencies[start].Name
+		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, value.Dependencies, group+".dependencies", relationship, plugin, properties, nil)
+		switch plugin {
+		case "org.springframework.boot:spring-boot-maven-plugin":
+			for _, image := range slices.Concat(value.Images, value.ExecutionImages) {
+				dependencies, incomplete = appendMavenBootImage(dependencies, incomplete, image, group, relationship, plugin, properties)
+			}
+		case "org.apache.maven.plugins:maven-dependency-plugin":
+			items := slices.Concat(value.ArtifactItems, value.ExecutionArtifactItems)
+			if len(items) == 0 {
+				continue
+			}
+			artifactVersions := mavenArtifactItemVersions(items, properties, versions)
+			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, items, group+".artifactItems", relationship, plugin, properties, artifactVersions)
+		case "org.codehaus.mojo:animal-sniffer-maven-plugin":
+			signatures := slices.Concat(value.Signatures, value.ExecutionSignatures)
+			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, signatures, group+".signature", relationship, plugin, properties, nil)
+		case "org.apache.maven.plugins:maven-site-plugin":
+			reports := slices.Concat(value.ReportPlugins, value.ExecutionReportPlugins)
+			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, reports, group+".reportPlugins", relationship, plugin, properties, nil)
+		case "org.apache.maven.plugins:maven-compiler-plugin":
+			for _, paths := range slices.Concat(value.Processors, value.ExecutionProcessors) {
+				processors := slices.Concat(paths.Paths, paths.ProcessorPaths, paths.AnnotationProcessorPaths)
+				dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, processors, group+".annotationProcessorPaths", relationship, plugin, properties, versions.managed)
+			}
 		}
 	}
 	return dependencies, incomplete

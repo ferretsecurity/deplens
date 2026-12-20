@@ -1,0 +1,15 @@
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <properties><api.version>1.0</api.version></properties>
+  <build><plugins><plugin>
+    <groupId>org.codehaus.mojo</groupId>
+    <artifactId>animal-sniffer-maven-plugin</artifactId>
+    <configuration>
+      <signature>
+        <groupId>org.example</groupId>
+        <artifactId>api</artifactId>
+        <version>${api.version}</version>
+      </signature>
+    </configuration>
+  </plugin></plugins></build>
+</project>

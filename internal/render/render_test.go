@@ -199,6 +199,54 @@ docs = ["sphinx[docs]>=7; python_version >= '3.10'", "checkout @ git+https://exa
 	}
 }
 
+func TestDisplayMavenDependencyVersions(t *testing.T) {
+	for _, tc := range []struct {
+		name, raw, resolvedName, constraint, managedBy, want string
+	}{
+		{"property", "example:processor:${project.version}", "example:processor", "[1.0]", "", "example:processor:1.0"},
+		{"coordinate property", "${project.groupId}:lib:${lib.version}", "example:lib", "[2.0]", "", "example:lib:2.0"},
+		{"managed", "example:lib", "example:lib", "[2.0]", "pom.xml#dependencyManagement", "example:lib:2.0"},
+		{"managed without origin", "example:lib", "example:lib", "[2.0]", "", "example:lib:2.0"},
+		{"managed range", "example:lib", "example:lib", "[1,2)", "pom.xml#dependencyManagement", "example:lib:[1,2)"},
+		{"literal", "example:lib:1.0", "example:lib", "[1.0]", "", "example:lib:1.0"},
+		{"exact literal", "example:lib:[1.0]", "example:lib", "[1.0]", "", "example:lib:[1.0]"},
+		{"range", "example:lib:[1,2)", "example:lib", "[1,2)", "", "example:lib:[1,2)"},
+		{"unresolved version", "example:lib:${missing}", "example:lib", "${missing}", "", "example:lib:${missing}"},
+		{"unresolved coordinate", "${missing}:lib:1", "${missing}:lib", "[1]", "", "${missing}:lib:1"},
+		{"version absent", "example:lib", "example:lib", "", "", "example:lib"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dep := analyze.DependencyReference{
+				PackageType: "maven", Raw: tc.raw, Name: tc.resolvedName, VersionConstraint: tc.constraint,
+				Attributes: map[string]string{"maven_managed_by": tc.managedBy},
+			}
+			if got := displayDependency(dep); got != tc.want {
+				t.Errorf("displayDependency() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestDisplayDockerDependencyPins(t *testing.T) {
+	for _, tc := range []struct {
+		name, version, digest, want string
+	}{
+		{"redis", "7", "sha256:abc123", "redis:7@sha256:abc123"},
+		{"redis", "", "sha256:abc123", "redis@sha256:abc123"},
+		{"registry.example:5000/team/image", "7", "sha256:abc123", "registry.example:5000/team/image:7@sha256:abc123"},
+		{"redis", "7", "", "redis@7"},
+		{"redis", "", "", "redis"},
+	} {
+		dep := analyze.DependencyReference{
+			PackageType: "docker", Name: tc.name, Version: tc.version,
+			Attributes: map[string]string{"digest": tc.digest},
+		}
+		if got := displayDependency(dep); got != tc.want {
+			t.Errorf("displayDependency(%+v) = %q, want %q", dep, got, tc.want)
+		}
+	}
+}
+
 func TestHumanRendersConflictingLockfileEvidence(t *testing.T) {
 	result := analyze.ScanResult{
 		Root: "/tmp/project",

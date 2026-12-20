@@ -12,7 +12,14 @@ import (
 
 func displayDependency(d analyze.DependencyReference) string {
 	if d.PackageType == "maven" && d.Raw != "" {
-		return d.Raw
+		return displayMavenDependency(d)
+	}
+	if digest := d.Attributes["digest"]; d.PackageType == "docker" && d.Name != "" && digest != "" {
+		image := d.Name
+		if d.Version != "" {
+			image += ":" + d.Version
+		}
+		return image + "@" + digest
 	}
 	if d.PackageType == "npm" && d.Relationship == analyze.RelationshipDirect && d.Raw != "" {
 		return d.Raw
@@ -34,6 +41,25 @@ func displayDependency(d analyze.DependencyReference) string {
 		return d.Name
 	}
 	return d.Raw
+}
+
+func displayMavenDependency(d analyze.DependencyReference) string {
+	if d.Name == "" || strings.Contains(d.Name, "${") || strings.Contains(d.VersionConstraint, "${") {
+		return d.Raw
+	}
+	separators := strings.Count(d.Raw, ":")
+	managed := separators == 1 && d.VersionConstraint != ""
+	if separators == 0 || (!managed && !strings.Contains(d.Raw, "${")) {
+		return d.Raw
+	}
+	version := d.VersionConstraint
+	if strings.HasPrefix(version, "[") && strings.HasSuffix(version, "]") && !strings.Contains(version, ",") {
+		version = strings.TrimSuffix(strings.TrimPrefix(version, "["), "]")
+	}
+	if version == "" {
+		return d.Name
+	}
+	return d.Name + ":" + version
 }
 
 type HumanOptions struct {
