@@ -2,6 +2,8 @@ package analyze
 
 import (
 	"fmt"
+	"go/version"
+	"strings"
 
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
@@ -18,6 +20,11 @@ func newGoModMatcher(raw goModMatcherConfig) (sourceAnalyzer, error) {
 func (m goModMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	parsed, err := modfile.Parse(path, content, nil)
 	if err != nil {
+		if header := goModHeader(path, content); header != nil {
+			if deps := goBuildRequirements(header); len(deps) > 0 {
+				return semanticAnalyzerResult(deps, []string{fmt.Sprintf("partial go.mod extraction: %v", err)}), nil
+			}
+		}
 		return sourceAnalyzerResult{}, fmt.Errorf("parse go.mod file %q: %w", path, err)
 	}
 
@@ -42,11 +49,78 @@ func (m goModMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult
 		dependencies = append(dependencies, dep)
 	}
 
-	return sourceAnalyzerResult{
-		Dependencies: dependencies,
-		Analysis:     completeAnalysis(dependencies),
-		Recognized:   true,
-	}, nil
+	dependencies = append(dependencies, goBuildRequirements(parsed)...)
+	return semanticAnalyzerResult(dependencies, nil), nil
+}
+
+// A template module path or invalid requirement can invalidate the whole
+// file. Only trust literal directives in the header, never block contents.
+func goModHeader(path string, content []byte) *modfile.File {
+	var goLine, toolchainLine string
+	moduleSeen, body := false, false
+	for line := range strings.Lines(string(content)) {
+		line, _, _ = strings.Cut(line, "//")
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		if !moduleSeen {
+			if len(fields) != 2 || fields[0] != "module" || strings.ContainsAny(fields[1], "()`\"") {
+				return nil
+			}
+			moduleSeen = true
+			continue
+		}
+		var target *string
+		switch fields[0] {
+		case "module":
+			return nil
+		case "go":
+			target = &goLine
+		case "toolchain":
+			target = &toolchainLine
+		default:
+			body = true
+			continue
+		}
+		// Reject duplicate directives even if they occur after the header.
+		if *target != "" {
+			return nil
+		}
+		if !body {
+			if len(fields) != 2 {
+				return nil
+			}
+			*target = line
+		}
+	}
+	if goLine == "" && toolchainLine == "" {
+		return nil
+	}
+	parsed, err := modfile.Parse(path, []byte(goLine+"\n"+toolchainLine), nil)
+	if err != nil {
+		return nil
+	}
+	return parsed
+}
+
+func goBuildRequirements(parsed *modfile.File) []DependencyReference {
+	var dependencies []DependencyReference
+	if parsed.Go != nil {
+		dependencies = append(dependencies, DependencyReference{
+			PackageType: "generic", Name: "go", Raw: "go " + parsed.Go.Version,
+			SourceGroup: "go", VersionConstraint: ">= " + parsed.Go.Version,
+			Scope: ScopeBuild, Relationship: RelationshipDirect,
+		})
+	}
+	if tool := parsed.Toolchain; tool != nil && version.IsValid(tool.Name) {
+		dependencies = append(dependencies, DependencyReference{
+			PackageType: "generic", Name: "go", Raw: "toolchain " + tool.Name,
+			SourceGroup: "toolchain", Version: strings.TrimPrefix(tool.Name, "go"),
+			Scope: ScopeBuild, Relationship: RelationshipDirect,
+		})
+	}
+	return dependencies
 }
 
 type goReplacements map[module.Version]module.Version
