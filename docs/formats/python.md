@@ -9,7 +9,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `requirements/*.txt` | `python-requirements-dir` | Each requirement, as in a requirements file. |
 | `constraints.txt` | `python-constraints` | Each constraint, as in a requirements file. |
 | `.lock` files in pip format | `python-compiled-requirements-lock` | Each requirement, as in a requirements file. See [Compiled requirements locks](#compiled-requirements-locks). |
-| `pyproject.toml` | `python-pyproject` | Python runtime constraints, package dependencies, and development groups. See [pyproject.toml](#pyprojecttoml). |
+| `pyproject.toml` | `python-pyproject` | Python runtime constraints, package dependencies, development groups, and [Pixi manifests](#pixi-manifests) under `tool.pixi`. See [pyproject.toml](#pyprojecttoml). |
 | `setup.py` | `python-setup-py` | `install_requires` and `extras_require`. See [setup.py](#setuppy). |
 | `setup.cfg` | `python-setup-cfg` | `install_requires`, `setup_requires`, and extras. See [setup.cfg](#setupcfg). |
 | `.python-version` | `python-version` | Each numeric interpreter selector, such as `3.12.5` or `3.13t`, as a build constraint. |
@@ -19,6 +19,8 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `Pipfile.lock` | `python-pipfile-lock` | Each package in `default` and `develop`, with its version. |
 | `pdm.lock` | `python-pdm-lock` | Each package, with its version. |
 | `pylock.toml` and `pylock.<name>.toml` | `python-pylock` | Each package, with its version when it has one. See [pylock.toml](#pylocktoml). |
+| `manifest.json` | `home-assistant` | Python packages in `requirements`. The integration must have a nonempty `name` and a `domain` that matches its directory name. deplens ignores integration names in `dependencies`. |
+| `pixi.toml` | `python-pixi` | Conda and PyPI packages. See [Pixi manifests](#pixi-manifests). |
 | `pixi.lock` | `python-pixi-lock` | Each selected PyPI package, with its version. See [pixi.lock](#pixilock). |
 | `environment.yml` and `environment.yaml` | `python-conda-environment` | Each Conda dependency, and each entry under `pip:`. |
 | `conda.yml` and `conda.yaml` | `python-conda-env-alt` | The same as `environment.yml`. |
@@ -161,6 +163,17 @@ deplens reads `install_requires` and `setup_requires` in `[options]`, and each k
 
 deplens skips these without a warning: a one-line value that separates requirements with commas, `file:` directives, and `%(...)` interpolation.
 For writing one requirements file per key, see [Generate dependency sources](../generation.md#setupcfg).
+
+## Pixi manifests
+
+In `pixi.toml` and under `tool.pixi` in `pyproject.toml`, deplens reads `dependencies`, `pypi-dependencies`, `host-dependencies`, and `build-dependencies`.
+It also reads these tables under features and targets.
+Under `package` and its targets, deplens reads `run-dependencies`, `host-dependencies`, and `build-dependencies`.
+The `pypi-dependencies` table lists PyPI packages. The other tables list Conda packages.
+
+deplens keeps the table path in `source_group` and sets `scope` to `build` for host and build dependencies.
+Other packages have `runtime` scope.
+For inline tables, deplens keeps `channel`, `build`, `index`, `git`, `url`, and `path` in `attributes` when present.
 
 ## Lockfiles
 
