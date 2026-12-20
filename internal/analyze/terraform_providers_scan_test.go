@@ -66,3 +66,122 @@ resource "terraform_data" "second" {}
 		t.Fatalf("%+v", parent)
 	}
 }
+
+func TestTerraformModulesAndRequirements(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "terraform", "modules"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	main := sourceForPath(t, result, "main.tf")
+	if len(main.Dependencies) != 3 {
+		t.Fatalf("%+v", main)
+	}
+	for _, d := range main.Dependencies {
+		if d.SourceGroup != "module" {
+			t.Fatalf("%+v", d)
+		}
+		switch d.Attributes["declared_name"] {
+		case "network":
+			if d.Name != "acme/vpc/aws" || d.VersionConstraint != "~> 2.0" || d.Attributes["source_path"] != "modules/network" {
+				t.Errorf("%+v", d)
+			}
+		case "child":
+			if d.Name != "" || d.OriginKind != OriginPath || d.Attributes["source_path"] != "./child" {
+				t.Errorf("%+v", d)
+			}
+		case "app":
+			if d.Name != "github.com/acme/foo" || d.OriginKind != OriginGit || d.Attributes["source_ref"] != "v1.2.3" || d.Version != "" {
+				t.Errorf("%+v", d)
+			}
+		default:
+			t.Errorf("%+v", d)
+		}
+	}
+	versions := sourceForPath(t, result, "versions.tf")
+	if len(versions.Dependencies) != 2 {
+		t.Fatalf("%+v", versions)
+	}
+	for _, d := range versions.Dependencies {
+		if d.Name != "hashicorp/aws" && (d.Name != "hashicorp/terraform" || d.VersionConstraint != ">= 1.5.7" || d.Scope != ScopeBuild) {
+			t.Errorf("%+v", d)
+		}
+	}
+}
+
+func TestTerraformDockerContainerScan(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "providers.tf"), `terraform {
+  required_providers {
+    docker = { source = "kreuzwerker/docker" }
+  }
+}`)
+	mustWriteFile(t, filepath.Join(root, "main.tf"), `resource "docker_container" "workspace" { image = "ubuntu:22.04" }`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := sourceForPath(t, result, "main.tf")
+	if len(src.Dependencies) != 1 || src.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", src)
+	}
+	dep := src.Dependencies[0]
+	if dep.PackageType != "docker" || dep.Raw != "ubuntu:22.04" || dep.Name != "ubuntu" || dep.Version != "22.04" || dep.SourceGroup != "docker_container.workspace.image" {
+		t.Errorf("%+v", dep)
+	}
+}
+
+func TestScanTerraformKubernetesImages(t *testing.T) {
+	result, err := Scan("../../testdata/terraform/kubernetes-images", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "workload.tf")
+	if s.Analysis.Extraction != ExtractionPartial || len(s.Dependencies) != 3 {
+		t.Fatal(s)
+	}
+	dependencyByName(t, s.Dependencies, "hashicorp/kubernetes")
+	for name, tag := range map[string]string{"nginx": "1.27", "busybox": "1.36"} {
+		d := dependencyByName(t, s.Dependencies, name)
+		if d.Version != tag || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect || d.PackageType != "docker" {
+			t.Fatal(d)
+		}
+	}
+}
+
+func TestScanTerraformDockerPulls(t *testing.T) {
+	result, err := Scan("../../testdata/terraform/docker-pulls", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "main.tf")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 4 {
+		t.Fatal(s)
+	}
+	dependencyByName(t, s.Dependencies, "hashicorp/docker")
+	for _, tc := range []struct{ name, tag, group string }{
+		{"nginx", "1.27", "docker_image.web.name"},
+		{"alpine", "3.20", "data.docker_registry_image.base.name"},
+		{"registry.example:5000/team/app", "v2", "docker_service.app.task_spec.container_spec.image"},
+	} {
+		d := dependencyByName(t, s.Dependencies, tc.name)
+		if d.Version != tc.tag || d.SourceGroup != tc.group || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect || d.PackageType != "docker" {
+			t.Fatal(d)
+		}
+	}
+}
+
+func TestScanTerraformHelmRelease(t *testing.T) {
+	result, err := Scan("../../testdata/terraform/helm-release", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "main.tf")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 2 {
+		t.Fatal(s)
+	}
+	dependencyByName(t, s.Dependencies, "hashicorp/helm")
+	d := dependencyByName(t, s.Dependencies, "nginx")
+	if d.Raw != "nginx@v1.2.3" || d.VersionConstraint != "v1.2.3" || d.SourceGroup != "helm_release.web.chart" || d.Attributes["source_url"] != "https://charts.example.org/stable" || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect || d.PackageType != "generic" {
+		t.Fatal(d)
+	}
+}

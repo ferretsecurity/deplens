@@ -3,9 +3,12 @@ package analyze
 import (
 	"fmt"
 	"maps"
+	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/distribution/reference"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 )
@@ -26,12 +29,82 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 	var incomplete []string
 	declared := make(map[string]bool)
 	implied := make(map[string]bool)
+	addImage := func(body *hclsyntax.Body, group, field string) {
+		if attr := body.Attributes[field]; attr != nil {
+			path := group + "." + field
+			if dep, ok := terraformContainerImage(attr.Expr, path); ok {
+				deps = append(deps, dep)
+			} else {
+				incomplete = append(incomplete, path+" is not a literal registry image")
+			}
+		}
+	}
 	for _, block := range file.Body.(*hclsyntax.Body).Blocks {
+		if len(block.Labels) == 2 && (block.Type == "resource" || block.Type == "data") {
+			kind := block.Labels[0]
+			group := kind + "." + block.Labels[1]
+			switch {
+			case block.Type == "data":
+				if kind == "docker_registry_image" {
+					addImage(block.Body, "data."+group, "name")
+				}
+			case kind == "helm_release":
+				dep, message := terraformHelmRelease(block.Body, group)
+				if dep.Name != "" {
+					deps = append(deps, dep)
+				}
+				if message != "" {
+					incomplete = append(incomplete, message)
+				}
+			case kind == "docker_container":
+				addImage(block.Body, group, "image")
+			case kind == "docker_image":
+				if !terraformImageBuild(block.Body) {
+					addImage(block.Body, group, "name")
+				}
+			case kind == "docker_service":
+				for _, task := range block.Body.Blocks {
+					if task.Type != "task_spec" || len(task.Labels) != 0 {
+						continue
+					}
+					for _, spec := range task.Body.Blocks {
+						if spec.Type == "container_spec" && len(spec.Labels) == 0 {
+							addImage(spec.Body, group+".task_spec.container_spec", "image")
+						}
+					}
+				}
+			default:
+				if path := terraformPodSpecPath(kind); path != nil {
+					terraformPodContainers(block.Body, group, path, addImage)
+				}
+			}
+		}
+		if block.Type == "module" && len(block.Labels) == 1 {
+			dep, err := terraformModule(block)
+			if err != nil {
+				incomplete = append(incomplete, fmt.Sprintf("module.%s: %v", block.Labels[0], err))
+			}
+			if dep.Raw != "" {
+				deps = append(deps, dep)
+			}
+			continue
+		}
 		if block.Type != "terraform" || len(block.Labels) != 0 {
 			if local := terraformProviderLocalName(block); local != "" {
 				implied[local] = true
 			}
 			continue
+		}
+		if attr := block.Body.Attributes["required_version"]; attr != nil {
+			if version, ok := terraformLiteralString(attr.Expr); ok && strings.TrimSpace(version) != "" {
+				name := "hashicorp/terraform"
+				if strings.HasSuffix(path, ".tofu") {
+					name = "opentofu/opentofu"
+				}
+				deps = append(deps, DependencyReference{PackageType: "generic", Raw: name + "@" + version, Name: name, VersionConstraint: version, SourceGroup: "required_version", Relationship: RelationshipDirect, Scope: ScopeBuild})
+			} else {
+				incomplete = append(incomplete, "required_version must be a static non-empty string")
+			}
 		}
 		for _, required := range block.Body.Blocks {
 			if required.Type != "required_providers" || len(required.Labels) != 0 {
@@ -59,6 +132,104 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 	}
 	sortDependencyReferences(deps)
 	return semanticAnalyzerResult(deps, incomplete), nil
+}
+
+var terraformChartName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]*$`)
+
+func terraformHelmRelease(body *hclsyntax.Body, group string) (DependencyReference, string) {
+	chart, repo := body.Attributes["chart"], body.Attributes["repository"]
+	if chart == nil || repo == nil || body.Attributes["name"] == nil {
+		return DependencyReference{}, ""
+	}
+	name, ok := terraformLiteralString(chart.Expr)
+	if !ok || !terraformChartName.MatchString(name) || strings.HasSuffix(name, ".tgz") {
+		return DependencyReference{}, group + ".chart is not a static chart name"
+	}
+	repository, ok := terraformLiteralString(repo.Expr)
+	u, err := url.Parse(repository)
+	if !ok || err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" ||
+		(u.Scheme != "https" && u.Scheme != "http" && u.Scheme != "oci") {
+		return DependencyReference{}, group + ".repository is not a static chart registry"
+	}
+	dep := DependencyReference{
+		PackageType: "generic", Name: name, Raw: name, SourceGroup: group + ".chart",
+		OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime,
+		Attributes: map[string]string{"source_url": repository},
+	}
+	if attr := body.Attributes["version"]; attr != nil {
+		version, ok := terraformLiteralString(attr.Expr)
+		if !ok || strings.TrimSpace(version) == "" {
+			return dep, group + ".version is not a static version constraint"
+		}
+		dep.VersionConstraint = strings.TrimSpace(version)
+		dep.Raw += "@" + dep.VersionConstraint
+	}
+	return dep, ""
+}
+
+// A build names its output image, not a registry dependency.
+func terraformImageBuild(body *hclsyntax.Body) bool {
+	if body.Attributes["build"] != nil {
+		return true
+	}
+	return slices.ContainsFunc(body.Blocks, func(b *hclsyntax.Block) bool {
+		return b.Type == "build" || (b.Type == "dynamic" && len(b.Labels) == 1 && b.Labels[0] == "build")
+	})
+}
+
+func terraformPodSpecPath(kind string) []string {
+	switch strings.TrimSuffix(kind, "_v1") {
+	case "kubernetes_pod":
+		return []string{"spec"}
+	case "kubernetes_cron_job":
+		return []string{"spec", "job_template", "spec", "template", "spec"}
+	case "kubernetes_deployment", "kubernetes_stateful_set", "kubernetes_daemonset", "kubernetes_daemon_set", "kubernetes_job", "kubernetes_replication_controller":
+		return []string{"spec", "template", "spec"}
+	}
+	return nil
+}
+
+// Follow only the pod spec of a supported resource. Other nested blocks can
+// contain unrelated attributes named image.
+func terraformPodContainers(body *hclsyntax.Body, group string, path []string, visit func(*hclsyntax.Body, string, string)) {
+	var containers, initContainers int
+	for _, block := range body.Blocks {
+		if len(block.Labels) != 0 {
+			continue
+		}
+		if len(path) > 0 {
+			if block.Type == path[0] {
+				terraformPodContainers(block.Body, group+"."+block.Type, path[1:], visit)
+			}
+			continue
+		}
+		switch block.Type {
+		case "container":
+			visit(block.Body, fmt.Sprintf("%s.container[%d]", group, containers), "image")
+			containers++
+		case "init_container":
+			visit(block.Body, fmt.Sprintf("%s.init_container[%d]", group, initContainers), "image")
+			initContainers++
+		}
+	}
+}
+
+// A Docker image ID identifies local content without a registry repository.
+var terraformImageID = regexp.MustCompile(`^(?:sha256:)?[[:xdigit:]]{64}$`)
+
+func terraformContainerImage(expr hclsyntax.Expression, group string) (DependencyReference, bool) {
+	raw, ok := terraformLiteralString(expr)
+	if !ok || terraformImageID.MatchString(raw) {
+		return DependencyReference{}, false
+	}
+	dep, ok := dockerImageDependency(raw)
+	if _, err := reference.Parse(raw); err != nil || !ok {
+		return DependencyReference{}, false
+	}
+	dep.SourceGroup = group
+	dep.Relationship = RelationshipDirect
+	dep.Scope = ScopeRuntime
+	return dep, true
 }
 
 func terraformRequirement(local string, expr hclsyntax.Expression) (DependencyReference, error) {

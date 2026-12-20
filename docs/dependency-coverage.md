@@ -296,6 +296,7 @@ To report them, scan the Unity project folder itself.
 | `js-banner-line-comment` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
 | `js-banner-version-tagged` | `source-code` | `usage, inventory` | `banner-regex` | select, recognize, extract, normalize |
 | `html-external-scripts` | `markup` | `usage` | `html` | select, recognize, extract, normalize |
+| `terragrunt` | `manifest` | `declaration, constraint` | `terragrunt` | select, recognize, extract, normalize, relate |
 | `terraform-providers` | `manifest` | `declaration, constraint` | `terraform-providers` | select, recognize, extract, normalize, relate |
 | `terraform.aws_glue_job.python` | `source-code` | `usage, inventory` | `terraform-glue-python` | select, recognize, extract, normalize, relate |
 | `databricks.bundle.task.python` | `manifest` | `declaration, usage, inventory` | `databricks-bundle` | select, recognize, extract, normalize, relate |
