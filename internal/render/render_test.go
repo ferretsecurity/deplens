@@ -60,7 +60,7 @@ func TestHumanRendersDependencySourceStatesInPathOrder(t *testing.T) {
 	}
 }
 
-func TestHumanPreservesRawManifestSpecifiers(t *testing.T) {
+func TestDisplayDependencySpecifiers(t *testing.T) {
 	tests := []struct {
 		dependency analyze.DependencyReference
 		want       string
@@ -78,6 +78,18 @@ func TestHumanPreservesRawManifestSpecifiers(t *testing.T) {
 				VersionConstraint: "^", Relationship: analyze.RelationshipDirect,
 			},
 			want: "@acme/ui@workspace:^",
+		},
+		{
+			dependency: analyze.DependencyReference{Raw: "actions/setup-node@v4", Name: "actions/setup-node", VersionConstraint: "v4"},
+			want:       "actions/setup-node@v4",
+		},
+		{
+			dependency: analyze.DependencyReference{Raw: "node@22.x", Name: "node", VersionConstraint: "22.x"},
+			want:       "node@22.x",
+		},
+		{
+			dependency: analyze.DependencyReference{Raw: "https://code.example.org/team/tools/build@v2", Name: "team/tools/build", VersionConstraint: "v2"},
+			want:       "team/tools/build@v2",
 		},
 		{
 			dependency: analyze.DependencyReference{

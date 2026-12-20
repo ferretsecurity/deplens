@@ -16,7 +16,11 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `requirements.yml`, `requirements.yaml` | `ansible-requirements` | Only whether the file has `roles` or `collections`, as `references present, not extracted`. |
 | `snapcraft.yaml` | `snapcraft` | Each Debian package of each part. See [Snapcraft](#snapcraft). |
 | `.github/workflows/*.yml`, `.github/workflows/*.yaml` | `github-actions-workflow` | Each action, reusable workflow, Docker image, and package that a `run` step installs. See [GitHub Actions](#github-actions). |
-| `action.yml`, `action.yaml` | `github-actions-action` | Each action and package in the steps of a composite action. |
+| YAML files in `workflow-templates/` | `github-actions-template` | Workflows with an `on` trigger and a job with steps or `uses`. |
+| YAML files in subdirectories of `.github/workflows/` | `github-actions-nested` | The same as `github-actions-template`. |
+| YAML files in `.forgejo/workflows/` | `forgejo-actions-workflow` | Actions, tools, images, and packages in Forgejo jobs. |
+| YAML files in `.gitea/workflows/` | `gitea-actions-workflow` | Actions, tools, images, and packages in Gitea jobs. |
+| `action.yml`, `action.yaml` | `github-actions-action` | Composite action steps and Docker registry images in `runs.image`. |
 | `.github/workflows/actions.lock` | `github-actions-lock` | Each pinned action, with its commit hash. See [GitHub Actions lockfile](#github-actions-lockfile). |
 | `.gitlab-ci.yml` and other GitLab CI names | `gitlab-ci` | Each image, service, and package that a script installs. See [GitLab CI](#gitlab-ci). |
 | `*.yml` and `*.yaml` under `.gitlab/` | `gitlab-ci-fragment` | The same as `gitlab-ci`. |
@@ -272,7 +276,8 @@ A conditional entry, such as `- on amd64: [libfoo]`, gives a `dependency-extract
 
 ## GitHub Actions
 
-deplens reads workflows and composite actions.
+deplens reads workflows and action metadata.
+For Forgejo and Gitea, deplens keeps explicit HTTPS hosts and leaves the host unspecified for shorthand action names.
 Each `uses` value in a step or a job is one dependency.
 
 | `uses` value | `origin_kind` | Fields |
@@ -284,7 +289,15 @@ Each `uses` value in a step or a job is one dependency.
 
 A ref that is a commit hash can have a comment, such as `actions/checkout@<hash> # v4.1.1`.
 `attributes.version_comment` holds the comment text, such as `v4.1.1`.
+For a comment such as `# tag=v3`, deplens records `v3`.
 deplens does not check that the comment matches the commit.
+
+For supported setup actions, deplens also reports literal tool requirements.
+For example, `actions/setup-node@v4` with `node-version: 22.x` adds `node@22.x` with `version_constraint` set to `22.x`.
+The tool reference points to the input, such as `jobs.build.steps[0].with.node-version`.
+A local composite action under `.github/actions/` can forward a declared Node.js, Go, Python, or Java version input to its setup action.
+deplens checks local action metadata from the same scan.
+See [GitHub Actions scan results](../verification/github-actions.md) for examples.
 
 deplens reports a local reusable workflow only when it is directly under `./.github/workflows/`.
 

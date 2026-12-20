@@ -26,6 +26,14 @@ func TestGithubActionsActionFixtures(t *testing.T) {
 			want:     []DependencyReference{},
 		},
 		{
+			name:     "docker action with registry image",
+			fixture:  "docker-action-registry",
+			analysis: SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
+			want: []DependencyReference{
+				{PackageType: "docker", Raw: "docker://registry.example.org/team/build:v2@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", Name: "registry.example.org/team/build", Version: "v2", SourceGroup: "runs.image", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}},
+			},
+		},
+		{
 			name:     "composite action uses local and pinned actions",
 			fixture:  "composite-action-uses",
 			analysis: SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
@@ -84,5 +92,47 @@ func TestGithubActionsActionFixtures(t *testing.T) {
 				t.Fatalf("diagnostics = %#v, want warning %q", source.Diagnostics, test.wantDiagnostic)
 			}
 		})
+	}
+}
+
+func TestDockerActionImageValidation(t *testing.T) {
+	for _, tc := range []struct {
+		using, image string
+		unsupported  bool
+	}{
+		{"docker", "./build/Dockerfile", false},
+		{"node24", "docker://node:22", false},
+		{"docker", "docker://example/image:${{ inputs.tag }}", true},
+		{"docker", "docker://example/image@sha256:abcd", true},
+		{"docker", "docker://bad name", true},
+	} {
+		got, err := (githubActionsActionParser{}).Analyze("action.yml", []byte("runs:\n  using: "+tc.using+"\n  image: "+tc.image+"\n"))
+		if err != nil || len(got.Dependencies) != 0 || (got.Analysis.Extraction == ExtractionUnsupported) != tc.unsupported {
+			t.Errorf("%+v: %+v %v", tc, got, err)
+		}
+	}
+}
+
+func TestForgeCompositeActionHosts(t *testing.T) {
+	for _, dir := range []string{".forgejo", ".gitea"} {
+		got, err := (githubActionsActionParser{}).Analyze(filepath.Join("project", dir, "actions", "ci", "action.yml"), []byte(`
+runs:
+  using: composite
+  steps:
+    - uses: https://forge.example/team/tool/setup@v2
+    - uses: actions/cache@v4
+    - uses: https://user@forge.example/team/untrusted@v1
+`))
+		if err != nil || len(got.Dependencies) != 2 {
+			t.Fatalf("%+v %v", got, err)
+		}
+		explicit := dependencyByName(t, got.Dependencies, "team/tool/setup")
+		if explicit.PackageType != "generic" || explicit.Attributes["source_path"] != "setup" || explicit.Attributes["source_url"] != "https://forge.example/team/tool" {
+			t.Errorf("%+v", explicit)
+		}
+		shorthand := dependencyByName(t, got.Dependencies, "actions/cache")
+		if shorthand.PackageType != "generic" || shorthand.Attributes["source_url"] != "" {
+			t.Errorf("%+v", shorthand)
+		}
 	}
 }
