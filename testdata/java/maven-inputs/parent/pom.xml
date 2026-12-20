@@ -1,0 +1,11 @@
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>example</groupId>
+    <artifactId>base</artifactId>
+    <version>${revision}</version>
+    <relativePath/>
+  </parent>
+  <artifactId>child</artifactId>
+  <properties><revision>3.1</revision></properties>
+</project>

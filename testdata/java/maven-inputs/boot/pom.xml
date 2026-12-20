@@ -1,0 +1,18 @@
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <properties><builder.tag>1.0</builder.tag></properties>
+  <build><plugins><plugin>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-maven-plugin</artifactId>
+    <configuration><image>
+      <name>output/app:1</name>
+      <builder>example/builder:${builder.tag}</builder>
+      <runImage>localhost:5000/example/run:2</runImage>
+      <buildpacks>
+        <buildpack>example/java@1.2.3</buildpack>
+        <buildpack>docker://example/tools:3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef</buildpack>
+        <buildpack>urn:cnb:builder:example/embedded@1</buildpack>
+      </buildpacks>
+    </image></configuration>
+  </plugin></plugins></build>
+</project>

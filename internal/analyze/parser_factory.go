@@ -196,6 +196,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newSkaffoldParser)
 	case "kubernetes-images":
 		return decodeAndCreate(raw.Analyzer, newKubernetesParser)
+	case "maven-extensions":
+		return decodeAndCreate(raw.Analyzer, newMavenExtensionsParser)
 	case "maven-pom":
 		return decodeAndCreate(raw.Analyzer, newMavenPOMParser)
 	case "java-ivy":

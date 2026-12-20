@@ -132,6 +132,7 @@ To report them, scan the Unity project folder itself.
 | `java-gradle-verification-metadata` | `checksum-file` | `integrity, configuration` | `gradle-verification-metadata` | select, recognize, extract, normalize |
 | `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
 | `java-gradle-wrapper` | `tool-config` | `configuration` | none | select |
+| `java-maven-extensions` | `manifest` | `declaration, constraint` | `maven-extensions` | select, recognize, extract, normalize |
 | `scala-sbt-build` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
 | `scala-sbt-plugins` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `scala-sbt-dependencies` | `build-definition` | `declaration, constraint, configuration` | none | select |
