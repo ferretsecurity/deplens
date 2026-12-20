@@ -5,7 +5,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
-| `go.mod` | `go-mod` | Each requirement, with its version. See [go.mod](#gomod). |
+| `go.mod` | `go-mod` | Module requirements, the minimum Go version, and the suggested toolchain. See [go.mod](#gomod). |
 | `go.sum` | `go-sum` | Each module version that has a checksum. See [go.sum](#gosum). |
 | `Gopkg.toml` | `go-gopkg-toml` | Each `[[constraint]]` and `[[override]]`, with its version constraint. |
 | `Gopkg.lock` | `go-gopkg-lock` | Each `[[projects]]` entry, with its revision. |
@@ -18,7 +18,17 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 ## go.mod
 
-Each requirement is one dependency with `package_type: "golang"`.
+deplens reports Go build requirements as `generic` dependencies named `go` with `scope: "build"`.
+The `source_group` field identifies the directive.
+
+- `go 1.23` sets the minimum Go version. Its `version_constraint` is `>= 1.23`.
+- `toolchain go1.23.4` suggests a toolchain. Its `version` is `1.23.4`. `toolchain default` adds no dependency.
+
+If parsing fails, deplens checks for literal directives immediately after an unquoted, single-line `module` declaration.
+When it recovers a build requirement, deplens reports partial extraction and includes the parse error in a warning.
+It skips all module requirements in that file.
+
+Each `require` entry is one dependency with `package_type: "golang"`.
 `name` and `raw` hold the module path, and `version` holds the required version.
 Go has no lockfile. In a tidy module, `go.mod` names the version that the build uses, so deplens puts it in `version`, not in `version_constraint`.
 A requirement marked `// indirect` has `source_group: "indirect"`.
@@ -51,6 +61,15 @@ deplens reports:
     "name": "golang.org/x/text",
     "version": "v0.25.0",
     "source_group": "indirect"
+  },
+  {
+    "package_type": "generic",
+    "raw": "go 1.25.0",
+    "name": "go",
+    "version_constraint": ">= 1.25.0",
+    "source_group": "go",
+    "relationship": "direct",
+    "scope": "build"
   }
 ]
 ```
