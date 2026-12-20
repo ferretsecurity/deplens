@@ -48,7 +48,8 @@ func displayDependency(d analyze.DependencyReference) string {
 				return d.Name + "@" + d.VersionConstraint
 			}
 		}
-		if d.PackageType == "npm" || strings.HasSuffix(d.Raw, "@"+d.VersionConstraint) ||
+		if (d.PackageType == "github" && d.SourceGroup == "version") ||
+			d.PackageType == "npm" || strings.HasSuffix(d.Raw, "@"+d.VersionConstraint) ||
 			(d.PackageType == "generic" && strings.HasPrefix(d.Raw, d.Name+"@")) {
 			return d.Name + "@" + d.VersionConstraint
 		}

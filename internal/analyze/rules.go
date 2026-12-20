@@ -218,6 +218,7 @@ type dockerComposeMatcherConfig struct {
 	RequireServiceImage bool `yaml:"require-service-image"`
 }
 type mavenPOMMatcherConfig struct{}
+type antMatcherConfig struct{}
 type ivyMatcherConfig struct{}
 type cargoManifestMatcherConfig struct{}
 type composerManifestMatcherConfig struct{}

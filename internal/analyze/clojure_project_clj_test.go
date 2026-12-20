@@ -71,3 +71,52 @@ func TestClojureProjectCLJWithoutDependenciesIsAbsent(t *testing.T) {
 		t.Fatalf("result = %+v", result)
 	}
 }
+
+func TestClojureRegexAndDiscard(t *testing.T) {
+	forms, err := parseClojureForms([]byte(`#_#_[ignored] [also-ignored] [#"\d+\s+\"[];{}" #_#"x" kept]`))
+	if err != nil || len(forms) != 1 || len(forms[0].children) != 2 || forms[0].children[0].kind != clojureRegex || clojureNodeValue(forms[0].children[1]) != "kept" {
+		t.Fatalf("forms=%+v err=%v", forms, err)
+	}
+	for _, bad := range []string{`#"unfinished`, `"\d"`, `[#_]`, `#_#_foo`} {
+		if _, err := parseClojureForms([]byte(bad)); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}
+
+func TestScanClojureProjectRegex(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "clojure", "project-clj-regex"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "project.clj")
+	want := map[string]string{"example/core": "[1.2.3]", "example/build": "[2.0]"}
+	if len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	for _, d := range s.Dependencies {
+		if v, ok := want[d.Name]; !ok || v != d.VersionConstraint {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
+
+func TestClojureProjectComputedCoordinate(t *testing.T) {
+	result, err := (clojureProjectCLJParser{}).Analyze("project.clj", []byte(`(defproject app "1" :dependencies [[org/core ~tool-version] [~computed-name "2"]])`))
+	if err != nil || result.Analysis.Extraction != ExtractionPartial || len(result.Dependencies) != 1 || result.Dependencies[0].Name != "org/core" || result.Dependencies[0].VersionConstraint != "" {
+		t.Fatalf("%+v %v", result, err)
+	}
+}
+
+func TestClojureProjectAnnotatedProfile(t *testing.T) {
+	input := []byte(`(defproject app "1" :profiles {:dev ^:replace {:dependencies ^:prepend [[example/dev "2"]]}})`)
+	result, err := (clojureProjectCLJParser{}).Analyze("project.clj", input)
+	if err != nil || len(result.Dependencies) != 1 {
+		t.Fatal(result, err)
+	}
+	d := result.Dependencies[0]
+	if d.Name != "example/dev" || d.Scope != ScopeDevelopment || d.SourceGroup != "profiles.dev.dependencies" {
+		t.Fatal(d)
+	}
+}

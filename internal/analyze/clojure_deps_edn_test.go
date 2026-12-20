@@ -98,3 +98,68 @@ func TestClojureDepsEDNAcceptsLiteralNewlinesInStrings(t *testing.T) {
 		t.Fatalf("forms = %#v", forms)
 	}
 }
+
+func TestClojureMetadataForms(t *testing.T) {
+	forms, err := parseClojureForms([]byte(`[^:private ^{:tag String} name #_^:skip [discarded] ^:keep #_ignored [kept]]`))
+	if err != nil || len(forms) != 1 || len(forms[0].children) != 2 {
+		t.Fatalf("forms=%+v err=%v", forms, err)
+	}
+	items := forms[0].children
+	if clojureNodeValue(items[0]) != "name" || items[1].kind != clojureVector || len(items[1].children) != 1 || clojureNodeValue(items[1].children[0]) != "kept" {
+		t.Fatalf("items=%+v", items)
+	}
+	for _, bad := range []string{"^", "^:tag", "[^:tag]", "^[:invalid] x", "^{:key} x"} {
+		if _, err := parseClojureForms([]byte(bad)); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}
+
+func TestClojureMetadataDoesNotDeclareDependencies(t *testing.T) {
+	result, err := (clojureDepsEDNParser{}).Analyze("deps.edn", []byte(`^{:deps {hidden/lib {:mvn/version "9"}}} {:deps {real/lib ^{:mvn/version "8"} {:mvn/version ~computed}}}`))
+	if err != nil || len(result.Dependencies) != 0 || result.Analysis.Extraction != ExtractionUnsupported {
+		t.Fatalf("%+v %v", result, err)
+	}
+}
+
+func TestScanClojureDepsEDNMetadata(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "clojure", "deps-edn-metadata"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "deps.edn")
+	want := map[string]string{"example/core": "[1.2.3]", "example/util": "[4.5.6]", "example/test": "[7.0]"}
+	if s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	for _, d := range s.Dependencies {
+		if v, ok := want[d.Name]; !ok || v != d.VersionConstraint {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}
+
+func TestBabashkaTaskDependencies(t *testing.T) {
+	input := []byte(`{:tasks {:init {:extra-deps {fake/init {:mvn/version "1"}}}
+                      run (println {:extra-deps {fake/code {:mvn/version "1"}}})
+                      check {:extra-deps {#_ignored/name #_{:mvn/version "1"}
+                                          example/tool {:local/root "../tool"}}}}
+           :aliases {:test {:extra-deps {example/test {:mvn/version "2"}}}}}`)
+	parser := clojureDepsEDNParser{}
+	for path, want := range map[string]string{"sub/bb.edn": "example/tool", "deps.edn": "example/test"} {
+		got, err := parser.Analyze(path, input)
+		if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Name != want {
+			t.Fatal(path, got, err)
+		}
+	}
+	for _, raw := range []string{`{:tasks []}`, `{:tasks {build {:extra-deps}}}`, `{:tasks {build {:extra-deps []}}}`} {
+		got, err := parser.Analyze("bb.edn", []byte(raw))
+		if err != nil || len(got.Dependencies) != 0 || got.Analysis.Extraction != ExtractionUnsupported {
+			t.Fatal(raw, got, err)
+		}
+	}
+}

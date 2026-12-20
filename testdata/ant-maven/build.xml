@@ -1,0 +1,13 @@
+<project xmlns:artifact="antlib:org.apache.maven.artifact.ant">
+  <property name="codec.version" value="2.4.0"/>
+  <target name="resolve">
+    <artifact:pom id="library">
+      <dependencyManagement>
+        <dependency groupId="org.example" artifactId="codec" version="${codec.version}"/>
+      </dependencyManagement>
+    </artifact:pom>
+    <artifact:dependencies pathId="tests">
+      <dependency groupId="org.example" artifactId="helpers" version="3.1" scope="test" classifier="tests"/>
+    </artifact:dependencies>
+  </target>
+</project>

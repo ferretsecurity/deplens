@@ -72,6 +72,8 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 			want:       "team/ci@release/1",
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "features.ghcr.io/devcontainers/features/node:1.version", Raw: "22.10.0", Name: "node", VersionConstraint: "22.10.0"},
 			want:       "node@22.10.0",
+			dependency: analyze.DependencyReference{PackageType: "github", SourceGroup: "version", Raw: "3.8.6", Name: "scalameta/scalafmt", VersionConstraint: "3.8.6"},
+			want:       "scalameta/scalafmt@3.8.6",
 		},
 		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: ".node-version", Raw: "20", Name: "node", VersionConstraint: "20"},
