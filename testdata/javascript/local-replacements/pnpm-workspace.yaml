@@ -1,0 +1,4 @@
+overrides:
+  parent@2>child: link:vendor/child
+  "@team/core": workspace:../core
+  library: workspace:^1.2.0

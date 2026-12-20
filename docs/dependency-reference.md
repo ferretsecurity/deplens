@@ -203,6 +203,12 @@ These keys have the same meaning in all ecosystems:
 Other keys belong to one ecosystem, such as Python `extras` and `marker`, Docker `platform` and `stage`, Gradle `classifier` and `version_ref`, and identifiers such as `uuid`, `channel`, and `package_id`.
 The format pages describe them.
 
+### JavaScript replacements
+
+For [JavaScript replacements](formats/javascript.md#overrides), `selector` keeps the original selector when it differs from the package name.
+A Yarn patch stores its patch fragment in `patch` and an alias in `declared_name`.
+A pinned esy Git resolution stores the manifest filename in `manifest`, the repository in `source_url`, and the commit in `source_ref`.
+
 ### Kubernetes and Skaffold images
 
 For [Kubernetes workloads](formats/containers-and-ci.md#kubernetes-workload-images), `source_group` identifies the image field, including list indexes and enclosing manifest fields.

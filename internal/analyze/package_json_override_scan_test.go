@@ -15,8 +15,10 @@ func TestScanPackageJSONOverridesStayInDeclaringManifest(t *testing.T) {
 		t.Fatal(err)
 	}
 	top := sourceForPath(t, result, "package.json")
-	if len(top.Dependencies) != 1 || top.Dependencies[0].Name != "only" || top.Dependencies[0].Relationship != RelationshipInconclusive {
-		t.Fatalf("override-only manifest: %+v", top)
+	manager := dependencyByName(t, top.Dependencies, "npm")
+	if len(top.Dependencies) != 2 || manager.VersionConstraint != "11" || manager.Version != "" || manager.SourceGroup != "packageManager" ||
+		dependencyByName(t, top.Dependencies, "only").Relationship != RelationshipInconclusive {
+		t.Fatalf("manager and override manifest: %+v", top)
 	}
 	if findings := findingsForCheck(result.Findings, "javascript-npm-lockfile-missing"); len(findings) != 0 {
 		t.Fatalf("override alone triggered a missing-lockfile finding: %+v", findings)
@@ -65,10 +67,10 @@ func TestScanBunMemberCatalogOverridesCannotResolve(t *testing.T) {
 		"packages/app/package.json": `{"packageManager":"bun@1.3.0","overrides":{"react":"catalog:"}}`,
 	})
 	source := sourceForPath(t, result, "packages/app/package.json")
-	if source.Analysis.Extraction != ExtractionPartial || len(source.Dependencies) != 1 || len(source.Diagnostics) != 1 {
+	if source.Analysis.Extraction != ExtractionPartial || len(source.Dependencies) != 2 || len(source.Diagnostics) != 1 {
 		t.Fatalf("source = %+v", source)
 	}
-	dependency := source.Dependencies[0]
+	dependency := dependencyByName(t, source.Dependencies, "react")
 	if dependency.Raw != "react@catalog:" || dependency.OriginKind != "" || dependency.VersionConstraint != "" || dependency.VERS != "" || dependency.Relationship != RelationshipInconclusive {
 		t.Fatalf("member override = %+v", dependency)
 	}

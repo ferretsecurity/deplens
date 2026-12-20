@@ -1,0 +1,4 @@
+{
+  "resolutions": {"parent/@team/widget": "portal:../widget", "utility": "workspace:*"},
+  "pnpm": {"overrides": {"child": "link:./shim"}}
+}

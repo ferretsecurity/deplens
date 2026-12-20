@@ -10,8 +10,8 @@ func TestDefaultRulesUseCompleteDependencySourceMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadDefaultRules failed: %v", err)
 	}
-	if len(ruleset.detectors) != 204 {
-		t.Fatalf("expected 204 built-in detectors, got %d", len(ruleset.detectors))
+	if len(ruleset.detectors) != 205 {
+		t.Fatalf("expected 205 built-in detectors, got %d", len(ruleset.detectors))
 	}
 	if len(ruleset.checks) != 10 {
 		t.Fatalf("expected 10 built-in checks, got %d", len(ruleset.checks))
@@ -153,6 +153,8 @@ func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 		"chef-berksfile",
 		"chef-metadata",
 		"dockerfile",
+		"pnpm-workspace",
+		"meteor-package",
 		"docker-compose",
 		"skaffold-images",
 		"kubernetes-images",

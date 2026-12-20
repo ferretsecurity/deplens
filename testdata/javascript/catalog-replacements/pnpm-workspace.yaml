@@ -1,0 +1,8 @@
+catalog:
+  widget: ^2.1.0
+  unused: 9.0.0
+catalogs:
+  tools:
+    adapter: npm:@team/adapter@1.2.3
+overrides:
+  parent>adapter: catalog:tools

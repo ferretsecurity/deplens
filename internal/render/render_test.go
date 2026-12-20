@@ -92,6 +92,19 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 			want:       "team/tools/build@v2",
 		},
 		{
+			dependency: analyze.DependencyReference{
+				PackageType: "generic", Raw: "parcel@2.x", Name: "parcel", VersionConstraint: "2.x",
+			},
+			want: "parcel@2.x",
+		},
+		{
+			dependency: analyze.DependencyReference{
+				PackageType: "npm", Raw: "helper@npm:replacement@1.2.3", Name: "replacement",
+				VersionConstraint: "1.2.3", Relationship: analyze.RelationshipInconclusive,
+			},
+			want: "replacement@1.2.3",
+		},
+		{
 			dependency: analyze.DependencyReference{Raw: "requests (>=2)", Name: "requests", VersionConstraint: ">=2"},
 			want:       "requests>=2",
 		},
