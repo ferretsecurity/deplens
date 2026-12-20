@@ -329,3 +329,54 @@ func TestSetupPyParenthesizedImport(t *testing.T) {
 		})
 	}
 }
+
+func TestSetupPySequenceBindings(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	for _, tc := range []struct {
+		name, body string
+		want       []string
+		state      ExtractionState
+	}{
+		{"tuple", "setup(install_requires=('click',))", []string{"click"}, ExtractionComplete},
+		{"tuple constructor extra", "setup(extras_require=dict(test=('click',)))", []string{"click"}, ExtractionComplete},
+		{"bound tuple constructor extra", "deps=('click',)\nsetup(extras_require=dict(test=deps))", []string{"click"}, ExtractionComplete},
+		{"partial tuple constructor extra", "setup(extras_require=dict(test=('click', dynamic)))", []string{"click"}, ExtractionPartial},
+		{"unparenthesized tuple", "deps='click', 'pytest'\nsetup(install_requires=deps)", []string{"click", "pytest"}, ExtractionComplete},
+		{"single unparenthesized tuple", "deps='click',\nsetup(extras_require=dict(test=deps))", []string{"click"}, ExtractionComplete},
+		{"mutated tuple binding", "deps='click',\ndeps=other\nsetup(extras_require=dict(test=deps))", nil, ExtractionFailed},
+		{"whitespace list conversion", "deps={'click'}\nsetup(install_requires=list (deps))", []string{"click"}, ExtractionComplete},
+		{"whitespace list extra", "deps={'click'}\nsetup(extras_require={'test':list (deps)})", []string{"click"}, ExtractionComplete},
+		{"stored whitespace conversion", "deps={'click'}\nextras={'test':list (deps)}\ndeps={'new'}\nsetup(extras_require=extras)", nil, ExtractionFailed},
+		{"shadowed whitespace conversion", "deps={'click'}\nlist=custom\nsetup(install_requires=list (deps))", nil, ExtractionFailed},
+		{"set alias", "deps={'click'}\nalias=deps\nsetup(install_requires=list(alias))", []string{"click"}, ExtractionComplete},
+		{"set alias read", "deps={'click'}\nalias=deps\nother=alias.union({'ignored'})\nsetup(install_requires=list(alias))", []string{"click"}, ExtractionComplete},
+		{"set alias chain union", "deps={'click'}\nalias=deps\nother=alias\nsetup(install_requires=list(other | alias))", []string{"click"}, ExtractionComplete},
+		{"set alias source mutation", "deps={'click'}\nalias=deps\ndeps.clear()\nsetup(install_requires=list(alias))", nil, ExtractionFailed},
+		{"mixed tuple", "setup(install_requires=('click', resolve()))", []string{"click"}, ExtractionPartial},
+		{"grouped scalar", "setup(install_requires=('click'))", nil, ExtractionFailed},
+		{"guard", "deps=('click',)\nif __name__=='__main__':\n    setup(install_requires=deps)", []string{"click"}, ExtractionComplete},
+		{"list of set", "deps={'click', dynamic}\nsetup(install_requires=list(deps))", []string{"click"}, ExtractionPartial},
+		{"set read", "deps={'click'}\nother=deps.union({'ignored'})\nsetup(install_requires=list(deps))", []string{"click"}, ExtractionComplete},
+		{"set mutation", "deps={'click'}\ndeps.clear()\nsetup(install_requires=list(deps))", nil, ExtractionFailed},
+		{"shadowed", "deps={'click'}\nlist=custom\nsetup(install_requires=list(deps))", nil, ExtractionFailed},
+		{"dynamic namespace", "deps={'click'}\nexec(code)\nsetup(install_requires=list(deps))", nil, ExtractionFailed},
+		{"separate namespace", "meta={}\nexec(code,meta)\ndeps={'click'}\nsetup(install_requires=list(deps))", []string{"click"}, ExtractionComplete},
+		{"dict", "deps={'click':1}\nsetup(install_requires=list(deps))", nil, ExtractionFailed},
+		{"alias mutation", "deps={'click'}\nother=deps\nother.pop()\nsetup(install_requires=list(deps))", nil, ExtractionFailed},
+		{"mixed operands", "deps={'click'}\nother=['test']\nsetup(install_requires=list(deps|other))", nil, ExtractionFailed},
+		{"late binding", "extras={'test':list(deps)}\ndeps={'fake'}\nsetup(extras_require=extras)", nil, ExtractionFailed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "setup.py"), "from setuptools import setup\n"+tc.body+"\n")
+			result, err := Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s := sourceForPath(t, result, "setup.py")
+			if s.Analysis.Extraction != tc.state || !slices.Equal(dependencyNames(s.Dependencies), tc.want) {
+				t.Fatalf("%+v", s)
+			}
+		})
+	}
+}

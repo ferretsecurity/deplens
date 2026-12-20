@@ -279,6 +279,7 @@ split = [{ version = "==1", python = "<3.10" }, { version = "==2", python = ">=3
 			want[i].Relationship = RelationshipDirect
 		}
 	}
+	want = append(want, DependencyReference{PackageType: "generic", Raw: ">=3.10,<4.0", Name: "python", VersionConstraint: ">=3.10,<4.0", SourceGroup: "tool.poetry.dependencies.python", Scope: ScopeRuntime, Relationship: RelationshipDirect})
 	if !equalDependencies(source.Dependencies, want) {
 		t.Fatalf("dependencies = %+v\nwant %+v", source.Dependencies, want)
 	}
@@ -289,5 +290,85 @@ func TestScanSetupPyPartialFixture(t *testing.T) {
 	assertPythonAnalysis(t, source, PresencePresent, ExtractionPartial)
 	if got := dependencyNames(source.Dependencies); !slices.Equal(got, []string{"pytest>=8"}) || len(source.Diagnostics) == 0 || !strings.Contains(source.Diagnostics[0].Message, "install_requires") {
 		t.Fatalf("lost literal extra or unresolved keyword: %+v", source)
+	}
+}
+
+func TestPyprojectRuntimeOnly(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "pyproject.toml"), "[project]\nrequires-python = '>=3.12'\n")
+	got, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, got, "pyproject.toml")
+	if s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 1 || s.Dependencies[0].PackageType != "generic" || s.Dependencies[0].Name != "python" {
+		t.Fatalf("%+v", s)
+	}
+}
+
+func TestScanSetupPySequenceBindings(t *testing.T) {
+	s := scanPythonSource(t, "../../testdata/python/setup-collections", "python-setup-py")
+	assertPythonAnalysis(t, s, PresencePresent, ExtractionComplete)
+	if !slices.Equal(dependencyNames(s.Dependencies), []string{"requests>=2", "urllib3==2.0.0", "pytest"}) {
+		t.Fatal(s)
+	}
+}
+
+func TestScanPoetryInterpreterOnly(t *testing.T) {
+	s := scanPythonSource(t, "../../testdata/python/poetry-runtime", "python-pyproject")
+	assertPythonAnalysis(t, s, PresencePresent, ExtractionComplete)
+	if len(s.Dependencies) != 1 {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "python" || d.PackageType != "generic" || d.VersionConstraint != "~2.7 || ^3.4" || d.SourceGroup != "tool.poetry.dependencies.python" || d.Version != "" || d.VERS != "" {
+		t.Fatal(d)
+	}
+}
+
+func TestScanPyprojectToolGroups(t *testing.T) {
+	source := scanPythonSource(t, "../../testdata/python-tool-groups", "python-pyproject")
+	assertPythonAnalysis(t, source, PresencePresent, ExtractionComplete)
+	groups := map[string]string{
+		"pytest":  "tool.uv.dev-dependencies",
+		"sphinx":  "tool.pdm.dev-dependencies.docs",
+		"httpx":   "tool.hatch.envs.test.dependencies",
+		"example": "tool.hatch.envs.test.extra-dependencies",
+	}
+	for _, dep := range source.Dependencies {
+		if group, ok := groups[dep.Name]; !ok || dep.SourceGroup != group || dep.Scope != ScopeDevelopment || dep.Relationship != RelationshipDirect || dep.PackageType != "pypi" {
+			t.Fatalf("unexpected dependency: %+v", dep)
+		}
+		delete(groups, dep.Name)
+		if dep.Name == "pytest" && dep.VersionConstraint != ">=8" || dep.Name == "httpx" && dep.Attributes["marker"] == "" || dep.Name == "example" && dep.Raw != "example @ {root:uri}/../example" {
+			t.Fatalf("lost requirement metadata: %+v", dep)
+		}
+	}
+	if len(groups) > 0 {
+		t.Fatalf("missing dependencies: %v", groups)
+	}
+}
+
+func TestScanPyprojectDevelopmentLockfile(t *testing.T) {
+	for manifest, want := range map[string]int{
+		"tool.uv.dev-dependencies = ['pytest>=banana']":                     0,
+		"tool.uv.dev-dependencies = [42]":                                   0,
+		"tool.uv.dev-dependencies = ['not a requirement']":                  0,
+		"tool.uv.dev-dependencies = [42, 'pytest']":                         1,
+		"tool.uv.dev-dependencies = [42]\nproject.dependencies = ['click']": 1,
+		"tool.uv.dev-dependencies = ['pytest']":                             1,
+		"tool.uv.managed = false\ntool.uv.dev-dependencies = ['pytest']":    0,
+		"tool.hatch.envs.test.dependencies = ['pytest']":                    0,
+		"tool.pdm.dev-dependencies.test = ['pytest']":                       0,
+	} {
+		root := t.TempDir()
+		mustWriteFile(t, filepath.Join(root, "pyproject.toml"), manifest)
+		result, err := Scan(root, nil, mustLoadDefaultRules(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(findingsForCheck(result.Findings, "python-uv-lockfile-missing")); got != want {
+			t.Errorf("%s: got %d findings, want %d", manifest, got, want)
+		}
 	}
 }
