@@ -54,9 +54,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "go.work", want: DetectorID("go-work")},
 		{name: "demo.nimble", want: DetectorID("nim-nimble")},
 		// Group 1b: Build systems and monorepo tools
-		{name: "WORKSPACE", want: DetectorID("bazel-workspace")},
-		{name: "WORKSPACE.bazel", want: DetectorID("bazel-workspace")},
-		{name: "MODULE.bazel", want: DetectorID("bazel-module")},
 		{name: "MODULE.bazel.lock", want: DetectorID("bazel-module-lock")},
 		{name: "BUILD.bazel", want: DetectorID("bazel-build-file")},
 		// DRAFT (Group 3): {name: "BUILD", want: DetectorID("bazel-build-file-bare")},
@@ -313,6 +310,7 @@ func TestMatchSelectorOnlySourceIgnoresAnalyzerBackedSources(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
 	testCases := []string{
+		"MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel",
 		"constraints.txt",
 		"requirements.txt",
 		"requirements.in",
@@ -4227,6 +4225,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("bazel-module"),
 		DetectorID("bazel-module-lock"),
 		DetectorID("bazel-build-file"),
+		DetectorID("bazel-archive-macro"),
 		DetectorID("bazel-third-party-bzl"),
 		DetectorID("js-nx"),
 		// DRAFT (Group 3): DetectorID("js-nx-project"),

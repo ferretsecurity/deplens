@@ -206,6 +206,28 @@ These keys have the same meaning in all ecosystems:
 Other keys belong to one ecosystem, such as Python `extras` and `marker`, Docker `platform` and `stage`, Gradle `classifier` and `version_ref`, and identifiers such as `uuid`, `channel`, and `package_id`.
 The format pages describe them.
 
+### Bazel declarations
+
+deplens reads each `MODULE.bazel` and `*.MODULE.bazel` file independently.
+It does not run Starlark, follow includes, or resolve overrides.
+A direct `bazel_dep` call sets `name` to the module name and `version_constraint` to the requested version.
+The scope defaults to `build`.
+A literal `dev_dependency = True` on the call or extension sets the scope to `development`.
+
+For extensions, deplens uses direct assignments in the same file.
+Reassigning the variable stops extraction through the previous binding.
+
+| Declaration | Dependency fields |
+| --- | --- |
+| `rules_rust` crate specification | `crate.spec` reports a Cargo package and its version constraint. |
+| `rules_oci` or `rules_img` image pull | `oci.pull` and `img.pull` report the image tag in `version` and the digest in `attributes.digest`. |
+| `rules_jvm_external` Maven installation | `maven.install` preserves each literal artifact coordinate in `raw` and stores optional packaging and classifier in `attributes.type` and `attributes.classifier`. |
+
+In `WORKSPACE`, `WORKSPACE.bazel`, and `.bzl` macros, deplens reads the same Maven coordinates from `maven_install` loaded from `@rules_jvm_external//:defs.bzl`.
+For GitHub archives in `http_archive`, deplens records the repository as `owner/repository`, the URL in `attributes.source_url`, and the revision in `attributes.source_ref`.
+In macros, the file must load `http_archive` by name from `@bazel_tools//tools/build_defs/repo:http.bzl`.
+deplens reports declarations even when the macro never runs.
+
 ### JavaScript replacements
 
 For [JavaScript replacements](formats/javascript.md#overrides), `selector` keeps the original selector when it differs from the package name.

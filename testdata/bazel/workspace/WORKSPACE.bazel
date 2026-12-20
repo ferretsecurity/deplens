@@ -1,0 +1,4 @@
+http_archive(
+    name = "demo",
+    urls = ["https://github.com/example/demo/archive/v2.0.0.tar.gz"],
+)

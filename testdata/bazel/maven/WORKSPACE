@@ -1,0 +1,5 @@
+load("@rules_jvm_external//:defs.bzl", "maven_install")
+
+maven_install(
+    artifacts = ["org.example:core:1.0", "org.example:ui:aar:2.0"],
+)

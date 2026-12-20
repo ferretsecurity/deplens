@@ -1,0 +1,5 @@
+include("//:deps.MODULE.bazel")
+images = use_extension("@rules_oci//oci:extensions.bzl", "oci")
+images.pull(name = "runner", image = "example.org/team/runner", tag = "1.2", digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+base = use_repo_rule("@rules_img//img:pull.bzl", "pull")
+base(name = "builder", registry = "localhost:5000", repository = "tools/builder", tag = "3")
