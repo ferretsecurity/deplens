@@ -145,6 +145,7 @@ func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 	for _, analyzerType := range []string{
 		"pipfile",
 		"python-version",
+		"gradle-wrapper",
 		"gradle-build",
 		"gradle-lock",
 		"gradle-verification-metadata",

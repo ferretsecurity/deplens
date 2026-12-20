@@ -8,11 +8,11 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `pom.xml`, `*.pom.xml`, and published `*.pom` files | `java` | Dependencies, managed dependencies, plugins, and extensions. See [Maven POM sections](#maven-pom-sections). |
 | `.mvn/extensions.xml` | `java-maven-extensions` | Each core extension as a direct build dependency in `extensions`. |
 | `build.gradle` and `build.gradle.kts` | `java-gradle` and `java-gradle-kts` | Each dependency declaration. See [Gradle build files](#gradle-build-files). |
-| `gradle/libs.versions.toml` | `java-gradle-version-catalog` | Each library and plugin alias. See [Gradle version catalogs](#gradle-version-catalogs). |
+| `*.versions.toml` | `java-gradle-version-catalog` | Each library and plugin alias. See [Gradle version catalogs](#gradle-version-catalogs). |
 | `gradle.lockfile` and `buildscript-gradle.lockfile` | `java-gradle-lockfile` | Each locked module, with its version. See [Gradle lockfiles and verification metadata](#gradle-lockfiles-and-verification-metadata). |
 | `gradle/verification-metadata.xml` | `java-gradle-verification-metadata` | Each component, with its version. |
 | `settings.gradle` and `settings.gradle.kts` | `java-gradle-settings` and `java-gradle-settings-kts` | The file only, as `identified only`. |
-| `gradle/wrapper/gradle-wrapper.properties` | `java-gradle-wrapper` | The file only, as `identified only`. |
+| `gradle/wrapper/gradle-wrapper.properties` | `java-gradle-wrapper` | The Gradle version from a literal HTTP or HTTPS `distributionUrl` ending in `gradle-<version>-bin.zip` or `gradle-<version>-all.zip`. |
 | `build.sbt` | `scala-sbt-build` | Each dependency, including `%%` and `%%%` cross-built ones. |
 | `project/plugins.sbt`, `project/Dependencies.scala`, and `project/build.properties` | `scala-sbt-plugins`, `scala-sbt-dependencies`, and `scala-sbt-build-props` | The file only, as `identified only`. |
 | `build.sc` | `scala-mill` | Each dependency, including `import $ivy` build plugins. |
@@ -133,12 +133,18 @@ When a parent is missing, deplens warns and keeps the references it found, and r
 
 deplens reads literal `group:artifact` declarations in Groovy and Kotlin build files, with their configuration in `source_group` and a matching `scope`.
 
+- For `implementation("org.example:lib:$libVersion")`, deplens keeps `org.example:lib` and the raw declaration, leaves the version unset, and reports `partial`.
+- In `build.gradle`, deplens reads literal entries in Groovy maps such as `ext.deps = [api: 'org.sample:client:2.1']`. Each entry has `relationship: "inconclusive"` because the build can leave it unused.
 - A dependency whose version comes from a BOM has no version. deplens does not read BOM versions.
 - deplens does not read rich `version { ... }` blocks, such as `strictly`, `require`, `prefer`, and `reject`. It keeps the coordinates, adds a warning, and reports `partial`.
 - Entries in `dependencies { constraints { ... } }` have `relationship: "inconclusive"` and a `source_group` such as `constraints.implementation`. A constraint does not mean the project uses the module. The scope comes from the configuration, so `constraints.api` has `runtime`. A direct declaration of the same module stays a separate entry.
 - A catalog alias, such as `implementation(libs.google.android.material)`, resolves through the build's `gradle/libs.versions.toml`, with the configuration, scope, and version. An entry without a version stays without one. A missing or ambiguous alias gives a `dependency-extraction-incomplete` warning.
 
 ## Gradle version catalogs
+
+deplens scans named catalogs such as `gradle/build.versions.toml` and `tools/deps.versions.toml`.
+Outside `gradle/`, deplens requires a recognizable library module or plugin entry.
+Only `gradle/libs.versions.toml` supplies aliases for `libs` in build files.
 
 Each `[libraries]` alias is one dependency with `relationship: "inconclusive"`, because a catalog can hold unused aliases.
 Each `[plugins]` alias is a `generic` dependency with `scope: "build"`, the plugin ID as `name`, and its literal or `version.ref` version as `version_constraint`.
