@@ -33,8 +33,6 @@ func parsePipfileEntry(dep *DependencyReference, key string, value any) {
 		dep.Scope = ScopeRuntime
 	case "dev-packages":
 		dep.Scope = ScopeDevelopment
-	default:
-		return
 	}
 	dep.Attributes = attrs
 	dep.Name = key

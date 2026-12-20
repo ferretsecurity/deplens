@@ -1,6 +1,10 @@
 package analyze
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/git-pkgs/vers"
+)
 
 func TestScanPipfileStructuredEntries(t *testing.T) {
 	result, err := Scan("../../testdata/toml/pipfile-structured", nil, mustLoadDefaultRules(t))
@@ -19,8 +23,16 @@ func TestScanPipfileStructuredEntries(t *testing.T) {
 	if dev.Scope != ScopeDevelopment || dev.VersionConstraint != "*" || dev.SourceGroup != "dev-packages" {
 		t.Fatal(dev)
 	}
+	rangeSet, err := vers.Parse(dev.VERS)
+	if err != nil || !rangeSet.Contains("1.2.3") || !rangeSet.Contains("8.0.0") {
+		t.Fatalf("wildcard should match any version, got %q: %v", dev.VERS, err)
+	}
+	docs := dependencyByName(t, s.Dependencies, "sphinx")
+	if docs.SourceGroup != "docs" || docs.Scope != "" || docs.VersionConstraint != ">=7" {
+		t.Fatal(docs)
+	}
 	for _, d := range s.Dependencies {
-		if d.Name != "" && d.Name != "Flask" && d.Name != "pytest" {
+		if d.Raw == `local = { path = "../src" }` && (d.Name != "" || d.OriginKind != "") {
 			t.Fatal(d)
 		}
 	}
@@ -46,9 +58,8 @@ func TestScanPipfileInlineRegistry(t *testing.T) {
 	if dev.Attributes["marker"] != "python_version >= '3.10'" || dev.Scope != ScopeDevelopment {
 		t.Fatal(dev)
 	}
-	for _, d := range s.Dependencies {
-		if d.SourceGroup == "docs" && d.Name != "" {
-			t.Fatal(d)
-		}
+	docs := dependencyByName(t, s.Dependencies, "sphinx")
+	if docs.SourceGroup != "docs" || docs.Scope != "" || docs.VersionConstraint != ">=7" || docs.OriginKind != OriginRegistry || docs.Relationship != RelationshipDirect || docs.VERS != "vers:pypi/>=7" {
+		t.Fatal(docs)
 	}
 }

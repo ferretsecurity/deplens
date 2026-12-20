@@ -17,6 +17,10 @@ func displayDependency(d analyze.DependencyReference) string {
 	if d.PackageType == "npm" && d.Relationship == analyze.RelationshipDirect && d.Raw != "" {
 		return d.Raw
 	}
+	// Python declaration attributes carry extras, markers, and source details.
+	if d.PackageType == "pypi" && d.Relationship == analyze.RelationshipDirect && len(d.Attributes) > 0 && d.Raw != "" {
+		return d.Raw
+	}
 	if d.Name != "" && d.Version != "" {
 		return d.Name + "@" + d.Version
 	}

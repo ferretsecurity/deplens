@@ -117,10 +117,13 @@ func readPythonCollectionBindings(text string, start int, extrasName string, set
 					case "list", "tuple", "set":
 						result.sets[name] = right.Kind() == "set"
 						bindings[name] = stripPythonCallComments(right.Utf8Text(source))
+					case "expression_list":
+						bindings[name] = "(" + stripPythonCallComments(right.Utf8Text(source)) + ")"
 					case "identifier":
 						target := right.Utf8Text(source)
 						if _, ok := bindings[target]; ok {
 							bindings[name] = target
+							result.sets[name] = result.sets[target]
 							aliases[name] = append(aliases[name], target)
 							aliases[target] = append(aliases[target], name)
 						}
@@ -145,7 +148,7 @@ func readPythonCollectionBindings(text string, start int, extrasName string, set
 	for name := range invalid {
 		invalidate(name)
 	}
-	result.builtinList = setup && strings.Contains(text, "list(") && call != nil && !root.HasError() && pythonUsesBuiltin(root, source, "list")
+	result.builtinList = setup && call != nil && !root.HasError() && pythonUsesBuiltin(root, source, "list")
 	if call != nil && !root.HasError() && pythonIdentifierRegexp.MatchString(extrasName) && result.resolve(extrasName) == "" {
 		result.updatedExtras, result.updatedExtrasOK = pythonUpdatedExtras(statements, call, source, extrasName)
 	}
@@ -153,7 +156,7 @@ func readPythonCollectionBindings(text string, start int, extrasName string, set
 }
 
 // pythonDictCallExtras reads keyword values from an inline dict(...) constructor.
-func pythonDictCallExtras(source []byte, setupStart int, resolve func(string) string) ([]string, bool) {
+func pythonDictCallExtras(source []byte, setupStart int, resolve func(string) string, readValue func(string) ([]string, bool)) ([]string, bool) {
 	parser := sitter.NewParser()
 	defer parser.Close()
 	if parser.SetLanguage(sitter.NewLanguage(python.Language())) != nil {
@@ -193,7 +196,7 @@ func pythonDictCallExtras(source []byte, setupStart int, resolve func(string) st
 			}
 			seen[name] = true
 			value := stripPythonCallComments(entry.ChildByFieldName("value").Utf8Text(source))
-			items, readable := pythonExtraRequirements(resolve(value))
+			items, readable := readValue(resolve(value))
 			dependencies = append(dependencies, items...)
 			complete = complete && readable
 		}

@@ -69,6 +69,7 @@ deplens writes each dependency in the first form that fits:
 | Dependency | Shown as | Example |
 | --- | --- | --- |
 | A Maven dependency, or a direct npm dependency | The text from the file | `react@^18.2.0` |
+| A direct PyPI dependency with attributes such as extras, markers, or a source path | The `raw` declaration | `httpx[http2]; python_version >= '3.10'` |
 | Has a name and an exact version | `<name>@<version>` | `python@3.12` |
 | Has a name and the original reference ends in `@<constraint>` | `<name>@<constraint>` | `actions/setup-node@v4` |
 | Has a name and a version constraint | `<name><constraint>` | `flask>=3.0` |

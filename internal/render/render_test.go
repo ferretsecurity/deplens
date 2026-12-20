@@ -2,6 +2,8 @@ package render
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -108,11 +110,99 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 			dependency: analyze.DependencyReference{Raw: "requests (>=2)", Name: "requests", VersionConstraint: ">=2"},
 			want:       "requests>=2",
 		},
+		{
+			dependency: analyze.DependencyReference{
+				PackageType: "pypi", Raw: "requests (>=2)", Name: "requests", VersionConstraint: ">=2",
+				Relationship: analyze.RelationshipDirect,
+			},
+			want: "requests>=2",
+		},
+		{
+			dependency: analyze.DependencyReference{
+				PackageType: "pypi", Name: "requests", VersionConstraint: ">=2", Relationship: analyze.RelationshipDirect,
+				Attributes: map[string]string{"extras": "socks"},
+			},
+			want: "requests>=2",
+		},
+		{
+			dependency: analyze.DependencyReference{
+				PackageType: "pypi", Raw: "requests", Name: "requests", Version: "2.32.3",
+				Relationship: analyze.RelationshipInconclusive, Attributes: map[string]string{"source_url": "https://example.test/requests.whl"},
+			},
+			want: "requests@2.32.3",
+		},
 	}
 	for _, test := range tests {
 		if got := displayDependency(test.dependency); got != test.want {
 			t.Errorf("displayDependency(%q) = %q, want %q", test.dependency.Raw, got, test.want)
 		}
+	}
+}
+
+func TestHumanRetainsPythonDeclarationMetadata(t *testing.T) {
+	rules, err := analyze.LoadDefaultRules()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		name, filename, content string
+		want                    []string
+	}{
+		{
+			name: "Pipfile", filename: "Pipfile",
+			content: `[packages]
+psycopg = {version = "==3.3.6", extras = ["binary", "pool"]}
+requests = {version = ">=2", index = "private"}
+colorama = {version = "*", sys_platform = "== 'win32'"}
+[dev-packages]
+pytest = {version = ">=8", markers = "python_version >= '3.10'"}
+`,
+			want: []string{
+				`psycopg = { extras = ["binary", "pool"], version = "==3.3.6" }`,
+				`requests = { index = "private", version = ">=2" }`,
+				`colorama = { sys_platform = "== 'win32'", version = "*" }`,
+				`pytest = { markers = "python_version >= '3.10'", version = ">=8" }`,
+			},
+		},
+		{
+			name: "development tools", filename: "pyproject.toml",
+			content: `[tool.uv]
+dev-dependencies = ["pytest[testing]>=8; python_version >= '3.10'", "archive @ https://example.test/archive.whl"]
+[tool.hatch.envs.test]
+dependencies = ["httpx[http2]; sys_platform == 'linux'"]
+extra-dependencies = ["local @ {root:uri}/../local"]
+[tool.pdm.dev-dependencies]
+docs = ["sphinx[docs]>=7; python_version >= '3.10'", "checkout @ git+https://example.test/repo.git@main"]
+`,
+			want: []string{
+				"pytest[testing]>=8; python_version >= '3.10'",
+				"archive @ https://example.test/archive.whl",
+				"httpx[http2]; sys_platform == 'linux'",
+				"local @ {root:uri}/../local",
+				"sphinx[docs]>=7; python_version >= '3.10'",
+				"checkout @ git+https://example.test/repo.git@main",
+			},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := os.WriteFile(filepath.Join(root, test.filename), []byte(test.content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			result, err := analyze.Scan(root, nil, rules)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Sources) != 1 || len(result.Sources[0].Dependencies) != len(test.want) || result.Sources[0].Analysis.Extraction != analyze.ExtractionComplete {
+				t.Fatalf("unexpected scan result: %+v", result)
+			}
+			output := Human(result, HumanOptions{})
+			for _, want := range test.want {
+				if !strings.Contains(output, "    - "+want+"\n") {
+					t.Errorf("expected complete declaration %q in output:\n%s", want, output)
+				}
+			}
+		})
 	}
 }
 

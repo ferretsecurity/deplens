@@ -351,10 +351,15 @@ func TestScanPyprojectToolGroups(t *testing.T) {
 
 func TestScanPyprojectDevelopmentLockfile(t *testing.T) {
 	for manifest, want := range map[string]int{
-		"tool.uv.dev-dependencies = ['pytest']":                          1,
-		"tool.uv.managed = false\ntool.uv.dev-dependencies = ['pytest']": 0,
-		"tool.hatch.envs.test.dependencies = ['pytest']":                 0,
-		"tool.pdm.dev-dependencies.test = ['pytest']":                    0,
+		"tool.uv.dev-dependencies = ['pytest>=banana']":                     0,
+		"tool.uv.dev-dependencies = [42]":                                   0,
+		"tool.uv.dev-dependencies = ['not a requirement']":                  0,
+		"tool.uv.dev-dependencies = [42, 'pytest']":                         1,
+		"tool.uv.dev-dependencies = [42]\nproject.dependencies = ['click']": 1,
+		"tool.uv.dev-dependencies = ['pytest']":                             1,
+		"tool.uv.managed = false\ntool.uv.dev-dependencies = ['pytest']":    0,
+		"tool.hatch.envs.test.dependencies = ['pytest']":                    0,
+		"tool.pdm.dev-dependencies.test = ['pytest']":                       0,
 	} {
 		root := t.TempDir()
 		mustWriteFile(t, filepath.Join(root, "pyproject.toml"), manifest)

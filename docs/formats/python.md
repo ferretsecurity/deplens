@@ -13,7 +13,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `setup.py` | `python-setup-py` | `install_requires` and `extras_require`. See [setup.py](#setuppy). |
 | `setup.cfg` | `python-setup-cfg` | `install_requires`, `setup_requires`, and extras. See [setup.cfg](#setupcfg). |
 | `.python-version` | `python-version` | Each numeric interpreter selector, such as `3.12.5` or `3.13t`, as a build constraint. |
-| `Pipfile` | `python-pipfile` | Registry package names and version constraints in `[packages]` and `[dev-packages]`. Other package entries stay in `raw`. |
+| `Pipfile` | `python-pipfile` | Registry package names and version constraints in standard and custom categories. Path and Git entries stay in `raw`. |
 | `uv.lock` | `python-uv` | Each package, with its version. See [uv.lock](#uvlock). |
 | `poetry.lock` | `python-poetry-lock` | Each package, with its version. See [poetry.lock](#poetrylock). |
 | `Pipfile.lock` | `python-pipfile-lock` | Each package in `default` and `develop`, with its version. |
@@ -25,6 +25,9 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `conda-lock.yml` | `python-conda-lock` | Only whether the file has packages, as `references present, not extracted`. |
 | Python CDK files with AWS Glue jobs | `python.cdk.aws_glue_job.python` | The Python modules of each job. See [Generate dependency sources](../generation.md). |
 
+In a `Pipfile`, `[packages]` sets the scope to `runtime` and `[dev-packages]` sets it to `development`.
+For a custom category such as `[docs]`, deplens keeps the category in `source_group` and omits `scope`.
+A wildcard (`*`) allows any version and gives `vers:pypi/*`.
 For a `Pipfile` registry entry with a version, deplens also keeps the extras, index name, and environment marker when present.
 See the [Pipfile example](../../testdata/toml/pipfile-inline/Pipfile).
 
@@ -67,6 +70,7 @@ It reads development requirements from these arrays and keeps each array path in
 - `tool.pdm.dev-dependencies.<group>`
 - `tool.hatch.envs.<name>.dependencies` and `extra-dependencies`
 
+When deplens checks for a missing `uv.lock`, it counts `tool.uv.dev-dependencies` only if it can read at least one requirement.
 See the [development groups example](../../testdata/python-tool-groups/pyproject.toml).
 
 ### Dynamic dependencies

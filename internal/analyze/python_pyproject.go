@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	"github.com/git-pkgs/vers"
 )
 
 type pythonPyprojectParserConfig struct{}
@@ -74,8 +76,7 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 				continue
 			}
 			for index, value := range entries {
-				raw, _ := value.(string)
-				dep, err := parseDevelopmentRequirement(strings.TrimSpace(raw))
+				dep, err := parseDevelopmentRequirement(value)
 				if err != nil {
 					incomplete = append(incomplete, fmt.Sprintf("%s[%d]: %v", node.sourceGroup, index, err))
 					continue
@@ -96,7 +97,7 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 	if requirement != nil {
 		constraint, _ := requirement.(string)
 		constraint = strings.TrimSpace(constraint)
-		if !beginsPythonVersionConstraint(constraint) || strings.ContainsAny(constraint, ";{}") || !pythonRequirementPattern.MatchString("python"+constraint) {
+		if !validPythonVersionSpecifiers(constraint) {
 			incomplete = append(incomplete, "project.requires-python must be a Python version constraint")
 		} else {
 			addRuntime("project.requires-python", constraint)
@@ -163,6 +164,42 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 		return pythonExtractionResult(result.Dependencies, incomplete, "python-pyproject-incomplete"), nil
 	}
 	return result, nil
+}
+
+var pythonVersionSpecifierPattern = regexp.MustCompile(`^(===|==|!=|~=|<=|>=|<|>)\s*([^,;\s]+)$`)
+var pythonCompatibleReleasePattern = regexp.MustCompile(`(?i)^v?(?:[0-9]+!)?[0-9]+\.[0-9]+`)
+
+func validPythonVersionSpecifiers(constraint string) bool {
+	for clause := range strings.SplitSeq(constraint, ",") {
+		parts := pythonVersionSpecifierPattern.FindStringSubmatch(strings.TrimSpace(clause))
+		if parts == nil {
+			return false
+		}
+		operator, version := parts[1], parts[2]
+		// Arbitrary equality deliberately permits non-PEP 440 versions.
+		if operator == "===" {
+			if strings.ContainsAny(version, "(){}") {
+				return false
+			}
+			continue
+		}
+		if (operator == "==" || operator == "!=") && strings.HasSuffix(version, ".*") {
+			if _, err := vers.ParseNative(clause, "pypi"); err != nil {
+				return false
+			}
+			continue
+		}
+		if !vers.ValidWithScheme(version, "pypi") {
+			return false
+		}
+		if operator != "==" && operator != "!=" && strings.Contains(version, "+") {
+			return false
+		}
+		if operator == "~=" && !pythonCompatibleReleasePattern.MatchString(version) {
+			return false
+		}
+	}
+	return true
 }
 
 func pyprojectValue(document map[string]any, path ...string) any {
@@ -239,8 +276,13 @@ func readSetuptoolsDependencyFiles(scanRoot, manifest string, directive any, gro
 
 // Keep direct PEP 508 references as written, including Hatch root paths.
 // Reading an environment declaration never requires expanding its variables.
-func parseDevelopmentRequirement(raw string) (DependencyReference, error) {
+func parseDevelopmentRequirement(value any) (DependencyReference, error) {
+	raw, _ := value.(string)
+	raw = strings.TrimSpace(raw)
 	dep, err := parsePythonRequirement(raw)
+	if err == nil && dep.VersionConstraint != "" && !validPythonVersionSpecifiers(dep.VersionConstraint) {
+		return DependencyReference{}, fmt.Errorf("invalid Python version constraint")
+	}
 	if err == nil || !strings.Contains(raw, "@") {
 		return dep, err
 	}

@@ -448,8 +448,11 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 	}
 	readSequence := func(value string) ([]string, bool) {
 		expr := strings.TrimSpace(value)
-		if setup && strings.HasPrefix(expr, "list(") && strings.HasSuffix(expr, ")") {
-			return getBindings().listItems(expr[5 : len(expr)-1])
+		if tail, ok := strings.CutPrefix(expr, "list"); setup && ok {
+			tail = strings.TrimSpace(tail)
+			if strings.HasPrefix(tail, "(") && strings.HasSuffix(tail, ")") {
+				return getBindings().listItems(tail[1 : len(tail)-1])
+			}
 		}
 		if setup && strings.HasPrefix(expr, "(") {
 			if end, ok := pythonMatchingDelimiter(expr, 0, '(', ')'); !ok || end != len(expr)-1 {
@@ -478,10 +481,10 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 		case pythonLiteralDictStringList:
 			readValue := pythonStringListLiteral
 			if setup && extract.keyword == "extras_require" {
-				inline := strings.HasPrefix(value, "{")
+				inline := !pythonIdentifierRegexp.MatchString(value)
 				readValue = func(value string) ([]string, bool) {
 					// A stored dictionary may have captured an earlier binding.
-					if !inline && strings.HasPrefix(strings.TrimSpace(value), "list(") {
+					if tail, ok := strings.CutPrefix(strings.TrimSpace(value), "list"); !inline && ok && strings.HasPrefix(strings.TrimSpace(tail), "(") {
 						return nil, false
 					}
 					if _, ok := pythonDependencyStringLiteral(value); ok {
@@ -494,7 +497,7 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 					break
 				}
 				if tail, ok := strings.CutPrefix(value, "dict"); ok && strings.HasPrefix(strings.TrimSpace(tail), "(") {
-					extracted, complete = pythonDictCallExtras([]byte(source), start, resolve)
+					extracted, complete = pythonDictCallExtras([]byte(source), start, resolve, readValue)
 					break
 				}
 			}
