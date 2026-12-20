@@ -24,36 +24,22 @@ func displayDependency(d analyze.DependencyReference) string {
 		}
 		return image + "@" + digest
 	}
-	if d.Name != "" && d.VersionConstraint != "" && (d.SourceGroup == "tools" || d.SourceGroup == "tool-versions") {
-		return d.Name + "@" + d.VersionConstraint
-	}
-	if d.PackageType == "npm" && d.Relationship == analyze.RelationshipDirect && d.Raw != "" {
+	if d.PackageType == "npm" && d.Relationship == analyze.RelationshipDirect && d.Raw != "" &&
+		d.Raw != d.Name+"@"+d.VersionConstraint {
+		// Preserve aliases, workspace protocols, and other explicit npm syntax.
 		return d.Raw
 	}
 	if d.Name != "" && d.Version != "" {
 		return d.Name + "@" + d.Version
 	}
 	if d.Name != "" && d.VersionConstraint != "" {
-		if d.PackageType == "pypi" {
-			return d.Name + " " + d.VersionConstraint
-		}
-		if d.PackageType == "generic" {
-			if strings.HasPrefix(d.SourceGroup, "features.ghcr.io/devcontainers/features/") {
-				return d.Name + "@" + d.VersionConstraint
-			}
-			switch d.SourceGroup {
-			case ".python-version", ".nvmrc", ".node-version", ".ruby-version", ".bun-version",
-				".terraform-version", ".bazelversion", "rust-toolchain", "rust-toolchain.toml",
-				"module", "terraform.source":
-				return d.Name + "@" + d.VersionConstraint
+		selector := strings.TrimSpace(d.VersionConstraint)
+		for _, op := range []string{"===", "==", "!=", ">=", "<=", "~=", "~>", ">", "<", "="} {
+			if rest, ok := strings.CutPrefix(selector, op); ok {
+				return d.Name + " " + op + strings.TrimLeft(rest, " \t")
 			}
 		}
-		if (d.PackageType == "github" && d.SourceGroup == "version") ||
-			d.PackageType == "npm" || strings.HasSuffix(d.Raw, "@"+d.VersionConstraint) ||
-			(d.PackageType == "generic" && strings.HasPrefix(d.Raw, d.Name+"@")) {
-			return d.Name + "@" + d.VersionConstraint
-		}
-		return d.Name + d.VersionConstraint
+		return d.Name + "@" + selector
 	}
 	if d.Name != "" {
 		return d.Name

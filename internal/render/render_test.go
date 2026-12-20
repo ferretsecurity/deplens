@@ -48,7 +48,7 @@ func TestHumanRendersDependencySourceStatesInPathOrder(t *testing.T) {
 	for _, expected := range []string{
 		"Found 3 dependency sources:",
 		"api/requirements.txt [requirements · 1 dependency]",
-		"  - requests>=2.31",
+		"  - requests >=2.31",
 		"broken.lock [lockfile · analysis failed]",
 		"  error [source-analysis-failed]: invalid syntax",
 		"web/package.json [manifest · references present, not extracted]",
@@ -68,12 +68,34 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 		want       string
 	}{
 		{
+			dependency: analyze.DependencyReference{Name: "Example.Library", VersionConstraint: "1.2.3"},
+			want:       "Example.Library@1.2.3",
+		},
+		{
+			dependency: analyze.DependencyReference{Name: "web", VersionConstraint: "2.*"},
+			want:       "web@2.*",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "pypi", SourceGroup: "tools", Name: "pytest", VersionConstraint: ">=8"},
+			want:       "pytest >=8",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "npm", Relationship: analyze.RelationshipDirect, Raw: "node@>= 20", Name: "node", VersionConstraint: ">= 20"},
+			want:       "node >=20",
+		},
+		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "include.project", Raw: "team/ci", Name: "team/ci", VersionConstraint: "release/1"},
 			want:       "team/ci@release/1",
+		},
+		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "features.ghcr.io/devcontainers/features/node:1.version", Raw: "22.10.0", Name: "node", VersionConstraint: "22.10.0"},
 			want:       "node@22.10.0",
+		},
+		{
 			dependency: analyze.DependencyReference{PackageType: "github", SourceGroup: "version", Raw: "3.8.6", Name: "scalameta/scalafmt", VersionConstraint: "3.8.6"},
 			want:       "scalameta/scalafmt@3.8.6",
+		},
+		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "jobs.include[0].node_js[0]", Name: "node", VersionConstraint: "stable"},
 			want:       "node@stable",
 		},
@@ -127,7 +149,7 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 		},
 		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "module", Raw: "acme/vpc/aws//modules/network", Name: "acme/vpc/aws", VersionConstraint: "~> 2.0"},
-			want:       "acme/vpc/aws@~> 2.0",
+			want:       "acme/vpc/aws ~>2.0",
 		},
 		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "terraform.source", Raw: "tfr:///acme/network/aws?version=1.2.3", Name: "acme/network/aws", VersionConstraint: "1.2.3"},
@@ -168,7 +190,7 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 		},
 		{
 			dependency: analyze.DependencyReference{Raw: "requests (>=2)", Name: "requests", VersionConstraint: ">=2"},
-			want:       "requests>=2",
+			want:       "requests >=2",
 		},
 		{
 			dependency: analyze.DependencyReference{
@@ -217,7 +239,7 @@ colorama = {version = "*", sys_platform = "== 'win32'"}
 [dev-packages]
 pytest = {version = ">=8", markers = "python_version >= '3.10'"}
 `,
-			want: []string{"psycopg ==3.3.6", "requests >=2", "colorama *", "pytest >=8"},
+			want: []string{"psycopg ==3.3.6", "requests >=2", "colorama@*", "pytest >=8"},
 		},
 		{
 			name: "interpreter selectors", filename: ".python-version",
