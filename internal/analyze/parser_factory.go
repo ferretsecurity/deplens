@@ -54,6 +54,12 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newNixFlakeParser)
 	case "nix-flake-lock":
 		return decodeAndCreate(raw.Analyzer, newNixFlakeLockParser)
+	case "buildkite-pipeline":
+		return decodeAndCreate(raw.Analyzer, newBuildkiteParser)
+	case "jenkins-plugins":
+		return decodeAndCreate(raw.Analyzer, newJenkinsParser)
+	case "renovate-config":
+		return decodeAndCreate(raw.Analyzer, newRenovateParser)
 	case "travis-ci":
 		return decodeAndCreate(raw.Analyzer, newTravisCIParser)
 	case "makefile-go-install":

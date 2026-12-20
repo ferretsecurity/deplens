@@ -68,6 +68,18 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 		want       string
 	}{
 		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "jobs.include[0].node_js[0]", Name: "node", VersionConstraint: "stable"},
+			want:       "node@stable",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "plugins", Name: "git", VersionConstraint: "latest"},
+			want:       "git@latest",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "github", Name: "org/check-buildkite-plugin", VersionConstraint: "v1", Attributes: map[string]string{"alias": "org/check"}},
+			want:       "org/check-buildkite-plugin@v1",
+		},
+		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: ".node-version", Raw: "20", Name: "node", VersionConstraint: "20"},
 			want:       "node@20",
 		},

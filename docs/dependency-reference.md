@@ -263,6 +263,15 @@ The tag goes in `version` and the digest goes in `attributes.digest`.
 For [Skaffold inputs](formats/containers-and-ci.md#skaffold-images), `origin_kind` is `workspace` when the image matches a local build artifact.
 The `scope` distinguishes build, test, and runtime uses of the same image.
 
+### CI tools and Renovate presets
+
+| Input | Dependency fields |
+| --- | --- |
+| Travis CI `node_js` | `name` is `node`. The `raw` field keeps the selector text, including trailing zeros. The `version_constraint` field drops the leading `v` on numeric versions. |
+| Jenkins plugin | `name` holds the plugin ID. A literal string selector sets `version_constraint`. A download URL sets `origin_kind` to `url` and goes in `attributes.source_url`. |
+| Buildkite plugin | `name` holds the GitHub repository, such as `buildkite-plugins/docker-buildkite-plugin` for `docker#v5.12.0`. The attributes include `alias`, `source_url`, and `source_ref`. The ref also sets `version_constraint`. |
+| Renovate repository preset | `name` holds the repository. The `platform` attribute holds `github`, `gitlab`, or `local`. The optional `preset`, `source_path`, and `source_ref` attributes hold the parts after `:`, `//`, and `#`. |
+
 ## Pulumi projects
 
 For inline YAML resources, `pulumi-project` reports the provider package in `name` and the resource type in `raw`.

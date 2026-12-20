@@ -34,7 +34,13 @@ func displayDependency(d analyze.DependencyReference) string {
 		if d.PackageType == "pypi" {
 			return d.Name + " " + d.VersionConstraint
 		}
+		if d.PackageType == "github" && strings.HasSuffix(d.Name, "-buildkite-plugin") && d.Attributes["alias"] != "" {
+			return d.Name + "@" + d.VersionConstraint
+		}
 		if d.PackageType == "generic" {
+			if d.SourceGroup == "plugins" || d.Name == "node" && strings.Contains(d.SourceGroup, "node_js") {
+				return d.Name + "@" + d.VersionConstraint
+			}
 			switch d.SourceGroup {
 			case ".python-version", ".nvmrc", ".node-version", ".ruby-version", ".bun-version",
 				".terraform-version", ".bazelversion", "module", "terraform.source":

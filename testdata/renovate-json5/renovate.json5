@@ -1,0 +1,5 @@
+{
+  // extends: ['local>ignore/comment']
+  extends: ['local>team/config:base', 'github>org/config//go',],
+  packageRules: [{extends: ['local>ignore/nested']}],
+}
