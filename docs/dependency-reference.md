@@ -313,6 +313,27 @@ A pinned esy Git resolution stores the manifest filename in `manifest`, the repo
 deplens reports each literal image as a direct Docker dependency with `scope` set to `build`.
 The `source_group` field identifies the image by its YAML path, such as `steps[0].name` in Cloud Build, `clone.git.image` in Woodpecker, or `build.image` in Drone.
 For an image with both a tag and a digest, deplens keeps the tag in `version` and the digest in `attributes.digest`.
+### Ansible and Puppet
+
+Galaxy roles and collections use `roles`, `collections`, or `dependencies` as the `source_group`.
+Puppet Forge modules use `mod`.
+Both store registry constraints in `version_constraint`.
+For explicit Ansible Git sources, `attributes.source_url` holds the repository URL without the `git+` prefix.
+A revision sets `attributes.source_ref` and sets `attributes.source_ref_kind` to `revision`.
+
+### Flux and Rancher
+
+Flux Git repositories store the URL in `attributes.source_url` and selectors in `git_branch`, `git_tag`, `git_commit`, `git_name`, or `git_semver`.
+Flux resource references use `origin_kind: "workspace"` with `resource_kind` and an optional `namespace`.
+Flux charts record the Helm repository in `repository_name`.
+Rancher charts use `source_url` for the repository or `origin_kind: "url"` for a direct chart URL.
+
+### Kustomize and Ansible images
+
+Kustomize uses `newName` when present and otherwise keeps `name`.
+The `newTag` and `digest` values set `version` and `attributes.digest`.
+The `source_group` identifies the entry, such as `images[0]`.
+Ansible task images use the module field path, such as `tasks[0].docker_container.image`.
 
 ### Kubernetes and Skaffold images
 

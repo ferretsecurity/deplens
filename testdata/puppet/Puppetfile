@@ -1,0 +1,3 @@
+forge "https://forge.puppet.com"
+mod 'puppetlabs/accounts', '1.1.0'
+mod "saz/sudo" # no pin

@@ -82,6 +82,18 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newGithubActionsLockParser)
 	case "github-actions-action":
 		return decodeAndCreate(raw.Analyzer, newGithubActionsActionParser)
+	case "kustomize-images":
+		return decodeAndCreate(raw.Analyzer, newKustomizeParser)
+	case "gitops-sources":
+		return decodeAndCreate(raw.Analyzer, newGitOpsParser)
+	case "ansible-tasks":
+		return decodeAndCreate(raw.Analyzer, newAnsibleTasksParser)
+	case "ansible-galaxy":
+		return decodeAndCreate(raw.Analyzer, newAnsibleParser)
+	case "puppet-puppetfile":
+		return decodeAndCreate(raw.Analyzer, newPuppetParser)
+	case "helm-requirements":
+		return decodeAndCreate(raw.Analyzer, newHelmRequirementsParser)
 	case "helm-chart":
 		return decodeAndCreate(raw.Analyzer, newHelmChartParser)
 	case "helm-chart-lock":

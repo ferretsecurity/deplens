@@ -18,7 +18,13 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `*.tf`, `*.tofu` | `terraform-providers` | Providers, modules, tool requirements, images, and Helm charts. See [Terraform and OpenTofu](#terraform-and-opentofu). |
 | `terragrunt.hcl` | `terragrunt` | Relative paths and registry modules in `terraform.source`. |
 | `.terraform.lock.hcl` | `terraform-lock` | Each provider, with its locked version. |
-| `requirements.yml`, `requirements.yaml` | `ansible-requirements` | Only whether the file has `roles` or `collections`, as `references present, not extracted`. |
+| `requirements.yml`, `requirements.yaml` | `ansible-requirements` | Galaxy roles and collections, including explicit Git sources and revisions. |
+| `galaxy.yml`, `galaxy.yaml` | `ansible-galaxy` | Collection dependencies when the file has `namespace` and `name`. |
+| YAML files under `tasks/` | `ansible-tasks` | Literal Docker container, Swarm service, and AWX execution environment images, including those in `block`, `rescue`, and `always`. |
+| `Puppetfile` | `puppet-puppetfile` | Literal Forge modules such as `mod 'saz/sudo'` and their optional versions. |
+| `kustomization.yaml`, `kustomization.yml`, `Kustomization` | `kustomize-images` | Image names after replacements, tags, and digests. |
+| Flux and Rancher YAML and JSON manifests | `gitops-sources` | Flux repositories, charts, and resource references, and Rancher Helm charts. |
+| Standalone `requirements.yaml` | `helm-requirements` | [Legacy Helm chart dependencies](#helm). |
 | `snapcraft.yaml` | `snapcraft` | Each Debian package of each part. See [Snapcraft](#snapcraft). |
 | `.github/workflows/*.yml`, `.github/workflows/*.yaml` | `github-actions-workflow` | Each action, reusable workflow, Docker image, and package that a `run` step installs. See [GitHub Actions](#github-actions). |
 | YAML files in `workflow-templates/` | `github-actions-template` | Workflows with an `on` trigger and a job with steps or `uses`. |
@@ -249,6 +255,10 @@ The `repository` sets the origin:
 |--------------|---------------|-----------|
 | A URL, such as `https://charts.example.com` | `registry` | `attributes.source_url` holds the URL. |
 | `file://../redis` | `path` | `attributes.source_path` holds `../redis`. |
+
+For a standalone `requirements.yaml`, deplens checks for one document with only a `dependencies` list.
+At least one entry must have a name, version, and repository URL, alias, or `file://` path.
+Otherwise, deplens checks the file for Ansible requirements.
 
 ### API v1 charts
 
