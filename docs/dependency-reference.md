@@ -100,7 +100,7 @@ Human output shows each one as `project: name@version`.
 The built-in rules use these values:
 
 ```plaintext
-apk, cargo, cocoapods, composer, conan, conda, cpan, cran, deb, docker, gem, generic,
+apk, buildpacks-registry, cargo, cocoapods, composer, conan, conda, cpan, cran, deb, docker, gem, generic,
 github, golang, hackage, hex, julia, luarocks, maven, npm, nuget, opam, pub,
 pypi, swift, vcpkg
 ```

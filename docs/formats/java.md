@@ -5,7 +5,8 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
-| `pom.xml`, and published `*.pom` files | `java` | Dependencies, managed dependencies, plugins, and extensions. See [Maven POM sections](#maven-pom-sections). |
+| `pom.xml`, `*.pom.xml`, and published `*.pom` files | `java` | Dependencies, managed dependencies, plugins, and extensions. See [Maven POM sections](#maven-pom-sections). |
+| `.mvn/extensions.xml` | `java-maven-extensions` | Each core extension as a direct build dependency in `extensions`. |
 | `build.gradle` and `build.gradle.kts` | `java-gradle` and `java-gradle-kts` | Each dependency declaration. See [Gradle build files](#gradle-build-files). |
 | `gradle/libs.versions.toml` | `java-gradle-version-catalog` | Each library and plugin alias. See [Gradle version catalogs](#gradle-version-catalogs). |
 | `gradle.lockfile` and `buildscript-gradle.lockfile` | `java-gradle-lockfile` | Each locked module, with its version. See [Gradle lockfiles and verification metadata](#gradle-lockfiles-and-verification-metadata). |
@@ -29,6 +30,7 @@ deplens reads these sections of a POM, at the project level and in each profile:
 | `source_group` | `relationship` | `scope` |
 |----------------|----------------|---------|
 | `dependencies` | `direct` | From the dependency declaration |
+| `parent`, project level only | `direct` | `build` |
 | `inherited.dependencies` | `direct` | From the parent declaration. See [Maven parent POMs](#maven-parent-poms). |
 | `dependencyManagement` | `inconclusive` | From the dependency declaration |
 | `build.plugins` | `direct` | `build` |
@@ -43,6 +45,23 @@ deplens reads these sections of a POM, at the project level and in each profile:
 A dependency of a build plugin has the plugin's `groupId:artifactId` in `attributes.maven_plugin`. Its `scope` is `build`, even when it declares a Maven scope such as `test`.
 A plugin without a `groupId` gets `org.apache.maven.plugins`. A plugin without a version has no `version_constraint`.
 deplens reports a plugin in `build.pluginManagement` separately, even when the same plugin is in `build.plugins`.
+
+deplens reads these inputs from build plugin configurations and their executions.
+Each input has `build` scope and the plugin's `relationship`.
+The `attributes.maven_plugin` field names the plugin.
+deplens appends the suffix to the plugin's `source_group`.
+
+| Plugin | Input | Suffix |
+|--------|-------|--------|
+| Maven Compiler | Annotation processors | `.annotationProcessorPaths` |
+| Maven Dependency | Artifacts to copy or unpack | `.artifactItems` |
+| Animal Sniffer | Signature artifact | `.signature` |
+| Maven Site | Report plugins | `.reportPlugins` |
+| Spring Boot | Builder image, run image, and external buildpacks | `.image.builder`, `.image.runImage`, and `.image.buildpacks` |
+
+Spring Boot images use `package_type: docker`.
+Buildpacks such as `example/java@1.2.3` use `package_type: buildpacks-registry`.
+deplens skips buildpacks that select a component of the builder with `urn:cnb:builder:`.
 
 An unresolved version or coordinate keeps its expression, such as `${revision}`, and gives an extraction warning.
 POMs can use the HTML 4 named entities that Maven accepts, such as `&ndash;` and `&copy;`. An unknown entity is a parse error.
@@ -82,6 +101,7 @@ A profile without an ID is named by its position, starting at 1, such as `profil
 
 ## Maven parent POMs
 
+deplens reports the declared parent even when it cannot read the parent POM.
 In a directory scan, deplens finds the local parent POM of each POM:
 
 - Without `relativePath`, it looks at `../pom.xml`. An empty `<relativePath/>` turns the lookup off.

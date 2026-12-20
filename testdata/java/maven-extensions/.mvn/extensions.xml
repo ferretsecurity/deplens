@@ -1,0 +1,7 @@
+<extensions xmlns="http://maven.apache.org/EXTENSIONS/1.0.0">
+  <extension>
+    <groupId>org.example</groupId>
+    <artifactId>build-events</artifactId>
+    <version>1.2.3</version>
+  </extension>
+</extensions>

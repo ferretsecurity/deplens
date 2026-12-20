@@ -139,8 +139,12 @@ func TestScanMavenPOMInheritedProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := sourceForPath(t, result, "modules/child/pom.xml")
-	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 || len(source.Dependencies) != 10 {
+	if source.Analysis.Extraction != ExtractionComplete || len(source.Diagnostics) != 0 || len(source.Dependencies) != 11 {
 		t.Fatalf("source = %+v", source)
+	}
+	parent := dependencyByName(t, source.Dependencies, "example:modules")
+	if parent.SourceGroup != "parent" || parent.Relationship != RelationshipDirect || parent.Scope != ScopeBuild || parent.VersionConstraint != "[1]" {
+		t.Fatalf("parent = %+v", parent)
 	}
 	dep := dependencyByName(t, source.Dependencies, "example:child_2.12")
 	if dep.VersionConstraint != "[2.0]" || dep.VERS != "vers:maven/2.0" || dep.Raw != "${project.groupId}:${consumer}_${scala.version}:${lib.version}" {
@@ -314,7 +318,7 @@ func TestScanMavenPOMParentLookup(t *testing.T) {
 				}
 			} else {
 				dependencyByName(t, source.Dependencies, "example:lib_${suffix}")
-				if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) == 0 || len(source.Dependencies) != 2 {
+				if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) == 0 || len(source.Dependencies) != 3 {
 					t.Fatalf("source = %+v", source)
 				}
 			}
@@ -362,7 +366,7 @@ func TestScanMavenPOMParentCycle(t *testing.T) {
 	for _, path := range []string{"one/pom.xml", "two/pom.xml"} {
 		source := sourceForPath(t, result, path)
 		dep := dependencyByName(t, source.Dependencies, "example:"+filepath.Dir(path)+"-lib")
-		if len(source.Dependencies) != 1 || dep.VersionConstraint != "[1]" || source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
+		if len(source.Dependencies) != 2 || dep.VersionConstraint != "[1]" || source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
 			t.Fatalf("cyclic parent chain = %+v", source)
 		}
 	}
@@ -451,14 +455,71 @@ func TestScanMavenMissingGrandparentKeepsParentDependencies(t *testing.T) {
 		t.Fatal(err)
 	}
 	child := sourceForPath(t, result, "child/pom.xml")
-	if child.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(child.Dependencies) != 1 || len(child.Diagnostics) == 0 {
+	if child.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(child.Dependencies) != 2 || len(child.Diagnostics) == 0 {
 		t.Fatalf("child = %+v", child)
 	}
 	if ref := child.Dependencies[0]; ref.Name != "example:lib" || ref.Attributes["maven_declared_in"] != "pom.xml" {
 		t.Fatalf("inherited reference = %+v", ref)
 	}
 	empty := sourceForPath(t, result, "empty/pom.xml")
-	if empty.Analysis.Presence != PresenceUnknown || len(empty.Dependencies) != 0 || len(empty.Diagnostics) == 0 {
+	dependencyByName(t, empty.Dependencies, "example:base")
+	if empty.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(empty.Dependencies) != 1 || len(empty.Diagnostics) == 0 {
 		t.Fatalf("unavailable parent = %+v", empty)
+	}
+}
+
+func TestScanMavenCompilerExecutionProcessor(t *testing.T) {
+	result, err := Scan("../../testdata/java/maven-processors", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dep := dependencyByName(t, sourceForPath(t, result, "pom.xml").Dependencies, "example:processor")
+	if dep.SourceGroup != "build.plugins.annotationProcessorPaths" || dep.Relationship != RelationshipDirect || dep.Scope != ScopeBuild || dep.VersionConstraint != "[1.0]" || dep.Raw != "example:processor:${project.version}" {
+		t.Fatal(dep)
+	}
+}
+
+func TestScanMavenDependencyExecutionArtifact(t *testing.T) {
+	result, err := Scan("../../testdata/java/maven-artifacts", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dep := dependencyByName(t, sourceForPath(t, result, "pom.xml").Dependencies, "example:bundle")
+	if dep.SourceGroup != "build.plugins.artifactItems" || dep.Relationship != RelationshipDirect || dep.Scope != ScopeBuild || dep.VersionConstraint != "[1.0]" || dep.Raw != "example:bundle:${project.version}" {
+		t.Fatal(dep)
+	}
+}
+
+func TestScanNamedMavenPOM(t *testing.T) {
+	result, err := Scan("../../testdata/java/maven-named", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "release.bundle.pom.xml")
+	if s.Detector != "java" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "example:codec" || d.PackageType != "maven" || d.VersionConstraint != "[2.3]" || d.VERS != "vers:maven/2.3" {
+		t.Fatal(d)
+	}
+}
+
+func TestScanNamedMavenPOMBoundaries(t *testing.T) {
+	root := t.TempDir()
+	for _, file := range []string{"notpom.xml", "example.pom.xml.bak", ".pom.xml", "example.pomx.xml", "pom.xml.disabled"} {
+		mustWriteFile(t, filepath.Join(root, file), "<project><modelVersion>4.0.0</modelVersion></project>")
+	}
+	mustWriteFile(t, filepath.Join(root, "broken.pom.xml"), "<project>")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 {
+		t.Fatal(result.Sources)
+	}
+	s := sourceForPath(t, result, "broken.pom.xml")
+	if s.Analysis.Extraction != ExtractionFailed || len(s.Dependencies) != 0 || len(s.Diagnostics) == 0 {
+		t.Fatal(s)
 	}
 }

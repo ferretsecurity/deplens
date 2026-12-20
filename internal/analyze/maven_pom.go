@@ -64,7 +64,23 @@ type mavenCoordinate struct {
 	Version    string `xml:"version"`
 }
 
+type mavenProcessorPaths struct {
+	Paths                    []mavenDependency `xml:"path"`
+	ProcessorPaths           []mavenDependency `xml:"processorPath"`
+	AnnotationProcessorPaths []mavenDependency `xml:"annotationProcessorPath"`
+}
+
 type mavenBuildDeclaration struct {
+	Signatures             []mavenDependency     `xml:"configuration>signature"`
+	ExecutionSignatures    []mavenDependency     `xml:"executions>execution>configuration>signature"`
+	ReportPlugins          []mavenDependency     `xml:"configuration>reportPlugins>plugin"`
+	ExecutionReportPlugins []mavenDependency     `xml:"executions>execution>configuration>reportPlugins>plugin"`
+	Images                 []mavenBootImage      `xml:"configuration>image"`
+	ExecutionImages        []mavenBootImage      `xml:"executions>execution>configuration>image"`
+	ArtifactItems          []mavenDependency     `xml:"configuration>artifactItems>artifactItem"`
+	ExecutionArtifactItems []mavenDependency     `xml:"executions>execution>configuration>artifactItems>artifactItem"`
+	Processors             []mavenProcessorPaths `xml:"configuration>annotationProcessorPaths"`
+	ExecutionProcessors    []mavenProcessorPaths `xml:"executions>execution>configuration>annotationProcessorPaths"`
 	mavenCoordinate
 	Dependencies []mavenDependency `xml:"dependencies>dependency"`
 }
@@ -165,6 +181,11 @@ func (parser mavenPOMParser) Analyze(path string, content []byte) (sourceAnalyze
 				dependency.Attributes["maven_activation"] = strings.TrimSpace(profile.Activation.InnerXML)
 			}
 		}
+	}
+	if pom.Parent != (mavenParent{}) {
+		dependencies, incomplete = appendMavenReference(dependencies, incomplete, pom.Parent.mavenCoordinate, DependencyReference{
+			SourceGroup: "parent", Relationship: RelationshipDirect, Scope: ScopeBuild,
+		}, properties)
 	}
 	hasLocalIncomplete := len(incomplete) > 0
 	if inherited.warning != "" {
@@ -389,8 +410,30 @@ func appendMavenBuildReferences(dependencies []DependencyReference, incomplete [
 		}
 		start := len(dependencies)
 		dependencies, incomplete = appendMavenReference(dependencies, incomplete, value.mavenCoordinate, dependency, properties)
-		if includeDependencies && len(value.Dependencies) > 0 && len(dependencies) > start {
-			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, value.Dependencies, group+".dependencies", relationship, dependencies[start].Name, properties, nil)
+		if !includeDependencies || len(dependencies) == start {
+			continue
+		}
+		plugin := dependencies[start].Name
+		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, value.Dependencies, group+".dependencies", relationship, plugin, properties, nil)
+		switch plugin {
+		case "org.springframework.boot:spring-boot-maven-plugin":
+			for _, image := range slices.Concat(value.Images, value.ExecutionImages) {
+				dependencies, incomplete = appendMavenBootImage(dependencies, incomplete, image, group, relationship, plugin, properties)
+			}
+		case "org.apache.maven.plugins:maven-dependency-plugin":
+			items := slices.Concat(value.ArtifactItems, value.ExecutionArtifactItems)
+			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, items, group+".artifactItems", relationship, plugin, properties, nil)
+		case "org.codehaus.mojo:animal-sniffer-maven-plugin":
+			signatures := slices.Concat(value.Signatures, value.ExecutionSignatures)
+			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, signatures, group+".signature", relationship, plugin, properties, nil)
+		case "org.apache.maven.plugins:maven-site-plugin":
+			reports := slices.Concat(value.ReportPlugins, value.ExecutionReportPlugins)
+			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, reports, group+".reportPlugins", relationship, plugin, properties, nil)
+		case "org.apache.maven.plugins:maven-compiler-plugin":
+			for _, paths := range slices.Concat(value.Processors, value.ExecutionProcessors) {
+				processors := slices.Concat(paths.Paths, paths.ProcessorPaths, paths.AnnotationProcessorPaths)
+				dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, processors, group+".annotationProcessorPaths", relationship, plugin, properties, nil)
+			}
 		}
 	}
 	return dependencies, incomplete
