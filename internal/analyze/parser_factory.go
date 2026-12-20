@@ -20,6 +20,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 	}
 
 	switch raw.Analyzer.Type {
+	case "typst-imports":
+		return decodeAndCreate(raw.Analyzer, newTypstParser)
 	case "terragrunt":
 		return decodeAndCreate(raw.Analyzer, newTerragruntParser)
 	case "terraform-providers":

@@ -1372,6 +1372,13 @@ rules:
     analyzer:
       type: html
       external_scripts: true
+  - id: typst-imports
+    package-type: generic
+    form: source-code
+    roles: [usage, inventory]
+    filename-regex: '\.typ$'
+    analyzer:
+      type: typst-imports
   - id: terraform.aws_glue_job.python
     form: source-code
     roles: [usage, inventory]
