@@ -20,6 +20,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 	}
 
 	switch raw.Analyzer.Type {
+	case "terragrunt":
+		return decodeAndCreate(raw.Analyzer, newTerragruntParser)
 	case "terraform-providers":
 		return decodeAndCreate(raw.Analyzer, newTerraformProvidersParser)
 	case "terraform-lock":

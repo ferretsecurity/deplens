@@ -1373,6 +1373,13 @@ rules:
     generate: python-requirements
     analyzer:
       type: terraform-glue-python
+  - id: terragrunt
+    form: manifest
+    roles: [declaration, constraint]
+    package-type: generic
+    filename-regex: '^terragrunt\.hcl$'
+    analyzer:
+      type: terragrunt
   - id: terraform-providers
     form: manifest
     roles: [declaration, constraint]

@@ -13,7 +13,8 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | Skaffold Config YAML | `skaffold-images` | [Build, test, and deployment inputs](#skaffold-images). |
 | `Chart.yaml` | `helm-chart` | Each chart dependency, with its version constraint. See [Helm](#helm). |
 | `Chart.lock` | `helm-chart-lock` | Each chart dependency, with its locked version. |
-| `*.tf`, `*.tofu` | `terraform-providers` | Each provider, with its version constraint. See [Terraform and OpenTofu](#terraform-and-opentofu). |
+| `*.tf`, `*.tofu` | `terraform-providers` | Providers, modules, tool requirements, images, and Helm charts. See [Terraform and OpenTofu](#terraform-and-opentofu). |
+| `terragrunt.hcl` | `terragrunt` | Relative paths and registry modules in `terraform.source`. |
 | `.terraform.lock.hcl` | `terraform-lock` | Each provider, with its locked version. |
 | `requirements.yml`, `requirements.yaml` | `ansible-requirements` | Only whether the file has `roles` or `collections`, as `references present, not extracted`. |
 | `snapcraft.yaml` | `snapcraft` | Each Debian package of each part. See [Snapcraft](#snapcraft). |
@@ -274,8 +275,29 @@ If no `required_providers` entry in the same directory declares that provider, d
 
 The built-in `terraform` provider has the name `terraform.io/builtin/terraform` and no `origin_kind`.
 
-deplens reads only the modules in the scanned directory.
-It does not download modules.
+### Modules and tool requirements
+
+deplens reads literal module sources without downloading modules.
+For a `module` block, `attributes.declared_name` holds the block label.
+The `origin_kind` field distinguishes local paths, registry addresses, Git repositories, and URLs.
+For Git sources, `attributes.source_ref` holds the `ref` query parameter.
+For registry modules, `version_constraint` holds the declared version.
+
+In `terragrunt.hcl`, deplens reads relative paths and `tfr://` registry addresses from the top-level `terraform` block.
+For example, `source = "tfr:///acme/network/aws?version=1.2.3"` gives `name: "acme/network/aws"` and `version_constraint: "1.2.3"`.
+
+The `required_version` field gives a build dependency on `hashicorp/terraform` in `.tf` files or `opentofu/opentofu` in `.tofu` files.
+
+### Images and Helm charts
+
+deplens reads literal images from these declarations:
+
+- Docker containers, image pulls, registry data sources, and service container specifications. It skips Docker build outputs.
+- Containers and init containers in supported Kubernetes pod specifications.
+
+For a `helm_release` resource, deplens reads the chart name, remote repository, and optional version constraint.
+It stores the repository in `attributes.source_url`.
+deplens reports incomplete extraction for dynamic image expressions and keeps the literal images in the same file.
 
 ## Snapcraft
 

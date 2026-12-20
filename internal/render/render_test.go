@@ -96,6 +96,14 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 			want: "@acme/ui@workspace:^",
 		},
 		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "module", Raw: "acme/vpc/aws//modules/network", Name: "acme/vpc/aws", VersionConstraint: "~> 2.0"},
+			want:       "acme/vpc/aws@~> 2.0",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "terraform.source", Raw: "tfr:///acme/network/aws?version=1.2.3", Name: "acme/network/aws", VersionConstraint: "1.2.3"},
+			want:       "acme/network/aws@1.2.3",
+		},
+		{
 			dependency: analyze.DependencyReference{Raw: "actions/setup-node@v4", Name: "actions/setup-node", VersionConstraint: "v4"},
 			want:       "actions/setup-node@v4",
 		},
