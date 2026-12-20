@@ -72,6 +72,18 @@ For example, a lockfile can record that `^1.5.0` selected `1.5.2`.
 [Python interpreter requirements](formats/python.md#pyprojecttoml) use `name: "python"`, `package_type: "generic"`, and `version_constraint`.
 The scope is `runtime` for `pyproject.toml` and `build` for `.python-version`.
 
+### Tool version files
+
+deplens reads one numeric selector from `.node-version`, `.nvmrc`, `.ruby-version`, `.bun-version`, `.terraform-version`, or `.bazelversion`.
+It ignores blank lines and lines that start with `#`.
+It skips files with aliases, expressions, or multiple selectors.
+
+Each file supplies a direct build dependency with package type `generic` and the file name as `source_group`.
+The `raw` field keeps the selector.
+The `version_constraint` field omits the `ruby-` prefix for Ruby or the `v` prefix for other tools.
+For example, `20` and `20.1` leave the patch version open, while `v22.4.0` pins `22.4.0`.
+The file declares a requirement, so deplens leaves `version` unset.
+
 ## Project identities
 
 A source can also have a `projects` array next to `dependencies`.

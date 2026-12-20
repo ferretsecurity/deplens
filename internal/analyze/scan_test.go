@@ -4075,6 +4075,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-pixi-lock"),
 		DetectorID("python-conda-lock"),
 		DetectorID("python-conda-env-alt"),
+		DetectorID("tool-version-file"),
 		DetectorID("python-version"),
 		DetectorID("python-pyproject"),
 		DetectorID("python-conda-environment"),

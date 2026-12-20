@@ -34,9 +34,15 @@ func displayDependency(d analyze.DependencyReference) string {
 		if d.PackageType == "pypi" {
 			return d.Name + " " + d.VersionConstraint
 		}
+		if d.PackageType == "generic" {
+			switch d.SourceGroup {
+			case ".python-version", ".nvmrc", ".node-version", ".ruby-version", ".bun-version",
+				".terraform-version", ".bazelversion", "module", "terraform.source":
+				return d.Name + "@" + d.VersionConstraint
+			}
+		}
 		if d.PackageType == "npm" || strings.HasSuffix(d.Raw, "@"+d.VersionConstraint) ||
-			(d.PackageType == "generic" && (d.SourceGroup == ".python-version" || d.SourceGroup == "module" ||
-				d.SourceGroup == "terraform.source" || strings.HasPrefix(d.Raw, d.Name+"@"))) {
+			(d.PackageType == "generic" && strings.HasPrefix(d.Raw, d.Name+"@")) {
 			return d.Name + "@" + d.VersionConstraint
 		}
 		return d.Name + d.VersionConstraint
