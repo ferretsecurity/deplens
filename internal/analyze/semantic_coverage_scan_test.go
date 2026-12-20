@@ -19,7 +19,7 @@ func TestDefaultRulesExtractCommonSemanticCoverageFixtures(t *testing.T) {
 			fixture:      filepath.Join("javascript", "package-json-versatile"),
 			path:         "package.json",
 			detector:     "js",
-			dependencies: 7,
+			dependencies: 8,
 			extraction:   ExtractionComplete,
 		},
 		{

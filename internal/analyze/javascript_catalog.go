@@ -17,10 +17,12 @@ type javascriptCatalogConfig struct {
 
 func resolveJavaScriptCatalogs(sources []DependencySourceResult, projects javascriptProjects) {
 	configs := make(map[string][]javascriptCatalogConfig)
+	// Catalog lookup has narrower boundaries than lockfile ownership.
+	projects.yarn = make(map[string]bool)
 	for _, source := range sources {
 		if source.Detector == "js" {
 			manifest := projects.manifests[repositoryParent(source.Path)]
-			if manifest.hasWorkspaces && manifest.hasCatalogs {
+			if manifest.hasWorkspaces && manifest.hasCatalogs && manifest.manager != "yarn" {
 				config := javascriptCatalogConfig{path: source.Path, root: manifest.root, manager: "bun"}
 				config.catalogs, config.err = readBunCatalogs(source.content)
 				configs[config.root] = append(configs[config.root], config)
@@ -35,6 +37,13 @@ func resolveJavaScriptCatalogs(sources []DependencySourceResult, projects javasc
 			config.manager = "yarn"
 		}
 		config.catalogs, config.err = readJavaScriptCatalogs(source.content, config.manager)
+		if config.manager == "yarn" {
+			manifest := projects.manifests[config.root]
+			if config.err == nil && len(config.catalogs) == 0 && !manifest.hasWorkspaces && manifest.manager == "" {
+				continue
+			}
+			projects.yarn[config.root] = true
+		}
 		if config.manager == "pnpm" && config.err == nil {
 			config.err = projects.pnpm[config.root].err
 		}
@@ -42,7 +51,7 @@ func resolveJavaScriptCatalogs(sources []DependencySourceResult, projects javasc
 	}
 	for index := range sources {
 		source := &sources[index]
-		if source.Detector != "js" {
+		if source.Detector != "js" && source.Detector != "js-pnpm-workspace" {
 			continue
 		}
 		var config *javascriptCatalogConfig
@@ -71,7 +80,10 @@ func resolveJavaScriptCatalogs(sources []DependencySourceResult, projects javasc
 				if (config.manager == "pnpm" || config.manager == "bun") && catalogName == "" {
 					catalogName = "default"
 				}
-				if dependency.SourceGroup == "overrides" && (config.manager != "bun" || config.path != source.Path) {
+				if dependency.SourceGroup == "pnpm.overrides" && config.manager != "pnpm" {
+					err = fmt.Errorf("pnpm overrides require a pnpm catalog")
+				}
+				if source.Detector == "js" && dependency.SourceGroup == "overrides" && (config.manager != "bun" || config.path != source.Path) {
 					err = fmt.Errorf("catalog overrides require a Bun catalog in the same manifest")
 				}
 			}
@@ -133,7 +145,11 @@ func javascriptCatalogOwner(root string, configs map[string][]javascriptCatalogC
 				(ownerManifest.manager != "" && ownerManifest.manager != config.manager) {
 				return config, fmt.Errorf("package manager conflicts with %s", config.path)
 			}
-			if projects.owner(root, config.manager) != config.root {
+			memberOf := projects.owner(root, config.manager)
+			if config.manager == "yarn" && memberOf != config.root {
+				memberOf = projects.findOwner(root, "yarn")
+			}
+			if memberOf != config.root {
 				return config, fmt.Errorf("manifest is not a member of %s", config.path)
 			}
 			return config, nil

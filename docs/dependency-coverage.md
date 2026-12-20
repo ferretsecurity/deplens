@@ -105,6 +105,7 @@ To report them, scan the Unity project folder itself.
 | `python-setup-py` | `manifest` | `declaration, constraint` | `python` | select, recognize, extract, normalize |
 | `python-setup-cfg` | `manifest` | `declaration, constraint` | `ini` | select, recognize, extract, normalize |
 | `python-constraints` | `constraint-file` | `constraint` | `py-requirements` | select, recognize, extract, normalize |
+| `meteor-package` | `manifest` | `declaration, constraint` | `meteor-package` | select, recognize, extract, normalize |
 | `js` | `manifest` | `declaration, constraint` | `package-json` | select, recognize, extract, normalize, relate |
 | `js-bower` | `manifest` | `declaration, constraint` | `bower` | select, recognize, extract, normalize, relate |
 | `js-npm-shrinkwrap` | `lockfile` | `resolution, integrity` | `package-lock` | select, recognize, extract, normalize |
@@ -117,7 +118,7 @@ To report them, scan the Unity project folder itself.
 | `deno-json` | `manifest` | `declaration, constraint` | `deno-json` | select, recognize, extract, normalize, relate |
 | `deno-jsonc` | `manifest` | `declaration, constraint` | `deno-jsonc` | select, recognize, extract, normalize, relate |
 | `js-pnp` | `vendored-file` | `inventory, resolution` | none | select |
-| `js-pnpm-workspace` | `workspace-definition` | `workspace, configuration` | none | select |
+| `js-pnpm-workspace` | `workspace-definition` | `workspace, configuration` | `pnpm-workspace` | select, recognize, extract, normalize, relate |
 | `js-npmrc` | `tool-config` | `configuration` | none | select |
 | `js-yarnrc` | `tool-config` | `configuration` | none | select |
 | `js-importmap` | `manifest` | `declaration, constraint` | `importmap` | select, recognize, extract, normalize, relate |
