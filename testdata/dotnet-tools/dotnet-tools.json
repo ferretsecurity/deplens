@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "dotnet-ef": {"version": "9.0.1", "commands": ["dotnet-ef"]},
+    "Example.Tool": {"version": "1.0.0-beta.2", "commands": ["example", "example-cli"], "rollForward": false}
+  }
+}

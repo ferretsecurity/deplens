@@ -99,9 +99,15 @@ To report them, scan the Unity project folder itself.
 | `python-pipfile-lock` | `lockfile` | `resolution, integrity` | `pipfile-lock` | select, recognize, extract, normalize |
 | `python-pdm-lock` | `lockfile` | `resolution, integrity` | `pdm-lock` | select, recognize, extract, normalize |
 | `python-pylock` | `lockfile` | `resolution, integrity` | `pylock` | select, recognize, extract, normalize |
+| `python-pixi` | `manifest` | `declaration, constraint` | `pixi-manifest` | select, recognize, extract, normalize |
 | `python-pixi-lock` | `lockfile` | `resolution, integrity` | `pixi-lock` | select, recognize, extract selected PyPI artifacts (schema 7), normalize |
 | `python-conda-lock` | `lockfile` | `resolution, integrity` | `yaml` | select, recognize, assess-presence |
 | `python-conda-env-alt` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
+| `asdf-tools` | `tool-config` | `configuration, constraint` | `asdf-tools` | select, recognize, extract, normalize |
+| `mise-lock` | `lockfile` | `resolution` | `mise-lock` | select, recognize, extract, normalize |
+| `mise-tools` | `tool-config` | `configuration, constraint` | `mise-tools` | select, recognize, extract, normalize |
+| `mise-config` | `tool-config` | `configuration, constraint` | `mise-tools` | select, recognize, extract, normalize |
+| `mise-dot-config` | `tool-config` | `configuration, constraint` | `mise-tools` | select, recognize, extract, normalize |
 | `tool-version-file` | `tool-config` | `configuration, constraint` | `tool-version-file` | select, recognize, extract, normalize |
 | `python-version` | `tool-config` | `configuration, constraint` | `python-version` | select, recognize, extract, normalize |
 | `python-pyproject` | `manifest` | `declaration, constraint` | `python-pyproject` | select, recognize, extract, normalize |
@@ -137,18 +143,22 @@ To report them, scan the Unity project folder itself.
 | `java-gradle-version-catalog` | `version-catalog` | `declaration, constraint` | `gradle-version-catalog` | select, recognize, extract, normalize, relate |
 | `java-gradle-wrapper` | `tool-config` | `configuration` | `gradle-wrapper` | select, recognize, extract, normalize |
 | `java-maven-extensions` | `manifest` | `declaration, constraint` | `maven-extensions` | select, recognize, extract, normalize |
+| `scalafmt` | `tool-config` | `configuration, constraint` | `scalafmt` | select, recognize, extract, normalize, relate |
 | `scala-sbt-build` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
 | `scala-sbt-plugins` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `scala-sbt-dependencies` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `scala-sbt-build-props` | `tool-config` | `configuration` | none | select |
 | `scala-mill` | `build-definition` | `declaration, constraint, configuration` | `scala-mill` | select, recognize, extract, normalize, relate |
-| `java-ant-build` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `java-ant-build` | `build-definition` | `declaration, constraint, configuration` | `java-ant` | select, recognize, extract, normalize, relate |
 | `java-ivy` | `manifest` | `declaration, constraint` | `java-ivy` | select, recognize, extract, normalize, relate |
 | `java-ivy-settings` | `tool-config` | `configuration` | none | select |
 | `ruby-gemfile` | `manifest` | `declaration, constraint` | `gemfile` | select, recognize, extract, normalize, relate |
 | `ruby-gemfile-lock` | `lockfile` | `resolution, integrity` | `gemfile-lock` | select, recognize, extract, normalize, relate |
 | `ruby-gemspec` | `manifest` | `declaration, constraint` | `gemspec` | select, recognize, extract, normalize, relate |
 | `ruby-appraisal` | `manifest` | `declaration, constraint` | none | select |
+| `unity-editor` | `tool-config` | `configuration, constraint` | `unity-editor` | select, recognize, extract, normalize, relate |
+| `fvm` | `tool-config` | `configuration, constraint` | `fvm` | select, recognize, extract, normalize, relate |
+| `xcodegen` | `manifest` | `declaration, constraint` | `xcodegen` | select, recognize, extract, normalize, relate |
 | `swift-package` | `manifest` | `declaration, constraint` | `swift-package` | select, recognize, extract, normalize, relate |
 | `ios-podfile` | `manifest` | `declaration, constraint` | `ios-podfile` | select, recognize, extract, normalize, relate |
 | `ios-cartfile` | `manifest` | `declaration, constraint` | `ios-cartfile` | select, recognize, extract, normalize, relate |
@@ -178,8 +188,10 @@ To report them, scan the Unity project folder itself.
 | `dotnet-fsproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
 | `dotnet-vbproj` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
 | `dotnet-directory-build` | `build-definition` | `declaration, constraint, configuration` | `dotnet-project` | select, recognize, extract, normalize, relate |
+| `dotnet-msbuild-packages` | `build-definition` | `declaration, constraint, configuration` | `dotnet-central-packages` | select, recognize, extract, normalize, relate |
 | `dotnet-paket-references` | `requirements` | `declaration, constraint` | `dotnet-paket-references` | select, recognize, extract, normalize, relate |
-| `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | none | select |
+| `dotnet-global-json` | `tool-config` | `configuration, constraint` | `dotnet-global-json` | select, recognize, extract, normalize, relate |
+| `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | `dotnet-tools-manifest` | select, recognize, extract, normalize, relate |
 | `go-mod` | `manifest` | `declaration, constraint, resolution` | `go-mod` | select, recognize, extract, normalize |
 | `go-sum` | `checksum-file` | `integrity` | `go-sum` | select, recognize, extract, normalize |
 | `go-work` | `workspace-definition` | `workspace, configuration` | none | select |
@@ -228,23 +240,31 @@ To report them, scan the Unity project folder itself.
 | `crystal-shard` | `manifest` | `declaration, constraint` | `crystal-shard` | select, recognize, extract, normalize, relate |
 | `crystal-shard-lock` | `lockfile` | `resolution, integrity` | `crystal-shard-lock` | select, recognize, extract, normalize, relate |
 | `gleam` | `manifest` | `declaration, constraint` | `gleam` | select, recognize, extract, normalize, relate |
-| `gleam-manifest` | `lockfile` | `resolution, integrity` | none | select |
+| `gleam-manifest` | `lockfile` | `resolution, integrity` | `gleam-manifest` | select, recognize, extract, normalize |
 | `fortran-fpm` | `manifest` | `declaration, constraint` | `fortran-fpm` | select, recognize, extract, normalize, relate |
 | `vlang` | `manifest` | `declaration, constraint` | `vlang` | select, recognize, extract, normalize, relate |
 | `helm-chart` | `deployment-definition` | `declaration, configuration` | `helm-chart` | select, recognize, extract, normalize, relate |
-| `ansible-requirements` | `requirements` | `declaration, constraint` | `yaml` | select, recognize, assess-presence |
+| `helm-requirements` | `requirements` | `declaration, constraint` | `helm-requirements` | select, recognize, extract, normalize, relate |
+| `ansible-tasks` | `automation-definition` | `configuration, usage` | `ansible-tasks` | select, recognize, extract, normalize, relate |
+| `ansible-requirements` | `requirements` | `declaration, constraint` | `ansible-galaxy` | select, recognize, extract, normalize, relate |
+| `ansible-galaxy` | `manifest` | `declaration, constraint` | `ansible-galaxy` | select, recognize, extract, normalize, relate |
 | `buf` | `manifest` | `declaration, constraint` | `buf` | select, recognize, extract, normalize, relate |
 | `homebrew-brewfile` | `manifest` | `declaration, constraint` | `homebrew-brewfile` | select, recognize, extract, normalize, relate |
 | `jsonnet-bundler` | `manifest` | `declaration, constraint` | `jsonnet-bundler` | select, recognize, extract, normalize, relate |
 | `terraform-lock` | `lockfile` | `resolution, integrity` | `terraform-lock` | select, recognize, extract, normalize, relate |
 | `unity-packages-manifest` | `manifest` | `declaration, constraint` | `json` | select, recognize, assess-presence |
 | `unity-packages-lock` | `lockfile` | `resolution, integrity` | none | select |
+| `home-assistant` | `manifest` | `declaration, constraint` | `home-assistant` | select, recognize, extract, normalize |
 | `snapcraft` | `build-definition` | `declaration, configuration` | `snapcraft` | select, recognize, extract, normalize, relate |
+| `devcontainer` | `tool-config` | `configuration, usage` | `devcontainer` | select, recognize, extract, normalize, relate |
+| `devbox` | `tool-config` | `configuration, constraint` | `devbox` | select, recognize, extract, normalize, relate |
+| `quadlet` | `deployment-definition` | `declaration, configuration` | `quadlet` | select, recognize, extract, normalize, relate |
 | `docker-dockerfile` | `deployment-definition` | `declaration, configuration` | `dockerfile` | select, recognize, extract, normalize, relate |
 | `docker-compose` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |
 | `docker-compose-directory` | `deployment-definition` | `declaration, configuration` | `docker-compose` | select, recognize, extract, normalize, relate |
 | `pulumi-project` | `deployment-definition` | `declaration, configuration` | `pulumi-project` | select, recognize, extract, relate |
 | `skaffold-images` | `deployment-definition` | `declaration, configuration` | `skaffold-images` | select, recognize, extract, normalize, relate |
+| `kustomize-images` | `deployment-definition` | `declaration, configuration` | `kustomize-images` | select, recognize, extract, normalize, relate |
 | `kubernetes-images` | `deployment-definition` | `declaration, configuration` | `kubernetes-images` | select, recognize, extract, normalize, relate |
 | `github-actions-action` | `automation-definition` | `configuration, usage` | `github-actions-action` | select, recognize, extract, normalize, relate |
 | `github-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |
@@ -253,9 +273,22 @@ To report them, scan the Unity project folder itself.
 | `forgejo-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |
 | `gitea-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |
 | `github-actions-lock` | `lockfile` | `resolution, integrity` | `github-actions-lock` | select, recognize, extract, normalize |
+| `circleci` | `automation-definition` | `configuration, usage` | `circleci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-components` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-config` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-directory` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-hidden-directory` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
+| `gitlab-ci-parts` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `makefile-go-install` | `automation-definition` | `configuration, usage` | `makefile-go-install` | select, recognize, extract, normalize, relate |
+| `google-cloud-build` | `automation-definition` | `configuration, usage` | `google-cloud-build` | select, recognize, extract, normalize, relate |
+| `woodpecker` | `automation-definition` | `configuration, usage` | `woodpecker` | select, recognize, extract, normalize, relate |
+| `woodpecker-workflow` | `automation-definition` | `configuration, usage` | `woodpecker` | select, recognize, extract, normalize, relate |
+| `droneci` | `automation-definition` | `configuration, usage` | `droneci` | select, recognize, extract, normalize, relate |
+| `buildkite-pipeline` | `automation-definition` | `configuration, usage` | `buildkite-pipeline` | select, recognize, extract, normalize, relate |
+| `jenkins-plugins` | `manifest` | `declaration, constraint` | `jenkins-plugins` | select, recognize, extract, normalize, relate |
+| `renovate-config` | `tool-config` | `configuration, declaration` | `renovate-config` | select, recognize, extract, normalize, relate |
 | `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract, normalize, relate |
 | `bazel-workspace` | `workspace-definition` | `workspace, configuration` | `bazel-workspace` | select, recognize, extract, normalize, relate |
 | `bazel-module` | `manifest` | `declaration, constraint` | `bazel-module` | select, recognize, extract, normalize, relate |
@@ -274,10 +307,11 @@ To report them, scan the Unity project folder itself.
 | `nix-default-shell` | `manifest` | `declaration, constraint` | `nix-default-shell` | select, recognize, extract, normalize, relate |
 | `nix-flake` | `manifest` | `declaration, constraint` | `nix-flake` | select, recognize, extract, normalize, relate |
 | `nix-flake-lock` | `lockfile` | `resolution, integrity` | `nix-flake-lock` | select, recognize, extract, normalize, relate |
+| `gitops-sources` | `deployment-definition` | `declaration, configuration` | `gitops-sources` | select, recognize, extract, normalize, relate |
 | `helm-chart-lock` | `lockfile` | `resolution, integrity` | `helm-chart-lock` | select, recognize, extract, normalize, relate |
 | `homebrew-brewfile-lock` | `lockfile` | `resolution, integrity` | `homebrew-brewfile-lock` | select, recognize, extract, normalize, relate |
 | `buf-lock` | `lockfile` | `resolution, integrity` | `buf-lock` | select, recognize, extract, normalize, relate |
-| `puppet-puppetfile` | `manifest` | `declaration, constraint` | none | select |
+| `puppet-puppetfile` | `manifest` | `declaration, constraint` | `puppet-puppetfile` | select, recognize, extract, normalize, relate |
 | `chef-berksfile` | `manifest` | `declaration, constraint` | `chef-berksfile` | select, recognize, extract, normalize, relate |
 | `chef-berksfile-lock` | `lockfile` | `resolution, integrity` | `chef-berksfile-lock` | select, recognize, extract, normalize, relate |
 | `chef-metadata` | `manifest` | `declaration, constraint` | `chef-metadata` | select, recognize, extract, normalize, relate |
@@ -299,6 +333,7 @@ To report them, scan the Unity project folder itself.
 | `html-external-scripts` | `markup` | `usage` | `html` | select, recognize, extract, normalize |
 | `terragrunt` | `manifest` | `declaration, constraint` | `terragrunt` | select, recognize, extract, normalize, relate |
 | `terraform-providers` | `manifest` | `declaration, constraint` | `terraform-providers` | select, recognize, extract, normalize, relate |
+| [`typst-imports`](dependency-reference.md#typst-imports-and-includes) | `source-code` | `usage, inventory` | `typst-imports` | extract literal package imports, local imports and includes |
 | `terraform.aws_glue_job.python` | `source-code` | `usage, inventory` | `terraform-glue-python` | select, recognize, extract, normalize, relate |
 | `databricks.bundle.task.python` | `manifest` | `declaration, usage, inventory` | `databricks-bundle` | select, recognize, extract, normalize, relate |
 | `typescript.cdk.aws_glue_job.python` | `source-code` | `usage, inventory` | `typescript` | select, recognize, extract, normalize, relate |

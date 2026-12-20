@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup><LibVersion>1.2.3</LibVersion></PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Example.Library" Version="$(LibVersion)" />
+  </ItemGroup>
+</Project>

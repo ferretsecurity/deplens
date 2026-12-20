@@ -218,11 +218,14 @@ type dockerComposeMatcherConfig struct {
 	RequireServiceImage bool `yaml:"require-service-image"`
 }
 type mavenPOMMatcherConfig struct{}
+type antMatcherConfig struct{}
 type ivyMatcherConfig struct{}
 type cargoManifestMatcherConfig struct{}
 type composerManifestMatcherConfig struct{}
 type dotnetProjectMatcherConfig struct{}
-type dotnetCentralPackagesMatcherConfig struct{}
+type dotnetCentralPackagesMatcherConfig struct {
+	RequirePackageItems bool `yaml:"require-package-items"`
+}
 type dotnetPackagesConfigMatcherConfig struct{}
 type dotnetPackagesLockMatcherConfig struct{}
 type dotnetPaketLockMatcherConfig struct{}

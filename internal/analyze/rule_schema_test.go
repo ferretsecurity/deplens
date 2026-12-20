@@ -10,8 +10,8 @@ func TestDefaultRulesUseCompleteDependencySourceMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadDefaultRules failed: %v", err)
 	}
-	if len(ruleset.detectors) != 212 {
-		t.Fatalf("expected 212 built-in detectors, got %d", len(ruleset.detectors))
+	if len(ruleset.detectors) != 247 {
+		t.Fatalf("expected 247 built-in detectors, got %d", len(ruleset.detectors))
 	}
 	if len(ruleset.checks) != 10 {
 		t.Fatalf("expected 10 built-in checks, got %d", len(ruleset.checks))
@@ -143,6 +143,9 @@ rules:
 
 func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 	for _, analyzerType := range []string{
+		"buildkite-pipeline",
+		"jenkins-plugins",
+		"renovate-config",
 		"pipfile",
 		"python-version",
 		"gradle-wrapper",
@@ -158,12 +161,21 @@ func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 		"gemspec",
 		"chef-berksfile",
 		"chef-metadata",
+		"devcontainer",
+		"devbox",
+		"quadlet",
 		"dockerfile",
 		"pnpm-workspace",
 		"meteor-package",
 		"docker-compose",
 		"pulumi-project",
 		"skaffold-images",
+		"kustomize-images",
+		"gitops-sources",
+		"ansible-tasks",
+		"ansible-galaxy",
+		"puppet-puppetfile",
+		"helm-requirements",
 		"kubernetes-images",
 		"clojure-boot",
 		"emacs-cask",
@@ -172,6 +184,8 @@ func TestRuleSchemaRejectsConfigurationForSemanticAnalyzers(t *testing.T) {
 		"java-ivy",
 		"cargo-manifest",
 		"composer-manifest",
+		"dotnet-tools-manifest",
+		"dotnet-global-json",
 		"dotnet-project",
 		"dotnet-central-packages",
 		"dotnet-packages-config",

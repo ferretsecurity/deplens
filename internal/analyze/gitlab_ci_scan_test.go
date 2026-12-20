@@ -95,3 +95,60 @@ func TestGitlabCIMixedInstallCommands(t *testing.T) {
 		delete(want, dep.Name)
 	}
 }
+
+func TestGitlabCIComponentScan(t *testing.T) {
+	result, err := Scan("../../testdata/gitlab-ci", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "component.gitlab-ci.yml")
+	d := dependencyByName(t, s.Dependencies, "team/ci")
+	if d.Raw != "$CI_SERVER_FQDN/team/ci/build@1.2.3" || d.PackageType != "generic" || d.OriginKind != OriginGit || d.SourceGroup != "include.component" || d.Version != "" || d.VersionConstraint != "1.2.3" || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect {
+		t.Fatal(d)
+	}
+}
+
+func TestGitlabComponentFallback(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	result, err := Scan("../../testdata/gitlab-ci", nil, rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{"ci", "gitlab-ci-config"} {
+		s := sourceForPath(t, result, dir+"/component.yml")
+		if len(s.Dependencies) != 1 || s.Dependencies[0].Name != "team/project" {
+			t.Fatal(s)
+		}
+	}
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "ci", "other.yml"), "image: alpine:3\ncomponent: local")
+	mustWriteFile(t, filepath.Join(root, "gitlab-ci-config", "broken.yml"), "component: [")
+	result, err = Scan(root, nil, rules)
+	if err != nil || len(result.Sources) != 0 {
+		t.Fatal(result, err)
+	}
+}
+
+func TestScanCIFragments(t *testing.T) {
+	result, err := Scan("../../testdata/ci-fragments", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		path             string
+		detector         DetectorID
+		name, group, ref string
+	}{
+		{".circleci/continue/build.yml", "circleci", "circleci/node", "orbs.node", "5.2.0"},
+		{".gitlab-ci/jobs/build.yml", "gitlab-ci-hidden-directory", "alpine", "build.image", ""},
+		{".gitlab-ci.d/test.yaml", "gitlab-ci-parts", "redis", "test.services[0]", ""},
+		{"gitlab-ci/deploy.yml", "gitlab-ci-directory", "team/ci", "include.project", "release/1"},
+		{".gitlab-extra-ci.yml", "gitlab-ci", "team/ci", "include.project", ""},
+	} {
+		s := sourceForPath(t, result, tc.path)
+		d := dependencyByName(t, s.Dependencies, tc.name)
+		if s.Detector != tc.detector || d.SourceGroup != tc.group || d.VersionConstraint != tc.ref || s.Analysis.Extraction != ExtractionComplete {
+			t.Fatalf("%s: %+v", tc.path, s)
+		}
+	}
+}

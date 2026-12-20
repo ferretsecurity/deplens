@@ -11,10 +11,17 @@ For the files of other ecosystems, see [Dependency coverage](../dependency-cover
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
 | `.ruby-version` | `tool-version-file` | The Ruby [version constraint](../dependency-reference.md#tool-version-files). |
-| `Gemfile` | `ruby-gemfile` | Each `gem`, with its version constraint. |
+| `Gemfile` | `ruby-gemfile` | Each `gem` and the literal Ruby runtime requirement, with their version constraints. |
 | `Gemfile.lock`, `Gemfile.next.lock` | `ruby-gemfile-lock` | Each gem, with its locked version. See [Gemfile.lock](#gemfilelock). |
 | `*.gemspec` | `ruby-gemspec` | Each `add_dependency`, `add_runtime_dependency`, and `add_development_dependency`, with its version constraint. |
 | `gemfiles/*.gemfile` | `ruby-appraisal` | The file only, as `identified only`. |
+
+deplens reads a top-level `ruby` call with one quoted requirement, such as `ruby '>= 3.2.0'`, before arbitrary Ruby code.
+It reports the runtime as a build dependency.
+A runtime requirement alone does not trigger a missing lockfile finding.
+
+In gemspecs, deplens reads quoted names and literal names such as `%q<rake>.freeze`.
+It skips commands, file lists such as `%W[lib/*]`, and heredoc content.
 
 ### Gemfile.lock
 
@@ -45,13 +52,17 @@ deplens reports every platform in the specs, whatever the `PLATFORMS` list says.
 | `paket.dependencies` | `dotnet-paket-dependencies` | Each `nuget`, `clitool`, `git`, `github`, `gist`, and `http` line of each group. |
 | `paket.lock` | `dotnet-paket-lock` | Each package of each group, with its locked version. |
 | `paket.references` | `dotnet-paket-references` | Each package name of each group. |
-| `.config/dotnet-tools.json` | `dotnet-tools-manifest` | The file only, as `identified only`. |
+| Other `*.props` and `*.targets` files | `dotnet-msbuild-packages` | NuGet package items, versioned SDKs, and command-line tools. |
+| `global.json` | `dotnet-global-json` | The .NET SDK version in `sdk.version` and the package versions in `msbuild-sdks`. |
+| `dotnet-tools.json` | `dotnet-tools-manifest` | Each tool with a version and commands in a version 1 manifest with a Boolean `isRoot`. Under `.config`, deplens also identifies unsupported manifests. |
 
 ### MSBuild files
 
 deplens reads `PackageReference` items in project files, `Directory.Build.props`, `Directory.Build.targets`, and `Directory.Packages.props`.
 In `Directory.Packages.props`, it also reads `PackageVersion` items.
-It reads items in every `ItemGroup`, also inside `Choose` branches and `Target` elements.
+In other shared `.props` and `.targets` files, deplens reads both items with literal package names.
+Across these files and projects, deplens also reads versioned SDKs and `DotNetCliToolReference` items.
+It reads package items in every `ItemGroup`, also inside `Choose` branches and `Target` elements.
 It skips `Reference` items.
 
 - `source_group` is the element name, `PackageReference` or `PackageVersion`.

@@ -5,6 +5,8 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
+| `devcontainer.json`, `.devcontainer.json` | `devcontainer` | [Images, features, and explicit runtime versions](../dependency-reference.md#dev-containers). |
+| `*.container`, `*.image`, `*.volume` | `quadlet` | [Podman Quadlet images and local units](../dependency-reference.md#podman-quadlet). |
 | `Dockerfile`, `Containerfile`, and their variants | `docker-dockerfile` | Each base image, and each package that a `RUN` command installs. See [Dockerfile](#dockerfile). |
 | `compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`, and their variants | `docker-compose` | The image of each service. See [Docker Compose](#docker-compose). |
 | Other YAML files directly inside a `compose` directory | `docker-compose-directory` | Images under `services` in files with Compose keys. |
@@ -16,7 +18,13 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `*.tf`, `*.tofu` | `terraform-providers` | Providers, modules, tool requirements, images, and Helm charts. See [Terraform and OpenTofu](#terraform-and-opentofu). |
 | `terragrunt.hcl` | `terragrunt` | Relative paths and registry modules in `terraform.source`. |
 | `.terraform.lock.hcl` | `terraform-lock` | Each provider, with its locked version. |
-| `requirements.yml`, `requirements.yaml` | `ansible-requirements` | Only whether the file has `roles` or `collections`, as `references present, not extracted`. |
+| `requirements.yml`, `requirements.yaml` | `ansible-requirements` | Galaxy roles and collections, including explicit Git sources and revisions. |
+| `galaxy.yml`, `galaxy.yaml` | `ansible-galaxy` | Collection dependencies when the file has `namespace` and `name`. |
+| YAML files under `tasks/` | `ansible-tasks` | Literal Docker container, Swarm service, and AWX execution environment images, including those in `block`, `rescue`, and `always`. |
+| `Puppetfile` | `puppet-puppetfile` | Literal Forge modules such as `mod 'saz/sudo'` and their optional versions. |
+| `kustomization.yaml`, `kustomization.yml`, `Kustomization` | `kustomize-images` | Image names after replacements, tags, and digests. |
+| Flux and Rancher YAML and JSON manifests | `gitops-sources` | Flux repositories, charts, and resource references, and Rancher Helm charts. |
+| Standalone `requirements.yaml` | `helm-requirements` | [Legacy Helm chart dependencies](#helm). |
 | `snapcraft.yaml` | `snapcraft` | Each Debian package of each part. See [Snapcraft](#snapcraft). |
 | `.github/workflows/*.yml`, `.github/workflows/*.yaml` | `github-actions-workflow` | Each action, reusable workflow, Docker image, and package that a `run` step installs. See [GitHub Actions](#github-actions). |
 | YAML files in `workflow-templates/` | `github-actions-template` | Workflows with an `on` trigger and a job with steps or `uses`. |
@@ -25,9 +33,23 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | YAML files in `.gitea/workflows/` | `gitea-actions-workflow` | Actions, tools, images, and packages in Gitea jobs. |
 | `action.yml`, `action.yaml` | `github-actions-action` | Composite action steps and Docker registry images in `runs.image`. |
 | `.github/workflows/actions.lock` | `github-actions-lock` | Each pinned action, with its commit hash. See [GitHub Actions lockfile](#github-actions-lockfile). |
-| `.gitlab-ci.yml` and other GitLab CI names | `gitlab-ci` | Each image, service, and package that a script installs. See [GitLab CI](#gitlab-ci). |
+| YAML files under `.circleci/` | `circleci` | Docker images and external orbs. See [CircleCI](#circleci). |
+| YAML files under `ci/` | `gitlab-ci-components` | GitLab CI dependencies if the file includes a component. |
+| YAML files under `gitlab-ci-config/` | `gitlab-ci-config` | GitLab CI dependencies if the file includes a component. |
+| YAML files under `gitlab-ci/` | `gitlab-ci-directory` | The same as `gitlab-ci`. |
+| YAML files under `.gitlab-ci/` | `gitlab-ci-hidden-directory` | The same as `gitlab-ci`. |
+| YAML files under `.gitlab-ci.d/` | `gitlab-ci-parts` | The same as `gitlab-ci`. |
+| `.gitlab-ci.yml` and other GitLab CI names | `gitlab-ci` | Images, services, packages from install commands, and component and project includes. See [GitLab CI](#gitlab-ci). |
 | `*.yml` and `*.yaml` under `.gitlab/` | `gitlab-ci-fragment` | The same as `gitlab-ci`. |
+| `cloudbuild.yaml`, `cloudbuild.yml` | `google-cloud-build` | Builder images in `steps[].name`. The top-level `images` list names build outputs, which deplens skips. |
+| `.woodpecker.yml`, `.woodpecker.yaml` | `woodpecker` | Images in `steps`, `pipeline`, `services`, and `clone` jobs. |
+| YAML files directly inside `.woodpecker/` | `woodpecker-workflow` | The same as `woodpecker`. |
+| `.drone.yml`, `.drone.yaml` | `droneci` | Images in pipeline steps and services, and in legacy `pipeline`, `compose`, `build`, and `clone` jobs. |
 | `.travis.yml`, `.travis.yaml` | `travis-ci` | Each npm package that a command installs. |
+| `.travis.yml`, `.travis.yaml` | `travis-ci` | npm packages in commands and `node_js` selectors at the top level, in `jobs.include`, and in `matrix.include`. |
+| YAML files under `.buildkite/` | `buildkite-pipeline` | Plugins in pipeline steps, nested groups, and Backstage resources with `initial_step_plugins`. |
+| `plugins.txt`, `plugins.yml`, `plugins.yaml` | `jenkins-plugins` | Jenkins plugin IDs with selectors or download URLs in text, and `plugins[].artifactId` with optional `source` in YAML. |
+| `renovate.json`, `renovate.jsonc`, `renovate.json5`, `.renovaterc` with or without these extensions | `renovate-config` | Repository presets in the top-level `extends` array. The `.json5` files can use unquoted identifier keys and single-quoted strings. |
 | `Makefile`, `makefile`, `GNUmakefile`, `*.mk` | `makefile-go-install` | Each Go package that `go install` installs. |
 | Databricks bundle `*.yml`, `*.yaml` | `databricks.bundle.task.python` | Each Python and Maven library of each task. See [Databricks bundles](#databricks-bundles). |
 | Terraform `*.tf` | `terraform.aws_glue_job.python` | The Python modules of each `aws_glue_job`. See [Terraform Glue jobs](../generation.md#terraform-glue-jobs). |
@@ -234,6 +256,10 @@ The `repository` sets the origin:
 | A URL, such as `https://charts.example.com` | `registry` | `attributes.source_url` holds the URL. |
 | `file://../redis` | `path` | `attributes.source_path` holds `../redis`. |
 
+For a standalone `requirements.yaml`, deplens checks for one document with only a `dependencies` list.
+At least one entry must have a name, version, and repository URL, alias, or `file://` path.
+Otherwise, deplens checks the file for Ansible requirements.
+
 ### API v1 charts
 
 A chart with `apiVersion: v1` can list its dependencies in a `requirements.yaml` next to `Chart.yaml`.
@@ -360,10 +386,18 @@ In v0.0.3, `attributes.source_url` is set only when the entry has a host.
 When several workflows use the same pin, deplens reports it once.
 The pin has no `relationship`, because the lockfile does not say which workflow uses it.
 
+## CircleCI
+
+For `config.yml` and `config.yaml`, deplens reads versions `2`, `2.0`, and `2.1`.
+It reports Docker images from jobs and executors and external orbs from `orbs`.
+It skips inline orbs and stores numeric orb selectors in `version_constraint`.
+For other YAML files, deplens also requires a dependency and a nonempty `jobs`, `executors`, `commands`, or `workflows` mapping.
+
 ## GitLab CI
 
 The `gitlab-ci` detector reads these names, with `.yml` or `.yaml`:
 
+- `.gitlab-<name>-ci.yml`, such as `.gitlab-extra-ci.yml`.
 - `.gitlab-ci.yml`
 - A name that ends in `.gitlab-ci.yml`, such as `deploy.gitlab-ci.yml`.
 - `gitlab-ci-<suffix>.yml`, such as `gitlab-ci-windows.yml`.
@@ -375,6 +409,10 @@ See [Custom rules](../custom-rules.md).
 deplens reports the `image` and `services` of each job, hidden job such as `.template`, `default`, and the top level.
 An image is a string or a mapping with `name`.
 The `source_group` is the field path, such as `.template.image` or `services[0]`.
+
+For a top-level `include.component`, deplens reports the project path and the selector after `@`.
+For `include.project`, deplens requires a literal project path and a nonempty file name or list of file names.
+It stores the component selector or literal project `ref` in `version_constraint` and `attributes.source_ref`.
 
 deplens reads each file alone.
 It does not fetch `include` files, expand variables or `parallel: matrix`, or apply `extends`.

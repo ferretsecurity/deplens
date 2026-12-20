@@ -42,3 +42,17 @@ func TestCINPMScan(t *testing.T) {
 		})
 	}
 }
+
+func TestScanTravisNodeVersion(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "ci-npm"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, ".travis.yml")
+	for _, d := range source.Dependencies {
+		if d.Name == "node" && d.PackageType == "generic" && d.VersionConstraint == "stable" && d.SourceGroup == "node_js" {
+			return
+		}
+	}
+	t.Fatalf("missing Travis Node selector: %+v", source)
+}

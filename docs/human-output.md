@@ -70,12 +70,10 @@ deplens writes each dependency in the first form that fits:
 | --- | --- | --- |
 | A Maven version from a property or another declaration | Resolved dependency and version | `example:processor:1.0` |
 | A Docker image pinned by digest | Image name, optional tag, and full digest | `example/tools:3@sha256:0123…` (shortened) |
-| Other Maven dependencies and direct npm dependencies | The text from the file | `react@^18.2.0` |
+| Other Maven dependencies and special npm syntax such as aliases and workspaces | The original reference | `ui@workspace:^` |
 | Has a name and an exact version | `<name>@<version>` | `python@3.12` |
-| A PyPI package with a name and a constraint | `<name> <constraint>` | `pytest >=8` |
-| A Python selector from `.python-version` | `python@<selector>` | `python@3.13t` |
-| Has a name and the original reference ends in `@<constraint>` | `<name>@<constraint>` | `actions/setup-node@v4` |
-| Has a name and a version constraint | `<name><constraint>` | `python>=3.12` |
+| Has a comparison constraint | `<name> <operator><value>` | `node >=20` |
+| Has any other selector | `<name>@<selector>` | `actions/setup-node@v4`, `react@^18.2.0`, `numpy@*` |
 | Has only a name | `<name>` | `requests` |
 | Has no name | The text from the file | |
 

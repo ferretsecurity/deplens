@@ -48,7 +48,7 @@ func TestHumanRendersDependencySourceStatesInPathOrder(t *testing.T) {
 	for _, expected := range []string{
 		"Found 3 dependency sources:",
 		"api/requirements.txt [requirements · 1 dependency]",
-		"  - requests>=2.31",
+		"  - requests >=2.31",
 		"broken.lock [lockfile · analysis failed]",
 		"  error [source-analysis-failed]: invalid syntax",
 		"web/package.json [manifest · references present, not extracted]",
@@ -68,8 +68,56 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 		want       string
 	}{
 		{
+			dependency: analyze.DependencyReference{Name: "Example.Library", VersionConstraint: "1.2.3"},
+			want:       "Example.Library@1.2.3",
+		},
+		{
+			dependency: analyze.DependencyReference{Name: "web", VersionConstraint: "2.*"},
+			want:       "web@2.*",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "pypi", SourceGroup: "tools", Name: "pytest", VersionConstraint: ">=8"},
+			want:       "pytest >=8",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "npm", Relationship: analyze.RelationshipDirect, Raw: "node@>= 20", Name: "node", VersionConstraint: ">= 20"},
+			want:       "node >=20",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "include.project", Raw: "team/ci", Name: "team/ci", VersionConstraint: "release/1"},
+			want:       "team/ci@release/1",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "features.ghcr.io/devcontainers/features/node:1.version", Raw: "22.10.0", Name: "node", VersionConstraint: "22.10.0"},
+			want:       "node@22.10.0",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "github", SourceGroup: "version", Raw: "3.8.6", Name: "scalameta/scalafmt", VersionConstraint: "3.8.6"},
+			want:       "scalameta/scalafmt@3.8.6",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "jobs.include[0].node_js[0]", Name: "node", VersionConstraint: "stable"},
+			want:       "node@stable",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "plugins", Name: "git", VersionConstraint: "latest"},
+			want:       "git@latest",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "github", Name: "org/check-buildkite-plugin", VersionConstraint: "v1", Attributes: map[string]string{"alias": "org/check"}},
+			want:       "org/check-buildkite-plugin@v1",
+		},
+		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: ".node-version", Raw: "20", Name: "node", VersionConstraint: "20"},
 			want:       "node@20",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "rust-toolchain", Name: "rust", VersionConstraint: "1.90.0"},
+			want:       "rust@1.90.0",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "rust-toolchain.toml", Name: "rust", VersionConstraint: "nightly-2025-02-01"},
+			want:       "rust@nightly-2025-02-01",
 		},
 		{
 			dependency: analyze.DependencyReference{
@@ -101,7 +149,7 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 		},
 		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "module", Raw: "acme/vpc/aws//modules/network", Name: "acme/vpc/aws", VersionConstraint: "~> 2.0"},
-			want:       "acme/vpc/aws@~> 2.0",
+			want:       "acme/vpc/aws ~>2.0",
 		},
 		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "terraform.source", Raw: "tfr:///acme/network/aws?version=1.2.3", Name: "acme/network/aws", VersionConstraint: "1.2.3"},
@@ -133,8 +181,16 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 			want: "replacement@1.2.3",
 		},
 		{
+			dependency: analyze.DependencyReference{SourceGroup: "tools", Name: "node", VersionConstraint: "22"},
+			want:       "node@22",
+		},
+		{
+			dependency: analyze.DependencyReference{SourceGroup: "tool-versions", Name: "python", VersionConstraint: "3.12"},
+			want:       "python@3.12",
+		},
+		{
 			dependency: analyze.DependencyReference{Raw: "requests (>=2)", Name: "requests", VersionConstraint: ">=2"},
-			want:       "requests>=2",
+			want:       "requests >=2",
 		},
 		{
 			dependency: analyze.DependencyReference{
@@ -183,7 +239,7 @@ colorama = {version = "*", sys_platform = "== 'win32'"}
 [dev-packages]
 pytest = {version = ">=8", markers = "python_version >= '3.10'"}
 `,
-			want: []string{"psycopg ==3.3.6", "requests >=2", "colorama *", "pytest >=8"},
+			want: []string{"psycopg ==3.3.6", "requests >=2", "colorama@*", "pytest >=8"},
 		},
 		{
 			name: "interpreter selectors", filename: ".python-version",
@@ -537,5 +593,17 @@ func TestProjectOnlySourceIsVisible(t *testing.T) {
 	}
 	if len(out.Sources) != 1 || len(out.Sources[0].Projects) != 1 || out.Sources[0].Projects[0] != result.Sources[0].Projects[0] || out.Sources[0].Dependencies != nil {
 		t.Fatalf("unexpected JSON: %s", data)
+	}
+}
+
+func TestDisplayToolConstraints(t *testing.T) {
+	for _, d := range []analyze.DependencyReference{
+		{Name: "unity-editor", PackageType: "generic", SourceGroup: "m_EditorVersion", VersionConstraint: "2022.3.11f1"},
+		{Name: "flutter/flutter", PackageType: "github", SourceGroup: "flutterSdkVersion", VersionConstraint: "master"},
+		{Name: "flutter/flutter", PackageType: "github", SourceGroup: "flutter", VersionConstraint: "3.41.9"},
+	} {
+		if got := displayDependency(d); got != d.Name+"@"+d.VersionConstraint {
+			t.Errorf("displayed %q for %+v", got, d)
+		}
 	}
 }

@@ -1,0 +1,13 @@
+version: 2.1
+orbs:
+  node: circleci/node@5.1.0
+executors:
+  tools:
+    docker:
+      - image: cimg/base:2024.01
+jobs:
+  test:
+    docker:
+      - image: cimg/node:20.1
+      - image: redis:7
+    steps: [checkout]

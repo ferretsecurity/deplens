@@ -1,0 +1,5 @@
+{
+  "features": {
+    "ghcr.io/example/tools/python:2": {"version": "3.10"}
+  }
+}

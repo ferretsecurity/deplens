@@ -64,7 +64,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "turbo.json", want: DetectorID("js-turbo")},
 		// Group 1c: JVM ecosystem extensions
 		{name: "ivysettings.xml", want: DetectorID("java-ivy-settings")},
-		{name: "build.xml", want: DetectorID("java-ant-build")},
 		// Group 1d: C/C++ ecosystem extensions
 		{name: "CMakeLists.txt", want: DetectorID("cpp-cmake")},
 		{name: "configure.ac", want: DetectorID("cpp-autotools")},
@@ -85,9 +84,6 @@ func TestMatchSelectorOnlySourceMatchesSupportedFiles(t *testing.T) {
 		{name: "dist.ini", want: DetectorID("perl-dist-ini")},
 		{name: "demo.opam.locked", want: DetectorID("ocaml-opam-locked")},
 		// DRAFT (Group 3): {name: "dune", want: DetectorID("ocaml-dune")},
-		{name: "manifest.toml", want: DetectorID("gleam-manifest")},
-		// Group 1l: Infrastructure and ops tooling
-		{name: "Puppetfile", want: DetectorID("puppet-puppetfile")},
 		// Group 1m: Game engines
 		{name: "MyGame.uproject", want: DetectorID("unreal-uproject")},
 		{name: "MyPlugin.uplugin", want: DetectorID("unreal-uplugin")},
@@ -310,6 +306,8 @@ func TestMatchSelectorOnlySourceIgnoresAnalyzerBackedSources(t *testing.T) {
 	ruleset := mustLoadDefaultRules(t)
 
 	testCases := []string{
+		"Puppetfile",
+		"manifest.toml",
 		"MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel",
 		"constraints.txt",
 		"requirements.txt",
@@ -963,28 +961,29 @@ func TestScanMatchesPubspecYAMLWithDependencies(t *testing.T) {
 	if result.Sources[0].Analysis.Presence != PresencePresent {
 		t.Fatalf("expected presence=present, got %+v", result.Sources[0].Analysis)
 	}
-	dependencies := result.Sources[0].Dependencies
-	if len(dependencies) != 1 || dependencies[0].Name != "http" || dependencies[0].VersionConstraint != "^1.2.0" ||
-		dependencies[0].OriginKind != OriginRegistry || dependencies[0].Scope != ScopeRuntime {
-		t.Fatalf("expected extracted Pub dependency, got %+v", dependencies)
+	s := result.Sources[0]
+	http := dependencyByName(t, s.Dependencies, "http")
+	if len(s.Dependencies) != 2 || http.VersionConstraint != "^1.2.0" || http.OriginKind != OriginRegistry || http.Scope != ScopeRuntime || http.PackageType != "pub" {
+		t.Fatal(s)
+	}
+	sdk := dependencyByName(t, s.Dependencies, "dart")
+	if sdk.SourceGroup != "environment.sdk" || sdk.VersionConstraint != "^3.4.0" || sdk.PackageType != "generic" {
+		t.Fatal(sdk)
 	}
 }
 
-func TestScanMatchesPubspecYAMLWithoutDependencies(t *testing.T) {
-	ruleset := mustLoadDefaultRules(t)
-
-	result, err := Scan(filepath.Join("..", "..", "testdata", "yaml", "pubspec-no-deps"), nil, ruleset)
+func TestScanPubspecWithOnlyDartSDK(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "yaml", "pubspec-no-deps"), nil, mustLoadDefaultRules(t))
 	if err != nil {
-		t.Fatalf("scan failed: %v", err)
+		t.Fatal(err)
 	}
-	if len(result.Sources) != 1 {
-		t.Fatalf("expected 1 dependency source, got %d", len(result.Sources))
+	s := sourceForPath(t, result, "pubspec.yaml")
+	if s.Analysis.Presence != PresencePresent || s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 1 {
+		t.Fatal(s)
 	}
-	if result.Sources[0].Analysis.Presence != PresenceAbsent {
-		t.Fatalf("expected presence=absent, got %+v", result.Sources[0].Analysis)
-	}
-	if len(result.Sources[0].Dependencies) != 0 || result.Sources[0].Analysis.Extraction != ExtractionComplete {
-		t.Fatalf("expected complete empty extraction, got %+v", result.Sources[0])
+	d := dependencyByName(t, s.Dependencies, "dart")
+	if d.Scope != ScopeBuild || d.Relationship != RelationshipDirect || d.Raw != "dart@^3.4.0" || d.Version != "" || d.VersionConstraint != "^3.4.0" {
+		t.Fatal(d)
 	}
 }
 
@@ -4061,9 +4060,17 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("forgejo-actions-workflow"),
 		DetectorID("gitea-actions-workflow"),
 		DetectorID("github-actions-lock"),
+		DetectorID("circleci"),
 		DetectorID("gitlab-ci"),
 		DetectorID("gitlab-ci-fragment"),
+		DetectorID("google-cloud-build"),
+		DetectorID("woodpecker"),
+		DetectorID("woodpecker-workflow"),
+		DetectorID("droneci"),
 		DetectorID("makefile-go-install"),
+		DetectorID("buildkite-pipeline"),
+		DetectorID("jenkins-plugins"),
+		DetectorID("renovate-config"),
 		DetectorID("travis-ci"),
 		DetectorID("python-requirements"),
 		DetectorID("python-requirements-dir"),
@@ -4072,9 +4079,15 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("python-pipfile-lock"),
 		DetectorID("python-pdm-lock"),
 		DetectorID("python-pylock"),
+		DetectorID("python-pixi"),
 		DetectorID("python-pixi-lock"),
 		DetectorID("python-conda-lock"),
 		DetectorID("python-conda-env-alt"),
+		DetectorID("asdf-tools"),
+		DetectorID("mise-lock"),
+		DetectorID("mise-tools"),
+		DetectorID("mise-config"),
+		DetectorID("mise-dot-config"),
 		DetectorID("tool-version-file"),
 		DetectorID("python-version"),
 		DetectorID("python-pyproject"),
@@ -4110,6 +4123,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("java-gradle-version-catalog"),
 		DetectorID("java-gradle-wrapper"),
 		DetectorID("java-maven-extensions"),
+		DetectorID("scalafmt"),
 		DetectorID("scala-sbt-build"),
 		DetectorID("scala-sbt-plugins"),
 		DetectorID("scala-sbt-dependencies"),
@@ -4122,6 +4136,9 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("ruby-gemfile-lock"),
 		DetectorID("ruby-gemspec"),
 		DetectorID("ruby-appraisal"),
+		DetectorID("unity-editor"),
+		DetectorID("fvm"),
+		DetectorID("xcodegen"),
 		DetectorID("swift-package"),
 		DetectorID("ios-podfile"),
 		DetectorID("ios-cartfile"),
@@ -4151,7 +4168,9 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("dotnet-fsproj"),
 		DetectorID("dotnet-vbproj"),
 		DetectorID("dotnet-directory-build"),
+		DetectorID("dotnet-msbuild-packages"),
 		DetectorID("dotnet-paket-references"),
+		DetectorID("dotnet-global-json"),
 		DetectorID("dotnet-tools-manifest"),
 		DetectorID("go-mod"),
 		DetectorID("go-sum"),
@@ -4208,19 +4227,27 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("fortran-fpm"),
 		DetectorID("vlang"),
 		DetectorID("helm-chart"),
+		DetectorID("helm-requirements"),
+		DetectorID("ansible-tasks"),
 		DetectorID("ansible-requirements"),
+		DetectorID("ansible-galaxy"),
 		DetectorID("buf"),
 		DetectorID("homebrew-brewfile"),
 		DetectorID("jsonnet-bundler"),
 		DetectorID("terraform-lock"),
 		DetectorID("unity-packages-manifest"),
 		DetectorID("unity-packages-lock"),
+		DetectorID("home-assistant"),
 		DetectorID("snapcraft"),
+		DetectorID("devcontainer"),
+		DetectorID("devbox"),
+		DetectorID("quadlet"),
 		DetectorID("docker-dockerfile"),
 		DetectorID("docker-compose"),
 		DetectorID("docker-compose-directory"),
 		DetectorID("pulumi-project"),
 		DetectorID("skaffold-images"),
+		DetectorID("kustomize-images"),
 		DetectorID("kubernetes-images"),
 		DetectorID("github-actions-action"),
 		DetectorID("bazel-workspace"),
@@ -4242,6 +4269,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("nix-default-shell"),
 		DetectorID("nix-flake"),
 		DetectorID("nix-flake-lock"),
+		DetectorID("gitops-sources"),
 		DetectorID("helm-chart-lock"),
 		DetectorID("homebrew-brewfile-lock"),
 		DetectorID("buf-lock"),
@@ -4266,6 +4294,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("js-banner-line-comment"),
 		DetectorID("js-banner-version-tagged"),
 		DetectorID("html-external-scripts"),
+		DetectorID("typst-imports"),
 		DetectorID("terraform.aws_glue_job.python"),
 		DetectorID("terragrunt"),
 		DetectorID("terraform-providers"),
@@ -4273,6 +4302,11 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("typescript.cdk.aws_glue_job.python"),
 		DetectorID("python.cdk.aws_glue_job.python"),
 		DetectorID("python-compiled-requirements-lock"),
+		DetectorID("gitlab-ci-components"),
+		DetectorID("gitlab-ci-config"),
+		DetectorID("gitlab-ci-directory"),
+		DetectorID("gitlab-ci-hidden-directory"),
+		DetectorID("gitlab-ci-parts"),
 	}
 	got := ruleset.DetectorIDs()
 	if !slices.Equal(got, want) {

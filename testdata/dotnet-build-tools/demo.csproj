@@ -1,0 +1,6 @@
+<Project Sdk="Example.Sdk/1.2.3">
+  <Sdk Name="Example.Build" Version="2.0.0-beta.1" />
+  <ItemGroup Condition="useTools">
+    <DotNetCliToolReference Include="Example.Cli" Version="3.1.0" />
+  </ItemGroup>
+</Project>

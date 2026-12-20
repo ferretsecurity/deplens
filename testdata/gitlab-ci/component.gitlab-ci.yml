@@ -1,0 +1,2 @@
+include:
+  component: $CI_SERVER_FQDN/team/ci/build@1.2.3

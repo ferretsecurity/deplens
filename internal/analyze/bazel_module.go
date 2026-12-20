@@ -45,7 +45,7 @@ func bazelCalls(path string, content []byte, kind bazelFileKind) (sourceAnalyzer
 	}
 	var deps []DependencyReference
 	var incomplete []string
-	statements, archive, maven := bazelStatements(root, content, kind)
+	statements, rules := bazelStatements(root, content, kind)
 	extensions := bazelBindings{handles: make(map[string]bazelHandle), shadowed: make(map[string]bool)}
 	for _, stmt := range statements {
 		if stmt.Kind() != "expression_statement" || stmt.NamedChildCount() != 1 {
@@ -89,13 +89,22 @@ func bazelCalls(path string, content []byte, kind bazelFileKind) (sourceAnalyzer
 				continue
 			}
 			dep, ok = bazelDependency(args, content)
+		case "git_repository", "new_git_repository":
+			if kind == bazelModuleFile {
+				if _, bound := extensions.handles[fn.Utf8Text(content)]; !bound {
+					continue
+				}
+			} else if !rules[name] {
+				continue
+			}
+			dep, ok = bazelGitRepository(args, content, name, scope)
 		case "http_archive":
-			if !archive {
+			if !rules[name] {
 				continue
 			}
 			dep, ok = bazelArchive(args, content)
 		case "maven_install", "maven.install":
-			if name == "maven_install" && !maven {
+			if name == "maven_install" && !rules[name] {
 				continue
 			}
 			var artifacts []DependencyReference

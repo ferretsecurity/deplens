@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 )
 
@@ -14,9 +15,10 @@ func newClojureDepsEDNParser(clojureDepsEDNMatcherConfig) (sourceAnalyzer, error
 }
 
 func (clojureDepsEDNParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	babashka := filepath.Base(path) == "bb.edn"
 	forms, err := parseClojureForms(content)
 	if err != nil {
-		return sourceAnalyzerResult{}, fmt.Errorf("parse Clojure deps.edn file %q: %w", path, err)
+		return sourceAnalyzerResult{}, fmt.Errorf("parse Clojure EDN file %q: %w", path, err)
 	}
 
 	dependencies := make([]DependencyReference, 0)
@@ -36,7 +38,13 @@ func (clojureDepsEDNParser) Analyze(path string, content []byte) (sourceAnalyzer
 			case ":deps":
 				collectClojureDepsEDNGroup(entry.value, "deps", ScopeRuntime, &dependencies, &incomplete, seenDependencies, seenMessages)
 			case ":aliases":
-				collectClojureDepsEDNAliases(entry.value, &dependencies, &incomplete, seenDependencies, seenMessages)
+				if !babashka {
+					collectClojureDepsEDNAliases(entry.value, &dependencies, &incomplete, seenDependencies, seenMessages)
+				}
+			case ":tasks":
+				if babashka {
+					collectBabashkaTasks(entry.value, &dependencies, &incomplete, seenDependencies, seenMessages)
+				}
 			}
 		}
 	}
@@ -137,7 +145,7 @@ func clojureDepsEDNDependency(name string, node clojureNode, group string, scope
 
 	coordinates := make(map[string]string, len(entries))
 	for _, entry := range entries {
-		value := clojureNodeValue(unwrapClojureReaderMacros(entry.value))
+		value := clojureNodeValue(entry.value)
 		if value != "" {
 			coordinates[entry.key] = value
 		}
@@ -188,4 +196,28 @@ func clojureDepsEDNDependency(name string, node clojureNode, group string, scope
 		return dependency, true, ""
 	}
 	return DependencyReference{}, false, fmt.Sprintf("%s.%s: unsupported dependency coordinate", group, name)
+}
+
+// Task bodies are Clojure code. Only inspect the task's own configuration map.
+func collectBabashkaTasks(node clojureNode, dependencies *[]DependencyReference, incomplete *[]string, seenDependencies, seenMessages map[string]struct{}) {
+	tasks, err := clojureEDNMapEntries(node)
+	if err != nil {
+		*incomplete = appendUniqueMessage(*incomplete, seenMessages, ":tasks is not an EDN map")
+		return
+	}
+	for _, task := range tasks {
+		if task.key == "" || strings.HasPrefix(task.key, ":") || task.value.kind != clojureMap {
+			continue
+		}
+		entries, err := clojureEDNMapEntries(task.value)
+		if err != nil {
+			*incomplete = appendUniqueMessage(*incomplete, seenMessages, "tasks."+task.key+": invalid task map")
+			continue
+		}
+		for _, entry := range entries {
+			if entry.key == ":extra-deps" {
+				collectClojureDepsEDNGroup(entry.value, "tasks."+task.key+".extra-deps", ScopeBuild, dependencies, incomplete, seenDependencies, seenMessages)
+			}
+		}
+	}
 }

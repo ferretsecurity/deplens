@@ -20,6 +20,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 	}
 
 	switch raw.Analyzer.Type {
+	case "typst-imports":
+		return decodeAndCreate(raw.Analyzer, newTypstParser)
 	case "terragrunt":
 		return decodeAndCreate(raw.Analyzer, newTerragruntParser)
 	case "terraform-providers":
@@ -54,6 +56,20 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newNixFlakeParser)
 	case "nix-flake-lock":
 		return decodeAndCreate(raw.Analyzer, newNixFlakeLockParser)
+	case "circleci":
+		return decodeAndCreate(raw.Analyzer, newCircleCIParser)
+	case "google-cloud-build":
+		return decodeAndCreate(raw.Analyzer, newCloudBuildParser)
+	case "woodpecker":
+		return decodeAndCreate(raw.Analyzer, newWoodpeckerParser)
+	case "droneci":
+		return decodeAndCreate(raw.Analyzer, newDroneCIParser)
+	case "buildkite-pipeline":
+		return decodeAndCreate(raw.Analyzer, newBuildkiteParser)
+	case "jenkins-plugins":
+		return decodeAndCreate(raw.Analyzer, newJenkinsParser)
+	case "renovate-config":
+		return decodeAndCreate(raw.Analyzer, newRenovateParser)
 	case "travis-ci":
 		return decodeAndCreate(raw.Analyzer, newTravisCIParser)
 	case "makefile-go-install":
@@ -66,6 +82,18 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newGithubActionsLockParser)
 	case "github-actions-action":
 		return decodeAndCreate(raw.Analyzer, newGithubActionsActionParser)
+	case "kustomize-images":
+		return decodeAndCreate(raw.Analyzer, newKustomizeParser)
+	case "gitops-sources":
+		return decodeAndCreate(raw.Analyzer, newGitOpsParser)
+	case "ansible-tasks":
+		return decodeAndCreate(raw.Analyzer, newAnsibleTasksParser)
+	case "ansible-galaxy":
+		return decodeAndCreate(raw.Analyzer, newAnsibleParser)
+	case "puppet-puppetfile":
+		return decodeAndCreate(raw.Analyzer, newPuppetParser)
+	case "helm-requirements":
+		return decodeAndCreate(raw.Analyzer, newHelmRequirementsParser)
 	case "helm-chart":
 		return decodeAndCreate(raw.Analyzer, newHelmChartParser)
 	case "helm-chart-lock":
@@ -80,6 +108,12 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newIOSCartfileParser)
 	case "ios-cartfile-resolved":
 		return decodeAndCreate(raw.Analyzer, newIOSCartfileResolvedParser)
+	case "unity-editor":
+		return decodeAndCreate(raw.Analyzer, newUnityEditorParser)
+	case "fvm":
+		return decodeAndCreate(raw.Analyzer, newFVMParser)
+	case "xcodegen":
+		return decodeAndCreate(raw.Analyzer, newXcodeGenParser)
 	case "swift-package":
 		return decodeAndCreate(raw.Analyzer, newSwiftPackageParser)
 	case "swift-package-resolved":
@@ -94,6 +128,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPythonMatcher)
 	case "py-requirements":
 		return decodeAndCreate(raw.Analyzer, newPyRequirementsMatcher)
+	case "home-assistant":
+		return decodeAndCreate(raw.Analyzer, newHomeAssistantParser)
 	case "python-pyproject":
 		return decodeAndCreate(raw.Analyzer, newPythonPyprojectParser)
 	case "conda-environment":
@@ -110,6 +146,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPoetryLockParser)
 	case "pdm-lock":
 		return decodeAndCreate(raw.Analyzer, newPDMLockParser)
+	case "pixi-manifest":
+		return decodeAndCreate(raw.Analyzer, newPixiManifestParser)
 	case "pixi-lock":
 		return decodeAndCreate(raw.Analyzer, newPixiLockParser)
 	case "pylock":
@@ -182,6 +220,10 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newGradleVersionCatalogParser)
 	case "scala-mill":
 		return decodeAndCreate(raw.Analyzer, newScalaMillParser)
+	case "scalafmt":
+		return decodeAndCreate(raw.Analyzer, newScalafmtParser)
+	case "java-ant":
+		return decodeAndCreate(raw.Analyzer, newAntParser)
 	case "scala-sbt-build":
 		return decodeAndCreate(raw.Analyzer, newScalaSBTBuildParser)
 	case "gemfile":
@@ -200,6 +242,12 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newChefPolicyfileParser)
 	case "chef-policyfile-lock":
 		return decodeAndCreate(raw.Analyzer, newChefPolicyfileLockParser)
+	case "devcontainer":
+		return decodeAndCreate(raw.Analyzer, newDevContainerParser)
+	case "devbox":
+		return decodeAndCreate(raw.Analyzer, newDevboxParser)
+	case "quadlet":
+		return decodeAndCreate(raw.Analyzer, newQuadletParser)
 	case "dockerfile":
 		return decodeAndCreate(raw.Analyzer, newDockerfileParser)
 	case "docker-compose":
@@ -230,6 +278,10 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPantsConfigParser)
 	case "composer-manifest":
 		return decodeAndCreate(raw.Analyzer, newComposerManifestParser)
+	case "dotnet-tools-manifest":
+		return decodeAndCreate(raw.Analyzer, newDotnetToolsParser)
+	case "dotnet-global-json":
+		return decodeAndCreate(raw.Analyzer, newDotnetGlobalParser)
 	case "dotnet-project":
 		return decodeAndCreate(raw.Analyzer, newDotnetProjectParser)
 	case "dotnet-central-packages":
@@ -320,6 +372,14 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newCrystalShardParser)
 	case "crystal-shard-lock":
 		return decodeAndCreate(raw.Analyzer, newCrystalShardLockParser)
+	case "asdf-tools":
+		return decodeAndCreate(raw.Analyzer, newAsdfParser)
+	case "mise-lock":
+		return decodeAndCreate(raw.Analyzer, newMiseLockParser)
+	case "mise-tools":
+		return decodeAndCreate(raw.Analyzer, newMiseParser)
+	case "gleam-manifest":
+		return decodeAndCreate(raw.Analyzer, newGleamLockParser)
 	case "gleam":
 		return decodeAndCreate(raw.Analyzer, newGleamParser)
 	case "yaml":

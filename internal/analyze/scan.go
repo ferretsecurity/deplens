@@ -318,7 +318,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		}
 	}
 	result.Sources = slices.DeleteFunc(result.Sources, func(source DependencySourceResult) bool {
-		return source.Detector == "ansible-requirements" && helmRequirements[source.Path]
+		return (source.Detector == "ansible-requirements" || source.Detector == "helm-requirements") && helmRequirements[source.Path]
 	})
 
 	slices.SortFunc(result.Sources, func(a, b DependencySourceResult) int {

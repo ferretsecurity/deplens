@@ -1,0 +1,5 @@
+<Project>
+  <ImportGroup Condition="enabled">
+    <Import Project="Sdk.props" Sdk="Example.Import" Version="2.0.1" Condition="local" />
+  </ImportGroup>
+</Project>

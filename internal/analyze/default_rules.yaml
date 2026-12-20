@@ -51,11 +51,18 @@ rules:
     path-glob: '**/.github/workflows/actions.lock'
     analyzer:
       type: github-actions-lock
+  - id: circleci
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.circleci/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: circleci
   - id: gitlab-ci
     package-type: docker
     form: automation-definition
     roles: [configuration, usage]
-    filename-regex: '^(.*\.)?gitlab-ci(-[A-Za-z0-9_-]+)?\.ya?ml$'
+    filename-regex: '^((.*\.)?gitlab-ci(-[A-Za-z0-9_-]+)?|\.gitlab-[A-Za-z0-9_-]+-ci)\.ya?ml$'
     analyzer:
       type: gitlab-ci
   - id: gitlab-ci-fragment
@@ -66,6 +73,35 @@ rules:
     filename-regex: '\.ya?ml$'
     analyzer:
       type: gitlab-ci
+  - id: google-cloud-build
+    form: automation-definition
+    roles: [configuration, usage]
+    package-type: docker
+    filename-regex: '^cloudbuild\.ya?ml$'
+    analyzer:
+      type: google-cloud-build
+  - id: woodpecker
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    filename-regex: '^\.woodpecker\.ya?ml$'
+    analyzer:
+      type: woodpecker
+  - id: woodpecker-workflow
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.woodpecker/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: woodpecker
+  - id: droneci
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    filename-regex: '^\.drone\.ya?ml$'
+    analyzer:
+      type: droneci
   - id: makefile-go-install
     package-type: golang
     form: automation-definition
@@ -73,6 +109,28 @@ rules:
     filename-regex: '^(GNUmakefile|[Mm]akefile|.+\.mk)$'
     analyzer:
       type: makefile-go-install
+  - id: buildkite-pipeline
+    package-type: github
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.buildkite/**/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: buildkite-pipeline
+  - id: jenkins-plugins
+    form: manifest
+    roles: [declaration, constraint]
+    package-type: generic
+    filename-regex: '^plugins\.(txt|ya?ml)$'
+    analyzer:
+      type: jenkins-plugins
+  - id: renovate-config
+    package-type: generic
+    form: tool-config
+    roles: [configuration, declaration]
+    filename-regex: '^(renovate[.]json[5c]?|[.]renovaterc([.]json[5c]?)?)$'
+    analyzer:
+      type: renovate-config
   - id: travis-ci
     package-type: npm
     form: automation-definition
@@ -129,6 +187,12 @@ rules:
     filename-regex: '^pylock\.([^.]+\.)?toml$'
     analyzer:
       type: pylock
+  - id: python-pixi
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^pixi\.toml$'
+    analyzer:
+      type: pixi-manifest
   - id: python-pixi-lock
     form: lockfile
     roles: [resolution, integrity]
@@ -151,11 +215,48 @@ rules:
     filename-regex: '^conda\.ya?ml$'
     analyzer:
       type: conda-environment
+  - id: asdf-tools
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    filename-regex: '^\.tool-versions$'
+    analyzer:
+      type: asdf-tools
+  - id: mise-lock
+    form: lockfile
+    roles: [resolution]
+    package-type: generic
+    filename-regex: '^mise\.lock$'
+    analyzer:
+      type: mise-lock
+  - id: mise-tools
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    filename-regex: '^\.?mise(?:\.[A-Za-z0-9_-]+)?\.toml$'
+    analyzer:
+      type: mise-tools
+  - id: mise-config
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    path-glob: '**/mise/config.toml'
+    filename-regex: '^config\.toml$'
+    analyzer:
+      type: mise-tools
+  - id: mise-dot-config
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    path-glob: '**/.mise/config.toml'
+    filename-regex: '^config\.toml$'
+    analyzer:
+      type: mise-tools
   - id: tool-version-file
     form: tool-config
     roles: [configuration, constraint]
     package-type: generic
-    filename-regex: '^\.(nvmrc|node-version|ruby-version|bun-version|terraform-version|bazelversion)$'
+    filename-regex: '^(?:\.(nvmrc|node-version|ruby-version|bun-version|terraform-version|bazelversion)|rust-toolchain(?:\.toml)?)$'
     analyzer:
       type: tool-version-file
   - id: python-version
@@ -400,6 +501,13 @@ rules:
     path-glob: '**/.mvn/extensions.xml'
     analyzer:
       type: maven-extensions
+  - id: scalafmt
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: github
+    filename-regex: '^\.scalafmt\.conf$'
+    analyzer:
+      type: scalafmt
   - id: scala-sbt-build
     package-type: maven
     form: build-definition
@@ -427,9 +535,12 @@ rules:
     analyzer:
       type: scala-mill
   - id: java-ant-build
+    package-type: maven
     form: build-definition
     roles: [declaration, constraint, configuration]
     filename-regex: '^build\.xml$'
+    analyzer:
+      type: java-ant
   - id: java-ivy
     package-type: maven
     form: manifest
@@ -466,6 +577,27 @@ rules:
     form: manifest
     roles: [declaration, constraint]
     path-glob: '**/gemfiles/*.gemfile'
+  - id: unity-editor
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: generic
+    path-glob: "**/ProjectSettings/ProjectVersion.txt"
+    analyzer:
+      type: unity-editor
+  - id: fvm
+    form: tool-config
+    roles: [configuration, constraint]
+    package-type: github
+    filename-regex: '^(?:\.fvmrc|fvm_config\.json)$'
+    analyzer:
+      type: fvm
+  - id: xcodegen
+    package-type: swift
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^project\.ya?ml$'
+    analyzer:
+      type: xcodegen
   - id: swift-package
     package-type: swift
     form: manifest
@@ -545,7 +677,7 @@ rules:
     package-type: maven
     form: manifest
     roles: [declaration, constraint]
-    filename-regex: '^deps\.edn$'
+    filename-regex: '^(deps|bb)\.edn$'
     analyzer:
       type: clojure-deps-edn
   - id: clojure-project-clj
@@ -662,16 +794,34 @@ rules:
     filename-regex: '^Directory\.Build\.(props|targets)$'
     analyzer:
       type: dotnet-project
+  - id: dotnet-msbuild-packages
+    package-type: nuget
+    form: build-definition
+    roles: [declaration, constraint, configuration]
+    filename-regex: '^.+\.(props|targets)$'
+    analyzer:
+      type: dotnet-central-packages
+      require-package-items: true
   - id: dotnet-paket-references
     form: requirements
     roles: [declaration, constraint]
     filename-regex: '^paket\.references$'
     analyzer:
       type: dotnet-paket-references
+  - id: dotnet-global-json
+    package-type: generic
+    form: tool-config
+    roles: [configuration, constraint]
+    filename-regex: '^global[.]json$'
+    analyzer:
+      type: dotnet-global-json
   - id: dotnet-tools-manifest
     form: manifest
     roles: [declaration, constraint]
-    path-glob: '**/.config/dotnet-tools.json'
+    package-type: nuget
+    filename-regex: '^dotnet-tools[.]json$'
+    analyzer:
+      type: dotnet-tools-manifest
   - id: go-mod
     form: manifest
     roles: [declaration, constraint, resolution]
@@ -986,6 +1136,9 @@ rules:
     analyzer:
       type: gleam
   - id: gleam-manifest
+    package-type: hex
+    analyzer:
+      type: gleam-manifest
     form: lockfile
     roles: [resolution, integrity]
     filename-regex: '^manifest\.toml$'
@@ -1010,15 +1163,35 @@ rules:
     filename-regex: '^Chart\.yaml$'
     analyzer:
       type: helm-chart
+  - id: helm-requirements
+    package-type: generic
+    form: requirements
+    roles: [declaration, constraint]
+    filename-regex: '^requirements\.yaml$'
+    analyzer:
+      type: helm-requirements
+  - id: ansible-tasks
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/tasks/**/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: ansible-tasks
   - id: ansible-requirements
+    package-type: generic
     form: requirements
     roles: [declaration, constraint]
     filename-regex: '^requirements\.ya?ml$'
     analyzer:
-      type: yaml
-      exists-any:
-        - roles
-        - collections
+      type: ansible-galaxy
+  - id: ansible-galaxy
+    package-type: generic
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^galaxy\.ya?ml$'
+    analyzer:
+      type: ansible-galaxy
   - id: buf
     package-type: generic
     form: manifest
@@ -1058,6 +1231,13 @@ rules:
     form: lockfile
     roles: [resolution, integrity]
     path-glob: 'Packages/packages-lock.json'
+  - id: home-assistant
+    package-type: pypi
+    form: manifest
+    roles: [declaration, constraint]
+    filename-regex: '^manifest\.json$'
+    analyzer:
+      type: home-assistant
   - id: snapcraft
     package-type: deb
     form: build-definition
@@ -1065,6 +1245,26 @@ rules:
     filename-regex: '^snapcraft\.yaml$'
     analyzer:
       type: snapcraft
+  - id: devcontainer
+    form: tool-config
+    roles: [configuration, usage]
+    filename-regex: '^\.?devcontainer\.json$'
+    analyzer:
+      type: devcontainer
+  - id: devbox
+    package-type: generic
+    form: tool-config
+    roles: [configuration, constraint]
+    filename-regex: '^devbox[.]json$'
+    analyzer:
+      type: devbox
+  - id: quadlet
+    package-type: docker
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '^.+\.(container|image|volume)$'
+    analyzer:
+      type: quadlet
   - id: docker-dockerfile
     package-type: docker
     form: deployment-definition
@@ -1102,6 +1302,13 @@ rules:
     filename-regex: '(?i)\.ya?ml$'
     analyzer:
       type: skaffold-images
+  - id: kustomize-images
+    package-type: docker
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '^(kustomization\.ya?ml|Kustomization)$'
+    analyzer:
+      type: kustomize-images
   - id: kubernetes-images
     package-type: docker
     form: deployment-definition
@@ -1214,6 +1421,13 @@ rules:
     filename-regex: '^flake\.lock$'
     analyzer:
       type: nix-flake-lock
+  - id: gitops-sources
+    package-type: generic
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '(?i)\.(ya?ml|json)$'
+    analyzer:
+      type: gitops-sources
   - id: helm-chart-lock
     package-type: generic
     form: lockfile
@@ -1237,7 +1451,10 @@ rules:
   - id: puppet-puppetfile
     form: manifest
     roles: [declaration, constraint]
+    package-type: generic
     filename-regex: '^Puppetfile$'
+    analyzer:
+      type: puppet-puppetfile
   # DRAFT: puppet-cookbook-metadata — path-glob for Puppet cookbook layout
   # Constrained to standard Puppet repo layout; noisier alternative (not active):
   #   filename-regex: '^metadata\.json$'
@@ -1372,6 +1589,13 @@ rules:
     analyzer:
       type: html
       external_scripts: true
+  - id: typst-imports
+    package-type: generic
+    form: source-code
+    roles: [usage, inventory]
+    filename-regex: '\.typ$'
+    analyzer:
+      type: typst-imports
   - id: terraform.aws_glue_job.python
     form: source-code
     roles: [usage, inventory]
@@ -1452,6 +1676,49 @@ rules:
     analyzer:
       type: py-requirements
       require-compiled-lock: true
+
+  - id: gitlab-ci-components
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/ci/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
+      require-component: true
+  - id: gitlab-ci-config
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/gitlab-ci-config/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
+      require-component: true
+  - id: gitlab-ci-directory
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/gitlab-ci/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
+  - id: gitlab-ci-hidden-directory
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.gitlab-ci/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
+  - id: gitlab-ci-parts
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.gitlab-ci.d/**'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: gitlab-ci
 
 checks:
   - id: javascript-npm-lockfile-missing

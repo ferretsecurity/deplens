@@ -1,0 +1,11 @@
+name: Demo
+targets:
+  Demo:
+    type: application
+    platform: iOS
+packages:
+  LocalKit:
+    path: ../LocalKit
+  RemoteKit:
+    url: https://github.com/example/remote.git
+    exactVersion: 6.0

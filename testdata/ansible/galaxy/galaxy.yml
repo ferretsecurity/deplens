@@ -1,0 +1,5 @@
+namespace: example
+name: demo
+dependencies:
+  ansible.posix: 1.5.4
+  community.windows: ">=1.0.0,<2.0.0"

@@ -84,6 +84,33 @@ The `version_constraint` field omits the `ruby-` prefix for Ruby or the `v` pref
 For example, `20` and `20.1` leave the patch version open, while `v22.4.0` pins `22.4.0`.
 The file declares a requirement, so deplens leaves `version` unset.
 
+For Rust, deplens reads `toolchain.channel` from `rust-toolchain.toml` or `rust-toolchain`.
+The extensionless file also accepts a single plain-text selector.
+Selectors include releases such as `1.90` and `1.90.0`, and the channels `stable`, `beta`, and `nightly`.
+A channel can include a date, as in `nightly-2025-02-01`.
+deplens skips local toolchain paths and reports the selector as a build requirement for `rust`.
+### asdf and mise tools
+
+In `.tool-versions`, deplens reports each literal selector as a separate `version_constraint`, including fallbacks in file order.
+It skips comments and `system`.
+The `source_group` is `tool-versions`.
+
+In `mise.toml`, `.mise.toml`, and environment files such as `mise.dev.toml`, deplens reads strings and table `version` fields under `[tools]`.
+It also reads `config.toml` directly inside `mise` or `.mise` directories.
+It skips arrays, templates, `system`, and tables with `path`, `ref`, `url`, `prefix`, or `source`.
+For `"pipx:ruff" = { version = "0.12.1" }`, the name is `ruff`, the package type is `pypi`, and `attributes.backend` is `pipx`.
+
+Both tools declare direct build dependencies.
+For mise, the `source_group` is `tools`.
+Configuration files supply `version_constraint`.
+In `mise.lock`, deplens uses the backend name instead of the alias and reports the resolved `version`.
+
+### Gleam lockfiles
+
+In `manifest.toml`, deplens looks for a `packages` array and a `[requirements]` table.
+It reports the name and locked `version` of each Hex package with a 64-digit hexadecimal `outer_checksum`.
+The `source_group` is `packages`, and the relationship is inconclusive.
+
 ## Project identities
 
 A source can also have a `projects` array next to `dependencies`.
@@ -214,6 +241,8 @@ These keys have the same meaning in all ecosystems:
 | --- | --- |
 | `source_url` | The registry, repository, or download URL. |
 | `source_path` | The path in a repository, an archive, or a local source. |
+| `component` | The component name in a GitLab CI component include. |
+| `host` | The literal host of a GitLab CI component, with the port if present. deplens omits this field for `$CI_SERVER_FQDN` and `${CI_SERVER_FQDN}`. |
 | `source_ref` | The branch, tag, revision, or other ref. |
 | `source_ref_kind` | The kind of `source_ref`, such as `branch`, `tag`, `commit`, `revision`, or `ref`. |
 | `source_requested_ref` | The requested branch, tag, or ref, when the lockfile also records the resolved revision. |
@@ -248,11 +277,64 @@ For GitHub archives in `http_archive`, deplens records the repository as `owner/
 In macros, the file must load `http_archive` by name from `@bazel_tools//tools/build_defs/repo:http.bzl`.
 deplens reports declarations even when the macro never runs.
 
+For `git_repository` and `new_git_repository`, load the rule by name from `@bazel_tools//tools/build_defs/repo:git.bzl` in a workspace or macro.
+In a module, bind the rule with `use_repo_rule`.
+deplens reads a literal GitHub HTTPS URL and either a tag or a 40-digit hexadecimal commit.
+It stores the repository as `owner/repository`, the URL in `attributes.source_url`, and the pin in `attributes.source_ref`.
+`attributes.source_ref_kind` identifies a `tag` or `commit`.
+deplens skips branches and computed pins.
+
+### .NET tools and SDKs
+
+deplens reports three-part versions, including prerelease suffixes, in `version_constraint`.
+The `source_group` field identifies the declaration.
+
+| `source_group` | Dependency | `scope` |
+| --- | --- | --- |
+| `sdk.version` | The .NET SDK as `dotnet-sdk` with package type `generic`. | `build` |
+| `msbuild-sdks` | A NuGet SDK constraint with `relationship: "inconclusive"`. | `build` |
+| `Project.Sdk`, `Sdk`, `Import.Sdk`, `DotNetCliToolReference` | A direct NuGet dependency. `attributes.condition` records the build condition when present. | `build` |
+| `tools` | The NuGet package name from `dotnet-tools.json`. | `development` |
+
+### Conan recipe revisions
+
+In `conanfile.txt` and `conanfile.py`, deplens separates the recipe revision from the version constraint.
+For example, `lib/1.0@org/stable#abc123` sets `version_constraint` to `1.0` and `attributes.recipe_revision` to `abc123`.
+`attributes.user` and `attributes.channel` keep `org` and `stable`.
+Python class attributes can contain multiline lists and tuples of literal requirements.
+
 ### JavaScript replacements
 
 For [JavaScript replacements](formats/javascript.md#overrides), `selector` keeps the original selector when it differs from the package name.
 A Yarn patch stores its patch fragment in `patch` and an alias in `declared_name`.
 A pinned esy Git resolution stores the manifest filename in `manifest`, the repository in `source_url`, and the commit in `source_ref`.
+
+### Cloud Build, Woodpecker, and Drone images
+
+deplens reports each literal image as a direct Docker dependency with `scope` set to `build`.
+The `source_group` field identifies the image by its YAML path, such as `steps[0].name` in Cloud Build, `clone.git.image` in Woodpecker, or `build.image` in Drone.
+For an image with both a tag and a digest, deplens keeps the tag in `version` and the digest in `attributes.digest`.
+### Ansible and Puppet
+
+Galaxy roles and collections use `roles`, `collections`, or `dependencies` as the `source_group`.
+Puppet Forge modules use `mod`.
+Both store registry constraints in `version_constraint`.
+For explicit Ansible Git sources, `attributes.source_url` holds the repository URL without the `git+` prefix.
+A revision sets `attributes.source_ref` and sets `attributes.source_ref_kind` to `revision`.
+
+### Flux and Rancher
+
+Flux Git repositories store the URL in `attributes.source_url` and selectors in `git_branch`, `git_tag`, `git_commit`, `git_name`, or `git_semver`.
+Flux resource references use `origin_kind: "workspace"` with `resource_kind` and an optional `namespace`.
+Flux charts record the Helm repository in `repository_name`.
+Rancher charts use `source_url` for the repository or `origin_kind: "url"` for a direct chart URL.
+
+### Kustomize and Ansible images
+
+Kustomize uses `newName` when present and otherwise keeps `name`.
+The `newTag` and `digest` values set `version` and `attributes.digest`.
+The `source_group` identifies the entry, such as `images[0]`.
+Ansible task images use the module field path, such as `tasks[0].docker_container.image`.
 
 ### Kubernetes and Skaffold images
 
@@ -263,6 +345,86 @@ The tag goes in `version` and the digest goes in `attributes.digest`.
 For [Skaffold inputs](formats/containers-and-ci.md#skaffold-images), `origin_kind` is `workspace` when the image matches a local build artifact.
 The `scope` distinguishes build, test, and runtime uses of the same image.
 
+## Dart, Flutter, and Unity build requirements
+
+deplens reports these tools as direct build dependencies.
+It keeps the constraint in `version_constraint` and the field name in `source_group`.
+
+| File | Field | Dependency | Accepted values |
+| --- | --- | --- | --- |
+| `pubspec.yaml` | `environment.sdk` | `dart` | An exact version, a caret constraint, or a comparison such as `>=3.0.0 <4.0.0`. |
+| `.fvmrc` | `flutter` | `flutter/flutter` | A three-part version or a channel (`stable`, `beta`, `dev`, or `master`). |
+| `.fvm/fvm_config.json` | `flutterSdkVersion` | `flutter/flutter` | The same values as `.fvmrc`. |
+| `ProjectSettings/ProjectVersion.txt` | `m_EditorVersion` | `unity-editor` | An editor version such as `2022.3.11f1`. |
+
+A Dart requirement alone counts as a dependency in a pubspec.
+deplens skips Flutter flavor overrides and leaves channels unresolved.
+For Unity, deplens records `attributes.revision` when `m_EditorVersionWithRevision` repeats the editor version followed by 12 lowercase hexadecimal digits in parentheses.
+
+## XcodeGen Swift packages
+
+In `project.yml` or `project.yaml`, deplens looks for a project name, a `targets` map, and a `packages` map.
+Each package key names a direct Swift dependency.
+deplens stores local paths in `attributes.source_path` and Git URLs in `attributes.source_url`.
+
+For remote packages, `attributes.requirement` identifies the field, such as `exactVersion`, `branch`, or `revision`.
+The value appears in `version_constraint`.
+For paired `minVersion` and `maxVersion` fields, deplens sets `attributes.requirement` to `range` and joins the bounds as in `2.0.0 - 3.0.0`.
+## Dev Containers
+
+In `devcontainer.json` and `.devcontainer.json`, deplens reads the top-level `image` and enabled registry entries in `features`.
+It accepts comments and trailing commas.
+These direct development dependencies use package type `docker`.
+The tag appears in `version` and the digest in `attributes.digest`.
+Dynamic images and local feature paths produce diagnostics.
+
+For Node.js, Python, Go, and Ruby features under `ghcr.io/devcontainers/features/`, an explicit `version` can add a separate `generic` dependency.
+Its `version_constraint` holds a numeric version or `latest`. Node.js also accepts `lts`.
+The feature tag only sets the version of the feature itself.
+
+## Devbox
+
+In `devbox.json`, deplens reads direct development dependencies from the `packages` list or object.
+The list entry `python@3.12` and the object entry `"python": {"version": "3.12"}` both produce `python` with `version_constraint` set to `3.12`.
+An empty or omitted object version leaves the constraint unset.
+Literal `path:` and `github:` flake selectors keep the output fragment in `name`.
+The source before the fragment appears in `attributes.source_path` or `attributes.source_url`.
+deplens runs no flakes or shell hooks.
+
+## Podman Quadlet
+
+deplens reads the last `Image=` assignment in the matching `[Container]`, `[Image]`, or `[Volume]` section.
+Volumes require `Driver=image`. The section and field form the `source_group`, for example `Container.Image`.
+Tags appear in `version` and digests in `attributes.digest`.
+Dynamic and multiline images produce diagnostics.
+
+A local unit such as `cache.build` or `base.image` produces a generic runtime dependency with path origin and `attributes.source_path`.
+deplens does not follow the link or infer an image from it.
+## Babashka tasks
+
+In `bb.edn`, deplens gives top-level `:deps` the `runtime` scope.
+For a task named `check`, it reports `:extra-deps` with `source_group` set to `tasks.check.extra-deps` and `scope` set to `build`.
+It skips task bodies.
+
+## Maven tasks in Ant builds
+
+In `build.xml`, deplens reads tasks in the `antlib:org.apache.maven.artifact.ant` namespace directly under the project or a target.
+It reports each `dependency` under `pom` or `dependencies` as `direct`.
+For entries under `pom` in `dependencyManagement`, it sets `source_group` to `dependencyManagement` and `relationship` to `inconclusive`.
+
+The group and artifact IDs must be literals.
+For a version like `${codec.version}`, deplens uses a unique top-level property with a literal value and keeps the expression in `raw`.
+For example, a value of `2.4.0` gives a `version_constraint` of `[2.4.0]`.
+deplens does not run targets or load external properties.
+## CI tools and Renovate presets
+
+| Input | Dependency fields |
+| --- | --- |
+| Travis CI `node_js` | `name` is `node`. The `raw` field keeps the selector text, including trailing zeros. The `version_constraint` field drops the leading `v` on numeric versions. |
+| Jenkins plugin | `name` holds the plugin ID. A literal string selector sets `version_constraint`. A download URL sets `origin_kind` to `url`. deplens omits URLs with embedded credentials from both `raw` and `attributes.source_url`. Other URLs appear in both fields. |
+| Buildkite plugin | `name` holds the GitHub repository, such as `buildkite-plugins/docker-buildkite-plugin` for `docker#v5.12.0`. The attributes include `alias`, `source_url`, and `source_ref`. The ref also sets `version_constraint`. |
+| Renovate repository preset | `name` holds the repository. The `platform` attribute holds `github`, `gitlab`, or `local`. The optional `preset`, `source_path`, and `source_ref` attributes hold the parts after `:`, `//`, and `#`. |
+
 ## Pulumi projects
 
 For inline YAML resources, `pulumi-project` reports the provider package in `name` and the resource type in `raw`.
@@ -272,6 +434,18 @@ Only a literal string in `options.version` supplies `version`.
 
 Deplens identifies projects that use other runtimes without running their code.
 It skips separate package declarations, plugins, and function calls.
+
+## Typst imports and includes
+
+In `.typ` files, deplens reads literal paths and package names from lines that start with `#import` or `#include`.
+It reports each reference as a direct build dependency with package type `generic`.
+The `raw` field holds the text inside the quotes, and `source_group` identifies the directive.
+
+- For `#import "@preview/example:1.2.3"`, deplens sets `name` to `preview/example` and `version` to `1.2.3`.
+- For `#import "lib.typ"` and `#include "chapters/intro.typ"`, deplens sets `origin_kind` to `path` and stores the path in `attributes.source_path`.
+
+deplens skips comments, raw examples and computed paths.
+It does not resolve files or download packages.
 
 ## Use the fields
 
