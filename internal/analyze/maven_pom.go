@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/xml"
 	"fmt"
-	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -210,8 +209,8 @@ func (declarations mavenDeclarations) referenceCount() int {
 }
 
 func (declarations mavenDeclarations) appendReferences(dependencies []DependencyReference, incomplete []string, prefix string, properties mavenInterpolationProperties, management, projectDependencies []mavenDependencySource) ([]DependencyReference, []string) {
-	versions := mavenDependencyVersions(management, properties, nil)
-	pluginVersions := mavenPluginVersions{managed: versions, project: projectDependencies}
+	versions := mavenManagedVersions(management, properties)
+	pluginVersions := mavenPluginVersions{managed: versions, management: management, project: projectDependencies}
 	if len(declarations.Dependencies) > 0 {
 		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, declarations.Dependencies, prefix+"dependencies", RelationshipDirect, "", properties, versions)
 	}
@@ -285,13 +284,13 @@ type mavenManagedVersion struct {
 }
 
 type mavenPluginVersions struct {
-	managed map[mavenDependencyKey]mavenManagedVersion
-	project []mavenDependencySource
+	managed    map[mavenDependencyKey]mavenManagedVersion
+	management []mavenDependencySource
+	project    []mavenDependencySource
 }
 
-func mavenDependencyVersions(sources []mavenDependencySource, properties mavenInterpolationProperties, fallback map[mavenDependencyKey]mavenManagedVersion) map[mavenDependencyKey]mavenManagedVersion {
-	versions := make(map[mavenDependencyKey]mavenManagedVersion, len(fallback))
-	maps.Copy(versions, fallback)
+func mavenManagedVersions(sources []mavenDependencySource, properties mavenInterpolationProperties) map[mavenDependencyKey]mavenManagedVersion {
+	versions := make(map[mavenDependencyKey]mavenManagedVersion)
 	for _, source := range sources {
 		for _, declaration := range source.dependencies {
 			key, ok := mavenDependencyIdentity(declaration, properties)
@@ -299,12 +298,6 @@ func mavenDependencyVersions(sources []mavenDependencySource, properties mavenIn
 				continue
 			}
 			delete(versions, key)
-			if strings.TrimSpace(declaration.Version) == "" {
-				if version, exists := fallback[key]; exists {
-					versions[key] = version
-				}
-				continue
-			}
 			scope, scopeOK := resolveMavenValue(declaration.Scope, properties)
 			version, versionOK := resolveMavenValue(declaration.Version, properties)
 			if scopeOK && scope != "import" && versionOK && version != "" {
@@ -313,6 +306,64 @@ func mavenDependencyVersions(sources []mavenDependencySource, properties mavenIn
 		}
 	}
 	return versions
+}
+
+func mavenArtifactItemVersions(items []mavenDependency, properties mavenInterpolationProperties, versions mavenPluginVersions) map[mavenDependencyKey]mavenManagedVersion {
+	selected := make(map[mavenDependencyKey]mavenManagedVersion)
+	for _, item := range items {
+		if strings.TrimSpace(item.Version) != "" {
+			continue
+		}
+		key, ok := mavenDependencyIdentity(item, properties)
+		if !ok {
+			continue
+		}
+		// The dependency plugin tries exact project and management matches before
+		// repeating those searches using only groupId and artifactId.
+		for _, loose := range []bool{false, true} {
+			version, found := findMavenArtifactItemVersion(key, versions.project, properties, versions.managed, loose)
+			if !found {
+				version, found = findMavenArtifactItemVersion(key, versions.management, properties, nil, loose)
+			}
+			if found {
+				if version.constraint != "" {
+					selected[key] = version
+				}
+				break
+			}
+		}
+	}
+	return selected
+}
+
+func findMavenArtifactItemVersion(key mavenDependencyKey, sources []mavenDependencySource, properties mavenInterpolationProperties, managed map[mavenDependencyKey]mavenManagedVersion, loose bool) (mavenManagedVersion, bool) {
+	// Local and profile declarations precede inherited declarations. Within a
+	// declaration list Maven uses the first match, so never iterate a map.
+	for _, source := range slices.Backward(sources) {
+		for _, declaration := range source.dependencies {
+			candidate, ok := mavenDependencyIdentity(declaration, properties)
+			if !ok || candidate.group != key.group || candidate.artifact != key.artifact || (!loose && candidate != key) {
+				continue
+			}
+			scope, scopeOK := resolveMavenValue(declaration.Scope, properties)
+			if !scopeOK || scope == "import" {
+				continue
+			}
+			if strings.TrimSpace(declaration.Version) == "" {
+				if version, found := managed[candidate]; found {
+					return version, true
+				}
+				continue
+			}
+			version, versionOK := resolveMavenValue(declaration.Version, properties)
+			if !versionOK || version == "" {
+				// An explicit unresolved version must not silently select another declaration.
+				return mavenManagedVersion{}, true
+			}
+			return mavenManagedVersion{normalizeMavenManifestConstraint(version), source.location}, true
+		}
+	}
+	return mavenManagedVersion{}, false
 }
 
 func mavenDependencyIdentity(dependency mavenDependency, properties mavenInterpolationProperties) (mavenDependencyKey, bool) {
@@ -342,7 +393,7 @@ func appendMavenInheritedDependencies(dependencies []DependencyReference, incomp
 			}
 		}
 	}
-	versions := mavenDependencyVersions(management, properties, nil)
+	versions := mavenManagedVersions(management, properties)
 	for _, source := range slices.Backward(sources) {
 		selected := make([]mavenDependency, 0, len(source.dependencies))
 		for _, declaration := range source.dependencies {
@@ -445,7 +496,7 @@ func appendMavenBuildReferences(dependencies []DependencyReference, incomplete [
 			if len(items) == 0 {
 				continue
 			}
-			artifactVersions := mavenDependencyVersions(versions.project, properties, versions.managed)
+			artifactVersions := mavenArtifactItemVersions(items, properties, versions)
 			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, items, group+".artifactItems", relationship, plugin, properties, artifactVersions)
 		case "org.codehaus.mojo:animal-sniffer-maven-plugin":
 			signatures := slices.Concat(value.Signatures, value.ExecutionSignatures)

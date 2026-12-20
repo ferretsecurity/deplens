@@ -12,7 +12,14 @@ import (
 
 func displayDependency(d analyze.DependencyReference) string {
 	if d.PackageType == "maven" && d.Raw != "" {
-		return d.Raw
+		return displayMavenDependency(d)
+	}
+	if digest := d.Attributes["digest"]; d.PackageType == "docker" && d.Name != "" && digest != "" {
+		image := d.Name
+		if d.Version != "" {
+			image += ":" + d.Version
+		}
+		return image + "@" + digest
 	}
 	if d.PackageType == "npm" && d.Relationship == analyze.RelationshipDirect && d.Raw != "" {
 		return d.Raw
@@ -29,6 +36,38 @@ func displayDependency(d analyze.DependencyReference) string {
 	}
 	if d.Name != "" {
 		return d.Name
+	}
+	return d.Raw
+}
+
+func displayMavenDependency(d analyze.DependencyReference) string {
+	if d.Name == "" || strings.Contains(d.Name, "${") || strings.Contains(d.VersionConstraint, "${") {
+		return d.Raw
+	}
+	parts := strings.SplitN(d.Raw, ":", 3)
+	if len(parts) < 2 {
+		return d.Raw
+	}
+	version := d.VersionConstraint
+	if strings.HasPrefix(version, "[") && strings.HasSuffix(version, "]") && !strings.Contains(version, ",") {
+		version = strings.TrimSuffix(strings.TrimPrefix(version, "["), "]")
+	}
+	coordinate := d.Name
+	if version != "" {
+		coordinate += ":" + version
+	}
+	if len(parts) == 2 && version != "" {
+		if origin := d.Attributes["maven_managed_by"]; origin != "" {
+			return coordinate + " (managed by " + origin + ")"
+		}
+		return coordinate
+	}
+	if strings.Contains(d.Raw, "${") && coordinate != d.Raw {
+		origin := d.Raw
+		if parts[0]+":"+parts[1] == d.Name && len(parts) == 3 {
+			origin = parts[2]
+		}
+		return coordinate + " (from " + origin + ")"
 	}
 	return d.Raw
 }

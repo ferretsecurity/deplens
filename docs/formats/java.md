@@ -87,6 +87,8 @@ An explicit version wins, even when deplens cannot resolve it.
 An imported BOM stays a declaration: deplens does not read the versions in it.
 Maven Compiler annotation processors without a version use the same `dependencyManagement` lookup.
 For a Maven Dependency Plugin artifact item without a version, deplens first checks matching project dependencies, then `dependencyManagement`.
+If neither section has an exact match, deplens checks both again in the same order using only group and artifact.
+The first matching declaration supplies the version.
 For example, `attributes.maven_managed_by` can point to `pom.xml#dependencies` when a project dependency supplies the version.
 
 ## Maven profiles
