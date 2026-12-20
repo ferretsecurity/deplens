@@ -256,6 +256,10 @@ To report them, scan the Unity project folder itself.
 | `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `makefile-go-install` | `automation-definition` | `configuration, usage` | `makefile-go-install` | select, recognize, extract, normalize, relate |
+| `google-cloud-build` | `automation-definition` | `configuration, usage` | `google-cloud-build` | select, recognize, extract, normalize, relate |
+| `woodpecker` | `automation-definition` | `configuration, usage` | `woodpecker` | select, recognize, extract, normalize, relate |
+| `woodpecker-workflow` | `automation-definition` | `configuration, usage` | `woodpecker` | select, recognize, extract, normalize, relate |
+| `droneci` | `automation-definition` | `configuration, usage` | `droneci` | select, recognize, extract, normalize, relate |
 | `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract, normalize, relate |
 | `bazel-workspace` | `workspace-definition` | `workspace, configuration` | `bazel-workspace` | select, recognize, extract, normalize, relate |
 | `bazel-module` | `manifest` | `declaration, constraint` | `bazel-module` | select, recognize, extract, normalize, relate |

@@ -27,6 +27,10 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `.github/workflows/actions.lock` | `github-actions-lock` | Each pinned action, with its commit hash. See [GitHub Actions lockfile](#github-actions-lockfile). |
 | `.gitlab-ci.yml` and other GitLab CI names | `gitlab-ci` | Each image, service, and package that a script installs. See [GitLab CI](#gitlab-ci). |
 | `*.yml` and `*.yaml` under `.gitlab/` | `gitlab-ci-fragment` | The same as `gitlab-ci`. |
+| `cloudbuild.yaml`, `cloudbuild.yml` | `google-cloud-build` | Builder images in `steps[].name`. The top-level `images` list names build outputs, which deplens skips. |
+| `.woodpecker.yml`, `.woodpecker.yaml` | `woodpecker` | Images in `steps`, `pipeline`, `services`, and `clone` jobs. |
+| YAML files directly inside `.woodpecker/` | `woodpecker-workflow` | The same as `woodpecker`. |
+| `.drone.yml`, `.drone.yaml` | `droneci` | Images in pipeline steps and services, and in legacy `pipeline`, `compose`, `build`, and `clone` jobs. |
 | `.travis.yml`, `.travis.yaml` | `travis-ci` | Each npm package that a command installs. |
 | `Makefile`, `makefile`, `GNUmakefile`, `*.mk` | `makefile-go-install` | Each Go package that `go install` installs. |
 | Databricks bundle `*.yml`, `*.yaml` | `databricks.bundle.task.python` | Each Python and Maven library of each task. See [Databricks bundles](#databricks-bundles). |

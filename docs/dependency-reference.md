@@ -254,6 +254,12 @@ For [JavaScript replacements](formats/javascript.md#overrides), `selector` keeps
 A Yarn patch stores its patch fragment in `patch` and an alias in `declared_name`.
 A pinned esy Git resolution stores the manifest filename in `manifest`, the repository in `source_url`, and the commit in `source_ref`.
 
+### Cloud Build, Woodpecker, and Drone images
+
+deplens reports each literal image as a direct Docker dependency with `scope` set to `build`.
+The `source_group` field identifies the image by its YAML path, such as `steps[0].name` in Cloud Build, `clone.git.image` in Woodpecker, or `build.image` in Drone.
+For an image with both a tag and a digest, deplens keeps the tag in `version` and the digest in `attributes.digest`.
+
 ### Kubernetes and Skaffold images
 
 For [Kubernetes workloads](formats/containers-and-ci.md#kubernetes-workload-images), `source_group` identifies the image field, including list indexes and enclosing manifest fields.

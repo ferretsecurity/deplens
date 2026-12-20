@@ -66,6 +66,35 @@ rules:
     filename-regex: '\.ya?ml$'
     analyzer:
       type: gitlab-ci
+  - id: google-cloud-build
+    form: automation-definition
+    roles: [configuration, usage]
+    package-type: docker
+    filename-regex: '^cloudbuild\.ya?ml$'
+    analyzer:
+      type: google-cloud-build
+  - id: woodpecker
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    filename-regex: '^\.woodpecker\.ya?ml$'
+    analyzer:
+      type: woodpecker
+  - id: woodpecker-workflow
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.woodpecker/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: woodpecker
+  - id: droneci
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    filename-regex: '^\.drone\.ya?ml$'
+    analyzer:
+      type: droneci
   - id: makefile-go-install
     package-type: golang
     form: automation-definition
