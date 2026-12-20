@@ -68,6 +68,10 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 		want       string
 	}{
 		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: ".node-version", Raw: "20", Name: "node", VersionConstraint: "20"},
+			want:       "node@20",
+		},
+		{
 			dependency: analyze.DependencyReference{
 				PackageType: "docker", Raw: "${DB_IMAGE-redis:7}", Name: "redis", VersionConstraint: "7",
 				Attributes: map[string]string{"default_image": "redis:7"},

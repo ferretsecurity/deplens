@@ -102,6 +102,7 @@ To report them, scan the Unity project folder itself.
 | `python-pixi-lock` | `lockfile` | `resolution, integrity` | `pixi-lock` | select, recognize, extract selected PyPI artifacts (schema 7), normalize |
 | `python-conda-lock` | `lockfile` | `resolution, integrity` | `yaml` | select, recognize, assess-presence |
 | `python-conda-env-alt` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |
+| `tool-version-file` | `tool-config` | `configuration, constraint` | `tool-version-file` | select, recognize, extract, normalize |
 | `python-version` | `tool-config` | `configuration, constraint` | `python-version` | select, recognize, extract, normalize |
 | `python-pyproject` | `manifest` | `declaration, constraint` | `python-pyproject` | select, recognize, extract, normalize |
 | `python-conda-environment` | `manifest` | `declaration, constraint` | `conda-environment` | select, recognize, extract, normalize, relate |

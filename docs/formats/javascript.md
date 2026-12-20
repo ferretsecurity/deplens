@@ -5,6 +5,9 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
+| `.node-version` | `tool-version-file` | The Node.js [version constraint](../dependency-reference.md#tool-version-files). |
+| `.nvmrc` | `tool-version-file` | The Node.js [version constraint](../dependency-reference.md#tool-version-files). |
+| `.bun-version` | `tool-version-file` | The Bun [version constraint](../dependency-reference.md#tool-version-files). |
 | Meteor `package.js` | `meteor-package` | Literal npm dependencies in top-level `Npm.depends` calls when the file also calls `Package.describe` at the top level. |
 | `package.json` | `js` | Each entry in `dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`, and `overrides`, with its version constraint. Also tool requirements and replacement packages. See [package.json](#packagejson). |
 | `package-lock.json` | `js-npm-lock` | Each package, with its locked version. See [npm lockfiles](#npm-lockfiles). |

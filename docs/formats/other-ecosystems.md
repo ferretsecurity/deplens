@@ -10,6 +10,7 @@ For the files of other ecosystems, see [Dependency coverage](../dependency-cover
 
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
+| `.ruby-version` | `tool-version-file` | The Ruby [version constraint](../dependency-reference.md#tool-version-files). |
 | `Gemfile` | `ruby-gemfile` | Each `gem`, with its version constraint. |
 | `Gemfile.lock`, `Gemfile.next.lock` | `ruby-gemfile-lock` | Each gem, with its locked version. See [Gemfile.lock](#gemfilelock). |
 | `*.gemspec` | `ruby-gemspec` | Each `add_dependency`, `add_runtime_dependency`, and `add_development_dependency`, with its version constraint. |

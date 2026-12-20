@@ -98,6 +98,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPythonPyprojectParser)
 	case "conda-environment":
 		return decodeAndCreate(raw.Analyzer, newCondaEnvironmentParser)
+	case "tool-version-file":
+		return decodeAndCreate(raw.Analyzer, newToolVersionParser)
 	case "python-version":
 		return decodeAndCreate(raw.Analyzer, newPythonVersionParser)
 	case "pipfile":
