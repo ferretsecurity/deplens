@@ -74,6 +74,16 @@ func TestDisplayDependencySpecifiers(t *testing.T) {
 			want:       "node@22.10.0",
 			dependency: analyze.DependencyReference{PackageType: "github", SourceGroup: "version", Raw: "3.8.6", Name: "scalameta/scalafmt", VersionConstraint: "3.8.6"},
 			want:       "scalameta/scalafmt@3.8.6",
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "jobs.include[0].node_js[0]", Name: "node", VersionConstraint: "stable"},
+			want:       "node@stable",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: "plugins", Name: "git", VersionConstraint: "latest"},
+			want:       "git@latest",
+		},
+		{
+			dependency: analyze.DependencyReference{PackageType: "github", Name: "org/check-buildkite-plugin", VersionConstraint: "v1", Attributes: map[string]string{"alias": "org/check"}},
+			want:       "org/check-buildkite-plugin@v1",
 		},
 		{
 			dependency: analyze.DependencyReference{PackageType: "generic", SourceGroup: ".node-version", Raw: "20", Name: "node", VersionConstraint: "20"},

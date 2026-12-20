@@ -40,6 +40,10 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | YAML files directly inside `.woodpecker/` | `woodpecker-workflow` | The same as `woodpecker`. |
 | `.drone.yml`, `.drone.yaml` | `droneci` | Images in pipeline steps and services, and in legacy `pipeline`, `compose`, `build`, and `clone` jobs. |
 | `.travis.yml`, `.travis.yaml` | `travis-ci` | Each npm package that a command installs. |
+| `.travis.yml`, `.travis.yaml` | `travis-ci` | npm packages in commands and `node_js` selectors at the top level, in `jobs.include`, and in `matrix.include`. |
+| YAML files under `.buildkite/` | `buildkite-pipeline` | Plugins in pipeline steps, nested groups, and Backstage resources with `initial_step_plugins`. |
+| `plugins.txt`, `plugins.yml`, `plugins.yaml` | `jenkins-plugins` | Jenkins plugin IDs with selectors or download URLs in text, and `plugins[].artifactId` with optional `source` in YAML. |
+| `renovate.json`, `renovate.jsonc`, `renovate.json5`, `.renovaterc` with or without these extensions | `renovate-config` | Repository presets in the top-level `extends` array. The `.json5` files can use unquoted identifier keys and single-quoted strings. |
 | `Makefile`, `makefile`, `GNUmakefile`, `*.mk` | `makefile-go-install` | Each Go package that `go install` installs. |
 | Databricks bundle `*.yml`, `*.yaml` | `databricks.bundle.task.python` | Each Python and Maven library of each task. See [Databricks bundles](#databricks-bundles). |
 | Terraform `*.tf` | `terraform.aws_glue_job.python` | The Python modules of each `aws_glue_job`. See [Terraform Glue jobs](../generation.md#terraform-glue-jobs). |

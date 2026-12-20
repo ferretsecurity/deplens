@@ -394,6 +394,14 @@ The group and artifact IDs must be literals.
 For a version like `${codec.version}`, deplens uses a unique top-level property with a literal value and keeps the expression in `raw`.
 For example, a value of `2.4.0` gives a `version_constraint` of `[2.4.0]`.
 deplens does not run targets or load external properties.
+### CI tools and Renovate presets
+
+| Input | Dependency fields |
+| --- | --- |
+| Travis CI `node_js` | `name` is `node`. The `raw` field keeps the selector text, including trailing zeros. The `version_constraint` field drops the leading `v` on numeric versions. |
+| Jenkins plugin | `name` holds the plugin ID. A literal string selector sets `version_constraint`. A download URL sets `origin_kind` to `url` and goes in `attributes.source_url`. |
+| Buildkite plugin | `name` holds the GitHub repository, such as `buildkite-plugins/docker-buildkite-plugin` for `docker#v5.12.0`. The attributes include `alias`, `source_url`, and `source_ref`. The ref also sets `version_constraint`. |
+| Renovate repository preset | `name` holds the repository. The `platform` attribute holds `github`, `gitlab`, or `local`. The optional `preset`, `source_path`, and `source_ref` attributes hold the parts after `:`, `//`, and `#`. |
 
 ## Pulumi projects
 

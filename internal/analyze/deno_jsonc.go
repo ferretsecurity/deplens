@@ -21,28 +21,41 @@ func (denoJSONCParser) Analyze(path string, content []byte) (sourceAnalyzerResul
 // normalizeJSONC removes comments and trailing commas without interpreting
 // comment-like text inside JSON strings.
 func normalizeJSONC(content []byte) ([]byte, error) {
+	return normalizeJSONConfig(content, false)
+}
+
+// JSON5 mode also accepts single-quoted strings and bare ASCII identifier keys.
+func normalizeJSONConfig(content []byte, json5 bool) ([]byte, error) {
 	withoutComments := make([]byte, 0, len(content))
-	inString := false
+	var quote byte
 	escaped := false
 
 	for index := 0; index < len(content); index++ {
 		current := content[index]
-		if inString {
-			withoutComments = append(withoutComments, current)
-			if escaped {
-				escaped = false
-			} else if current == '\\' {
-				escaped = true
-			} else if current == '"' {
-				inString = false
+		if quote != 0 {
+			if current == '\\' && index+1 < len(content) {
+				index++
+				if !json5 || content[index] != '\'' {
+					withoutComments = append(withoutComments, '\\')
+				}
+				withoutComments = append(withoutComments, content[index])
+				continue
 			}
+			if current == quote {
+				quote = 0
+				current = '"'
+			} else if current == '"' {
+				withoutComments = append(withoutComments, '\\')
+			}
+			withoutComments = append(withoutComments, current)
 			continue
 		}
-
+		if current == '"' || json5 && current == '\'' {
+			quote = current
+			withoutComments = append(withoutComments, '"')
+			continue
+		}
 		switch current {
-		case '"':
-			inString = true
-			withoutComments = append(withoutComments, current)
 		case '/':
 			if index+1 == len(content) {
 				withoutComments = append(withoutComments, current)
@@ -59,6 +72,9 @@ func normalizeJSONC(content []byte) ([]byte, error) {
 					withoutComments = append(withoutComments, content[index])
 				}
 			case '*':
+				if json5 {
+					withoutComments = append(withoutComments, ' ')
+				}
 				index += 2
 				terminated := false
 				for index < len(content) {
@@ -83,13 +99,12 @@ func normalizeJSONC(content []byte) ([]byte, error) {
 		}
 	}
 
-	if inString {
+	if quote != 0 {
 		return nil, fmt.Errorf("unterminated string")
 	}
 
 	result := make([]byte, 0, len(withoutComments))
-	inString = false
-	escaped = false
+	inString := false
 	for index := 0; index < len(withoutComments); index++ {
 		current := withoutComments[index]
 		if inString {
@@ -109,6 +124,25 @@ func normalizeJSONC(content []byte) ([]byte, error) {
 			result = append(result, current)
 			continue
 		}
+		if json5 && isBareKeyStart(current) {
+			end := index + 1
+			for end < len(withoutComments) && (isBareKeyStart(withoutComments[end]) || withoutComments[end] >= '0' && withoutComments[end] <= '9') {
+				end++
+			}
+			next := end
+			for next < len(withoutComments) && isJSONWhitespace(withoutComments[next]) {
+				next++
+			}
+			if next < len(withoutComments) && withoutComments[next] == ':' {
+				result = append(result, '"')
+				result = append(result, withoutComments[index:end]...)
+				result = append(result, '"')
+			} else {
+				result = append(result, withoutComments[index:end]...)
+			}
+			index = end - 1
+			continue
+		}
 		if current == ',' {
 			next := index + 1
 			for next < len(withoutComments) && isJSONWhitespace(withoutComments[next]) {
@@ -125,4 +159,8 @@ func normalizeJSONC(content []byte) ([]byte, error) {
 
 func isJSONWhitespace(value byte) bool {
 	return value == ' ' || value == '\t' || value == '\n' || value == '\r'
+}
+
+func isBareKeyStart(c byte) bool {
+	return c == '_' || c == '$' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
 }

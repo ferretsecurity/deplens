@@ -1,0 +1,5 @@
+plugins:
+  - artifactId: git
+    source:
+      version: "2.10"
+  - artifactId: mailer

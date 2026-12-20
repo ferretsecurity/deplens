@@ -64,6 +64,12 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newWoodpeckerParser)
 	case "droneci":
 		return decodeAndCreate(raw.Analyzer, newDroneCIParser)
+	case "buildkite-pipeline":
+		return decodeAndCreate(raw.Analyzer, newBuildkiteParser)
+	case "jenkins-plugins":
+		return decodeAndCreate(raw.Analyzer, newJenkinsParser)
+	case "renovate-config":
+		return decodeAndCreate(raw.Analyzer, newRenovateParser)
 	case "travis-ci":
 		return decodeAndCreate(raw.Analyzer, newTravisCIParser)
 	case "makefile-go-install":

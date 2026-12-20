@@ -282,6 +282,9 @@ To report them, scan the Unity project folder itself.
 | `woodpecker` | `automation-definition` | `configuration, usage` | `woodpecker` | select, recognize, extract, normalize, relate |
 | `woodpecker-workflow` | `automation-definition` | `configuration, usage` | `woodpecker` | select, recognize, extract, normalize, relate |
 | `droneci` | `automation-definition` | `configuration, usage` | `droneci` | select, recognize, extract, normalize, relate |
+| `buildkite-pipeline` | `automation-definition` | `configuration, usage` | `buildkite-pipeline` | select, recognize, extract, normalize, relate |
+| `jenkins-plugins` | `manifest` | `declaration, constraint` | `jenkins-plugins` | select, recognize, extract, normalize, relate |
+| `renovate-config` | `tool-config` | `configuration, declaration` | `renovate-config` | select, recognize, extract, normalize, relate |
 | `travis-ci` | `automation-definition` | `configuration, usage` | `travis-ci` | select, recognize, extract, normalize, relate |
 | `bazel-workspace` | `workspace-definition` | `workspace, configuration` | `bazel-workspace` | select, recognize, extract, normalize, relate |
 | `bazel-module` | `manifest` | `declaration, constraint` | `bazel-module` | select, recognize, extract, normalize, relate |

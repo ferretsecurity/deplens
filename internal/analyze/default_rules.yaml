@@ -109,6 +109,28 @@ rules:
     filename-regex: '^(GNUmakefile|[Mm]akefile|.+\.mk)$'
     analyzer:
       type: makefile-go-install
+  - id: buildkite-pipeline
+    package-type: github
+    form: automation-definition
+    roles: [configuration, usage]
+    path-glob: '**/.buildkite/**/*'
+    filename-regex: '\.ya?ml$'
+    analyzer:
+      type: buildkite-pipeline
+  - id: jenkins-plugins
+    form: manifest
+    roles: [declaration, constraint]
+    package-type: generic
+    filename-regex: '^plugins\.(txt|ya?ml)$'
+    analyzer:
+      type: jenkins-plugins
+  - id: renovate-config
+    package-type: generic
+    form: tool-config
+    roles: [configuration, declaration]
+    filename-regex: '^(renovate[.]json[5c]?|[.]renovaterc([.]json[5c]?)?)$'
+    analyzer:
+      type: renovate-config
   - id: travis-ci
     package-type: npm
     form: automation-definition

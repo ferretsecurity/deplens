@@ -1,0 +1,8 @@
+{
+  "extends": [
+    "config:recommended",
+    "github>example/.github:base#v1.2.3",
+    "gitlab>team/subgroup/config//presets/go.json",
+    "local>team/config"
+  ]
+}
