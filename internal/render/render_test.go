@@ -551,3 +551,15 @@ func TestProjectOnlySourceIsVisible(t *testing.T) {
 		t.Fatalf("unexpected JSON: %s", data)
 	}
 }
+
+func TestDisplayToolConstraints(t *testing.T) {
+	for _, d := range []analyze.DependencyReference{
+		{Name: "unity-editor", PackageType: "generic", SourceGroup: "m_EditorVersion", VersionConstraint: "2022.3.11f1"},
+		{Name: "flutter/flutter", PackageType: "github", SourceGroup: "flutterSdkVersion", VersionConstraint: "master"},
+		{Name: "flutter/flutter", PackageType: "github", SourceGroup: "flutter", VersionConstraint: "3.41.9"},
+	} {
+		if got := displayDependency(d); got != d.Name+"@"+d.VersionConstraint {
+			t.Errorf("displayed %q for %+v", got, d)
+		}
+	}
+}

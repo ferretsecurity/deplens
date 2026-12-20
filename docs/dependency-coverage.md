@@ -149,6 +149,9 @@ To report them, scan the Unity project folder itself.
 | `ruby-gemfile-lock` | `lockfile` | `resolution, integrity` | `gemfile-lock` | select, recognize, extract, normalize, relate |
 | `ruby-gemspec` | `manifest` | `declaration, constraint` | `gemspec` | select, recognize, extract, normalize, relate |
 | `ruby-appraisal` | `manifest` | `declaration, constraint` | none | select |
+| `unity-editor` | `tool-config` | `configuration, constraint` | `unity-editor` | select, recognize, extract, normalize, relate |
+| `fvm` | `tool-config` | `configuration, constraint` | `fvm` | select, recognize, extract, normalize, relate |
+| `xcodegen` | `manifest` | `declaration, constraint` | `xcodegen` | select, recognize, extract, normalize, relate |
 | `swift-package` | `manifest` | `declaration, constraint` | `swift-package` | select, recognize, extract, normalize, relate |
 | `ios-podfile` | `manifest` | `declaration, constraint` | `ios-podfile` | select, recognize, extract, normalize, relate |
 | `ios-cartfile` | `manifest` | `declaration, constraint` | `ios-cartfile` | select, recognize, extract, normalize, relate |

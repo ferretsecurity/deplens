@@ -84,6 +84,12 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newIOSCartfileParser)
 	case "ios-cartfile-resolved":
 		return decodeAndCreate(raw.Analyzer, newIOSCartfileResolvedParser)
+	case "unity-editor":
+		return decodeAndCreate(raw.Analyzer, newUnityEditorParser)
+	case "fvm":
+		return decodeAndCreate(raw.Analyzer, newFVMParser)
+	case "xcodegen":
+		return decodeAndCreate(raw.Analyzer, newXcodeGenParser)
 	case "swift-package":
 		return decodeAndCreate(raw.Analyzer, newSwiftPackageParser)
 	case "swift-package-resolved":

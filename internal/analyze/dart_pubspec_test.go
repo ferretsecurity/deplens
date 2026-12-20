@@ -64,11 +64,26 @@ func TestDartPubspecWithoutDependenciesIsCompleteAndAbsent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("newDartPubspecParser: %v", err)
 	}
-	result, err := parser.Analyze("pubspec.yaml", []byte("name: app\nenvironment:\n  sdk: ^3.4.0\n"))
+	result, err := parser.Analyze("pubspec.yaml", []byte("name: app\ndescription: No dependencies\n"))
 	if err != nil {
 		t.Fatalf("Analyze: %v", err)
 	}
 	if result.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) || len(result.Dependencies) != 0 {
 		t.Fatalf("result = %+v", result)
+	}
+}
+
+func TestDartSDKConstraints(t *testing.T) {
+	for _, constraint := range []string{"3.4.1", "^3.13.0-0", ">=2.0.0-dev.68.0 <3.0.0", ">= 3.2.1", ">3.0.0 <=4.0.0+build.2"} {
+		got, err := (dartPubspecParser{}).Analyze("pubspec.yaml", []byte("environment:\n  sdk: '"+constraint+"'\n"))
+		if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].VersionConstraint != constraint {
+			t.Fatal(constraint, got, err)
+		}
+	}
+	for _, src := range []string{"sdk: 3.4.0", "environment: {flutter: ^3.4.0}", "environment: {sdk: [3.4.0]}", "environment: {sdk: '3.4'}", "environment: {sdk: '${VERSION}'}", "environment: {sdk: '^3.4.0 garbage'}", "metadata: {environment: {sdk: ^3.4.0}}"} {
+		got, err := (dartPubspecParser{}).Analyze("pubspec.yaml", []byte(src))
+		if err != nil || len(got.Dependencies) != 0 {
+			t.Fatal(src, got, err)
+		}
 	}
 }
