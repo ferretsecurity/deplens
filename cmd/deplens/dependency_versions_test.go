@@ -14,14 +14,14 @@ func TestRunHumanMavenResolvedVersions(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, &stderr)
 	}
 	for _, want := range []string{
-		"- example:processor:1.0 (from ${project.version})\n",
-		"- example:managed-processor:2 (managed by processors/pom.xml#dependencyManagement)\n",
-		"- example:bundle:3 (managed by artifacts/pom.xml#dependencies)\n",
-		"- example:bundle:1.0 (from ${project.version})\n",
-		"- example:base:3.1 (from ${revision})\n",
-		"- example:codec:2.3 (from ${codec.version})\n",
+		"- example:processor:1.0\n",
+		"- example:managed-processor:2\n",
+		"- example:bundle:3\n",
+		"- example:bundle:1.0\n",
+		"- example:base:3.1\n",
+		"- example:codec:2.3\n",
 		"- org.example:build-events:1.2.3\n",
-		"- org.example:api:1.0 (from ${api.version})\n",
+		"- org.example:api:1.0\n",
 		"- org.example:report:2\n",
 		"- example/tools:3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n",
 		"local/pom.xml [manifest · 1 dependency · partial]",

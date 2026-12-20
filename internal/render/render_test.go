@@ -120,11 +120,11 @@ func TestDisplayMavenDependencyVersions(t *testing.T) {
 	for _, tc := range []struct {
 		name, raw, resolvedName, constraint, managedBy, want string
 	}{
-		{"property", "example:processor:${project.version}", "example:processor", "[1.0]", "", "example:processor:1.0 (from ${project.version})"},
-		{"coordinate property", "${project.groupId}:lib:${lib.version}", "example:lib", "[2.0]", "", "example:lib:2.0 (from ${project.groupId}:lib:${lib.version})"},
-		{"managed", "example:lib", "example:lib", "[2.0]", "pom.xml#dependencyManagement", "example:lib:2.0 (managed by pom.xml#dependencyManagement)"},
+		{"property", "example:processor:${project.version}", "example:processor", "[1.0]", "", "example:processor:1.0"},
+		{"coordinate property", "${project.groupId}:lib:${lib.version}", "example:lib", "[2.0]", "", "example:lib:2.0"},
+		{"managed", "example:lib", "example:lib", "[2.0]", "pom.xml#dependencyManagement", "example:lib:2.0"},
 		{"managed without origin", "example:lib", "example:lib", "[2.0]", "", "example:lib:2.0"},
-		{"managed range", "example:lib", "example:lib", "[1,2)", "pom.xml#dependencyManagement", "example:lib:[1,2) (managed by pom.xml#dependencyManagement)"},
+		{"managed range", "example:lib", "example:lib", "[1,2)", "pom.xml#dependencyManagement", "example:lib:[1,2)"},
 		{"literal", "example:lib:1.0", "example:lib", "[1.0]", "", "example:lib:1.0"},
 		{"exact literal", "example:lib:[1.0]", "example:lib", "[1.0]", "", "example:lib:[1.0]"},
 		{"range", "example:lib:[1,2)", "example:lib", "[1,2)", "", "example:lib:[1,2)"},

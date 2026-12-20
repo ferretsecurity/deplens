@@ -68,8 +68,7 @@ deplens writes each dependency in the first form that fits:
 
 | Dependency | Shown as | Example |
 | --- | --- | --- |
-| A Maven version from a property | Resolved dependency and original expression | `example:processor:1.0 (from ${project.version})` |
-| A Maven version from another declaration | Resolved dependency and source | `example:tool:4 (managed by pom.xml#dependencies)` |
+| A Maven version from a property or another declaration | Resolved dependency and version | `example:processor:1.0` |
 | A Docker image pinned by digest | Image name, optional tag, and full digest | `example/tools:3@sha256:0123…` (shortened) |
 | Other Maven dependencies and direct npm dependencies | The text from the file | `react@^18.2.0` |
 | Has a name and an exact version | `<name>@<version>` | `python@3.12` |

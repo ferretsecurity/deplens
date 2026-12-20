@@ -44,32 +44,19 @@ func displayMavenDependency(d analyze.DependencyReference) string {
 	if d.Name == "" || strings.Contains(d.Name, "${") || strings.Contains(d.VersionConstraint, "${") {
 		return d.Raw
 	}
-	parts := strings.SplitN(d.Raw, ":", 3)
-	if len(parts) < 2 {
+	separators := strings.Count(d.Raw, ":")
+	managed := separators == 1 && d.VersionConstraint != ""
+	if separators == 0 || (!managed && !strings.Contains(d.Raw, "${")) {
 		return d.Raw
 	}
 	version := d.VersionConstraint
 	if strings.HasPrefix(version, "[") && strings.HasSuffix(version, "]") && !strings.Contains(version, ",") {
 		version = strings.TrimSuffix(strings.TrimPrefix(version, "["), "]")
 	}
-	coordinate := d.Name
-	if version != "" {
-		coordinate += ":" + version
+	if version == "" {
+		return d.Name
 	}
-	if len(parts) == 2 && version != "" {
-		if origin := d.Attributes["maven_managed_by"]; origin != "" {
-			return coordinate + " (managed by " + origin + ")"
-		}
-		return coordinate
-	}
-	if strings.Contains(d.Raw, "${") && coordinate != d.Raw {
-		origin := d.Raw
-		if parts[0]+":"+parts[1] == d.Name && len(parts) == 3 {
-			origin = parts[2]
-		}
-		return coordinate + " (from " + origin + ")"
-	}
-	return d.Raw
+	return d.Name + ":" + version
 }
 
 type HumanOptions struct {
