@@ -364,6 +364,8 @@ It keeps the constraint in `version_constraint` and the field name in `source_gr
 | `ProjectSettings/ProjectVersion.txt` | `m_EditorVersion` | `unity-editor` | An editor version such as `2022.3.11f1`. |
 
 A Dart requirement alone counts as a dependency in a pubspec.
+For a hosted or Git package, deplens keeps the sibling `version` in `version_constraint`.
+For a Git package, it also records `git.tag_pattern` in `attributes.tag_pattern`.
 When FVM sets `flutterUrl`, deplens records the Git URL in `attributes.source_url`.
 For a GitHub URL, the owner and repository replace `flutter/flutter` in `name`.
 deplens skips Flutter flavor overrides and leaves channels unresolved.

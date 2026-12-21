@@ -87,3 +87,28 @@ func TestDartSDKConstraints(t *testing.T) {
 		}
 	}
 }
+
+func TestDartPubspecSourceVersionConstraints(t *testing.T) {
+	for _, tc := range []struct{ declaration, version, pattern string }{
+		{`{hosted: https://example.org, version: ^1.4.0}`, "^1.4.0", ""},
+		{`{hosted: {url: https://example.org, name: actual}, version: ^1.4.0}`, "^1.4.0", ""},
+		{`{git: {url: https://example.org/repo.git, tag_pattern: 'v{{version}}'}, version: ^2.0.1}`, "^2.0.1", "v{{version}}"},
+		{`{git: {url: https://example.org/repo.git, ref: main}}`, "", ""},
+	} {
+		got, err := (dartPubspecParser{}).Analyze("pubspec.yaml", []byte("dependencies:\n  pkg: "+tc.declaration))
+		if err != nil || len(got.Dependencies) != 1 || got.Analysis.Extraction != ExtractionComplete {
+			t.Fatalf("%s: %+v %v", tc.declaration, got, err)
+		}
+		dep := got.Dependencies[0]
+		if dep.VersionConstraint != tc.version || dep.Attributes["tag_pattern"] != tc.pattern {
+			t.Fatalf("%s: %+v", tc.declaration, dep)
+		}
+	}
+}
+
+func TestDartPubspecInvalidSourceVersion(t *testing.T) {
+	got, err := (dartPubspecParser{}).Analyze("pubspec.yaml", []byte(`dependencies: {pkg: {hosted: https://example.org, version: [1,2]}}`))
+	if err != nil || got.Analysis.Extraction == ExtractionComplete || len(got.Dependencies) != 0 {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

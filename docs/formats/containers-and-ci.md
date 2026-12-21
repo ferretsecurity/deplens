@@ -317,6 +317,9 @@ For registry modules, `version_constraint` holds the declared version.
 In `terragrunt.hcl`, deplens reads relative paths and `tfr://` registry addresses from the top-level `terraform` block.
 For example, `source = "tfr:///acme/network/aws?version=1.2.3"` gives `name: "acme/network/aws"` and `version_constraint: "1.2.3"`.
 
+A registry module can also set `version` in the same block as `source`.
+When both the query and the block set a version, deplens reports partial extraction and leaves the constraint unset.
+
 The `required_version` field gives a build dependency on `hashicorp/terraform` in `.tf` files or `opentofu/opentofu` in `.tofu` files.
 
 ### Images and Helm charts
