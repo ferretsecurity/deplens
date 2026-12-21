@@ -3,6 +3,7 @@ package analyze
 import (
 	"bytes"
 	"fmt"
+	"slices"
 
 	"go.yaml.in/yaml/v4"
 )
@@ -44,7 +45,7 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 	case "ini":
 		parser, err := decodeAndCreate(raw.Analyzer, newINIQueryParser)
 		if parsed, ok := parser.(iniQueryParser); ok {
-			parsed.recognizeMissing = raw.Generate == string(GenerationPythonRequirements)
+			parsed.recognizeMissing = slices.Contains(raw.Generate, GenerationPythonRequirements)
 			return parsed, err
 		}
 		return parser, err

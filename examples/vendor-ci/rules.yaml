@@ -4,7 +4,7 @@ rules:
     form: automation-definition
     roles: [declaration, constraint]
     filename-regex: '^workflow\.yaml$'
-    generate: python-requirements
+    generate: [python-requirements]
     analyzer:
       type: yaml
       groups:

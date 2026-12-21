@@ -82,7 +82,11 @@ The scanner also collects inputs for checks that detectors do not need. It keeps
 
 #### Generation
 
-Generation is an optional phase after scanning and checks. A source is eligible when its rule sets `generate`, or when its analyzer marks groups with the requested format. For example, the Databricks bundle analyzer marks its Maven groups. For which sources can generate and what each file holds, see [Generate dependency sources](docs/generation.md).
+Generation is an optional phase after scanning and checks. A source is eligible when its rule lists the requested format in `generate`.
+The Databricks bundle rule lists both `python-requirements` and `maven-pom`.
+The analyzer marks each group with its format so the generator validates only the selected groups.
+If parsing fails before the analyzer returns groups, generation fails for either format.
+For which sources can generate and what each file holds, see [Generate dependency sources](docs/generation.md).
 
 The generator checks each source independently before writing any of its files.
 If validation fails, it reports the errors in `generation.outcomes` and continues with other sources.

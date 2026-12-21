@@ -134,7 +134,7 @@ type DependencySourceResult struct {
 	Dependencies []DependencyReference `json:"dependencies,omitempty"`
 	Diagnostics  []Diagnostic          `json:"diagnostics,omitempty"`
 	Groups       []DependencyGroup     `json:"-"`
-	Generate     GenerationFormat      `json:"-"`
+	Generate     []GenerationFormat    `json:"-"`
 	content      []byte
 
 	constraintsOnly  bool

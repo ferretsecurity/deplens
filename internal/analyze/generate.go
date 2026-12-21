@@ -46,9 +46,18 @@ func Generate(result *ScanResult, format GenerationFormat, overwrite bool) error
 
 func (generation *GenerationResult) generateSource(root string, source DependencySourceResult, overwrite bool) error {
 	format := generation.Format
-	formatGroups := slices.ContainsFunc(source.Groups, func(group DependencyGroup) bool { return group.Format == format })
-	if source.Generate != format && !formatGroups {
+	if !slices.Contains(source.Generate, format) {
 		return nil
+	}
+	groups := make([]DependencyGroup, 0, len(source.Groups))
+	formatGroups := false
+	for _, group := range source.Groups {
+		if group.Format == format {
+			groups = append(groups, group)
+			formatGroups = true
+		} else if group.Format == "" && len(source.Generate) == 1 {
+			groups = append(groups, group)
+		}
 	}
 	var plans []generationPlan
 	var failures []error
@@ -69,15 +78,11 @@ func (generation *GenerationResult) generateSource(root string, source Dependenc
 			sourceErrors = append(sourceErrors, fmt.Errorf("cannot generate from %s (%s): extraction is %s", source.Path, source.Detector, source.Analysis.Extraction))
 		}
 	}
-	if len(source.Groups) == 0 && len(sourceErrors) == 0 {
+	if len(groups) == 0 && len(sourceErrors) == 0 {
 		sourceErrors = append(sourceErrors, fmt.Errorf("cannot generate from %s (%s): analyzer returned no independent groups", source.Path, source.Detector))
 	}
 	if len(sourceErrors) > 0 {
 		recordFailure(GenerationOutcome{Source: source.Path}, sourceErrors...)
-	}
-	groups := slices.Clone(source.Groups)
-	if formatGroups {
-		groups = slices.DeleteFunc(groups, func(group DependencyGroup) bool { return group.Format != format })
 	}
 	slices.SortFunc(groups, func(a, b DependencyGroup) int { return strings.Compare(a.Location, b.Location) })
 	components := generationGroupComponents(groups)

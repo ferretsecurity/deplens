@@ -309,7 +309,7 @@ rules:
           - keyword: extras_require
             literal: dict_string_lists
   - id: python-setup-cfg
-    generate: python-requirements
+    generate: [python-requirements]
     form: manifest
     roles: [declaration, constraint]
     package-type: pypi
@@ -1601,7 +1601,7 @@ rules:
     roles: [usage, inventory]
     package-type: pypi
     filename-regex: '.*\.tf$'
-    generate: python-requirements
+    generate: [python-requirements]
     analyzer:
       type: terraform-glue-python
   - id: terragrunt
@@ -1623,7 +1623,7 @@ rules:
     roles: [declaration, usage, inventory]
     package-type: pypi
     filename-regex: '.*\.ya?ml$'
-    generate: python-requirements
+    generate: [python-requirements, maven-pom]
     analyzer:
       type: databricks-bundle
   - id: typescript.cdk.aws_glue_job.python
@@ -1631,7 +1631,7 @@ rules:
     roles: [usage, inventory]
     package-type: pypi
     filename-regex: '.*\.ts$'
-    generate: python-requirements
+    generate: [python-requirements]
     analyzer:
       type: typescript
       cdk_construct:
@@ -1652,7 +1652,7 @@ rules:
     form: source-code
     roles: [usage, inventory]
     package-type: pypi
-    generate: python-requirements
+    generate: [python-requirements]
     filename-regex: '.*\.py$'
     analyzer:
       type: python

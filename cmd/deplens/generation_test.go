@@ -19,7 +19,7 @@ const groupedRules = `rules:
     form: automation-definition
     roles: [declaration, constraint]
     filename-regex: '^workflow.*\.yaml$'
-    generate: python-requirements
+    generate: [python-requirements]
     analyzer:
       type: yaml
       groups:
@@ -928,5 +928,60 @@ glue.CfnJob(self, "nightly", default_arguments={
 	}
 	if len(want) > 0 {
 		t.Fatalf("missing failures: %v", want)
+	}
+}
+
+func TestGenerateMavenReportsMalformedDatabricksBundle(t *testing.T) {
+	project := t.TempDir()
+	writeFile(t, filepath.Join(project, "databricks.yml"), "resources:\n  jobs:\n    daily:\n      tasks: [\n")
+	var out, stderr bytes.Buffer
+	if code := run([]string{"--json", "--generate", "maven-pom", project}, &out, &stderr); code != 1 {
+		t.Fatalf("exit=%d stderr=%s", code, &stderr)
+	}
+	var result analyze.ScanResult
+	if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	generation := result.Generation
+	if generation == nil || len(generation.Paths) != 0 || len(generation.Outcomes) != 1 {
+		t.Fatalf("generation: %+v", generation)
+	}
+	if failure := generation.Outcomes[0]; failure.Source != "databricks.yml" || failure.Status != "failed" || len(failure.Diagnostics) == 0 {
+		t.Fatalf("failure: %+v", failure)
+	}
+}
+
+func TestGenerateSkipsUndeclaredDatabricksFormat(t *testing.T) {
+	project := t.TempDir()
+	rules := filepath.Join(t.TempDir(), "rules.yaml")
+	writeFile(t, rules, `rules:
+  - id: python-only
+    form: manifest
+    roles: [declaration]
+    filename-regex: '^bundle\.yaml$'
+    generate: [python-requirements]
+    analyzer:
+      type: databricks-bundle
+`)
+	writeFile(t, filepath.Join(project, "bundle.yaml"), `resources:
+  jobs:
+    daily:
+      tasks:
+        - task_key: main
+          libraries: [{maven: {coordinates: "org.example:app:1.0"}}]
+`)
+	var out, stderr bytes.Buffer
+	if code := run([]string{"--rules", rules, "--json", "--generate", "maven-pom", project}, &out, &stderr); code != 0 {
+		t.Fatalf("exit=%d stderr=%s", code, &stderr)
+	}
+	var result analyze.ScanResult
+	if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Sources) != 1 || len(result.Sources[0].Dependencies) != 1 {
+		t.Fatalf("expected one Maven dependency, got %+v", result.Sources)
+	}
+	if result.Generation == nil || len(result.Generation.Paths) != 0 || len(result.Generation.Outcomes) != 0 {
+		t.Fatalf("generation: %+v", result.Generation)
 	}
 }
