@@ -68,3 +68,26 @@ collections:
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+func TestGalaxyGitSSH(t *testing.T) {
+	for _, source := range []string{"git@github.com:ansible-collections/ansible.windows.git", "ssh://git@github.com/ansible-collections/ansible.windows.git"} {
+		t.Run(source, func(t *testing.T) {
+			got, err := (ansibleParser{}).Analyze("requirements.yml", []byte("collections:\n - name: "+source+"\n   type: git\n   version: main\n"))
+			if err != nil || len(got.Dependencies) != 1 || got.Analysis.Extraction != ExtractionComplete {
+				t.Fatalf("result = %+v, %v", got, err)
+			}
+			d := got.Dependencies[0]
+			if d.Name != source || d.OriginKind != OriginGit || d.Attributes["source_url"] != source || d.Attributes["source_ref"] != "main" {
+				t.Fatalf("dependency = %+v", d)
+			}
+		})
+	}
+	for _, source := range []string{"ssh://git:secret@github.com/org/repo.git", "https://git@github.com/org/repo.git", "ssh://token@github.com/org/repo.git", "token@github.com:org/repo.git", "git:secret@github.com:org/repo.git", "git@github.com:", "git@github.com:org/repo.git?token=secret"} {
+		t.Run(source, func(t *testing.T) {
+			got, err := (ansibleParser{}).Analyze("requirements.yml", []byte("collections:\n - name: \""+source+"\"\n   type: git\n"))
+			if err != nil || len(got.Dependencies) != 0 || got.Analysis.Extraction != ExtractionUnsupported {
+				t.Fatalf("result = %+v, %v", got, err)
+			}
+		})
+	}
+}

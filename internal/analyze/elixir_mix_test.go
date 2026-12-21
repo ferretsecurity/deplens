@@ -137,3 +137,25 @@ func TestElixirMixDoesNotReadOtherDepsKeywords(t *testing.T) {
 		t.Fatalf("dependencies = %#v", result.Dependencies)
 	}
 }
+
+func TestElixirMixGitHubUmbrellaAndHexAlias(t *testing.T) {
+	result, err := (elixirMixParser{}).Analyze("mix.exs", []byte(`use Mix.Project
+ def project do
+ [deps: [
+ {:plug, github: "elixir-plug/plug", tag: "v1.16.0"},
+ {:sibling, in_umbrella: true},
+ {:my_app, "~> 1.0", hex: :actual_package}
+ ]]
+ end`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Raw: "my_app@~> 1.0", Name: "actual_package", VersionConstraint: "~> 1.0", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+		{Raw: "plug", Name: "plug", SourceGroup: "deps", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"source_url": "https://github.com/elixir-plug/plug.git", "source_ref": "v1.16.0", "source_ref_kind": "tag"}},
+		{Raw: "sibling", Name: "sibling", SourceGroup: "deps", OriginKind: OriginPath, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"path": "../sibling"}},
+	}
+	if !equalDependencies(result.Dependencies, want) {
+		t.Fatalf("dependencies = %#v, want %#v", result.Dependencies, want)
+	}
+}

@@ -15,6 +15,8 @@ type ansibleParser struct{}
 
 func newAnsibleParser(ansibleConfig) (sourceAnalyzer, error) { return ansibleParser{}, nil }
 
+var galaxyGitSCP = regexp.MustCompile(`^git@[a-zA-Z0-9][a-zA-Z0-9.-]*:[^@:/][^@]*$`)
+
 var galaxyName = regexp.MustCompile(`^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$`)
 
 type galaxyRequirement struct {
@@ -124,20 +126,7 @@ func (req galaxyRequirement) gitReference(group string) (DependencyReference, bo
 	if strings.ContainsAny(source+req.Version, "{}$ \t\r\n?#") {
 		return DependencyReference{}, false
 	}
-	u, err := url.Parse(source)
-	if err != nil || u.User != nil || strings.Trim(u.Path, "/") == "" {
-		return DependencyReference{}, false
-	}
-	switch u.Scheme {
-	case "https", "http", "ssh", "git":
-		if u.Hostname() == "" {
-			return DependencyReference{}, false
-		}
-	case "file":
-		if u.Host != "" || !strings.HasPrefix(source, "file:///") {
-			return DependencyReference{}, false
-		}
-	default:
+	if !galaxyGitSCP.MatchString(source) && !galaxyGitURL(source) {
 		return DependencyReference{}, false
 	}
 	attrs := map[string]string{"source_url": source}
@@ -147,4 +136,30 @@ func (req galaxyRequirement) gitReference(group string) (DependencyReference, bo
 	}
 	return DependencyReference{Name: source, Raw: raw, Attributes: attrs, SourceGroup: group,
 		OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeRuntime}, true
+}
+
+func galaxyGitURL(source string) bool {
+	u, err := url.Parse(source)
+	if err != nil || strings.Trim(u.Path, "/") == "" {
+		return false
+	}
+	if u.User != nil {
+		_, password := u.User.Password()
+		if u.Scheme != "ssh" || u.User.Username() != "git" || password {
+			return false
+		}
+	}
+	switch u.Scheme {
+	case "https", "http", "ssh", "git":
+		if u.Hostname() == "" {
+			return false
+		}
+	case "file":
+		if u.Host != "" || !strings.HasPrefix(source, "file:///") {
+			return false
+		}
+	default:
+		return false
+	}
+	return true
 }
