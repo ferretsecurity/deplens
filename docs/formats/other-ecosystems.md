@@ -124,6 +124,10 @@ deplens skips entries with other types, such as `reference`.
 | `cabal.project.freeze` | `haskell-cabal-project-freeze` | Each `constraints` entry, with its version. |
 | `cabal.project` | `haskell-cabal-project` | The file only, as `identified only`. |
 
+In an Hpack `package.yaml`, `dependencies` can be a list or a mapping from package names to version constraints.
+For a dependency under `when`, deplens records the condition in `attributes.condition`.
+It reports both branches of a conditional without evaluating it.
+
 ### stack.yaml.lock
 
 Each Hackage entry in `packages[].original.hackage` is one dependency, with `relationship: "inconclusive"`.

@@ -73,6 +73,11 @@ func (luaRocksParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 					dependencies = append(dependencies, dependency)
 				}
 			}
+			platformDependencies, ok := luaRocksPlatformDependencies(tokens, index+2, sourceGroup, scope)
+			if !ok {
+				return sourceAnalyzerResult{}, fmt.Errorf("parse LuaRocks rockspec %q: unterminated platforms table", path)
+			}
+			dependencies = append(dependencies, platformDependencies...)
 			index = next - 1
 		}
 	}
@@ -103,6 +108,72 @@ func luaRocksTableStrings(tokens []luaRocksToken, start int) ([]string, int, boo
 		}
 	}
 	return nil, 0, false
+}
+
+func luaRocksPlatformDependencies(tokens []luaRocksToken, start int, group string, scope DependencyScope) ([]DependencyReference, bool) {
+	dependencies := make([]DependencyReference, 0)
+	depth := 0
+	for index := start; index < len(tokens); index++ {
+		token := tokens[index]
+		if token.kind == luaRocksTokenOpenTable {
+			depth++
+			continue
+		}
+		if token.kind == luaRocksTokenCloseTable {
+			depth--
+			if depth == 0 {
+				return dependencies, true
+			}
+			continue
+		}
+		if depth != 1 || token.kind != luaRocksTokenIdentifier || token.value != "platforms" || index+2 >= len(tokens) || tokens[index+1].kind != luaRocksTokenAssignment || tokens[index+2].kind != luaRocksTokenOpenTable {
+			continue
+		}
+		platformDepth := 0
+		for index += 2; index < len(tokens); index++ {
+			token = tokens[index]
+			if token.kind == luaRocksTokenOpenTable {
+				platformDepth++
+				continue
+			}
+			if token.kind == luaRocksTokenCloseTable {
+				platformDepth--
+				if platformDepth == 0 {
+					break
+				}
+				continue
+			}
+			if platformDepth != 1 {
+				continue
+			}
+			name := ""
+			if token.kind == luaRocksTokenIdentifier {
+				name = token.value
+			}
+			if token.value == "[" && index+2 < len(tokens) && tokens[index+1].kind == luaRocksTokenString && tokens[index+2].value == "]" {
+				name = tokens[index+1].value
+				index += 2
+			}
+			if name == "" || index+2 >= len(tokens) || tokens[index+1].kind != luaRocksTokenAssignment || tokens[index+2].kind != luaRocksTokenOpenTable {
+				continue
+			}
+			values, next, ok := luaRocksTableStrings(tokens, index+2)
+			if !ok {
+				return nil, false
+			}
+			for _, value := range values {
+				if dependency, ok := luaRocksDependency(value, group+".platforms."+name, scope); ok {
+					dependency.Attributes = map[string]string{"platform": name}
+					dependencies = append(dependencies, dependency)
+				}
+			}
+			index = next - 1
+		}
+		if platformDepth != 0 {
+			return nil, false
+		}
+	}
+	return nil, false
 }
 
 func luaRocksDependency(value, sourceGroup string, scope DependencyScope) (DependencyReference, bool) {
@@ -185,7 +256,7 @@ func luaRocksTokens(content string) ([]luaRocksToken, error) {
 		case '}':
 			tokens = append(tokens, luaRocksToken{kind: luaRocksTokenCloseTable})
 		default:
-			tokens = append(tokens, luaRocksToken{kind: luaRocksTokenOther})
+			tokens = append(tokens, luaRocksToken{kind: luaRocksTokenOther, value: string(character)})
 		}
 		index++
 	}
