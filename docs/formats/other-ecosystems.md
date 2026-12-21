@@ -176,7 +176,7 @@ A map with a missing or broken delimiter fails.
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
 | `Project.toml` | `julia-project` | Each `[deps]` and `[extras]` entry, with its `[compat]` version constraint. |
-| `Manifest.toml` | `julia-manifest` | Each package, with its version. See [Manifest.toml](#manifesttoml). |
+| `Manifest.toml` and versioned files such as `Manifest-v1.11.toml` | `julia-manifest` | Each package, with its version. See [Manifest.toml](#manifesttoml). |
 
 deplens treats each `Project.toml` as the active project.
 For a dependency in `[sources]`, it reports the repository URL or local path alongside the UUID and any version constraint.
