@@ -83,3 +83,16 @@ func TestVcpkgReturnsConclusiveEmptyForDependencyFreeManifest(t *testing.T) {
 		t.Fatalf("dependencies = %+v, want none", result.Dependencies)
 	}
 }
+
+func TestVcpkgMinimumVersionConstraints(t *testing.T) {
+	got, err := (vcpkgParser{}).Analyze("vcpkg.json", []byte(`{"dependencies":[{"name":"fmt","version>=":"9.1.0#1"}, "zlib"],"features":{"tools":{"dependencies":[{"name":"cmake","host":true,"version>=":"3.20"}]}}}`))
+	if err != nil || len(got.Dependencies) != 3 || got.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for _, dep := range got.Dependencies {
+		want := map[string]string{"fmt": ">=9.1.0#1", "zlib": "", "cmake": ">=3.20"}[dep.Name]
+		if dep.VersionConstraint != want {
+			t.Fatalf("%+v want %q", dep, want)
+		}
+	}
+}

@@ -45,3 +45,28 @@ func TestTerragruntSourceContext(t *testing.T) {
 		t.Fatal("expected parse error")
 	}
 }
+
+func TestTerragruntVersionAttribute(t *testing.T) {
+	for _, tc := range []struct {
+		source, version, want string
+		extraction            ExtractionState
+	}{
+		{`tfr:///terraform-aws-modules/vpc/aws`, `"~> 3.3"`, "~> 3.3", ExtractionComplete},
+		{`tfr:///terraform-aws-modules/vpc/aws?version=3.3.0`, "", "3.3.0", ExtractionComplete},
+		{`tfr:///terraform-aws-modules/vpc/aws`, "local.version", "", ExtractionPartial},
+		{`tfr:///terraform-aws-modules/vpc/aws?version=3.3.0`, `"~> 3.3"`, "", ExtractionPartial},
+		{`../local`, `"~> 3.3"`, "", ExtractionPartial},
+	} {
+		body := "terraform {\nsource = \"" + tc.source + "\"\n"
+		if tc.version != "" {
+			body += "version = " + tc.version + "\n"
+		}
+		got, err := (terragruntParser{}).Analyze("terragrunt.hcl", []byte(body+"}"))
+		if err != nil || len(got.Dependencies) != 1 || got.Analysis.Extraction != tc.extraction {
+			t.Fatalf("%s: %+v %v", body, got, err)
+		}
+		if got.Dependencies[0].VersionConstraint != tc.want {
+			t.Fatalf("%s: %+v", body, got.Dependencies[0])
+		}
+	}
+}

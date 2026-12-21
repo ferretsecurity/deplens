@@ -59,3 +59,37 @@ func TestSwiftPackageFixturesExtractDependencies(t *testing.T) {
 		})
 	}
 }
+
+func TestSwiftPackageRangeConstraints(t *testing.T) {
+	for _, constraint := range []string{`"1.0.0"..<"1.3.0"`, `"1.0.0" ... "2.0.0"`} {
+		got, err := (swiftPackageParser{}).Analyze("Package.swift", []byte(`let p = Package(dependencies: [.package(url: "https://github.com/apple/swift-argument-parser.git", `+constraint+`)])`))
+		if err != nil || len(got.Dependencies) != 1 || got.Analysis.Extraction != ExtractionComplete {
+			t.Fatalf("%s: %+v %v", constraint, got, err)
+		}
+		if dep := got.Dependencies[0]; dep.Name != "swift-argument-parser" || dep.VersionConstraint != constraint {
+			t.Fatalf("%s: %+v", constraint, dep)
+		}
+	}
+	got, err := (swiftPackageParser{}).Analyze("Package.swift", []byte(`.package(path: "../local")`))
+	if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].VersionConstraint != "" {
+		t.Fatalf("local: %+v %v", got, err)
+	}
+}
+
+func TestSwiftPackageDynamicRangeIsPartial(t *testing.T) {
+	for _, constraint := range []string{`minimum..<maximum`, `"1.0.0"..<maximum`, `"1.0.0"..<"\(major).0.0"`} {
+		got, err := (swiftPackageParser{}).Analyze("Package.swift", []byte(`.package(url: "https://example.org/repo.git", `+constraint+`)`))
+		if err != nil || len(got.Dependencies) != 1 || got.Analysis.Extraction != ExtractionPartial || got.Dependencies[0].VersionConstraint != "" || len(got.Diagnostics) == 0 {
+			t.Fatalf("%s: %+v %v", constraint, got, err)
+		}
+	}
+}
+
+func TestSwiftPackageKeepsDifferentRanges(t *testing.T) {
+	got, err := (swiftPackageParser{}).Analyze("Package.swift", []byte(`let p = Package(dependencies: [
+ .package(url: "https://example.org/repo.git", "1.0.0"..<"2.0.0"),
+ .package(url: "https://example.org/repo.git", "2.0.0"..<"3.0.0")])`))
+	if err != nil || len(got.Dependencies) != 2 || got.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
