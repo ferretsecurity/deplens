@@ -15,8 +15,8 @@ type perlCpanfileContext struct {
 }
 
 var (
-	perlCpanfileDeclaration  = regexp.MustCompile(`^\s*(requires|recommends)\s*(?:\(\s*)?(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)")(?:\s*(?:,|=>)\s*(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)"|([vV]?\d[A-Za-z0-9._+\-]*)))?\s*\)?\s*;?\s*$`)
-	perlCpanfileCall         = regexp.MustCompile(`^\s*(?:requires|recommends)(?:\s+|\s*\()`) //nolint:lll // DSL grammar
+	perlCpanfileDeclaration  = regexp.MustCompile(`^\s*(requires|recommends|test_requires|build_requires)\s*(?:\(\s*)?(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)")(?:\s*(?:,|=>)\s*(?:'((?:\\.|[^'])*)'|"((?:\\.|[^"])*)"|([vV]?\d[A-Za-z0-9._+\-]*)))?\s*\)?\s*;?\s*$`)
+	perlCpanfileCall         = regexp.MustCompile(`^\s*(?:requires|recommends|test_requires|build_requires)(?:\s+|\s*\()`) //nolint:lll // DSL grammar
 	perlCpanfileOnBlock      = regexp.MustCompile(`^\s*on\s+(?:'([^']*)'|"([^"]*)"|([A-Za-z_][A-Za-z0-9_]*))\s*=>\s*sub\s*\{`)
 	perlCpanfileFeatureBlock = regexp.MustCompile(`^\s*feature\s+(?:'([^']*)'|"([^"]*)")(?:\s*,\s*(?:'[^']*'|"[^"]*"))?\s*=>\s*sub\s*\{`)
 )
@@ -77,6 +77,8 @@ func perlCpanfileOnContext(name string, depth int) perlCpanfileContext {
 	switch strings.ToLower(name) {
 	case "test":
 		scope = ScopeTest
+	case "build":
+		scope = ScopeBuild
 	case "develop", "development":
 		group = "on.develop"
 		scope = ScopeDevelopment
@@ -97,8 +99,13 @@ func perlCpanfileDependency(name, constraint, declaration string, context perlCp
 		group = context.group + "." + declaration
 	}
 	scope := context.scope
-	if declaration == "recommends" {
+	switch declaration {
+	case "recommends":
 		scope = ScopeOptional
+	case "test_requires":
+		scope = ScopeTest
+	case "build_requires":
+		scope = ScopeBuild
 	}
 
 	dependency := DependencyReference{
