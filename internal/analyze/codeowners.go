@@ -148,7 +148,12 @@ func evaluateDependencySourceCodeowners(sources []DependencySourceResult, inputs
 	}
 
 	findings := make([]Finding, 0)
+	seenPaths := make(map[string]bool)
 	for _, source := range sources {
+		if seenPaths[source.Path] {
+			continue
+		}
+		seenPaths[source.Path] = true
 		covered := false
 		reason := "codeowners-file-missing"
 		if resolved.matcher != nil {
