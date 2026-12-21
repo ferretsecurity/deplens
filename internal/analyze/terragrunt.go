@@ -22,7 +22,7 @@ func (terragruntParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	if diags.HasErrors() {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Terragrunt %q: %s", path, diags.Error())
 	}
-	var source *hclsyntax.Attribute
+	var source, version *hclsyntax.Attribute
 	for _, block := range file.Body.(*hclsyntax.Body).Blocks {
 		if block.Type != "terraform" || len(block.Labels) != 0 {
 			continue
@@ -32,6 +32,7 @@ func (terragruntParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				return semanticAnalyzerResult(nil, []string{"multiple terraform.source declarations"}), nil
 			}
 			source = attr
+			version = block.Body.Attributes["version"]
 		}
 	}
 	if source == nil {
@@ -40,7 +41,22 @@ func (terragruntParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	raw, ok := terraformLiteralString(source.Expr)
 	if ok {
 		if dep, ok := terragruntModule(raw); ok {
-			return semanticAnalyzerResult([]DependencyReference{dep}, nil), nil
+			incomplete := []string{}
+			if version != nil {
+				constraint, literal := terraformLiteralString(version.Expr)
+				switch {
+				case dep.OriginKind != OriginRegistry:
+					incomplete = append(incomplete, "terraform.version requires a tfr:// source")
+				case dep.VersionConstraint != "":
+					dep.VersionConstraint = ""
+					incomplete = append(incomplete, "terraform.version conflicts with the source version query")
+				case !literal || strings.TrimSpace(constraint) == "":
+					incomplete = append(incomplete, "terraform.version is not a supported static constraint")
+				default:
+					dep.VersionConstraint = constraint
+				}
+			}
+			return semanticAnalyzerResult([]DependencyReference{dep}, incomplete), nil
 		}
 	}
 	return semanticAnalyzerResult(nil, []string{"terraform.source is not a supported static module address"}), nil

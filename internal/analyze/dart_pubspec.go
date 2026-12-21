@@ -107,6 +107,13 @@ func dartPubspecDependency(declaredName string, raw any, group dartPubspecDepend
 }
 
 func dartPubspecSourceDependency(dependency DependencyReference, values map[string]any, group string) (DependencyReference, string) {
+	if raw, exists := values["version"]; exists {
+		version, ok := raw.(string)
+		if !ok || strings.TrimSpace(version) == "" {
+			return DependencyReference{}, fmt.Sprintf("%s.%s.version: expected a nonempty string", group, dependency.Name)
+		}
+		dependency.VersionConstraint = strings.TrimSpace(version)
+	}
 	if sdk, ok := dartPubspecString(values, "sdk"); ok {
 		if sdk == "" {
 			return DependencyReference{}, fmt.Sprintf("%s.%s.sdk: must not be empty", group, dependency.Name)
@@ -147,6 +154,9 @@ func dartPubspecGitDependency(dependency DependencyReference, raw any, group str
 		url, _ = dartPubspecString(values, "url")
 		if ref, ok := dartPubspecString(values, "ref"); ok && ref != "" {
 			attributes["source_ref"] = ref
+		}
+		if pattern, ok := dartPubspecString(values, "tag_pattern"); ok && pattern != "" {
+			attributes["tag_pattern"] = pattern
 		}
 		if sourcePath, ok := dartPubspecString(values, "path"); ok && sourcePath != "" {
 			attributes["source_path"] = sourcePath

@@ -69,13 +69,18 @@ func vcpkgDependency(raw json.RawMessage, group string, scope DependencyScope) (
 	}
 
 	var declaration struct {
-		Name string `json:"name"`
-		Host bool   `json:"host"`
+		Name           string `json:"name"`
+		Host           bool   `json:"host"`
+		MinimumVersion string `json:"version>="`
 	}
 	if err := json.Unmarshal(raw, &declaration); err != nil {
 		return DependencyReference{}, fmt.Sprintf("%s: dependency must be a string or object", group)
 	}
-	return newVcpkgDependency(declaration.Name, group, scope, declaration.Host)
+	dependency, message := newVcpkgDependency(declaration.Name, group, scope, declaration.Host)
+	if version := strings.TrimSpace(declaration.MinimumVersion); version != "" {
+		dependency.VersionConstraint = ">=" + version
+	}
+	return dependency, message
 }
 
 func newVcpkgDependency(rawName, group string, scope DependencyScope, host bool) (DependencyReference, string) {

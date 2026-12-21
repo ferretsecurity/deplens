@@ -24,9 +24,11 @@ func (swiftPackageParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 		dependency, ok := swiftPackageDependency(call.arguments)
 		if !ok {
 			incomplete = append(incomplete, fmt.Sprintf("Package.swift .package declaration on line %d could not be extracted", call.line))
-			continue
+			if dependency.Name == "" {
+				continue
+			}
 		}
-		key := dependency.SourceGroup + "\x00" + dependency.Raw
+		key := dependency.SourceGroup + "\x00" + dependency.Raw + "\x00" + dependency.VersionConstraint
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 	}
 
@@ -123,7 +125,8 @@ func swiftStringEnd(content string, start int) int {
 }
 
 func swiftPackageDependency(arguments string) (DependencyReference, bool) {
-	values := swiftPackageArgumentValues(arguments)
+	parts := swiftPackageArguments(arguments)
+	values := swiftPackageArgumentValues(parts)
 	name := values["name"]
 	dependency := DependencyReference{
 		SourceGroup:  "dependencies",
@@ -166,12 +169,29 @@ func swiftPackageDependency(arguments string) (DependencyReference, bool) {
 			break
 		}
 	}
+	for _, argument := range parts {
+		argument = strings.TrimSpace(argument)
+		if label, _, ok := strings.Cut(argument, ":"); ok && swiftPackageArgumentLabel(strings.TrimSpace(label)) {
+			continue
+		}
+		for _, operator := range []string{"..<", "..."} {
+			lower, upper, ok := strings.Cut(argument, operator)
+			if !ok {
+				continue
+			}
+			if !swiftPackageStringLiteral(strings.TrimSpace(lower)) || !swiftPackageStringLiteral(strings.TrimSpace(upper)) || strings.Contains(argument, `\(`) {
+				return dependency, false
+			}
+			dependency.VersionConstraint = argument
+			return dependency, true
+		}
+	}
 	return dependency, true
 }
 
-func swiftPackageArgumentValues(arguments string) map[string]string {
+func swiftPackageArgumentValues(parts []string) map[string]string {
 	values := make(map[string]string)
-	for _, argument := range swiftPackageArguments(arguments) {
+	for _, argument := range parts {
 		label, value, ok := strings.Cut(argument, ":")
 		if !ok {
 			continue
