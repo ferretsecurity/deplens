@@ -157,6 +157,9 @@ func composerDependenciesPresent(requirements map[string]json.RawMessage) bool {
 }
 
 func isComposerPlatformPackage(name string) bool {
+	if strings.Contains(name, "/") {
+		return false
+	}
 	switch name {
 	case "php", "php-64bit", "php-debug", "php-ipv6", "php-zts",
 		"composer", "composer-plugin-api", "composer-runtime-api":

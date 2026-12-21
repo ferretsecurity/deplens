@@ -59,6 +59,12 @@ The npm, pnpm, and Yarn lockfile checks run only for a JavaScript project that h
 A project without any of these signs gets no check run and no finding.
 With signs of more than one package manager, the check is skipped with `ambiguous-package-manager`.
 
+The Composer check counts packages such as `lib-example/client` and `ext-vendor/widget`.
+It skips platform requirements such as `lib-curl` and `ext-json`.
+
+The Cargo check counts `dev_dependencies` and `build_dependencies` unless the package sets `edition = "2024"`.
+For that edition, deplens warns about these spellings and reads the tables with hyphens.
+
 A member of an npm, pnpm, Yarn, uv, or Cargo workspace uses the lockfile at the workspace root.
 A project in a subfolder of another project needs its own lockfile, unless it is a workspace member.
 
