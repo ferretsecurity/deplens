@@ -72,6 +72,7 @@ It skips `Reference` items.
 - The version is in `version_constraint`, as written, such as the range `[2.1.0,3.0.0)`.
 
 deplens replaces a property, such as `$(LoggingVersion)`, with its value when the same file sets the property without a condition.
+If one property refers to another, deplens uses the value at the time of the assignment.
 Any other property gives a `dependency-extraction-incomplete` warning, and `version_constraint` keeps the property text.
 
 A condition on the item, or on an element around it below `Project`, is in `attributes.condition`.
