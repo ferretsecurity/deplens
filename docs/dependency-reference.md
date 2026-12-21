@@ -326,6 +326,7 @@ Galaxy roles and collections use `roles`, `collections`, or `dependencies` as th
 Puppet Forge modules use `mod`.
 Both store registry constraints in `version_constraint`.
 For explicit Ansible Git sources, `attributes.source_url` holds the repository URL without the `git+` prefix.
+For SSH, deplens accepts `git@github.com:org/repo.git` and `ssh://git@github.com/org/repo.git`.
 A revision sets `attributes.source_ref` and sets `attributes.source_ref_kind` to `revision`.
 
 ### Flux and Rancher

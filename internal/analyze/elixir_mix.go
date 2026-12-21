@@ -293,7 +293,16 @@ func mixDependency(tokens []elixirMixToken) (DependencyReference, bool) {
 		dependency.VersionConstraint = parts[1][0].value
 		dependency.Raw += "@" + dependency.VersionConstraint
 	}
-	for _, key := range []string{"git", "path"} {
+	alias := options["hex"]
+	if len(alias) == 1 && (alias[0].kind == elixirMixAtom || alias[0].kind == elixirMixStringToken) && alias[0].value != "" {
+		dependency.Name = alias[0].value
+	}
+	umbrella := options["in_umbrella"]
+	if len(umbrella) == 1 && umbrella[0].kind == elixirMixIdentifier && umbrella[0].value == "true" {
+		dependency.OriginKind = OriginPath
+		dependency.Attributes = map[string]string{"path": "../" + name}
+	}
+	for _, key := range []string{"git", "github", "path"} {
 		value := options[key]
 		if len(value) != 1 || value[0].kind != elixirMixStringToken || value[0].value == "" {
 			continue
@@ -303,7 +312,11 @@ func mixDependency(tokens []elixirMixToken) (DependencyReference, bool) {
 			dependency.Attributes = map[string]string{"path": value[0].value}
 		} else {
 			dependency.OriginKind = OriginGit
-			dependency.Attributes = map[string]string{"source_url": value[0].value}
+			source := value[0].value
+			if key == "github" {
+				source = "https://github.com/" + source + ".git"
+			}
+			dependency.Attributes = map[string]string{"source_url": source}
 			for _, refKind := range []string{"branch", "tag", "ref"} {
 				ref := options[refKind]
 				if len(ref) == 1 && ref[0].kind == elixirMixStringToken && ref[0].value != "" {

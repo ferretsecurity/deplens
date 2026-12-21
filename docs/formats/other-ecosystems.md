@@ -55,7 +55,7 @@ deplens reports every platform in the specs, whatever the `PLATFORMS` list says.
 |------|----------|----------------------|
 | `*.csproj`, `*.fsproj`, `*.vbproj` | `dotnet-csproj`, `dotnet-fsproj`, `dotnet-vbproj` | Each `PackageReference`, with its version constraint. See [MSBuild files](#msbuild-files). |
 | `Directory.Build.props`, `Directory.Build.targets` | `dotnet-directory-build` | Each `PackageReference`, with its version constraint. |
-| `Directory.Packages.props` | `dotnet-directory-packages-props` | Each `PackageVersion` and `PackageReference`, with its version constraint. |
+| `Directory.Packages.props` | `dotnet-directory-packages-props` | Each `PackageVersion`, `PackageReference`, and `GlobalPackageReference`, with its version constraint. |
 | `packages.config` | `dotnet-packages-config` | Each `package`, with its version. |
 | `packages.lock.json` | `dotnet-packages-lock` | Each package of each target framework, with its locked version. |
 | `*.deps.json` | `dotnet-deps-json` | Each package library, with its version. See [deps.json](#depsjson). |
@@ -71,13 +71,14 @@ For `github forki/FsUnit:master FsUnit.fs` in `paket.dependencies`, deplens reco
 ### MSBuild files
 
 deplens reads `PackageReference` items in project files, `Directory.Build.props`, `Directory.Build.targets`, and `Directory.Packages.props`.
-In `Directory.Packages.props`, it also reads `PackageVersion` items.
-In other shared `.props` and `.targets` files, deplens reads both items with literal package names.
+In `Directory.Packages.props`, it also reads `PackageVersion` and `GlobalPackageReference` items.
+In other shared `.props` and `.targets` files, deplens reads all three items with literal package names.
 Across these files and projects, deplens also reads versioned SDKs and `DotNetCliToolReference` items.
 It reads package items in every `ItemGroup`, also inside `Choose` branches and `Target` elements.
 It skips `Reference` items.
 
-- `source_group` is the element name, `PackageReference` or `PackageVersion`.
+- `source_group` is the element name.
+- A `GlobalPackageReference` item has `scope: "build"`.
 - An `Include` item has `relationship: "direct"`.
 - An `Update` item has `relationship: "inconclusive"` and `attributes.item_operation: "Update"`.
 - A `PackageVersion` item has `relationship: "inconclusive"`.
@@ -150,6 +151,9 @@ Any other coordinate gives a `dependency-extraction-incomplete` warning.
 
 In `mix.exs`, deplens reads a literal dependency list in the `deps:` entry of `project/0` or in a `deps` function.
 A literal `git:` option sets `attributes.source_url`.
+A `github:` option expands to a GitHub repository URL.
+With `in_umbrella: true`, the path is `../` followed by the application name.
+The `hex:` option gives the package name when it differs from the application name.
 A literal `path:` option sets `attributes.path`.
 deplens also reads a Git branch, tag, or ref from the same tuple.
 

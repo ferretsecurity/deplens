@@ -78,3 +78,24 @@ func TestMSBuildPropertiesExpandInAssignmentOrder(t *testing.T) {
 		})
 	}
 }
+
+func TestScanGlobalPackageReferences(t *testing.T) {
+	root := t.TempDir()
+	for _, path := range []string{"Directory.Packages.props", "Shared.props"} {
+		mustWriteFile(t, filepath.Join(root, path), `<Project><ItemGroup><GlobalPackageReference Include="Nerdbank.GitVersioning" Version="3.5.109" /></ItemGroup></Project>`)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"Directory.Packages.props", "Shared.props"} {
+		source := sourceForPath(t, result, path)
+		if source.Analysis.Extraction != ExtractionComplete || len(source.Dependencies) != 1 {
+			t.Fatalf("source = %+v", source)
+		}
+		d := source.Dependencies[0]
+		if d.Name != "Nerdbank.GitVersioning" || d.VersionConstraint != "3.5.109" || d.SourceGroup != "GlobalPackageReference" || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect {
+			t.Fatalf("dependency = %+v", d)
+		}
+	}
+}

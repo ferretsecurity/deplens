@@ -70,7 +70,7 @@ func (dotnetProjectParser) Analyze(path string, content []byte) (sourceAnalyzerR
 
 func (p dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	// Shared build files may contain only properties or unrelated targets.
-	if p.requirePackageItems && !bytes.Contains(content, []byte("PackageReference")) && !bytes.Contains(content, []byte("PackageVersion")) &&
+	if p.requirePackageItems && !bytes.Contains(content, []byte("PackageReference")) && !bytes.Contains(content, []byte("PackageVersion")) && !bytes.Contains(content, []byte("GlobalPackageReference")) &&
 		!bytes.Contains(content, []byte("Sdk")) && !bytes.Contains(content, []byte("DotNetCliToolReference")) {
 		return sourceAnalyzerResult{}, nil
 	}
@@ -84,8 +84,11 @@ func (p dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourc
 	properties := dotnetProperties(root)
 	references, referenceDiagnostics := dotnetMSBuildItems(root, "PackageReference", RelationshipDirect, properties)
 	versions, versionDiagnostics := dotnetMSBuildItems(root, "PackageVersion", RelationshipInconclusive, properties)
+	globals, globalDiagnostics := dotnetMSBuildItems(root, "GlobalPackageReference", RelationshipDirect, properties)
 	items := append(references, versions...)
+	items = append(items, globals...)
 	diagnostics := append(referenceDiagnostics, versionDiagnostics...)
+	diagnostics = append(diagnostics, globalDiagnostics...)
 	if p.requirePackageItems {
 		items = slices.DeleteFunc(items, func(item DependencyReference) bool {
 			if literalNuGetName.MatchString(item.Name) {
@@ -96,7 +99,7 @@ func (p dotnetCentralPackagesParser) Analyze(path string, content []byte) (sourc
 		})
 	}
 	result := dotnetBuildResult(root, items, diagnostics)
-	if p.requirePackageItems && len(result.Dependencies) == 0 && len(references)+len(versions) == 0 {
+	if p.requirePackageItems && len(result.Dependencies) == 0 && len(references)+len(versions)+len(globals) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
 	return result, nil
@@ -297,6 +300,9 @@ func dotnetMSBuildItems(root *dotnetXMLNode, itemName string, defaultRelationshi
 				SourceGroup:  itemName,
 				Relationship: relationship,
 				Scope:        dotnetItemScope(item),
+			}
+			if itemName == "GlobalPackageReference" {
+				base.Scope = ScopeBuild
 			}
 			attributes := make(map[string]string)
 			if operation == "Update" {
