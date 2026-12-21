@@ -31,6 +31,12 @@ For each regular file under the scan root, outside ignored directories:
 1. On recognition, apply the rule's default package type, derive the [`vers`](docs/dependency-reference.md#vers-normalization) field where supported, and return the first result.
 1. Convert file read errors and analyzer errors to `unknown` + `failed` with an error diagnostic.
 
+For two pairs of analyzers, the scanner reuses the same bytes to look for a second source.
+After a Glue job, it checks for Terraform providers.
+After Kubernetes workloads, it checks for GitOps sources, and vice versa.
+The second detector must be enabled and match the path.
+The CODEOWNERS check counts each path once.
+
 After the walk:
 
 1. Sort source results by path, then detector ID.

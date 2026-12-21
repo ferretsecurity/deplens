@@ -221,16 +221,29 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	}
 	defer parentRoot.Close()
 	parents := mavenParentResolver{root: parentRoot, ignored: ignoreSet, models: make(map[string]mavenParentModelResult)}
-	var providerRules Ruleset
+	var providerRules, kubernetesRules, gitOpsRules Ruleset
 	ruleset.detectors = slices.Clone(ruleset.detectors)
-	for index := range ruleset.detectors {
-		if _, ok := ruleset.detectors[index].Analyzer.(terraformProvidersParser); ok {
-			providerRules.detectors = append(providerRules.detectors, ruleset.detectors[index])
-		}
-		if parser, ok := ruleset.detectors[index].Analyzer.(mavenPOMParser); ok {
+	for index, d := range ruleset.detectors {
+		switch parser := d.Analyzer.(type) {
+		case kubernetesParser:
+			kubernetesRules.detectors = append(kubernetesRules.detectors, d)
+		case gitOpsParser:
+			gitOpsRules.detectors = append(gitOpsRules.detectors, d)
+		case terraformProvidersParser:
+			providerRules.detectors = append(providerRules.detectors, d)
+		case mavenPOMParser:
 			parser.parents = &parents
 			ruleset.detectors[index].Analyzer = parser
 		}
+	}
+	// A Glue job can also declare providers. A YAML stream can contain
+	// both Kubernetes workloads and GitOps sources in either order.
+	supplementalRules := map[DetectorID]Ruleset{"terraform.aws_glue_job.python": providerRules}
+	for _, d := range kubernetesRules.detectors {
+		supplementalRules[d.ID] = gitOpsRules
+	}
+	for _, d := range gitOpsRules.detectors {
+		supplementalRules[d.ID] = kubernetesRules
 	}
 
 	result := ScanResult{SchemaVersion: 1, Root: absRoot, Sources: make([]DependencySourceResult, 0), CheckRuns: make([]CheckRun, 0), Findings: make([]Finding, 0)}
@@ -295,14 +308,13 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 			}
 			result.Sources = append(result.Sources, source)
 		}
-		// A Glue job can declare both Python packages and Terraform providers.
-		if source.Detector == "terraform.aws_glue_job.python" && source.Analysis.Extraction != ExtractionFailed {
-			providers, found, _, err := providerRules.analyzeDependencySourceWithContent(path, d.Name(), relPath, content, true)
+		if extraRules, selected := supplementalRules[source.Detector]; ok && selected && source.Analysis.Extraction != ExtractionFailed {
+			extra, found, _, err := extraRules.analyzeDependencySourceWithContent(path, d.Name(), relPath, content, true)
 			if err != nil {
 				return err
 			}
 			if found {
-				result.Sources = append(result.Sources, providers)
+				result.Sources = append(result.Sources, extra)
 			}
 		}
 		return nil

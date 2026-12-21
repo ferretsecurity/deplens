@@ -150,6 +150,10 @@ Those containers have registry origin if no workspace artifact matches.
 
 ## Kubernetes workload images
 
+If a YAML file contains both a workload and a Flux repository, deplens reports two sources at the same path.
+For example, a Pod and a Flux `GitRepository` give one `kubernetes-images` source and one `gitops-sources` source.
+The CODEOWNERS check reports an unowned file once.
+
 The `kubernetes-images` detector reads Pod, Deployment, ReplicaSet, DaemonSet,
 StatefulSet, ReplicationController, Job, and CronJob manifests in YAML or JSON. It supports
 multi-document YAML files and v1 Lists. Each literal image in a container, init

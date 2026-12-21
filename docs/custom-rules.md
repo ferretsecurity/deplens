@@ -187,7 +187,8 @@ Before the scan, deplens combines the base rules and every `--extend-rules` file
 - Detectors run in this order: the base, then each extension in flag order, each in file order.
 - With the built-in base, the built-in `python-compiled-requirements-lock` detector runs after all extensions.
 - When several detectors match a file, the first one that recognizes it takes the file. A detector without an analyzer recognizes every file it matches.
-- So your detector has no effect on a file that a built-in detector recognizes first, for example `package.json`.
+- Two pairs of analyzers can share a file. Kubernetes workloads and GitOps sources can share a YAML file. A Terraform Glue job can share a file with Terraform providers. Both rules must match the path.
+- For other files, such as `package.json`, your detector has no effect when a built-in detector recognizes the file first.
 - Checks run in ID order.
 - Each detector ID must be unique across all rule files, and so must each check ID. A detector and a check can share an ID.
 - One rule never overrides another. A duplicate ID stops deplens before the scan, and the error names both files.
