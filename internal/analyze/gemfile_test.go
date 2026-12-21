@@ -267,3 +267,69 @@ func TestGemfileRubyRuntime(t *testing.T) {
 		}
 	}
 }
+
+func TestGemfileParserLegacySourceOptions(t *testing.T) {
+	for _, options := range []string{
+		`:git => "https://github.com/rails/rails.git", :tag => "v7.1.0"`,
+		`git: "https://github.com/rails/rails.git", tag: "v7.1.0"`,
+	} {
+		result, err := (gemfileParser{}).Analyze("Gemfile", []byte(`source "https://rubygems.org"
+gem "rails", "~> 7.1", `+options))
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := dependencyByName(t, result.Dependencies, "rails")
+		if d.VersionConstraint != "~> 7.1" || d.Raw != "rails@~> 7.1" || d.OriginKind != OriginGit || d.Attributes["source_url"] != "https://github.com/rails/rails.git" || d.Attributes["source_ref"] != "v7.1.0" || d.Attributes["source_ref_kind"] != "tag" {
+			t.Fatalf("unexpected git dependency: %+v", d)
+		}
+	}
+	result, err := (gemfileParser{}).Analyze("Gemfile", []byte(`gem "rails", :git => "https://github.com/rails/rails.git"`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := dependencyByName(t, result.Dependencies, "rails")
+	if d.Raw != "rails" || d.VersionConstraint != "" || d.OriginKind != OriginGit {
+		t.Fatal(d)
+	}
+}
+
+func TestGemfileParserSourceBlocksDoNotLeak(t *testing.T) {
+	result, err := (gemfileParser{}).Analyze("Gemfile", []byte(`
+source "https://rubygems.org"
+git "https://github.com/rails/rails.git", tag: "v7.1.0" do
+  group :test do
+    gem "activesupport"
+    gem "override", git: "https://example.test/other.git", branch: "main"
+  end
+  source "https://private.example/gems" do
+    gem "private"
+  end
+  gem "rails"
+end
+gem "rack"
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis.Extraction != ExtractionComplete || len(result.Dependencies) != 5 {
+		t.Fatal(result)
+	}
+	for _, name := range []string{"activesupport", "rails"} {
+		d := dependencyByName(t, result.Dependencies, name)
+		if d.OriginKind != OriginGit || d.Attributes["source_url"] != "https://github.com/rails/rails.git" || d.Attributes["source_ref"] != "v7.1.0" || d.Attributes["source_ref_kind"] != "tag" {
+			t.Fatal(d)
+		}
+	}
+	if d := dependencyByName(t, result.Dependencies, "activesupport"); d.SourceGroup != "test" {
+		t.Fatal(d)
+	}
+	if d := dependencyByName(t, result.Dependencies, "override"); d.Attributes["source_url"] != "https://example.test/other.git" || d.Attributes["source_ref"] != "main" || d.Attributes["source_ref_kind"] != "branch" {
+		t.Fatal(d)
+	}
+	if d := dependencyByName(t, result.Dependencies, "private"); d.OriginKind != OriginRegistry || d.Attributes["source_url"] != "https://private.example/gems" || d.Attributes["source_ref"] != "" {
+		t.Fatal(d)
+	}
+	if d := dependencyByName(t, result.Dependencies, "rack"); d.OriginKind != OriginRegistry || d.Attributes["source_url"] != "https://rubygems.org" || d.Attributes["source_ref"] != "" {
+		t.Fatal(d)
+	}
+}
