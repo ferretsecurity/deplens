@@ -94,7 +94,7 @@ func collectClojureDepsEDNAliases(node clojureNode, dependencies *[]DependencyRe
 		aliasName := strings.TrimPrefix(alias.key, ":")
 		for _, entry := range entries {
 			switch entry.key {
-			case ":deps", ":extra-deps", ":replace-deps":
+			case ":deps", ":extra-deps", ":replace-deps", ":override-deps", ":default-deps":
 				group := "aliases." + aliasName + "." + strings.TrimPrefix(entry.key, ":")
 				collectClojureDepsEDNGroup(entry.value, group, clojureDepsEDNAliasScope(aliasName), dependencies, incomplete, seenDependencies, seenMessages)
 			}
@@ -150,11 +150,15 @@ func clojureDepsEDNDependency(name string, node clojureNode, group string, scope
 			coordinates[entry.key] = value
 		}
 	}
+	relationship := RelationshipDirect
+	if strings.HasSuffix(group, ".override-deps") || strings.HasSuffix(group, ".default-deps") {
+		relationship = RelationshipInconclusive
+	}
 	dependency := DependencyReference{
 		Raw:          name,
 		Name:         name,
 		SourceGroup:  group,
-		Relationship: RelationshipDirect,
+		Relationship: relationship,
 		Scope:        scope,
 	}
 	if version := strings.TrimSpace(coordinates[":mvn/version"]); version != "" {

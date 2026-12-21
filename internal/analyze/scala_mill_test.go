@@ -68,3 +68,66 @@ func TestScalaMillWithoutDependenciesIsAbsent(t *testing.T) {
 		t.Fatalf("source = %+v", source)
 	}
 }
+
+func TestScalaMillYAML(t *testing.T) {
+	for _, tc := range []struct {
+		name, content string
+		count         int
+		extraction    ExtractionState
+	}{
+		{"literal", "extends: ScalaModule\nscalaVersion: 3.3.4\nmvnDeps:\n - com.lihaoyi::mainargs:0.7.8\n", 1, ExtractionComplete},
+		{"empty", "extends: ScalaModule\nmvnDeps: []\n", 0, ExtractionComplete},
+		{"malformed coordinate", "extends: ScalaModule\nmvnDeps: [not-a-coordinate]\n", 0, ExtractionUnsupported},
+		{"dynamic coordinate", "extends: ScalaModule\nmvnDeps: ['com.lihaoyi::mainargs:${version}']\n", 0, ExtractionUnsupported},
+		{"wrong type", "extends: ScalaModule\nmvnDeps: {foo: bar}\n", 0, ExtractionUnsupported},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "build.mill.yaml"), tc.content)
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := sourceForPath(t, result, "build.mill.yaml")
+			if source.Detector != "scala-mill" || source.Analysis.Extraction != tc.extraction || len(source.Dependencies) != tc.count {
+				t.Fatalf("source = %+v", source)
+			}
+			if tc.count == 1 {
+				dep := source.Dependencies[0]
+				if dep.Name != "com.lihaoyi:mainargs" || dep.Raw != "com.lihaoyi::mainargs:0.7.8" || dep.VersionConstraint != "[0.7.8]" || dep.SourceGroup != "mvnDeps" || dep.VERS != "vers:maven/0.7.8" {
+					t.Fatalf("dependency = %+v", dep)
+				}
+			}
+		})
+	}
+}
+
+func TestScalaMillYAMLNestedModules(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "build.mill.yaml"), "extends: ScalaModule\nmvnDeps: [com.lihaoyi::mainargs:0.7.8]\nobject test:\n extends: [ScalaTests, TestModule.Utest]\n mvnDeps: [com.lihaoyi::utest:0.9.1]\n")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "build.mill.yaml")
+	if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Dependencies) != 2 {
+		t.Fatalf("source = %+v", source)
+	}
+	dep := source.Dependencies[1]
+	if dep.Name != "com.lihaoyi:utest" || dep.VersionConstraint != "[0.9.1]" || dep.SourceGroup != "object test.mvnDeps" || dep.Scope != ScopeTest {
+		t.Fatalf("dependency = %+v", dep)
+	}
+}
+
+func TestScalaMillYAMLSyntaxError(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "build.mill.yaml"), "mvnDeps: [\n")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "build.mill.yaml")
+	if source.Analysis.Extraction != ExtractionFailed || len(source.Diagnostics) == 0 {
+		t.Fatalf("source = %+v", source)
+	}
+}

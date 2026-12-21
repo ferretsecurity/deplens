@@ -163,3 +163,38 @@ func TestBabashkaTaskDependencies(t *testing.T) {
 		}
 	}
 }
+
+func TestClojureDepsEDNAliasConstraints(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "deps.edn"), `{:deps {org.clojure/clojure {:mvn/version "1.12.0"}} :aliases {:test {:override-deps {org.clojure/clojure {:mvn/version "1.11.1"}} :default-deps {org.clojure/data.json {:mvn/version "2.5.0"}} :extra-deps {test/runner {:mvn/version "1.0"}}}}}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "deps.edn")
+	if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Dependencies) != 4 {
+		t.Fatalf("source = %+v", source)
+	}
+	want := []DependencyReference{
+		{PackageType: "maven", Raw: "org.clojure/data.json@2.5.0", Name: "org.clojure/data.json", VersionConstraint: "[2.5.0]", VERS: "vers:maven/2.5.0", SourceGroup: "aliases.test.default-deps", OriginKind: OriginRegistry, Relationship: RelationshipInconclusive, Scope: ScopeTest},
+		{PackageType: "maven", Raw: "test/runner@1.0", Name: "test/runner", VersionConstraint: "[1.0]", VERS: "vers:maven/1.0", SourceGroup: "aliases.test.extra-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
+		{PackageType: "maven", Raw: "org.clojure/clojure@1.11.1", Name: "org.clojure/clojure", VersionConstraint: "[1.11.1]", VERS: "vers:maven/1.11.1", SourceGroup: "aliases.test.override-deps", OriginKind: OriginRegistry, Relationship: RelationshipInconclusive, Scope: ScopeTest},
+		{PackageType: "maven", Raw: "org.clojure/clojure@1.12.0", Name: "org.clojure/clojure", VersionConstraint: "[1.12.0]", VERS: "vers:maven/1.12.0", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+	}
+	if !equalDependencies(source.Dependencies, want) {
+		t.Fatalf("dependencies = %#v, want %#v", source.Dependencies, want)
+	}
+}
+
+func TestClojureDepsEDNMalformedAliasConstraint(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "deps.edn"), `{:aliases {:dev {:default-deps [not-a-map]}}}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "deps.edn")
+	if source.Analysis.Extraction != ExtractionUnsupported || len(source.Diagnostics) == 0 {
+		t.Fatalf("source = %+v", source)
+	}
+}

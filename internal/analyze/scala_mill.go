@@ -1,8 +1,11 @@
 package analyze
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
+
+	"go.yaml.in/yaml/v4"
 )
 
 type scalaMillParser struct{}
@@ -20,6 +23,9 @@ func newScalaMillParser(scalaMillMatcherConfig) (sourceAnalyzer, error) {
 }
 
 func (scalaMillParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	if strings.HasSuffix(path, ".mill.yaml") {
+		return analyzeScalaMillYAML(path, content)
+	}
 	cleaned, err := stripExecutableDSLComments(path, string(content))
 	if err != nil {
 		return sourceAnalyzerResult{}, err
@@ -152,4 +158,56 @@ func scalaMillInsideTestModule(content string, position int) bool {
 		}
 	}
 	return false
+}
+
+func analyzeScalaMillYAML(path string, content []byte) (sourceAnalyzerResult, error) {
+	var root yaml.Node
+	if err := yaml.Unmarshal(content, &root); err != nil {
+		return sourceAnalyzerResult{}, fmt.Errorf("parse Mill YAML file %q: %w", path, err)
+	}
+	dependencies := make([]DependencyReference, 0)
+	incomplete := make([]string, 0)
+	var collect func(*yaml.Node, string, DependencyScope)
+	collect = func(node *yaml.Node, group string, scope DependencyScope) {
+		if node.Kind != yaml.MappingNode {
+			incomplete = append(incomplete, group+": expected a module mapping")
+			return
+		}
+		for index := 0; index+1 < len(node.Content); index += 2 {
+			key, value := node.Content[index].Value, node.Content[index+1]
+			if strings.HasPrefix(key, "object ") {
+				name := strings.TrimPrefix(key, "object ")
+				childScope := scope
+				if name == "test" {
+					childScope = ScopeTest
+				}
+				collect(value, group+key+".", childScope)
+			}
+			if key != "mvnDeps" {
+				continue
+			}
+			sourceGroup := group + key
+			if value.Kind != yaml.SequenceNode {
+				incomplete = append(incomplete, sourceGroup+": expected a dependency list")
+				continue
+			}
+			for _, item := range value.Content {
+				if item.Kind != yaml.ScalarNode || item.Tag != "!!str" || strings.ContainsAny(item.Value, "${} \t\n") {
+					incomplete = append(incomplete, sourceGroup+": expected a literal Maven coordinate")
+					continue
+				}
+				dependency, ok := scalaMillCoordinateDependency(item.Value, nil, sourceGroup, scope)
+				if !ok {
+					incomplete = append(incomplete, sourceGroup+": invalid Maven coordinate")
+					continue
+				}
+				dependencies = append(dependencies, dependency)
+			}
+		}
+	}
+	if len(root.Content) > 0 {
+		collect(root.Content[0], "", ScopeRuntime)
+	}
+	sortDependencyReferences(dependencies)
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
