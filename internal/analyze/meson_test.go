@@ -61,3 +61,54 @@ func TestMesonFixturesExtractDependencyReferences(t *testing.T) {
 		})
 	}
 }
+
+func TestMesonLiteralVersions(t *testing.T) {
+	for _, tc := range []struct{ body, want string }{
+		{`dependency('zlib', version: ['>=1.2.0', '<2.0.0'])`, `['>=1.2.0', '<2.0.0']`},
+		{`dependency('zlib', version: [ '>=1.2.0', # lower bound
+ '<2.0.0', ])`, `['>=1.2.0', '<2.0.0']`},
+		{`dependency('zlib', version: '>=1.2.0')`, `>=1.2.0`},
+		{`dependency('zlib', version: version_var)`, ``},
+		{`dependency('zlib', other_version: '>=9')`, ``},
+		{`dependency('zlib', version: '>=1.' + minor)`, ``},
+		{`dependency('zlib', version: ['>=1.2.0'] + extra)`, ``},
+		{`dependency('zlib', version: ['>=1.2.0', upper_bound])`, ``},
+		{`dependency('zlib', fallback: ['sub', 'version: >=9'])`, ``},
+	} {
+		t.Run(tc.body, func(t *testing.T) {
+			got, err := (mesonParser{}).Analyze("meson.build", []byte(tc.body))
+			if err != nil || len(got.Dependencies) != 1 {
+				t.Fatalf("Analyze = %+v, %v", got, err)
+			}
+			dep := got.Dependencies[0]
+			wantRaw := "zlib"
+			if tc.want != "" {
+				wantRaw += "@" + tc.want
+			}
+			if dep.VersionConstraint != tc.want || dep.Raw != wantRaw {
+				t.Fatalf("dependency = %+v, want constraint %q and raw %q", dep, tc.want, wantRaw)
+			}
+		})
+	}
+}
+
+func TestMesonIgnoresCallsInStrings(t *testing.T) {
+	const source = `project('example', 'c')
+message('''Example: dependency('fake') # not a comment
+cc.find_library('fake-lib')
+py = import('python').find_installation()
+py.dependency()
+''')
+message("dependency('also-fake')")
+# dependency('commented')
+real = dependency('zlib', version: '''>=1.2.0''')
+cc.find_library('m')
+`
+	got, err := (mesonParser{}).Analyze("meson.build", []byte(source))
+	if err != nil || len(got.Dependencies) != 2 {
+		t.Fatalf("Analyze = %+v, %v", got, err)
+	}
+	if got.Dependencies[0].Name != "zlib" || got.Dependencies[0].VersionConstraint != ">=1.2.0" || got.Dependencies[1].Name != "m" {
+		t.Fatalf("dependencies = %+v", got.Dependencies)
+	}
+}
