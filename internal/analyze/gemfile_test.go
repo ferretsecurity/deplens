@@ -346,3 +346,69 @@ func TestGemfileGitHubShortRepository(t *testing.T) {
 		}
 	}
 }
+
+func TestGemfileVersionVariables(t *testing.T) {
+	tests := []struct {
+		name, content, constraint string
+		partial                   bool
+	}{
+		{"literal variable", `version = "~> 3.0"
+gem "rack", version`, "~> 3.0", false},
+		{"parenthesized variable and literal", `version = '>= 3.0'
+gem("rack", version, "< 4.0", require: false)`, ">= 3.0, < 4.0", false},
+		{"parenthesized variable", `version = "~> 3.0"
+gem("rack", version)`, "~> 3.0", false},
+		{"unknown variable", `gem "rack", version`, "", true},
+		{"dynamic assignment", `version = ENV.fetch("RACK_VERSION")
+gem "rack", version`, "", true},
+		{"dynamic reassignment", `version = "~> 3.0"
+version = ENV.fetch("RACK_VERSION")
+gem "rack", version`, "", true},
+		{"interpolation", `version = "~> #{major}.0"
+gem "rack", version`, "", true},
+		{"dynamic call", `gem "rack", version_for("rack")`, "", true},
+		{"conditional assignment", `version = "1" if condition
+gem "rack", version`, "", true},
+		{"literal with options", `gem "rack", "~> 3.0", git: "https://example.test/gem"`, "~> 3.0", false},
+		{"plain unversioned gem", `gem "rack", require: false`, "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := (gemfileParser{}).Analyze("Gemfile", []byte(tt.content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Dependencies) != 1 {
+				t.Fatalf("result = %+v", result)
+			}
+			dep := result.Dependencies[0]
+			raw := "rack"
+			if tt.constraint != "" {
+				raw += "@" + tt.constraint
+			}
+			if dep.VersionConstraint != tt.constraint || dep.Raw != raw {
+				t.Fatalf("dependency = %+v", dep)
+			}
+			if (result.Analysis.Extraction == ExtractionPartial) != tt.partial || (len(result.Diagnostics) > 0) != tt.partial {
+				t.Fatalf("result = %+v", result)
+			}
+		})
+	}
+}
+
+func TestGemfileComputedNameWithSourceOptions(t *testing.T) {
+	result, err := (gemfileParser{}).Analyze("Gemfile", []byte(`gem variable, git: "https://example.test/gem"`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Dependencies) != 0 || len(result.Diagnostics) != 1 || result.Analysis.Extraction != ExtractionUnsupported {
+		t.Fatalf("result = %+v", result)
+	}
+	result, err = (gemfileParser{}).Analyze("Gemfile", []byte(`gem "gem:custom", "1.0"`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Dependencies) != 1 || result.Dependencies[0].Name != "gem:custom" || result.Dependencies[0].VersionConstraint != "1.0" {
+		t.Fatalf("result = %+v", result)
+	}
+}
