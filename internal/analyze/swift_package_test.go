@@ -93,3 +93,20 @@ func TestSwiftPackageKeepsDifferentRanges(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+func TestSwiftPackageVersionConstant(t *testing.T) {
+	for _, tc := range []struct{ prefix, want string }{
+		{`import PackageDescription
+let release: Version = "1.2.3"`, "1.2.3"},
+		{`let release: Version = "\(major).0.0"`, ""},
+		{`// let release: Version = "1.0.0"`, ""},
+		{`let message = """
+let release: Version = "1.0.0"
+"""`, ""},
+	} {
+		got, err := (swiftPackageParser{}).Analyze("Package.swift", []byte(tc.prefix+"\n"+`let p = Package(dependencies: [.package(url: "https://example.org/repo.git", from: release)])`))
+		if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].VersionConstraint != tc.want || (got.Analysis.Extraction == ExtractionPartial) != (tc.want == "") {
+			t.Errorf("%s: %+v %v", tc.prefix, got, err)
+		}
+	}
+}
