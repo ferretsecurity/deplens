@@ -149,6 +149,12 @@ transitive requirements, or fetch remote modules. In v4, custom action
 containers use build scope and verification containers use test scope.
 Those containers have registry origin if no workspace artifact matches.
 
+## Flux charts in Git
+
+When a Flux `HelmRelease` or `HelmChart` names a `GitRepository`, deplens reports the repository as a workspace reference.
+For example, `chart: ./charts/podinfo` gives `attributes.source_path` of `./charts/podinfo`.
+Flux ignores the chart version for Git sources.
+
 ## Kubernetes workload images
 
 If a YAML file contains both a workload and a Flux repository, deplens reports two sources at the same path.
@@ -304,6 +310,9 @@ A `provider` block, a `resource`, or a `data` source also names a provider.
 For example, `resource "aws_s3_bucket"` names the `aws` provider.
 If no `required_providers` entry in the same directory declares that provider, deplens reports it with `source_group: "implied_providers"`.
 `raw` is the local name, such as `aws`, and `name` is `hashicorp/aws`.
+
+A literal `version` in a legacy `provider` block gives a `version_constraint` on the implied provider.
+If `required_providers` also names that provider in the same directory, deplens uses its source address and keeps both declarations.
 
 The built-in `terraform` provider has the name `terraform.io/builtin/terraform` and no `origin_kind`.
 

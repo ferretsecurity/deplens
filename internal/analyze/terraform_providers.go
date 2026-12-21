@@ -27,7 +27,8 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 	}
 	var deps []DependencyReference
 	var incomplete []string
-	declared := make(map[string]bool)
+	declared := make(map[string]string)
+	providerVersions := make(map[string][]string)
 	implied := make(map[string]bool)
 	addImage := func(body *hclsyntax.Body, group, field string) {
 		if attr := body.Attributes[field]; attr != nil {
@@ -92,6 +93,15 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 		if block.Type != "terraform" || len(block.Labels) != 0 {
 			if local := terraformProviderLocalName(block); local != "" {
 				implied[local] = true
+				if block.Type == "provider" {
+					if attr := block.Body.Attributes["version"]; attr != nil {
+						if version, ok := terraformLiteralString(attr.Expr); ok && strings.TrimSpace(version) != "" {
+							providerVersions[local] = append(providerVersions[local], version)
+						} else {
+							incomplete = append(incomplete, "provider."+local+".version must be a static non-empty string")
+						}
+					}
+				}
 			}
 			continue
 		}
@@ -112,19 +122,32 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 			}
 			for _, local := range slices.Sorted(maps.Keys(required.Body.Attributes)) {
 				attr := required.Body.Attributes[local]
-				declared[local] = true
+				declared[local] = ""
 				dep, err := terraformRequirement(local, attr.Expr)
 				if err != nil {
 					incomplete = append(incomplete, fmt.Sprintf("required_providers.%s: %v", local, err))
 					continue
 				}
 				deps = append(deps, dep)
+				declared[local] = dep.Name
 			}
 		}
 	}
 	for local := range implied {
-		if !declared[local] {
-			deps = append(deps, impliedTerraformProvider(local))
+		versions := providerVersions[local]
+		if len(versions) == 0 {
+			if _, exists := declared[local]; !exists {
+				deps = append(deps, impliedTerraformProvider(local))
+			}
+			continue
+		}
+		for _, version := range versions {
+			dep := impliedTerraformProvider(local)
+			dep.VersionConstraint = version
+			if source := declared[local]; source != "" {
+				dep.Name = source
+			}
+			deps = append(deps, dep)
 		}
 	}
 	if len(deps) == 0 && len(incomplete) == 0 {
@@ -314,14 +337,14 @@ func impliedTerraformProvider(local string) DependencyReference {
 // Provider local names are scoped to a module, which can span sibling files.
 func resolveTerraformProviders(sources []DependencySourceResult) []DependencySourceResult {
 	type key struct{ dir, local string }
-	declared := make(map[key]bool)
+	declared := make(map[key]string)
 	for _, source := range sources {
 		if source.Detector != "terraform-providers" {
 			continue
 		}
 		for _, dep := range source.Dependencies {
 			if dep.SourceGroup == "required_providers" {
-				declared[key{repositoryParent(source.Path), dep.Attributes["declared_name"]}] = true
+				declared[key{repositoryParent(source.Path), dep.Attributes["declared_name"]}] = dep.Name
 			}
 		}
 	}
@@ -329,9 +352,21 @@ func resolveTerraformProviders(sources []DependencySourceResult) []DependencySou
 	for i := range sources {
 		source := &sources[i]
 		if source.Detector == "terraform-providers" && len(source.Dependencies) > 0 {
-			source.Dependencies = slices.DeleteFunc(source.Dependencies, func(dep DependencyReference) bool {
-				return dep.SourceGroup == "implied_providers" && declared[key{repositoryParent(source.Path), dep.Attributes["declared_name"]}]
-			})
+			dir := repositoryParent(source.Path)
+			deps := source.Dependencies[:0]
+			for _, dep := range source.Dependencies {
+				if dep.SourceGroup == "implied_providers" {
+					if name, ok := declared[key{dir, dep.Attributes["declared_name"]}]; ok {
+						if dep.VersionConstraint == "" {
+							continue
+						}
+						dep.Name = name
+					}
+				}
+				deps = append(deps, dep)
+			}
+			source.Dependencies = deps
+			sortDependencyReferences(deps)
 			if len(source.Dependencies) == 0 {
 				if len(source.Diagnostics) == 0 {
 					continue

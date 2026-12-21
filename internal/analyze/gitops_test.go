@@ -32,3 +32,36 @@ func TestGitOpsResourceKinds(t *testing.T) {
 		}
 	}
 }
+
+func TestGitOpsGitChartPaths(t *testing.T) {
+	for _, tc := range []struct{ kind, chart, name string }{
+		{"GitRepository", "./charts/podinfo", "podinfo"},
+		{"GitRepository", "charts/podinfo", "podinfo"},
+		{"GitRepository", ".", "podinfo"},
+		{"GitRepository", "https://example.org/chart.tgz", ""},
+		{"GitRepository", "${CHART}", ""},
+		{"GitRepository", "", ""},
+		{"HelmRepository", "./charts/podinfo", ""},
+		{"Secret", "./charts/podinfo", ""},
+	} {
+		t.Run(tc.kind+"/"+tc.chart, func(t *testing.T) {
+			got, err := (gitOpsParser{}).Analyze("release.yaml", []byte("apiVersion: helm.toolkit.fluxcd.io/v2\nkind: HelmRelease\nspec:\n  chart:\n    spec:\n      chart: '"+tc.chart+"'\n      version: '1.*'\n      sourceRef: {kind: "+tc.kind+", name: podinfo, namespace: infra}\n"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.name == "" {
+				if got.Recognized {
+					t.Fatal(got)
+				}
+				return
+			}
+			if !got.Recognized || len(got.Dependencies) != 1 {
+				t.Fatal(got)
+			}
+			d := got.Dependencies[0]
+			if d.Name != tc.name || d.Raw != tc.name || d.OriginKind != OriginWorkspace || d.SourceGroup != "spec.chart.spec.sourceRef.name" || d.Attributes["source_path"] != tc.chart || d.Attributes["resource_kind"] != "GitRepository" || d.Attributes["namespace"] != "infra" || d.VersionConstraint != "" {
+				t.Fatal(d)
+			}
+		})
+	}
+}

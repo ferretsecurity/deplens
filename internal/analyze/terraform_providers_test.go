@@ -192,3 +192,53 @@ data "helm_release" "lookup" {
 		t.Fatal(d)
 	}
 }
+
+func TestTerraformLegacyProviderVersions(t *testing.T) {
+	for _, tc := range []struct {
+		name, version string
+		partial       bool
+	}{
+		{"literal", `"~> 5.0"`, false},
+		{"dynamic", `var.version`, true},
+		{"empty", `""`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := (terraformProvidersParser{}).Analyze("main.tf", []byte("provider \"aws\" { version = "+tc.version+" }\nresource \"aws_instance\" \"app\" {}\n"))
+			if err != nil || len(got.Dependencies) != 1 {
+				t.Fatal(got, err)
+			}
+			d := got.Dependencies[0]
+			if d.Name != "hashicorp/aws" || d.SourceGroup != "implied_providers" {
+				t.Fatal(d)
+			}
+			if tc.partial {
+				if got.Analysis.Extraction != ExtractionPartial || len(got.Diagnostics) == 0 || d.VersionConstraint != "" {
+					t.Fatal(got)
+				}
+			} else if d.VersionConstraint != "~> 5.0" || got.Analysis.Extraction != ExtractionComplete {
+				t.Fatal(got)
+			}
+		})
+	}
+}
+
+func TestTerraformMultipleLegacyProviderConstraints(t *testing.T) {
+	got, err := (terraformProvidersParser{}).Analyze("main.tf", []byte(`
+provider "aws" { version = ">= 5.0" }
+provider "aws" {
+  alias = "west"
+  version = "< 6.0"
+}
+resource "aws_instance" "app" {}
+`))
+	if err != nil || len(got.Dependencies) != 2 || got.Analysis.Extraction != ExtractionComplete {
+		t.Fatal(got, err)
+	}
+	versions := map[string]bool{}
+	for _, d := range got.Dependencies {
+		versions[d.VersionConstraint] = true
+	}
+	if !versions[">= 5.0"] || !versions["< 6.0"] {
+		t.Fatal(got)
+	}
+}

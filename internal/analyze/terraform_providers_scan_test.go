@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -183,5 +184,44 @@ func TestScanTerraformHelmRelease(t *testing.T) {
 	d := dependencyByName(t, s.Dependencies, "nginx")
 	if d.Raw != "nginx@v1.2.3" || d.VersionConstraint != "v1.2.3" || d.SourceGroup != "helm_release.web.chart" || d.Attributes["source_url"] != "https://charts.example.org/stable" || d.Scope != ScopeRuntime || d.Relationship != RelationshipDirect || d.PackageType != "generic" {
 		t.Fatal(d)
+	}
+}
+
+func TestTerraformLegacyProviderWithModernSource(t *testing.T) {
+	for _, split := range []bool{false, true} {
+		t.Run(fmt.Sprint(split), func(t *testing.T) {
+			root := t.TempDir()
+			modern := `terraform {
+  required_providers {
+    vcs = { source = "integrations/github", version = ">= 5.0" }
+  }
+}
+`
+			legacy := `provider "vcs" { version = "< 7.0" }
+resource "vcs_project" "example" {}
+`
+			if split {
+				mustWriteFile(t, filepath.Join(root, "versions.tf"), modern)
+			} else {
+				legacy = modern + legacy
+			}
+			mustWriteFile(t, filepath.Join(root, "main.tf"), legacy)
+			got, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			versions := map[string]bool{}
+			for _, s := range got.Sources {
+				for _, d := range s.Dependencies {
+					if d.Name != "integrations/github" {
+						t.Fatal(d)
+					}
+					versions[d.VersionConstraint] = true
+				}
+			}
+			if len(versions) != 2 || !versions[">= 5.0"] || !versions["< 7.0"] {
+				t.Fatal(got.Sources)
+			}
+		})
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io"
 	"net/url"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -132,6 +133,16 @@ func gitOpsResource(raw any, group string, kinds ...string) DependencyReference 
 func gitOpsChart(spec map[string]any, group string, rancher bool) DependencyReference {
 	chart, _ := spec["chart"].(string)
 	version, _ := spec["version"].(string)
+	if !rancher {
+		ref := gitOpsResource(spec["sourceRef"], strings.TrimSuffix(group, "chart")+"sourceRef.name", "GitRepository")
+		if ref.Name != "" {
+			if chart == "" || path.IsAbs(chart) || strings.ContainsAny(chart, "{}$:\\ \t\r\n") {
+				return DependencyReference{}
+			}
+			ref.Attributes["source_path"] = chart
+			return ref
+		}
+	}
 	dep := DependencyReference{Raw: chart, Name: chart, SourceGroup: group, OriginKind: OriginRegistry}
 	if rancher && gitOpsURL(chart, "https", "http", "oci") {
 		dep.OriginKind = OriginURL
