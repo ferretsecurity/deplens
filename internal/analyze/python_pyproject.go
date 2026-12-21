@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -64,10 +65,21 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 	if err := toml.Unmarshal(content, &document); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse toml file %q: %w", path, err)
 	}
-	result := p.static.analyze(document, func(dependency *DependencyReference, key string, value any) {
-		parsePoetryDeclaration(dependency, key, value, document)
-	})
+	var dependencies []DependencyReference
 	var incomplete []string
+	for _, query := range p.static.queries {
+		if query.segments[0].key == "dependency-groups" {
+			groupDependencies, messages := pyprojectDependencyGroups(document["dependency-groups"], query)
+			dependencies = append(dependencies, groupDependencies...)
+			incomplete = append(incomplete, messages...)
+			continue
+		}
+		nodes := evalTOMLQuery([]tomlMatchedValue{{value: document}}, query)
+		dependencies = append(dependencies, extractTOMLDependencies(nodes, query, func(dependency *DependencyReference, key string, value any) {
+			parsePoetryDeclaration(dependency, key, value, document)
+		})...)
+	}
+	result := sourceAnalyzerResult{Dependencies: dependencies}
 	for _, query := range p.development {
 		for _, node := range evalTOMLQuery([]tomlMatchedValue{{value: document}}, query) {
 			entries, ok := node.value.([]any)
@@ -299,4 +311,93 @@ func parseDevelopmentRequirement(value any) (DependencyReference, error) {
 		return dep, err
 	}
 	return DependencyReference{PackageType: "pypi", Raw: raw, Name: parsed.name, OriginKind: parsed.originKind, Attributes: parsed.attributes, Relationship: RelationshipDirect}, nil
+}
+
+const maxPythonGroupExpansionSteps = 10000
+
+var pythonGroupNameSeparators = regexp.MustCompile(`[-_.]+`)
+
+// Expand each group's includes in place, retaining the group that declared each
+// requirement as provenance. Only comparison names are normalized.
+func pyprojectDependencyGroups(value any, query tomlQuery) ([]DependencyReference, []string) {
+	if value == nil {
+		return nil, nil
+	}
+	groups, ok := value.(map[string]any)
+	if !ok {
+		return nil, []string{"dependency-groups must be a table"}
+	}
+	names := slices.Sorted(maps.Keys(groups))
+	var incomplete []string
+	normalized := make(map[string][]string)
+	for _, name := range names {
+		key := pythonGroupNameSeparators.ReplaceAllString(strings.ToLower(name), "-")
+		if len(normalized[key]) > 0 {
+			incomplete = append(incomplete, fmt.Sprintf("dependency-groups has duplicate normalized name %q", key))
+		}
+		normalized[key] = append(normalized[key], name)
+	}
+	var dependencies []DependencyReference
+	active := make(map[string]bool)
+	// Only charge included groups. A large expansion must never hide direct requirements.
+	steps := 0
+	takeStep := func() bool {
+		steps++
+		if steps == maxPythonGroupExpansionSteps+1 {
+			incomplete = append(incomplete, fmt.Sprintf("dependency-groups expansion limit of %d steps exceeded", maxPythonGroupExpansionSteps))
+		}
+		return steps <= maxPythonGroupExpansionSteps
+	}
+	var expand func(string, string)
+	expand = func(name, target string) {
+		if len(active) > 0 && !takeStep() {
+			return
+		}
+		if active[name] {
+			incomplete = append(incomplete, fmt.Sprintf("dependency-groups.%s includes a cycle through %q", target, name))
+			return
+		}
+		entries, ok := groups[name].([]any)
+		if !ok {
+			incomplete = append(incomplete, "dependency-groups."+name+" must be an array of requirements")
+			return
+		}
+		active[name] = true
+		defer delete(active, name)
+		for index, value := range entries {
+			if name != target && !takeStep() {
+				return
+			}
+			if _, ok := value.(string); ok {
+				deps := extractTOMLDependencies([]tomlMatchedValue{{value: value, sourceGroup: "dependency-groups." + target}}, query, nil)
+				for _, dep := range deps {
+					if name != target {
+						if dep.Attributes == nil {
+							dep.Attributes = make(map[string]string)
+						}
+						dep.Attributes["included_from"] = name
+					}
+					dependencies = append(dependencies, dep)
+				}
+				continue
+			}
+			include, ok := value.(map[string]any)
+			includedName, isString := include["include-group"].(string)
+			if !ok || len(include) != 1 || !isString {
+				incomplete = append(incomplete, fmt.Sprintf("dependency-groups.%s[%d] must be a requirement or include-group table", name, index))
+				continue
+			}
+			key := pythonGroupNameSeparators.ReplaceAllString(strings.ToLower(includedName), "-")
+			matches := normalized[key]
+			if len(matches) != 1 {
+				incomplete = append(incomplete, fmt.Sprintf("dependency-groups.%s includes missing or ambiguous group %q", name, includedName))
+				continue
+			}
+			expand(matches[0], target)
+		}
+	}
+	for _, name := range names {
+		expand(name, name)
+	}
+	return dependencies, incomplete
 }

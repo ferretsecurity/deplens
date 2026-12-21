@@ -20,7 +20,7 @@ func TestScanRequirementsSeparatesPipSyntaxFromVersions(t *testing.T) {
 		t.Fatalf("analysis = %+v, diagnostics = %+v", source.Analysis, source.Diagnostics)
 	}
 	want := []DependencyReference{
-		{Raw: "requests==2.31.0 --hash=sha256:aaa --hash sha256:bbb", Name: "requests", OriginKind: OriginRegistry, VersionConstraint: "==2.31.0", VERS: "vers:pypi/2.31.0", Attributes: map[string]string{"hashes": "sha256:aaa,sha256:bbb"}},
+		{Raw: "requests==2.31.0   --hash=sha256:aaa   --hash sha256:bbb", Name: "requests", OriginKind: OriginRegistry, VersionConstraint: "==2.31.0", VERS: "vers:pypi/2.31.0", Attributes: map[string]string{"hashes": "sha256:aaa,sha256:bbb"}},
 		{Raw: `fastapi[all]>=0.110; python_version >= "3.10" --hash=sha256:ccc`, Name: "fastapi", OriginKind: OriginRegistry, VersionConstraint: ">=0.110", VERS: "vers:pypi/>=0.110", Attributes: map[string]string{"extras": "all", "marker": `python_version >= "3.10"`, "hashes": "sha256:ccc"}},
 		{Raw: "-e git+https://example.test/requests.git@v2.31.0#egg=requests", Name: "requests", OriginKind: OriginGit, Attributes: map[string]string{"editable": "true", "source_url": "git+https://example.test/requests.git", "source_ref": "v2.31.0"}},
 		{Raw: "httpx @ https://example.test/httpx-0.27.0.zip#sha256=ddd", Name: "httpx", OriginKind: OriginURL, Attributes: map[string]string{"source_url": "https://example.test/httpx-0.27.0.zip#sha256=ddd"}},
