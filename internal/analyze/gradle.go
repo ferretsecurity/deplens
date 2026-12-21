@@ -519,7 +519,7 @@ func setGradleConfiguration(dep *DependencyReference, configuration string, cont
 func normalizeGradleMavenConstraint(value string) string {
 	value = strings.TrimSpace(value)
 	if value == "" || strings.HasPrefix(value, "[") || strings.HasPrefix(value, "(") ||
-		strings.ContainsAny(value, "+*") {
+		isDynamicJVMVersionSelector(value) || strings.Contains(value, "*") {
 		return value
 	}
 	return "[" + value + "]"

@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"cmp"
 	"regexp"
 	"strings"
 )
@@ -9,7 +10,7 @@ type scalaSBTBuildMatcherConfig struct{}
 
 type scalaSBTBuildParser struct{}
 
-var scalaSBTDependencyDeclaration = regexp.MustCompile(`"([^"\r\n]+)"\s*(%%%|%%|%)\s*"([^"\r\n]+)"\s*%\s*"([^"\r\n]+)"(?:\s*%\s*"([^"\r\n]+)")?`)
+var scalaSBTDependencyDeclaration = regexp.MustCompile(`"([^"\r\n]+)"\s*(%%%|%%|%)\s*"([^"\r\n]+)"\s*%\s*"([^"\r\n]+)"(?:\s*%\s*(?:"([^"\r\n]+)"|(Test)\b))?`)
 
 func newScalaSBTBuildParser(scalaSBTBuildMatcherConfig) (sourceAnalyzer, error) {
 	return scalaSBTBuildParser{}, nil
@@ -24,7 +25,8 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	dependencies := make([]DependencyReference, 0)
 	seen := make(map[string]struct{})
 	for _, match := range scalaSBTDependencyDeclaration.FindAllStringSubmatch(cleaned, -1) {
-		dependency := scalaSBTDependency(match[1], match[2], match[3], match[4], match[5])
+		configuration := cmp.Or(match[5], match[6])
+		dependency := scalaSBTDependency(match[1], match[2], match[3], match[4], configuration)
 		key := dependency.Raw + "\x00" + string(dependency.Scope)
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 	}
