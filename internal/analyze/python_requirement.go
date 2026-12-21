@@ -6,7 +6,10 @@ import (
 	"strings"
 )
 
-var pythonRequirementPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*(?:\[[A-Za-z0-9._-]+(?:\s*,\s*[A-Za-z0-9._-]+)*\])?(?:\s*(?:===|==|!=|~=|<=|>=|<|>)\s*[^,;\s]+(?:\s*,\s*(?:===|==|!=|~=|<=|>=|<|>)\s*[^,;\s]+)*)?(?:\s*;\s*[^\r\n]+)?$`)
+const pythonRequirementClause = `(?:===|==|!=|~=|<=|>=|<|>)\s*[^,;\s()]+`
+const pythonRequirementVersions = pythonRequirementClause + `(?:\s*,\s*` + pythonRequirementClause + `)*\s*,?`
+
+var pythonRequirementPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*(?:\s*\[\s*[A-Za-z0-9._-]+(?:\s*,\s*[A-Za-z0-9._-]+)*\s*\])?(?:\s*(?:` + pythonRequirementVersions + `|\(\s*` + pythonRequirementVersions + `\s*\)))?\s*(?:;\s*[^\r\n]+)?$`)
 
 func parsePythonRequirement(raw string) (DependencyReference, error) {
 	spec := strings.TrimSpace(raw)
@@ -14,6 +17,11 @@ func parsePythonRequirement(raw string) (DependencyReference, error) {
 		return DependencyReference{}, fmt.Errorf("unsupported or malformed Python requirement")
 	}
 	parsed := parsePEP508Dep(spec)
+	constraint := strings.TrimSpace(parsed.versionConstraint)
+	if strings.HasPrefix(constraint, "(") {
+		constraint = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(constraint, "("), ")"))
+	}
+	parsed.versionConstraint = strings.TrimSpace(strings.TrimSuffix(constraint, ","))
 	if parsed.name == "" {
 		return DependencyReference{}, fmt.Errorf("unsupported or malformed Python requirement")
 	}

@@ -66,6 +66,7 @@ The Cargo check counts `dev_dependencies` and `build_dependencies` unless the pa
 For that edition, deplens warns about these spellings and reads the tables with hyphens.
 
 A member of an npm, pnpm, Yarn, uv, or Cargo workspace uses the lockfile at the workspace root.
+Cargo also includes path dependencies inside the workspace unless the workspace excludes them.
 A project in a subfolder of another project needs its own lockfile, unless it is a workspace member.
 
 The CODEOWNERS check reads `.github/CODEOWNERS`, `.gitlab/CODEOWNERS`, `CODEOWNERS`, or `docs/CODEOWNERS`, and detects whether the repository uses GitHub or GitLab rules.

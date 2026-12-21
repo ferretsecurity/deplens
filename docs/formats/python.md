@@ -84,6 +84,7 @@ It reads development requirements from these arrays and keeps each array path in
 - `tool.hatch.envs.<name>.dependencies` and `extra-dependencies`
 
 When deplens checks for a missing `uv.lock`, it counts `tool.uv.dev-dependencies` only if it can read at least one requirement.
+For example, `requests (>=2.0)`, `requests [security]>=2.0`, and `requests>=2.0,` each count as a requirement.
 See the [development groups example](../../testdata/python-tool-groups/pyproject.toml).
 
 ### Dynamic dependencies

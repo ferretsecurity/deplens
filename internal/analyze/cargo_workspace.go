@@ -3,6 +3,7 @@ package analyze
 import (
 	"fmt"
 	"path"
+
 	"strings"
 )
 
@@ -13,6 +14,9 @@ type cargoManifest struct {
 	hasDeps                     bool
 	application                 bool
 	virtualWorkspaceWithMembers bool
+	pathDependencies            []string
+	inheritedDependencies       []string
+	workspacePaths              map[string]string
 }
 
 func readCargoProjects(sources []DependencySourceResult, discovered map[string]struct{}) (map[string]cargoManifest, []policyParseError) {
@@ -39,9 +43,35 @@ func readCargoProjects(sources []DependencySourceResult, discovered map[string]s
 			workspaces[project.root] = membership
 		}
 	}
+	var members []cargoManifest
 	for manifestPath, project := range projects {
 		project.ownerRoot = lockfileTOMLOwner(project.root, workspaces)
 		projects[manifestPath] = project
+		if workspaces[project.ownerRoot].workspace != nil {
+			members = append(members, project)
+		}
+	}
+	// Only follow path dependencies reachable from a workspace member.
+	for len(members) > 0 {
+		member := members[0]
+		members = members[1:]
+		owner := member.ownerRoot
+		paths := member.pathDependencies
+		for _, name := range member.inheritedDependencies {
+			if dep := projects[joinRoot(owner, "Cargo.toml")].workspacePaths[name]; dep != "" && !path.IsAbs(dep) {
+				paths = append(paths, path.Join(owner, dep))
+			}
+		}
+		for _, root := range paths {
+			manifestPath := joinRoot(root, "Cargo.toml")
+			dep, ok := projects[manifestPath]
+			if !ok || dep.ownerRoot == owner || tomlWorkspaceOwner(root, workspaces, true) != owner {
+				continue
+			}
+			dep.ownerRoot = owner
+			projects[manifestPath] = dep
+			members = append(members, dep)
+		}
 	}
 	return projects, parseErrors
 }
@@ -55,6 +85,23 @@ func readCargoProject(source DependencySourceResult, discovered map[string]struc
 	document := manifest.root
 	root := repositoryParent(source.Path)
 	project := cargoManifest{root: root, detector: source.Detector, hasDeps: manifest.hasDependencies()}
+	project.workspacePaths = make(map[string]string)
+	for _, group := range manifest.groups {
+		for name, value := range group.values {
+			table, _ := value.(map[string]any)
+			dependencyPath, _ := table["path"].(string)
+			if group.name == "workspace.dependencies" {
+				project.workspacePaths[name] = dependencyPath
+				continue
+			}
+			if dependencyPath != "" && !path.IsAbs(dependencyPath) {
+				project.pathDependencies = append(project.pathDependencies, path.Join(root, dependencyPath))
+			}
+			if inherited, _ := table["workspace"].(bool); inherited {
+				project.inheritedDependencies = append(project.inheritedDependencies, name)
+			}
+		}
+	}
 	project.application = nonEmptyValue(document["bin"])
 	packageTable, hasPackage := document["package"].(map[string]any)
 	if hasPackage {
