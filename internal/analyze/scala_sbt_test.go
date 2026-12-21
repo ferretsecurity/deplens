@@ -66,3 +66,33 @@ func TestScalaSBTBuildWithoutDependenciesIsAbsent(t *testing.T) {
 		t.Fatalf("source = %+v", source)
 	}
 }
+
+func TestScalaSBTConfigurations(t *testing.T) {
+	for _, tc := range []struct {
+		configuration string
+		scope         DependencyScope
+	}{
+		{"Test", ScopeTest}, {`"test"`, ScopeTest}, {"Compile", ScopeRuntime}, {"Runtime", ScopeRuntime}, {"", ScopeRuntime}, {"TestCustom", ScopeRuntime},
+	} {
+		t.Run(tc.configuration, func(t *testing.T) {
+			root := t.TempDir()
+			content := `libraryDependencies += "org.apache.derby" % "derby" % "10.4.1.3"`
+			if tc.configuration != "" {
+				content += " % " + tc.configuration
+			}
+			mustWriteFile(t, filepath.Join(root, "build.sbt"), content)
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := sourceForPath(t, result, "build.sbt")
+			if len(source.Dependencies) != 1 {
+				t.Fatalf("source = %+v", source)
+			}
+			dependency := source.Dependencies[0]
+			if dependency.Scope != tc.scope || dependency.VersionConstraint != "[10.4.1.3]" || dependency.VERS != "vers:maven/10.4.1.3" {
+				t.Fatalf("dependency = %+v, want scope %q", dependency, tc.scope)
+			}
+		})
+	}
+}
