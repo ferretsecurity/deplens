@@ -167,6 +167,10 @@ func isMixProject(tokens []elixirMixToken) bool {
 func mixDependencyLists(tokens []elixirMixToken) [][]elixirMixToken {
 	lists := make([][]elixirMixToken, 0)
 	for index := 0; index+2 < len(tokens); index++ {
+		if tokens[index].kind == elixirMixIdentifier && tokens[index].value == "def" &&
+			tokens[index+1].kind == elixirMixIdentifier && tokens[index+1].value == "project" {
+			lists = append(lists, mixInlineProjectDependencyLists(tokens[index+2:])...)
+		}
 		if !isMixDepsDefinition(tokens, index) {
 			continue
 		}
@@ -190,12 +194,46 @@ func isMixDepsDefinition(tokens []elixirMixToken, index int) bool {
 	if tokens[index].kind != elixirMixIdentifier || (tokens[index].value != "def" && tokens[index].value != "defp") {
 		return false
 	}
-	for next := index + 1; next < len(tokens) && tokens[next].kind != elixirMixNewline; next++ {
-		if tokens[next].kind == elixirMixIdentifier && tokens[next].value == "deps" {
-			return true
+	return index+1 < len(tokens) && tokens[index+1].kind == elixirMixIdentifier && tokens[index+1].value == "deps"
+}
+
+// Read only a literal keyword list returned directly by project/0.
+func mixInlineProjectDependencyLists(tokens []elixirMixToken) [][]elixirMixToken {
+	clean := make([]elixirMixToken, 0, len(tokens))
+	for _, token := range tokens {
+		if token.kind != elixirMixNewline {
+			clean = append(clean, token)
 		}
 	}
-	return false
+	if len(clean) >= 2 && clean[0].kind == elixirMixOpenParen && clean[1].kind == elixirMixCloseParen {
+		clean = clean[2:]
+	}
+	if len(clean) > 0 && clean[0].kind == elixirMixComma {
+		clean = clean[1:]
+	}
+	if len(clean) == 0 || clean[0].kind != elixirMixIdentifier || clean[0].value != "do" {
+		return nil
+	}
+	clean = clean[1:]
+	if len(clean) > 0 && clean[0].kind == elixirMixColon {
+		clean = clean[1:]
+	}
+	if len(clean) == 0 || clean[0].kind != elixirMixOpenList {
+		return nil
+	}
+	end, ok := elixirMixDelimitedEnd(clean, 0, elixirMixOpenList, elixirMixCloseList)
+	if !ok {
+		return nil
+	}
+	for _, entry := range mixTupleParts(clean[1:end]) {
+		if len(entry) < 3 || entry[0].kind != elixirMixIdentifier || entry[0].value != "deps" || entry[1].kind != elixirMixColon || entry[2].kind != elixirMixOpenList {
+			continue
+		}
+		if end, ok := elixirMixDelimitedEnd(entry, 2, elixirMixOpenList, elixirMixCloseList); ok && end == len(entry)-1 {
+			return [][]elixirMixToken{entry[3:end]}
+		}
+	}
+	return nil
 }
 
 func elixirMixDelimitedEnd(tokens []elixirMixToken, start int, open, close elixirMixTokenKind) (int, bool) {

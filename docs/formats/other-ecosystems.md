@@ -140,7 +140,8 @@ Any other coordinate gives a `dependency-extraction-incomplete` warning.
 | `mix.exs` | `elixir-mix` | Each entry in `deps`, with its version constraint. |
 | `mix.lock` | `elixir-mix-lock` | Each Hex and Git entry, with its locked version. See [mix.lock](#mixlock). |
 
-In `mix.exs`, a literal `git:` option sets `attributes.source_url`.
+In `mix.exs`, deplens reads a literal dependency list in the `deps:` entry of `project/0` or in a `deps` function.
+A literal `git:` option sets `attributes.source_url`.
 A literal `path:` option sets `attributes.path`.
 deplens also reads a Git branch, tag, or ref from the same tuple.
 
