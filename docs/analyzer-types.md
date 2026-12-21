@@ -289,7 +289,7 @@ The analyzer splits a one-line value at `;`, and a multi-line value at each line
 It parses each entry as a Python requirement. In a one-line value, it skips entries that are not valid requirements.
 It also skips entries that start with `file:` or `%(`.
 
-If no query matches, the analyzer does not recognize the file. With `generate: python-requirements`, presence is `absent` instead.
+If no query matches, the analyzer does not recognize the file. With `generate: [python-requirements]`, presence is `absent` instead.
 If the matched keys have no entries, presence is `absent`.
 
 Rule:

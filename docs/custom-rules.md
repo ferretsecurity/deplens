@@ -213,7 +213,7 @@ A rule file is one YAML document with a `rules` list of detectors, a `checks` li
 | `path-glob` | At least one selector | A pattern that deplens matches against the path relative to the scan root, for example `other/*.manifest`. |
 | `analyzer` | No | A mapping with a `type` key and the keys that this type accepts. See [Analyzer types](analyzer-types.md). Without it, deplens does not read the file and reports it as `identified only`. |
 | `package-type` | No | The `package_type` value for each dependency reference that the analyzer returns without one. deplens logs a warning for an unknown value and keeps it. |
-| `generate` | No | `python-requirements` or `maven-pom`. A `yaml` analyzer with `groups` reads each entry as a Python requirement, so it supports only `python-requirements`. See [Generate dependency sources](generation.md). |
+| `generate` | No | List of output formats. Use `[python-requirements, maven-pom]` for both formats or `[python-requirements]` for Python alone. A `yaml` analyzer with `groups` reads each entry as a Python requirement, so it supports only `python-requirements`. See [Generate dependency sources](generation.md). |
 
 When a detector has both selectors, a file must match both.
 

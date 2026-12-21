@@ -195,11 +195,12 @@ Generated 2 Maven POM files:
 ```
 
 Git, wheel, URL, path, custom repository, variable, requirements file, JAR, and malformed entries prevent generation for the bundle.
+If deplens recognizes a bundle but cannot parse its YAML, generation fails for either format.
 A library that stops one format does not stop the other. For example, a malformed Maven coordinate stops `maven-pom` but not `python-requirements`.
 
 ## Generate from your own file
 
-To generate from a YAML file that no built-in detector reads, write a [custom rule](custom-rules.md) with `generate: python-requirements` and a `yaml` analyzer with `groups`.
+To generate from a YAML file that no built-in detector reads, write a [custom rule](custom-rules.md) with `generate: [python-requirements]` and a `yaml` analyzer with `groups`.
 
 For example, a `workflow.yaml` has a `workflows` list. Each workflow has a `name` and a list of Python requirements under `configuration.python.dependencies`.
 To write one requirements file per workflow:
@@ -213,7 +214,7 @@ To write one requirements file per workflow:
        form: automation-definition
        roles: [declaration, constraint]
        filename-regex: '^workflow\.yaml$'
-       generate: python-requirements
+       generate: [python-requirements]
        analyzer:
          type: yaml
          groups:

@@ -5493,3 +5493,19 @@ func mustWriteFile(t *testing.T, path string, content string) {
 		t.Fatalf("write failed: %v", err)
 	}
 }
+
+func TestLoadRulesRejectsInvalidGenerationFormats(t *testing.T) {
+	const rule = `rules:
+  - id: example
+    filename-regex: '^example\.yaml$'
+    form: manifest
+    roles: [declaration]
+    analyzer:
+      type: databricks-bundle
+    generate: `
+	for _, value := range []string{"python-requirements", "[python-requirements, unknown]", "[maven-pom, maven-pom]"} {
+		if _, err := loadRules("test.yaml", []byte(rule+value)); err == nil {
+			t.Errorf("accepted generate: %s", value)
+		}
+	}
+}

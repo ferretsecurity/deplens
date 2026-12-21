@@ -54,7 +54,7 @@ type detector struct {
 	FilenameRegexp *regexp.Regexp
 	PathGlob       string
 	Analyzer       sourceAnalyzer
-	Generate       GenerationFormat
+	Generate       []GenerationFormat
 }
 
 type Ruleset struct {
@@ -116,14 +116,14 @@ func (c *evaluatorConfig) UnmarshalYAML(node *yaml.Node) error {
 }
 
 type ruleConfig struct {
-	ID            string          `yaml:"id"`
-	PackageType   string          `yaml:"package-type"`
-	Form          string          `yaml:"form"`
-	Roles         []string        `yaml:"roles"`
-	FilenameRegex string          `yaml:"filename-regex"`
-	PathGlob      string          `yaml:"path-glob"`
-	Analyzer      *analyzerConfig `yaml:"analyzer"`
-	Generate      string          `yaml:"generate"`
+	ID            string             `yaml:"id"`
+	PackageType   string             `yaml:"package-type"`
+	Form          string             `yaml:"form"`
+	Roles         []string           `yaml:"roles"`
+	FilenameRegex string             `yaml:"filename-regex"`
+	PathGlob      string             `yaml:"path-glob"`
+	Analyzer      *analyzerConfig    `yaml:"analyzer"`
+	Generate      []GenerationFormat `yaml:"generate"`
 }
 
 func (c *ruleConfig) UnmarshalYAML(node *yaml.Node) error {
@@ -350,8 +350,13 @@ func loadRulesDocument(source string, data []byte, extension bool) (Ruleset, err
 		if err != nil {
 			return Ruleset{}, fmt.Errorf("%s: %s.roles: %w", source, fieldPath, err)
 		}
-		if rawRule.Generate != "" && GenerationFormat(rawRule.Generate) != GenerationPythonRequirements && GenerationFormat(rawRule.Generate) != GenerationMavenPOM {
-			return Ruleset{}, fmt.Errorf("%s: %s.generate: invalid value %q", source, fieldPath, rawRule.Generate)
+		for index, format := range rawRule.Generate {
+			if format != GenerationPythonRequirements && format != GenerationMavenPOM {
+				return Ruleset{}, fmt.Errorf("%s: %s.generate[%d]: invalid value %q", source, fieldPath, index, format)
+			}
+			if slices.Contains(rawRule.Generate[:index], format) {
+				return Ruleset{}, fmt.Errorf("%s: %s.generate[%d]: duplicate value %q", source, fieldPath, index, format)
+			}
 		}
 
 		var compiled *regexp.Regexp
@@ -379,7 +384,7 @@ func loadRulesDocument(source string, data []byte, extension bool) (Ruleset, err
 			FilenameRegexp: compiled,
 			PathGlob:       rawRule.PathGlob,
 			Analyzer:       analyzer,
-			Generate:       GenerationFormat(rawRule.Generate),
+			Generate:       slices.Clone(rawRule.Generate),
 		})
 	}
 
@@ -472,7 +477,7 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 		if !d.matches(name, relPath) {
 			continue
 		}
-		base := DependencySourceResult{Detector: d.ID, Path: relPath, Form: d.Form, Roles: append([]SourceRole(nil), d.Roles...), Generate: d.Generate}
+		base := DependencySourceResult{Detector: d.ID, Path: relPath, Form: d.Form, Roles: append([]SourceRole(nil), d.Roles...), Generate: slices.Clone(d.Generate)}
 		if d.Analyzer == nil {
 			base.Analysis = identifiedAnalysis()
 			if needsPolicyContent(d.ID) && filePath != "" {
