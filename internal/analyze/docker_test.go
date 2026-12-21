@@ -101,7 +101,7 @@ COPY --from=builder /out/app /app
 	if err != nil {
 		t.Fatalf("Analyze: %v", err)
 	}
-	if len(result.Dependencies) != 1 || result.Dependencies[0].Name != "golang" || result.Dependencies[0].Scope != ScopeBuild {
+	if len(result.Dependencies) != 1 || result.Dependencies[0].Name != "golang" || result.Dependencies[0].Scope != ScopeRuntime {
 		t.Fatalf("unexpected dependencies: %+v", result.Dependencies)
 	}
 }
@@ -473,6 +473,36 @@ func TestDockerfileARGScopeForFROM(t *testing.T) {
 				}
 				if !found {
 					t.Fatalf("runtime version %q missing: %+v", tc.version, result)
+				}
+			}
+		})
+	}
+}
+
+func TestDockerfileInheritedRuntimeScope(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+		want    map[string]DependencyScope
+	}{
+		{"transitive ancestry", "FROM alpine:3.20 AS base\nFROM base AS middle\nFROM busybox:1 AS unrelated\nFROM middle AS final\n", map[string]DependencyScope{"alpine": ScopeRuntime, "busybox": ScopeBuild}},
+		{"case insensitive stage", "FROM alpine:3.20 AS Base\nFROM BASE AS final\n", map[string]DependencyScope{"alpine": ScopeRuntime}},
+		{"scratch ancestry", "FROM alpine:3.20 AS build\nFROM scratch AS empty\nFROM empty AS final\nCOPY --from=build /out /out\n", map[string]DependencyScope{"alpine": ScopeBuild}},
+		{"independent final image", "FROM alpine:3.20 AS base\nFROM base AS builder\nFROM busybox:1\n", map[string]DependencyScope{"alpine": ScopeBuild, "busybox": ScopeRuntime}},
+		{"unresolved ancestry", "FROM alpine:3.20 AS build\nFROM ${UNKNOWN} AS unknown\nFROM unknown AS final\n", map[string]DependencyScope{"alpine": ScopeBuild}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := (dockerfileParser{}).Analyze("Dockerfile", []byte(tc.content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Dependencies) != len(tc.want) {
+				t.Fatalf("dependencies = %+v", result.Dependencies)
+			}
+			for _, dep := range result.Dependencies {
+				if scope, ok := tc.want[dep.Name]; !ok || dep.Scope != scope {
+					t.Fatalf("dependency = %+v, want scopes %v", dep, tc.want)
 				}
 			}
 		})
