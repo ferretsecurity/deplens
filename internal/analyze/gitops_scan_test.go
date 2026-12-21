@@ -48,3 +48,31 @@ func TestGitOpsScan(t *testing.T) {
 		t.Fatal(want)
 	}
 }
+
+func TestGitOpsGitChartScan(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "release.yaml"), `apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: podinfo
+spec:
+  chart:
+    spec:
+      chart: ./charts/podinfo
+      sourceRef:
+        kind: GitRepository
+        name: podinfo
+`)
+	got, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, got, "release.yaml")
+	if s.Detector != "gitops-sources" || s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 1 {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "podinfo" || d.PackageType != "generic" || d.OriginKind != OriginWorkspace || d.Attributes["source_path"] != "./charts/podinfo" {
+		t.Fatal(d)
+	}
+}
