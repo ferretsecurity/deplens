@@ -999,7 +999,7 @@ rules:
     form: lockfile
     roles: [resolution, integrity]
     package-type: julia
-    filename-regex: '^Manifest\.toml$'
+    filename-regex: '^Manifest(-v[0-9]+\.[0-9]+)?\.toml$'
     analyzer:
       type: julia-manifest
   - id: perl-cpanfile
@@ -1222,7 +1222,7 @@ rules:
   - id: unity-packages-manifest
     form: manifest
     roles: [declaration, constraint]
-    path-glob: 'Packages/manifest.json'
+    path-glob: '**/Packages/manifest.json'
     analyzer:
       type: json
       exists-any:
@@ -1230,7 +1230,7 @@ rules:
   - id: unity-packages-lock
     form: lockfile
     roles: [resolution, integrity]
-    path-glob: 'Packages/packages-lock.json'
+    path-glob: '**/Packages/packages-lock.json'
   - id: home-assistant
     package-type: pypi
     form: manifest
