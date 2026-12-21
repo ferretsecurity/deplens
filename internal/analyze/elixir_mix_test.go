@@ -101,3 +101,39 @@ func TestElixirMixSourceOptions(t *testing.T) {
 		})
 	}
 }
+
+func TestElixirMixInlineProjectDependencies(t *testing.T) {
+	for _, body := range []string{
+		`def project do
+[app: :app, deps: [{:plug, "~> 1.0"}, {:ex_doc, "~> 0.34", only: :dev}], aliases: [deps: [{:ignored, "1"}]]]
+end`,
+		`def project(), do: [app: :app, deps: [{:plug, "~> 1.0"}, {:ex_doc, "~> 0.34", only: :dev}]]`,
+	} {
+		result, err := (elixirMixParser{}).Analyze("mix.exs", []byte("use Mix.Project\n"+body+"\ndef other do\n[deps: [{:unrelated, \"1\"}]]\nend"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []DependencyReference{
+			{Raw: "ex_doc@~> 0.34", Name: "ex_doc", VersionConstraint: "~> 0.34", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeDevelopment},
+			{Raw: "plug@~> 1.0", Name: "plug", VersionConstraint: "~> 1.0", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+		}
+		if !equalDependencies(result.Dependencies, want) {
+			t.Fatalf("dependencies = %#v, want %#v", result.Dependencies, want)
+		}
+	}
+}
+
+func TestElixirMixDoesNotReadOtherDepsKeywords(t *testing.T) {
+	result, err := (elixirMixParser{}).Analyze("mix.exs", []byte(`use Mix.Project
+ def project do
+ [aliases: [deps: [{:ignored, "1"}]]]
+ end
+ def other, do: [deps: [{:unrelated, "1"}]]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Dependencies) != 0 {
+		t.Fatalf("dependencies = %#v", result.Dependencies)
+	}
+}
