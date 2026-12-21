@@ -31,3 +31,26 @@ func TestFVMFields(t *testing.T) {
 		t.Fatal("expected invalid JSON error")
 	}
 }
+
+func TestFVMCustomRepository(t *testing.T) {
+	for _, tc := range []struct {
+		url, name string
+		typ       PackageType
+	}{
+		{"https://github.com/acme/custom-flutter.git", "acme/custom-flutter", "github"},
+		{"https://git.example.org/acme/flutter.git", "flutter", "generic"},
+		{"", "flutter/flutter", "github"},
+	} {
+		got, err := (fvmParser{}).Analyze(".fvmrc", []byte(`{"flutter":"master","flutterUrl":"`+tc.url+`"}`))
+		if err != nil || len(got.Dependencies) != 1 {
+			t.Fatalf("%+v: %v", got, err)
+		}
+		d := got.Dependencies[0]
+		if d.Name != tc.name || d.PackageType != tc.typ || d.VersionConstraint != "master" {
+			t.Fatalf("%+v", d)
+		}
+		if tc.url != "" && (d.Attributes["source_url"] != tc.url || d.OriginKind != OriginGit) {
+			t.Fatalf("%+v", d)
+		}
+	}
+}

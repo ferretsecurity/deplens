@@ -3,8 +3,10 @@ package analyze
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"regexp"
+	"strings"
 )
 
 type fvmParser struct{}
@@ -37,6 +39,17 @@ func (fvmParser) Analyze(path string, content []byte) (sourceAnalyzerResult, err
 	dep := DependencyReference{
 		Name: "flutter/flutter", PackageType: "github", Raw: value, VersionConstraint: value,
 		SourceGroup: key, Scope: ScopeBuild, Relationship: RelationshipDirect,
+	}
+	if sourceURL, ok := config["flutterUrl"].(string); ok && sourceURL != "" {
+		dep.Name, dep.PackageType = "flutter", "generic"
+		dep.OriginKind = OriginGit
+		dep.Attributes = map[string]string{"source_url": sourceURL}
+		if repository, err := url.Parse(sourceURL); err == nil && strings.EqualFold(repository.Host, "github.com") {
+			name := strings.TrimSuffix(strings.Trim(repository.Path, "/"), ".git")
+			if strings.Count(name, "/") == 1 {
+				dep.Name, dep.PackageType = name, "github"
+			}
+		}
 	}
 	return semanticAnalyzerResult([]DependencyReference{dep}, nil), nil
 }

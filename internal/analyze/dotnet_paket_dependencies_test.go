@@ -98,3 +98,26 @@ func TestDotnetPaketDependenciesWithoutReferencesIsComplete(t *testing.T) {
 		t.Fatalf("result = %+v", result)
 	}
 }
+
+func TestPaketGitHubColonRef(t *testing.T) {
+	for _, tc := range []struct{ declaration, ref, file string }{
+		{"github forki/FsUnit:master FsUnit.fs", "master", "FsUnit.fs"},
+		{"github forki/FsUnit:feature/topic FsUnit.fs", "feature/topic", "FsUnit.fs"},
+		{"github forki/FsUnit:7623fc13439f", "7623fc13439f", ""},
+		{"github forki/FsUnit FsUnit.fs", "", "FsUnit.fs"},
+	} {
+		t.Run(tc.declaration, func(t *testing.T) {
+			got, err := (dotnetPaketDependenciesParser{}).Analyze("paket.dependencies", []byte(tc.declaration))
+			if err != nil || len(got.Dependencies) != 1 {
+				t.Fatalf("%+v: %v", got, err)
+			}
+			d := got.Dependencies[0]
+			if d.Name != "forki/FsUnit" || d.Attributes["source_url"] != "https://github.com/forki/FsUnit.git" || d.Attributes["source_ref"] != tc.ref || d.Attributes["source_path"] != tc.file {
+				t.Fatalf("%+v", d)
+			}
+			if tc.ref != "" && d.Raw != tc.declaration[len("github "):] {
+				t.Fatalf("raw = %q", d.Raw)
+			}
+		})
+	}
+}

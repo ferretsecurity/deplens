@@ -89,6 +89,7 @@ The extensionless file also accepts a single plain-text selector.
 Selectors include releases such as `1.90` and `1.90.0`, and the channels `stable`, `beta`, and `nightly`.
 A channel can include a date, as in `nightly-2025-02-01`.
 deplens skips local toolchain paths and reports the selector as a build requirement for `rust`.
+
 ### asdf and mise tools
 
 In `.tool-versions`, deplens reports each literal selector as a separate `version_constraint`, including fallbacks in file order.
@@ -99,6 +100,10 @@ In `mise.toml`, `.mise.toml`, and environment files such as `mise.dev.toml`, dep
 It also reads `config.toml` directly inside `mise` or `.mise` directories.
 It skips arrays, templates, `system`, and tables with `path`, `ref`, `url`, `prefix`, or `source`.
 For `"pipx:ruff" = { version = "0.12.1" }`, the name is `ruff`, the package type is `pypi`, and `attributes.backend` is `pipx`.
+
+A string in `[tool_alias]` can name the backend and package.
+For example, if `myruff = "pipx:ruff"`, a version of `myruff` in `[tools]` gives a PyPI dependency on `ruff`.
+The alias stays in `attributes.declared_name`.
 
 Both tools declare direct build dependencies.
 For mise, the `source_group` is `tools`.
@@ -314,6 +319,7 @@ A pinned esy Git resolution stores the manifest filename in `manifest`, the repo
 deplens reports each literal image as a direct Docker dependency with `scope` set to `build`.
 The `source_group` field identifies the image by its YAML path, such as `steps[0].name` in Cloud Build, `clone.git.image` in Woodpecker, or `build.image` in Drone.
 For an image with both a tag and a digest, deplens keeps the tag in `version` and the digest in `attributes.digest`.
+
 ### Ansible and Puppet
 
 Galaxy roles and collections use `roles`, `collections`, or `dependencies` as the `source_group`.
@@ -358,6 +364,8 @@ It keeps the constraint in `version_constraint` and the field name in `source_gr
 | `ProjectSettings/ProjectVersion.txt` | `m_EditorVersion` | `unity-editor` | An editor version such as `2022.3.11f1`. |
 
 A Dart requirement alone counts as a dependency in a pubspec.
+When FVM sets `flutterUrl`, deplens records the Git URL in `attributes.source_url`.
+For a GitHub URL, the owner and repository replace `flutter/flutter` in `name`.
 deplens skips Flutter flavor overrides and leaves channels unresolved.
 For Unity, deplens records `attributes.revision` when `m_EditorVersionWithRevision` repeats the editor version followed by 12 lowercase hexadecimal digits in parentheses.
 
@@ -370,6 +378,7 @@ deplens stores local paths in `attributes.source_path` and Git URLs in `attribut
 For remote packages, `attributes.requirement` identifies the field, such as `exactVersion`, `branch`, or `revision`.
 The value appears in `version_constraint`.
 For paired `minVersion` and `maxVersion` fields, deplens sets `attributes.requirement` to `range` and joins the bounds as in `2.0.0 - 3.0.0`.
+
 ## Dev Containers
 
 In `devcontainer.json` and `.devcontainer.json`, deplens reads the top-level `image` and enabled registry entries in `features`.
@@ -400,6 +409,7 @@ Dynamic and multiline images produce diagnostics.
 
 A local unit such as `cache.build` or `base.image` produces a generic runtime dependency with path origin and `attributes.source_path`.
 deplens does not follow the link or infer an image from it.
+
 ## Babashka tasks
 
 In `bb.edn`, deplens gives top-level `:deps` the `runtime` scope.
@@ -416,6 +426,7 @@ The group and artifact IDs must be literals.
 For a version like `${codec.version}`, deplens uses a unique top-level property with a literal value and keeps the expression in `raw`.
 For example, a value of `2.4.0` gives a `version_constraint` of `[2.4.0]`.
 deplens does not run targets or load external properties.
+
 ## CI tools and Renovate presets
 
 | Input | Dependency fields |

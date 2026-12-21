@@ -117,7 +117,8 @@ func paketGitHubDependency(fields []string, group string) (DependencyReference, 
 	if len(fields) < 2 || !strings.Contains(fields[1], "/") {
 		return DependencyReference{}, false
 	}
-	repository := strings.TrimSuffix(fields[1], ".git")
+	repository, ref, hasRef := strings.Cut(fields[1], ":")
+	repository = strings.TrimSuffix(repository, ".git")
 	sourceURL := "https://github.com/" + repository + ".git"
 	dependency := DependencyReference{
 		PackageType:  "generic",
@@ -133,7 +134,11 @@ func paketGitHubDependency(fields []string, group string) (DependencyReference, 
 		dependency.Raw += "/" + fields[2]
 		dependency.Attributes["source_path"] = fields[2]
 	}
-	if len(fields) >= 4 {
+	if hasRef {
+		dependency.Raw = strings.Join(fields[1:], " ")
+		dependency.Attributes["source_ref"] = ref
+		dependency.Attributes["source_ref_kind"] = "ref"
+	} else if len(fields) >= 4 {
 		dependency.Attributes["source_ref"] = fields[3]
 		dependency.Attributes["source_ref_kind"] = "ref"
 	}
