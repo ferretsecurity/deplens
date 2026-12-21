@@ -96,3 +96,35 @@ func TestScalaSBTConfigurations(t *testing.T) {
 		})
 	}
 }
+
+func TestScalaSBTVersionReferences(t *testing.T) {
+	for _, tc := range []struct{ name, declaration, expression, version string }{
+		{"literal val", `val derbyVersion = "10.4.1.3"`, "derbyVersion", "[10.4.1.3]"},
+		{"lazy val", `lazy val derbyVersion = "10.4.1.3"`, "derbyVersion", "[10.4.1.3]"},
+		{"computed val", `val derbyVersion = "10.4" + ".1.3"`, "derbyVersion", ""},
+		{"unknown", "", "derbyVersion", ""},
+		{"method call", `val derbyVersion = "10.4.1.3"`, "derbyVersion.toString", ""},
+		{"duplicate name", "val derbyVersion = \"10.4.1.3\"\nobject Other {\n val derbyVersion = \"2.0\"\n}", "derbyVersion", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "build.sbt"), tc.declaration+"\nlibraryDependencies += \"org.apache.derby\" % \"derby\" % "+tc.expression+" % Test\n")
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := sourceForPath(t, result, "build.sbt")
+			extraction := ExtractionComplete
+			if tc.version == "" {
+				extraction = ExtractionPartial
+			}
+			if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: extraction}) || len(source.Dependencies) != 1 {
+				t.Fatalf("source = %+v", source)
+			}
+			dep := source.Dependencies[0]
+			if dep.Name != "org.apache.derby:derby" || dep.VersionConstraint != tc.version || dep.Scope != ScopeTest {
+				t.Fatalf("dependency = %+v", dep)
+			}
+		})
+	}
+}

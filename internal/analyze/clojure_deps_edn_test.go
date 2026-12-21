@@ -163,3 +163,41 @@ func TestBabashkaTaskDependencies(t *testing.T) {
 		}
 	}
 }
+
+func TestClojureDepsEDNAliasConstraints(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "deps.edn"), `{:deps {org.clojure/clojure {:mvn/version "1.12.0"}} :aliases {:test {:override-deps {org.clojure/clojure {:mvn/version "1.11.1"}} :default-deps {org.clojure/data.json {:mvn/version "2.5.0"}} :extra-deps {test/runner {:mvn/version "1.0"}}}}}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "deps.edn")
+	if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Dependencies) != 4 {
+		t.Fatalf("source = %+v", source)
+	}
+	for _, dep := range source.Dependencies {
+		want := RelationshipDirect
+		if dep.SourceGroup == "aliases.test.override-deps" || dep.SourceGroup == "aliases.test.default-deps" {
+			want = RelationshipInconclusive
+			if dep.Scope != ScopeTest {
+				t.Fatalf("constraint = %+v", dep)
+			}
+		}
+		if dep.Relationship != want || dep.VersionConstraint == "" {
+			t.Fatalf("dependency = %+v", dep)
+		}
+	}
+}
+
+func TestClojureDepsEDNMalformedAliasConstraint(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "deps.edn"), `{:aliases {:dev {:default-deps [not-a-map]}}}`)
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "deps.edn")
+	if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) == 0 {
+		t.Fatalf("source = %+v", source)
+	}
+}
