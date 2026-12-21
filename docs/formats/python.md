@@ -40,7 +40,9 @@ It skips files with no supported selector.
 ## Requirements files
 
 These rules apply to requirements files, `requirements/*.txt`, `constraints.txt`, and compiled requirements locks.
-Each requirement is one dependency with `package_type: "pypi"`, and `raw` keeps the line as written.
+Each requirement is one dependency with `package_type: "pypi"`.
+When a line ends in a backslash, deplens joins the next line without adding a space.
+The `raw` field keeps the joined text, including any spaces around the line break.
 `origin_kind` says where the package comes from:
 
 | Line | `origin_kind` | `name` and `version_constraint` | Attributes |
@@ -65,6 +67,14 @@ A file can be UTF-8, or UTF-16 with a byte order mark.
 ## pyproject.toml
 
 `python-pyproject` reads `[project] dependencies`, `[project.optional-dependencies]`, `[build-system] requires`, `[dependency-groups]`, and the Poetry tables.
+
+In `[dependency-groups]`, `{include-group = "coverage"}` adds the requirements from `coverage` at that point in the list.
+Each copy has the receiving group in `source_group` and the group that declared it in `attributes.included_from`.
+Repeated includes keep repeated requirements.
+deplens reports missing groups, ambiguous names, and cycles.
+
+To limit repeated work, deplens stops expanding includes after 10,000 visits to included groups and their entries per file.
+It reports a diagnostic and keeps reading direct requirements.
 
 deplens reports `project.requires-python` and `tool.poetry.dependencies.python` as separate runtime constraints on `python`.
 It reads development requirements from these arrays and keeps each array path in `source_group`:

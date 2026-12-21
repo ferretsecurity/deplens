@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"unicode"
 
 	"github.com/git-pkgs/vers"
 	textunicode "golang.org/x/text/encoding/unicode"
@@ -141,20 +140,21 @@ func pyRequirementsLines(content string) iter.Seq[string] {
 	return func(yield func(string) bool) {
 		var current strings.Builder
 		for line := range strings.SplitSeq(content, "\n") {
-			line = strings.TrimRight(strings.TrimSuffix(line, "\r"), " \t")
+			line = strings.TrimSuffix(line, "\r")
 			part, continued := strings.CutSuffix(line, `\`)
-			if current.Len() == 0 {
-				if !continued {
-					if !yield(part) {
-						return
-					}
-					continue
+			if strings.HasPrefix(strings.TrimSpace(line), "#") {
+				part, continued = line, false
+				if current.Len() > 0 {
+					part = ""
 				}
-				current.WriteString(strings.TrimRightFunc(part, unicode.IsSpace))
-			} else if part := strings.TrimSpace(part); part != "" {
-				current.WriteByte(' ')
-				current.WriteString(part)
 			}
+			if current.Len() == 0 && !continued {
+				if !yield(part) {
+					return
+				}
+				continue
+			}
+			current.WriteString(part)
 			if !continued {
 				if !yield(current.String()) {
 					return
