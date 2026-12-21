@@ -105,6 +105,12 @@ func TestPackageJSONHandlesEmptyMalformedAndUnknownSpecifiers(t *testing.T) {
 			analysis: SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionUnsupported},
 		},
 		{
+			name:       "empty registry specifier",
+			content:    `{"dependencies":{"left-pad":""}}`,
+			analysis:   SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
+			dependency: &DependencyReference{Raw: "left-pad@", Name: "left-pad", VersionConstraint: "*", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+		},
+		{
 			name:     "exact registry version",
 			content:  `{"dependencies":{"exact":"1.2.3"}}`,
 			analysis: SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},

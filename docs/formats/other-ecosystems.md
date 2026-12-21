@@ -16,6 +16,10 @@ For the files of other ecosystems, see [Dependency coverage](../dependency-cover
 | `*.gemspec` | `ruby-gemspec` | Each `add_dependency`, `add_runtime_dependency`, and `add_development_dependency`, with its version constraint. |
 | `gemfiles/*.gemfile` | `ruby-appraisal` | The file only, as `identified only`. |
 
+A gem can use a local variable for its version.
+For example, after `version = "~> 3.0"`, the call `gem "rack", version` gives `rack` the constraint `~> 3.0`.
+deplens reads literal string assignments without executing Ruby.
+
 A gem inherits the source of its enclosing `git`, `path`, or `source` block.
 A source on the gem itself takes precedence.
 For example, both `git: "https://github.com/rails/rails.git"` and `:git => "https://github.com/rails/rails.git"` set the Git repository.
@@ -207,6 +211,9 @@ deplens reads `buf.yaml` versions `v1beta1`, `v1`, and `v2`.
 |-------|----------------|---------------|----------------|
 | `deps` | `deps` | `registry` | `direct` |
 | `modules[].path` | `modules` | `workspace` | `inconclusive` |
+
+For a dependency such as `buf.build/bufbuild/protovalidate:v1.1.1`, `name` holds the module path and `version_constraint` holds the label or commit after the colon.
+The full entry stays in `raw`.
 
 The `build.roots` of `v1beta1` are import paths, not dependencies.
 See the [Buf `v1beta1` configuration reference](https://buf.build/docs/configuration/v1beta1/buf-yaml/#roots).

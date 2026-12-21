@@ -63,3 +63,27 @@ func TestBufManifestFixturesExtractDependencyReferences(t *testing.T) {
 		})
 	}
 }
+
+func TestBufManifestModuleReferences(t *testing.T) {
+	for _, tt := range []struct{ raw, name, constraint string }{
+		{"buf.build/googleapis/googleapis:v1beta1.1.0", "buf.build/googleapis/googleapis", "v1beta1.1.0"},
+		{"buf.build/acme/pkg:47b927cbb41c4fdea1292bafadb8976f", "buf.build/acme/pkg", "47b927cbb41c4fdea1292bafadb8976f"},
+		{"registry.example:8080/acme/pkg:v1", "registry.example:8080/acme/pkg", "v1"},
+		{"registry.example:8080/acme/pkg", "registry.example:8080/acme/pkg", ""},
+		{"buf.build/acme/pkg", "buf.build/acme/pkg", ""},
+	} {
+		t.Run(tt.raw, func(t *testing.T) {
+			result, err := (bufManifestParser{}).Analyze("buf.yaml", []byte("version: v2\ndeps:\n  - "+tt.raw+"\n"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Dependencies) != 1 {
+				t.Fatalf("result = %+v", result)
+			}
+			dep := result.Dependencies[0]
+			if dep.Raw != tt.raw || dep.Name != tt.name || dep.VersionConstraint != tt.constraint || dep.OriginKind != OriginRegistry {
+				t.Fatalf("dependency = %+v", dep)
+			}
+		})
+	}
+}
