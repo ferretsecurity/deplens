@@ -83,6 +83,10 @@ type lockfileTOMLWorkspace struct {
 }
 
 func lockfileTOMLOwner(root string, projects map[string]lockfileTOMLProject) string {
+	return tomlWorkspaceOwner(root, projects, false)
+}
+
+func tomlWorkspaceOwner(root string, projects map[string]lockfileTOMLProject, implicit bool) string {
 	for ancestor := root; ; ancestor = repositoryParent(ancestor) {
 		project := projects[ancestor]
 		if project.independent || (ancestor == root && project.workspace != nil) {
@@ -90,7 +94,7 @@ func lockfileTOMLOwner(root string, projects map[string]lockfileTOMLProject) str
 		}
 		if workspace := project.workspace; workspace != nil {
 			relative := workspaceRelativePath(ancestor, root)
-			if !workspaceMatches(relative, workspace.Members) {
+			if !implicit && !workspaceMatches(relative, workspace.Members) {
 				return root
 			}
 			for member := root; member != ancestor; member = repositoryParent(member) {

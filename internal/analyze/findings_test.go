@@ -610,3 +610,40 @@ func TestCargoLockfileEligibilityDoesNotRequireExtractedReferences(t *testing.T)
 		})
 	}
 }
+
+func TestCargoImplicitPathMembersShareWorkspaceLockfile(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "Cargo.toml"), "[package]\nname='root'\nversion='1.0.0'\n[dependencies]\napp={path='app'}\nexcluded={path='excluded'}\nnested={path='nested'}\n[workspace]\nexclude=['excluded']\n[workspace.dependencies]\ninherited={path='inherited'}\nunused={path='unused'}\n")
+	mustWriteFile(t, filepath.Join(root, "Cargo.lock"), "version=3\n")
+	for _, dir := range []string{"app", "helper", "inherited", "excluded", "nested", "unrelated", "unused"} {
+		extra := ""
+		if dir == "app" {
+			extra = "helper={path='../helper'}\ninherited={workspace=true}\n"
+		}
+		if dir == "nested" {
+			extra += "\n[workspace]\n"
+		}
+		mustWriteFile(t, filepath.Join(root, dir, "Cargo.toml"), "[package]\nname='"+dir+"'\nversion='1.0.0'\n[dependencies]\nserde='1'\n"+extra)
+		mustWriteFile(t, filepath.Join(root, dir, "src/main.rs"), "fn main() {}\n")
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, source := range result.Sources {
+		if source.Detector != "rust-cargo" {
+			continue
+		}
+		member := slices.Contains([]string{"Cargo.toml", "app/Cargo.toml", "helper/Cargo.toml", "inherited/Cargo.toml"}, source.Path)
+		if member && !slices.Equal(source.Lockfiles, []string{"Cargo.lock"}) || !member && len(source.Lockfiles) != 0 {
+			t.Errorf("%s lockfiles: %v", source.Path, source.Lockfiles)
+		}
+	}
+	var roots []string
+	for _, finding := range findingsForCheck(result.Findings, "rust-cargo-lockfile-missing-for-application") {
+		roots = append(roots, finding.Subject.ProjectRoot)
+	}
+	if !slices.Equal(roots, []string{"excluded", "nested", "unrelated", "unused"}) {
+		t.Fatalf("unexpected missing lockfile roots: %v", roots)
+	}
+}
