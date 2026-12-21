@@ -90,3 +90,41 @@ func juliaProjectTestDependency(name, uuid, constraint, sourceGroup string, scop
 	}
 	return dependency
 }
+
+func TestJuliaProjectSources(t *testing.T) {
+	result, err := (juliaProjectParser{}).Analyze("Project.toml", []byte(`
+[deps]
+Example = "example-uuid"
+Local = "local-uuid"
+Registry = "registry-uuid"
+[compat]
+Example = "1.2"
+[sources]
+Example = {url = "https://example.org/Example.jl", rev = "custom_branch", subdir = "packages/Example"}
+Local = {path = "../Local.jl"}
+Unused = {url = "https://example.org/unused"}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Raw: "Example@1.2", Name: "Example", VersionConstraint: "1.2", SourceGroup: "deps", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"uuid": "example-uuid", "source_url": "https://example.org/Example.jl", "source_ref": "custom_branch", "source_ref_kind": "rev", "subdir": "packages/Example"}},
+		{Raw: "Local", Name: "Local", SourceGroup: "deps", OriginKind: OriginPath, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"uuid": "local-uuid", "path": "../Local.jl"}},
+		{Raw: "Registry", Name: "Registry", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"uuid": "registry-uuid"}},
+	}
+	if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || !equalDependencies(result.Dependencies, want) {
+		t.Fatalf("result = %#v, dependencies = %#v", result.Analysis, result.Dependencies)
+	}
+}
+
+func TestJuliaProjectMalformedSourceIsPartial(t *testing.T) {
+	for _, source := range []string{`"not a table"`, `{url = 42}`, `{url = "https://example.org/repo", path = "../local"}`, `{rev = "main"}`} {
+		result, err := (juliaProjectParser{}).Analyze("Project.toml", []byte("[deps]\nExample = \"uuid\"\n[sources]\nExample = "+source))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Analysis.Extraction != ExtractionPartial || len(result.Diagnostics) == 0 {
+			t.Fatalf("source %s: result = %+v", source, result)
+		}
+	}
+}

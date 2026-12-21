@@ -70,3 +70,34 @@ func TestElixirMixRequiresMixProject(t *testing.T) {
 		t.Fatalf("result = %+v", result)
 	}
 }
+
+func TestElixirMixSourceOptions(t *testing.T) {
+	for _, test := range []struct {
+		declaration string
+		origin      OriginKind
+		attributes  map[string]string
+		scope       DependencyScope
+	}{
+		{`{:plug, git: "https://example.org/plug.git", branch: "main", only: :test}`, OriginGit, map[string]string{"source_url": "https://example.org/plug.git", "source_ref": "main", "source_ref_kind": "branch"}, ScopeTest},
+		{`{:plug, "~> 1.0", [git: "https://example.org/plug.git", tag: "v1"]}`, OriginGit, map[string]string{"source_url": "https://example.org/plug.git", "source_ref": "v1", "source_ref_kind": "tag"}, ScopeRuntime},
+		{`{:plug, [path: "../plug", only: :dev]}`, OriginPath, map[string]string{"path": "../plug"}, ScopeDevelopment},
+		{`{:plug, path: "../plug"}`, OriginPath, map[string]string{"path": "../plug"}, ScopeRuntime},
+		{`{:plug, "~> 1.0", other: [path: "../unrelated"]}`, OriginRegistry, nil, ScopeRuntime},
+	} {
+		t.Run(test.declaration, func(t *testing.T) {
+			result, err := (elixirMixParser{}).Analyze("mix.exs", []byte("use Mix.Project\ndefp deps do\n["+test.declaration+"]\nend"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Dependencies) != 1 {
+				t.Fatalf("result = %+v", result)
+			}
+			got := result.Dependencies[0]
+			want := got
+			want.OriginKind, want.Attributes, want.Scope = test.origin, test.attributes, test.scope
+			if !equalDependencies([]DependencyReference{got}, []DependencyReference{want}) {
+				t.Fatalf("dependency = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
