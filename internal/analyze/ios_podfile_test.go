@@ -67,3 +67,44 @@ func TestIOSPodfileWithoutReferencesIsComplete(t *testing.T) {
 		t.Fatalf("result = %+v", result)
 	}
 }
+
+func TestIOSPodfilePerPodSource(t *testing.T) {
+	for _, option := range []string{`:source => 'https://cdn.cocoapods.org/'`, `source: 'https://cdn.cocoapods.org/'`} {
+		result, err := (iosPodfileParser{}).Analyze("Podfile", []byte(`
+source 'https://cdn.cocoapods.org/'
+source 'https://private.example/specs.git'
+target 'App' do
+  pod 'PonyDebugger', `+option+`
+  pod 'PrivatePod', '~> 1.0'
+end
+`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Analysis.Extraction != ExtractionComplete || len(result.Dependencies) != 2 {
+			t.Fatal(result)
+		}
+		d := dependencyByName(t, result.Dependencies, "PonyDebugger")
+		if d.OriginKind != OriginRegistry || d.Attributes["source_url"] != "https://cdn.cocoapods.org/" || d.Raw != "PonyDebugger" || d.VersionConstraint != "" {
+			t.Fatal(d)
+		}
+		d = dependencyByName(t, result.Dependencies, "PrivatePod")
+		if d.Attributes["source_url"] != "https://private.example/specs.git" || d.VersionConstraint != "~> 1.0" {
+			t.Fatal(d)
+		}
+	}
+}
+
+func TestIOSPodfileDynamicSourceDoesNotUseGlobalSource(t *testing.T) {
+	result, err := (iosPodfileParser{}).Analyze("Podfile", []byte(`
+source 'https://private.example/specs.git'
+pod 'DynamicPod', :source => ENV['POD_SOURCE']
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := dependencyByName(t, result.Dependencies, "DynamicPod")
+	if d.Attributes["source_url"] != "" || d.VersionConstraint != "" {
+		t.Fatal(d)
+	}
+}
