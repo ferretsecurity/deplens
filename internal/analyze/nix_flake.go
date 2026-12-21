@@ -71,7 +71,12 @@ func nixFlakeURLDependency(source string) (DependencyReference, bool) {
 	}
 
 	if value, ok := strings.CutPrefix(source, "github:"); ok {
-		return nixFlakeGitHubDependency(source, value, "")
+		path, query, _ := strings.Cut(value, "?")
+		parameters, err := url.ParseQuery(query)
+		if err != nil {
+			return DependencyReference{}, false
+		}
+		return nixFlakeGitHubDependency(source, path, parameters)
 	}
 
 	parsedSource := strings.TrimPrefix(source, "git+")
@@ -80,7 +85,7 @@ func nixFlakeURLDependency(source string) (DependencyReference, bool) {
 		return DependencyReference{}, false
 	}
 	if strings.EqualFold(parsed.Host, "github.com") {
-		return nixFlakeGitHubDependency(source, strings.Trim(parsed.Path, "/"), parsed.Query().Get("ref"))
+		return nixFlakeGitHubDependency(source, strings.Trim(parsed.Path, "/"), parsed.Query())
 	}
 
 	return DependencyReference{
@@ -95,18 +100,25 @@ func nixFlakeURLDependency(source string) (DependencyReference, bool) {
 	}, true
 }
 
-func nixFlakeGitHubDependency(raw, path, queryRef string) (DependencyReference, bool) {
+func nixFlakeGitHubDependency(raw, path string, parameters url.Values) (DependencyReference, bool) {
 	parts := strings.SplitN(strings.Trim(path, "/"), "/", 3)
 	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
 		return DependencyReference{}, false
 	}
 
 	name := parts[0] + "/" + parts[1]
-	ref := queryRef
+	ref := parameters.Get("ref")
 	if ref == "" && len(parts) == 3 {
 		ref = parts[2]
 	}
-	attributes := map[string]string{"source_url": "https://github.com/" + name}
+	host := parameters.Get("host")
+	if host == "" {
+		host = "github.com"
+	}
+	attributes := map[string]string{"source_url": "https://" + host + "/" + name}
+	if subdir := parameters.Get("dir"); subdir != "" {
+		attributes["subdir"] = subdir
+	}
 	if ref != "" {
 		attributes["source_ref"] = ref
 	}

@@ -242,19 +242,63 @@ func mixDependency(tokens []elixirMixToken) (DependencyReference, bool) {
 	if name == "" {
 		return DependencyReference{}, false
 	}
+	options := mixDependencyOptions(parts)
 	dependency := DependencyReference{
 		Raw:          name,
 		Name:         name,
 		SourceGroup:  "deps",
 		OriginKind:   OriginRegistry,
 		Relationship: RelationshipDirect,
-		Scope:        mixDependencyScope(parts),
+		Scope:        mixDependencyScope(options["only"]),
 	}
 	if len(parts) > 1 && len(parts[1]) == 1 && parts[1][0].kind == elixirMixStringToken {
 		dependency.VersionConstraint = parts[1][0].value
 		dependency.Raw += "@" + dependency.VersionConstraint
 	}
+	for _, key := range []string{"git", "path"} {
+		value := options[key]
+		if len(value) != 1 || value[0].kind != elixirMixStringToken || value[0].value == "" {
+			continue
+		}
+		if key == "path" {
+			dependency.OriginKind = OriginPath
+			dependency.Attributes = map[string]string{"path": value[0].value}
+		} else {
+			dependency.OriginKind = OriginGit
+			dependency.Attributes = map[string]string{"source_url": value[0].value}
+			for _, refKind := range []string{"branch", "tag", "ref"} {
+				ref := options[refKind]
+				if len(ref) == 1 && ref[0].kind == elixirMixStringToken && ref[0].value != "" {
+					dependency.Attributes["source_ref"] = ref[0].value
+					dependency.Attributes["source_ref_kind"] = refKind
+					break
+				}
+			}
+		}
+		break
+	}
 	return dependency, true
+}
+
+func mixDependencyOptions(parts [][]elixirMixToken) map[string][]elixirMixToken {
+	options := make(map[string][]elixirMixToken)
+	for _, part := range parts[1:] {
+		clean := make([]elixirMixToken, 0, len(part))
+		for _, token := range part {
+			if token.kind != elixirMixNewline {
+				clean = append(clean, token)
+			}
+		}
+		if len(clean) >= 2 && clean[0].kind == elixirMixOpenList && clean[len(clean)-1].kind == elixirMixCloseList {
+			clean = clean[1 : len(clean)-1]
+		}
+		for _, option := range mixTupleParts(clean) {
+			if len(option) >= 3 && option[0].kind == elixirMixIdentifier && option[1].kind == elixirMixColon {
+				options[option[0].value] = option[2:]
+			}
+		}
+	}
+	return options
 }
 
 func mixTupleParts(tokens []elixirMixToken) [][]elixirMixToken {
@@ -277,24 +321,17 @@ func mixTupleParts(tokens []elixirMixToken) [][]elixirMixToken {
 	return parts
 }
 
-func mixDependencyScope(parts [][]elixirMixToken) DependencyScope {
+func mixDependencyScope(only []elixirMixToken) DependencyScope {
 	development := false
-	for _, part := range parts[2:] {
-		for index := 0; index+2 < len(part); index++ {
-			if part[index].kind != elixirMixIdentifier || part[index].value != "only" || part[index+1].kind != elixirMixColon {
-				continue
-			}
-			for _, token := range part[index+2:] {
-				if token.kind != elixirMixAtom {
-					continue
-				}
-				switch token.value {
-				case "test":
-					return ScopeTest
-				case "dev", "bench":
-					development = true
-				}
-			}
+	for _, token := range only {
+		if token.kind != elixirMixAtom {
+			continue
+		}
+		switch token.value {
+		case "test":
+			return ScopeTest
+		case "dev", "bench":
+			development = true
 		}
 	}
 	if development {
