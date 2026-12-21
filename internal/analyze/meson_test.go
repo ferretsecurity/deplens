@@ -112,3 +112,28 @@ cc.find_library('m')
 		t.Fatalf("dependencies = %+v", got.Dependencies)
 	}
 }
+
+func TestMesonNameVariables(t *testing.T) {
+	for _, tc := range []struct{ prefix, want string }{
+		{"pkg = 'zlib'", "zlib"},
+		{"pkg = 'a'\npkg = 'zlib'", "zlib"},
+		{"pkg = 'a'\npkg = get_option('lib')", ""},
+		{"pkg = 'a'\nif enabled\n pkg = 'b'\nendif", ""},
+		{"message('''\npkg = 'fake'\n''')", ""},
+		{"# pkg = 'fake'", ""},
+		{"pkg = 'a'\nset_variable('pkg', 'b')", ""},
+		{"pkg = 'a'\nforeach pkg : names", ""},
+	} {
+		got, err := (mesonParser{}).Analyze("meson.build", []byte(tc.prefix+"\ndependency(pkg, version: '>=1.2.0')"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.want == "" {
+			if len(got.Dependencies) != 0 || got.Analysis.Extraction != ExtractionUnsupported || len(got.Diagnostics) == 0 {
+				t.Errorf("%s: %+v", tc.prefix, got)
+			}
+		} else if len(got.Dependencies) != 1 || got.Dependencies[0].Name != tc.want || got.Dependencies[0].VersionConstraint != ">=1.2.0" {
+			t.Errorf("%s: %+v", tc.prefix, got)
+		}
+	}
+}

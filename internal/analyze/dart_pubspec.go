@@ -88,12 +88,14 @@ func dartPubspecDependency(declaredName string, raw any, group dartPubspecDepend
 	}
 
 	switch value := raw.(type) {
+	case nil:
+		dependency.OriginKind = OriginRegistry
+		return dependency, ""
 	case string:
 		constraint := strings.TrimSpace(value)
-		if constraint == "" {
-			return DependencyReference{}, fmt.Sprintf("%s.%s: version constraint must not be empty", group.name, name)
+		if constraint != "" {
+			dependency.Raw += "@" + constraint
 		}
-		dependency.Raw += "@" + constraint
 		dependency.VersionConstraint = constraint
 		dependency.OriginKind = OriginRegistry
 		return dependency, ""
@@ -136,6 +138,13 @@ func dartPubspecSourceDependency(dependency DependencyReference, values map[stri
 	}
 	if hosted, exists := values["hosted"]; exists {
 		return dartPubspecHostedDependency(dependency, hosted, group)
+	}
+	if len(values) == 0 || (len(values) == 1 && dependency.VersionConstraint != "") {
+		dependency.OriginKind = OriginRegistry
+		if dependency.VersionConstraint != "" {
+			dependency.Raw += "@" + dependency.VersionConstraint
+		}
+		return dependency, ""
 	}
 	return DependencyReference{}, fmt.Sprintf("%s.%s: expected sdk, path, git, or hosted source", group, dependency.Name)
 }

@@ -166,7 +166,7 @@ func haskellCabalIndentation(line string) int {
 }
 
 func collectHaskellCabalDependencies(value string, component haskellCabalComponent, dependencies *[]DependencyReference, incomplete *[]string, seen, seenMessages map[string]struct{}) {
-	for _, rawDependency := range strings.Split(value, ",") {
+	for _, rawDependency := range splitHaskellCabalDependencies(value) {
 		dependencyText := strings.TrimSpace(rawDependency)
 		if dependencyText == "" {
 			continue
@@ -179,6 +179,28 @@ func collectHaskellCabalDependencies(value string, component haskellCabalCompone
 		key := dependency.SourceGroup + "\x00" + dependency.Name + "\x00" + dependency.VersionConstraint
 		*dependencies = appendUniqueDependency(*dependencies, seen, key, dependency)
 	}
+}
+
+func splitHaskellCabalDependencies(value string) []string {
+	declarations := make([]string, 0)
+	braceDepth := 0
+	start := 0
+	for index, character := range value {
+		switch character {
+		case '{':
+			braceDepth++
+		case '}':
+			if braceDepth > 0 {
+				braceDepth--
+			}
+		case ',':
+			if braceDepth == 0 {
+				declarations = append(declarations, value[start:index])
+				start = index + 1
+			}
+		}
+	}
+	return append(declarations, value[start:])
 }
 
 func haskellCabalDependency(value string, component haskellCabalComponent) (DependencyReference, string) {

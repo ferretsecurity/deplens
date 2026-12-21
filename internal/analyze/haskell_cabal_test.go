@@ -105,3 +105,28 @@ func haskellCabalTestDependency(name, constraint, group string, scope Dependency
 	}
 	return dependency
 }
+
+func TestHaskellCabalVersionSetsPreserveCommas(t *testing.T) {
+	for _, constraint := range []string{"^>= {1.2, 1.3}", "== {1.2, 1.3, 2.0}", "(^>= {1.2, 1.3} || == 2.0)"} {
+		t.Run(constraint, func(t *testing.T) {
+			result, err := (haskellCabalParser{}).Analyze("demo.cabal", []byte("cabal-version: 3.0\nname: demo\nlibrary\n  build-depends: foo "+constraint+",\n    base >=4\n"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(result.Dependencies) != 2 {
+				t.Fatalf("result = %+v", result)
+			}
+			for _, dependency := range result.Dependencies {
+				want := ">=4"
+				if dependency.Name == "foo" {
+					want = constraint
+				} else if dependency.Name != "base" {
+					t.Fatalf("unexpected dependency = %+v", dependency)
+				}
+				if dependency.VersionConstraint != want || dependency.Raw != dependency.Name+"@"+want {
+					t.Fatalf("dependency = %+v, want constraint %q", dependency, want)
+				}
+			}
+		})
+	}
+}

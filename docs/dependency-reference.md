@@ -372,6 +372,15 @@ For a GitHub URL, the owner and repository replace `flutter/flutter` in `name`.
 deplens skips Flutter flavor overrides and leaves channels unresolved.
 For Unity, deplens records `attributes.revision` when `m_EditorVersionWithRevision` repeats the editor version followed by 12 lowercase hexadecimal digits in parentheses.
 
+## Package names and version constraints
+
+In `meson.build`, deplens reads a dependency name from a top-level string assignment such as `pkg = 'zlib'` before `dependency(pkg)`.
+In `Package.swift`, `from:` and `exact:` can refer to a literal constant such as `let release: Version = "1.2.3"` at the start of the file after imports.
+If deplens cannot resolve the name or version, it reports incomplete extraction.
+
+In `pubspec.yaml`, an empty dependency entry or a declaration with only a `version` uses the default registry.
+In a Cabal `build-depends` field, a version set such as `^>= {1.2, 1.3}` stays together in one `version_constraint`.
+
 ## XcodeGen Swift packages
 
 In `project.yml` or `project.yaml`, deplens looks for a project name, a `targets` map, and a `packages` map.

@@ -112,3 +112,33 @@ func TestDartPubspecInvalidSourceVersion(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+func TestDartPubspecDefaultHostedDeclarations(t *testing.T) {
+	for _, tc := range []struct {
+		name, declaration, constraint string
+	}{
+		{"empty", "", ""},
+		{"null", "null", ""},
+		{"empty string", `''`, ""},
+		{"empty object", `{}`, ""},
+		{"version only", `{version: ^1.9.0}`, "^1.9.0"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := (dartPubspecParser{}).Analyze("pubspec.yaml", []byte("dependencies:\n  pkg: "+tc.declaration+"\n"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(result.Dependencies) != 1 {
+				t.Fatalf("result = %+v", result)
+			}
+			wantRaw := "pkg"
+			if tc.constraint != "" {
+				wantRaw += "@" + tc.constraint
+			}
+			dependency := result.Dependencies[0]
+			if dependency.Name != "pkg" || dependency.Raw != wantRaw || dependency.OriginKind != OriginRegistry || dependency.VersionConstraint != tc.constraint {
+				t.Fatalf("dependency = %+v", dependency)
+			}
+		})
+	}
+}

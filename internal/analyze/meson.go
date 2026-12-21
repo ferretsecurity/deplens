@@ -8,6 +8,7 @@ import (
 type mesonParser struct{}
 
 var (
+	mesonStatement          = regexp.MustCompile(`(?m)^[ \t]*(?:((?:if|foreach|endif|endforeach|set_variable|unset_variable|subdir)\b)|([A-Za-z_]\w*)[ \t]*(\+?=))`)
 	mesonDependencyCall     = regexp.MustCompile(`(?m)(?:^|[^A-Za-z0-9_.])dependency\s*\(`)
 	mesonFindLibraryCall    = regexp.MustCompile(`(?m)\b[A-Za-z_][A-Za-z0-9_]*\s*\.\s*find_library\s*\(`)
 	mesonPythonInstallation = regexp.MustCompile(`(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*import\s*\(\s*['"]python['"]\s*\)\s*\.\s*find_installation\s*\(`)
@@ -24,7 +25,39 @@ func (mesonParser) Analyze(path string, content []byte) (sourceAnalyzerResult, e
 	dependencies := make([]DependencyReference, 0)
 	seen := make(map[string]struct{})
 
+	var incomplete []string
+	names := make(map[string]string)
+	statements := mesonStatement.FindAllStringSubmatchIndex(code, -1)
+	depth := 0
 	for _, match := range mesonDependencyCall.FindAllStringIndex(code, -1) {
+		for len(statements) > 0 && statements[0][1] <= match[0] {
+			st := statements[0]
+			statements = statements[1:]
+			if st[2] >= 0 {
+				switch code[st[2]:st[3]] {
+				case "set_variable", "unset_variable", "subdir":
+					clear(names)
+				case "foreach":
+					clear(names)
+					depth++
+				case "if":
+					depth++
+				default:
+					depth--
+				}
+				continue
+			}
+			key := code[st[4]:st[5]]
+			delete(names, key)
+			if depth != 0 || code[st[6]:st[7]] != "=" {
+				continue
+			}
+			rhs, _, _ := strings.Cut(source[st[1]:], "\n")
+			rhs = strings.TrimSpace(rhs)
+			if len(rhs) > 0 && mesonStringEnd(rhs, 0) == len(rhs) {
+				names[key], _ = mesonFirstStringArgument(rhs)
+			}
+		}
 		openParen := match[0] + strings.LastIndexByte(source[match[0]:match[1]], '(')
 		body, ok := mesonCallBody(source, openParen)
 		if !ok {
@@ -32,7 +65,12 @@ func (mesonParser) Analyze(path string, content []byte) (sourceAnalyzerResult, e
 		}
 		name, ok := mesonFirstStringArgument(body)
 		if !ok {
-			continue
+			arg, _, _ := strings.Cut(body, ",")
+			name = names[strings.TrimSpace(arg)]
+			if name == "" {
+				incomplete = append(incomplete, "dependency() name could not be resolved")
+				continue
+			}
 		}
 		dependency := mesonDependency(name, "dependency", body)
 		key := dependency.SourceGroup + "\x00" + dependency.Name + "\x00" + dependency.VersionConstraint
@@ -69,7 +107,7 @@ func (mesonParser) Analyze(path string, content []byte) (sourceAnalyzerResult, e
 	}
 
 	sortDependencyReferences(dependencies)
-	return semanticAnalyzerResult(dependencies, nil), nil
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
 func mesonDependency(name, group, body string) DependencyReference {

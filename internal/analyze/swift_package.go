@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -20,8 +21,9 @@ func (swiftPackageParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 	dependencies := make([]DependencyReference, 0)
 	incomplete := make([]string, 0)
 	seen := make(map[string]struct{})
+	versions := swiftVersionConstants(cleaned)
 	for _, call := range swiftPackageCalls(cleaned) {
-		dependency, ok := swiftPackageDependency(call.arguments)
+		dependency, ok := swiftPackageDependency(call.arguments, versions)
 		if !ok {
 			incomplete = append(incomplete, fmt.Sprintf("Package.swift .package declaration on line %d could not be extracted", call.line))
 			if dependency.Name == "" {
@@ -124,9 +126,27 @@ func swiftStringEnd(content string, start int) int {
 	return len(content) - 1
 }
 
-func swiftPackageDependency(arguments string) (DependencyReference, bool) {
+var swiftVersionBinding = regexp.MustCompile(`^let\s+([A-Za-z_][A-Za-z_0-9]*)\s*:\s*Version\s*=\s*"([^"\\]+)"$`)
+
+func swiftVersionConstants(content string) map[string]string {
+	versions := make(map[string]string)
+	for line := range strings.Lines(content) {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "import ") {
+			continue
+		}
+		match := swiftVersionBinding.FindStringSubmatch(line)
+		if match == nil {
+			break
+		}
+		versions[match[1]] = match[2]
+	}
+	return versions
+}
+
+func swiftPackageDependency(arguments string, versions map[string]string) (DependencyReference, bool) {
 	parts := swiftPackageArguments(arguments)
-	values := swiftPackageArgumentValues(parts)
+	values := swiftPackageArgumentValues(parts, versions)
 	name := values["name"]
 	dependency := DependencyReference{
 		SourceGroup:  "dependencies",
@@ -172,6 +192,13 @@ func swiftPackageDependency(arguments string) (DependencyReference, bool) {
 	for _, argument := range parts {
 		argument = strings.TrimSpace(argument)
 		if label, _, ok := strings.Cut(argument, ":"); ok && swiftPackageArgumentLabel(strings.TrimSpace(label)) {
+			label = strings.TrimSpace(label)
+			switch label {
+			case "from", "exact", "branch", "revision":
+				if values[label] == "" {
+					return dependency, false
+				}
+			}
 			continue
 		}
 		for _, operator := range []string{"..<", "..."} {
@@ -189,7 +216,7 @@ func swiftPackageDependency(arguments string) (DependencyReference, bool) {
 	return dependency, true
 }
 
-func swiftPackageArgumentValues(parts []string) map[string]string {
+func swiftPackageArgumentValues(parts []string, versions map[string]string) map[string]string {
 	values := make(map[string]string)
 	for _, argument := range parts {
 		label, value, ok := strings.Cut(argument, ":")
@@ -198,7 +225,16 @@ func swiftPackageArgumentValues(parts []string) map[string]string {
 		}
 		label = strings.TrimSpace(label)
 		value = strings.TrimSpace(value)
-		if !swiftPackageArgumentLabel(label) || !swiftPackageStringLiteral(value) {
+		if !swiftPackageArgumentLabel(label) {
+			continue
+		}
+		if label == "from" || label == "exact" {
+			if version, ok := versions[value]; ok {
+				values[label] = version
+				continue
+			}
+		}
+		if !swiftPackageStringLiteral(value) || strings.Contains(value, `\(`) {
 			continue
 		}
 		values[label] = value[1 : len(value)-1]
