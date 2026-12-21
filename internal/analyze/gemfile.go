@@ -14,7 +14,10 @@ type gemfileLockParser struct{}
 var (
 	gemfileRubyCall       = regexp.MustCompile(`^ruby(?:\s+|\s*\(\s*)("[^"]+"|'[^']+')\s*\)?$`)
 	gemfileRubyConstraint = regexp.MustCompile(`^(?:(?:~>|>=?|<=?|!=|=)\s*)?[0-9]+(?:\.[0-9A-Za-z]+)*(?:-[0-9A-Za-z.-]+)?$`)
+	gemfileAssignment     = regexp.MustCompile(`^([a-z_][A-Za-z0-9_]*)\s*=\s*(.*)$`)
+	gemfileLiteral        = regexp.MustCompile(`^(?:"([^"\\]*)"|'([^'\\]*)')$`)
 	gemfileCall           = regexp.MustCompile(`^\s*gem(?:\s+|\s*\()`)
+	gemfileNameCall       = regexp.MustCompile(`^\s*gem(?:\s+|\s*\()\s*["']((?:\\.|[^"'\\])*)["']`)
 	gemfileQuotedString   = regexp.MustCompile(`["']((?:\\.|[^"'\\])*)["']`)
 	gemfileOption         = regexp.MustCompile(`(?::|\b)(git|github|path|source|tag|branch|ref)\s*(?::|=>)\s*["']([^"']+)["']`)
 	gemfileAnyOption      = regexp.MustCompile(`(?::[A-Za-z_][A-Za-z0-9_]*\s*=>|\b[A-Za-z_][A-Za-z0-9_]*\s*:)`)
@@ -79,6 +82,7 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 	seen := make(map[string]struct{})
 	blockStack := make([]gemfileBlock, 0)
 	globalSource := ""
+	versions := make(map[string]string)
 
 	statements, err := executableDSLStatements(path, cleaned)
 	if err != nil {
@@ -95,6 +99,13 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 			if len(blockStack) == 0 {
 				result.rubyConstraint = gemfileRubyVersion(trimmed)
 			}
+		}
+		if match := gemfileAssignment.FindStringSubmatch(trimmed); match != nil {
+			delete(versions, match[1])
+			if value, ok := gemfileLiteralValue(match[2]); ok && len(blockStack) == 0 {
+				versions[match[1]] = value
+			}
+			continue
 		}
 		if match := gemfileSourceCall.FindStringSubmatch(line); match != nil {
 			if gemfileBlockStart.MatchString(line) {
@@ -136,23 +147,29 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 			continue
 		}
 
-		quoted := gemfileQuotedString.FindAllStringSubmatch(line, -1)
-		if len(quoted) == 0 || strings.Contains(quoted[0][1], "#{") {
+		nameMatch := gemfileNameCall.FindStringSubmatchIndex(line)
+		if nameMatch == nil || strings.Contains(line[nameMatch[2]:nameMatch[3]], "#{") {
 			result.incomplete = append(result.incomplete, fmt.Sprintf("dynamic gem declaration on line %d could not be extracted", lineNumber+1))
 			continue
 		}
-		name := quoted[0][1]
+		name := line[nameMatch[2]:nameMatch[3]]
 		constraints := make([]string, 0)
 		optionStart := len(line)
-		if match := gemfileAnyOption.FindStringIndex(line); match != nil {
-			optionStart = match[0]
+		if match := gemfileAnyOption.FindStringIndex(line[nameMatch[1]:]); match != nil {
+			optionStart = nameMatch[1] + match[0]
 		}
-		for _, match := range gemfileQuotedString.FindAllStringSubmatchIndex(line, -1) {
-			if match[0] >= optionStart {
-				break
+		arguments := strings.TrimSpace(line[nameMatch[1]:optionStart])
+		if optionStart == len(line) && strings.Contains(line[:nameMatch[2]], "(") {
+			arguments = strings.TrimSuffix(arguments, ")")
+		}
+		arguments = strings.TrimPrefix(arguments, ",")
+		for _, argument := range splitTopLevel(arguments, ',') {
+			value, ok := gemfileLiteralValue(argument)
+			if !ok {
+				value, ok = versions[argument]
 			}
-			value := line[match[2]:match[3]]
-			if value == name {
+			if !ok {
+				result.incomplete = append(result.incomplete, fmt.Sprintf("dynamic gem version on line %d could not be extracted", lineNumber+1))
 				continue
 			}
 			constraints = append(constraints, value)
@@ -195,6 +212,15 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 
 	result.dependencies = dependencies
 	return result, nil
+}
+
+// Only resolve plain strings; evaluating Ruby expressions is outside this parser.
+func gemfileLiteralValue(expression string) (string, bool) {
+	match := gemfileLiteral.FindStringSubmatch(strings.TrimSpace(expression))
+	if match == nil || strings.ContainsAny(expression, "#") {
+		return "", false
+	}
+	return match[1] + match[2], true
 }
 
 // A declaration's source replaces the inherited source, including its Git ref.

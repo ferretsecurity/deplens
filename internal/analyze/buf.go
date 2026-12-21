@@ -40,13 +40,18 @@ func (bufManifestParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 		if name == "" {
 			continue
 		}
+		moduleName, constraint := name, ""
+		if separator := strings.LastIndex(name, ":"); separator > strings.LastIndex(name, "/") {
+			moduleName, constraint = name[:separator], name[separator+1:]
+		}
 		dependencies = append(dependencies, DependencyReference{
-			Raw:          name,
-			Name:         name,
-			SourceGroup:  "deps",
-			OriginKind:   OriginRegistry,
-			Relationship: RelationshipDirect,
-			Scope:        ScopeRuntime,
+			Raw:               name,
+			Name:              moduleName,
+			VersionConstraint: constraint,
+			SourceGroup:       "deps",
+			OriginKind:        OriginRegistry,
+			Relationship:      RelationshipDirect,
+			Scope:             ScopeRuntime,
 		})
 	}
 	for _, module := range manifest.Modules {

@@ -31,6 +31,9 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 ## package.json
 
+An empty npm version string allows any version.
+For example, `"left-pad": ""` gives `version_constraint: "*"` and keeps `left-pad@` in `raw`.
+
 deplens reads runtime and build requirements from `engines`, `volta`, `devEngines`, and `packageManager`.
 For example, `"packageManager": "pnpm@9.12"` gives a build requirement of `9.12`.
 The original declaration in `raw` keeps any Corepack integrity hash.
