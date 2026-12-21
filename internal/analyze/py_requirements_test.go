@@ -308,3 +308,28 @@ func TestPyRequirementsParserPreservesValidPipSyntax(t *testing.T) {
 		})
 	}
 }
+
+func TestPyRequirementsCompactIncludes(t *testing.T) {
+	for _, option := range []string{"-rbase.in", "-r base.in", "-r\tbase.in", "--requirement=base.in", "--requirements base.in"} {
+		t.Run(option, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "base.in"), "-rnested.in\nrequests==2.32.3\n")
+			mustWriteFile(t, filepath.Join(root, "nested.in"), "urllib3<3\n")
+			mustWriteFile(t, filepath.Join(root, "requirements.txt"), option+" # included dependencies\n")
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := sourceForPath(t, result, "requirements.txt")
+			if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || !slices.Equal(dependencyNames(source.Dependencies), []string{"urllib3<3", "requests==2.32.3"}) {
+				t.Fatalf("source = %+v", source)
+			}
+		})
+	}
+	for _, option := range []string{"--requirementbase.in", "--requirementsbase.in", "--require-hashes", "--root-user-action=ignore", "-cbase.in"} {
+		result, err := (pyRequirementsMatcher{}).Analyze("requirements.txt", []byte(option+"\n"))
+		if err != nil || result.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) || len(result.Diagnostics) != 0 {
+			t.Fatalf("Analyze(%q) = %+v, %v", option, result, err)
+		}
+	}
+}
