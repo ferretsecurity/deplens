@@ -16,6 +16,10 @@ For the files of other ecosystems, see [Dependency coverage](../dependency-cover
 | `*.gemspec` | `ruby-gemspec` | Each `add_dependency`, `add_runtime_dependency`, and `add_development_dependency`, with its version constraint. |
 | `gemfiles/*.gemfile` | `ruby-appraisal` | The file only, as `identified only`. |
 
+A gem inherits the source of its enclosing `git`, `path`, or `source` block.
+A source on the gem itself takes precedence.
+For example, both `git: "https://github.com/rails/rails.git"` and `:git => "https://github.com/rails/rails.git"` set the Git repository.
+
 deplens reads a top-level `ruby` call with one quoted requirement, such as `ruby '>= 3.2.0'`, before arbitrary Ruby code.
 It reports the runtime as a build dependency.
 A runtime requirement alone does not trigger a missing lockfile finding.

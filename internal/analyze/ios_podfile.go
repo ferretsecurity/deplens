@@ -9,14 +9,16 @@ import (
 type iosPodfileParser struct{}
 
 var (
-	iosPodfileCall       = regexp.MustCompile(`^\s*pod(?:\s+|\s*\()`) //nolint:lll // DSL grammar
-	iosPodfileQuoted     = regexp.MustCompile(`["']((?:\\.|[^"'\\])*)["']`)
-	iosPodfileOption     = regexp.MustCompile(`(?::[A-Za-z_][A-Za-z0-9_]*\s*=>|[A-Za-z_][A-Za-z0-9_]*\s*:)`)
-	iosPodfileSourceCall = regexp.MustCompile(`^\s*source\s*(?:\(\s*)?["']([^"']+)["']`)
-	iosPodfilePath       = regexp.MustCompile(`(?::path\s*=>|path:)\s*["']([^"']+)["']`)
-	iosPodfileGit        = regexp.MustCompile(`(?::git\s*=>|git:)\s*["']([^"']+)["']`)
-	iosPodfilePathOption = regexp.MustCompile(`(?::path\s*=>|path:)`)
-	iosPodfileGitOption  = regexp.MustCompile(`(?::git\s*=>|git:)`)
+	iosPodfileCall         = regexp.MustCompile(`^\s*pod(?:\s+|\s*\()`) //nolint:lll // DSL grammar
+	iosPodfileQuoted       = regexp.MustCompile(`["']((?:\\.|[^"'\\])*)["']`)
+	iosPodfileOption       = regexp.MustCompile(`(?::[A-Za-z_][A-Za-z0-9_]*\s*=>|[A-Za-z_][A-Za-z0-9_]*\s*:)`)
+	iosPodfileSourceCall   = regexp.MustCompile(`^\s*source\s*(?:\(\s*)?["']([^"']+)["']`)
+	iosPodfilePath         = regexp.MustCompile(`(?::path\s*=>|path:)\s*["']([^"']+)["']`)
+	iosPodfileGit          = regexp.MustCompile(`(?::git\s*=>|git:)\s*["']([^"']+)["']`)
+	iosPodfileSource       = regexp.MustCompile(`(?::source\s*=>|\bsource:)\s*["']([^"']+)["']`)
+	iosPodfileSourceOption = regexp.MustCompile(`(?::source\s*=>|\bsource:)`)
+	iosPodfilePathOption   = regexp.MustCompile(`(?::path\s*=>|path:)`)
+	iosPodfileGitOption    = regexp.MustCompile(`(?::git\s*=>|git:)`)
 )
 
 func newIOSPodfileParser(iosPodfileMatcherConfig) (sourceAnalyzer, error) {
@@ -110,7 +112,10 @@ func iosPodfileDependency(statement, sourceURL string) (DependencyReference, boo
 	case iosPodfileGit.MatchString(statement):
 		dependency.OriginKind = OriginGit
 		dependency.Attributes = map[string]string{"source_url": iosPodfileGit.FindStringSubmatch(statement)[1]}
-	case iosPodfilePathOption.MatchString(statement), iosPodfileGitOption.MatchString(statement):
+	case iosPodfileSource.MatchString(statement):
+		dependency.OriginKind = OriginRegistry
+		dependency.Attributes = map[string]string{"source_url": iosPodfileSource.FindStringSubmatch(statement)[1]}
+	case iosPodfilePathOption.MatchString(statement), iosPodfileGitOption.MatchString(statement), iosPodfileSourceOption.MatchString(statement):
 		// The pod name remains useful even when its source is selected dynamically.
 	case sourceURL != "":
 		dependency.OriginKind = OriginRegistry

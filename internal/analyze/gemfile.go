@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -15,19 +16,26 @@ var (
 	gemfileRubyConstraint = regexp.MustCompile(`^(?:(?:~>|>=?|<=?|!=|=)\s*)?[0-9]+(?:\.[0-9A-Za-z]+)*(?:-[0-9A-Za-z.-]+)?$`)
 	gemfileCall           = regexp.MustCompile(`^\s*gem(?:\s+|\s*\()`)
 	gemfileQuotedString   = regexp.MustCompile(`["']((?:\\.|[^"'\\])*)["']`)
-	gemfileOption         = regexp.MustCompile(`\b(git|github|path|source)\s*:\s*["']([^"']+)["']`)
-	gemfileAnyOption      = regexp.MustCompile(`\b[A-Za-z_][A-Za-z0-9_]*\s*:`)
+	gemfileOption         = regexp.MustCompile(`(?::|\b)(git|github|path|source|tag|branch|ref)\s*(?::|=>)\s*["']([^"']+)["']`)
+	gemfileAnyOption      = regexp.MustCompile(`(?::[A-Za-z_][A-Za-z0-9_]*\s*=>|\b[A-Za-z_][A-Za-z0-9_]*\s*:)`)
 	gemfileGroupBlock     = regexp.MustCompile(`^\s*group\s+(.+?)\s+do\s*$`)
 	gemfileBlockStart     = regexp.MustCompile(`\bdo\s*(?:\|[^|]*\|)?\s*$`)
 	gemfileGroupOption    = regexp.MustCompile(`\bgroups?\s*:\s*(\[[^\]]*\]|:[A-Za-z_][A-Za-z0-9_]*|["'][^"']+["'])`)
 	gemfileSymbol         = regexp.MustCompile(`:([A-Za-z_][A-Za-z0-9_]*)`)
 	gemfileSourceCall     = regexp.MustCompile(`^\s*source\s*(?:\(\s*)?["']([^"']+)["']`)
+	gemfileOriginBlock    = regexp.MustCompile(`^\s*(git|path)\s*(?:\(\s*)?["']([^"']+)["']`)
 	gemfileGemspecCall    = regexp.MustCompile(`^\s*gemspec(?:\s|\(|$)`)
 	gemfileStaticCall     = regexp.MustCompile(`^\s*gem(?:\s+|\s*\()\s*["'][^"']+["']`)
 	gemfileLockSpec       = regexp.MustCompile(`^\s{4}([^\s(]+)\s+\(([^)]+)\)\s*$`)
 	gemfileLockDirect     = regexp.MustCompile(`^\s{2}([^\s(!]+)(?:\s+\(([^)]+)\))?!?\s*$`)
 	gemfileLockAttribute  = regexp.MustCompile(`^\s{2}(remote|revision|branch|ref|tag):\s*(.+?)\s*$`)
 )
+
+type gemfileBlock struct {
+	groups     []string
+	origin     OriginKind
+	attributes map[string]string
+}
 
 type gemfileParseResult struct {
 	dependencies   []DependencyReference
@@ -69,7 +77,7 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 	result := gemfileParseResult{}
 	dependencies := make([]DependencyReference, 0)
 	seen := make(map[string]struct{})
-	blockStack := make([][]string, 0)
+	blockStack := make([]gemfileBlock, 0)
 	globalSource := ""
 
 	statements, err := executableDSLStatements(path, cleaned)
@@ -89,10 +97,18 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 			}
 		}
 		if match := gemfileSourceCall.FindStringSubmatch(line); match != nil {
-			globalSource = match[1]
 			if gemfileBlockStart.MatchString(line) {
-				blockStack = append(blockStack, nil)
+				blockStack = append(blockStack, gemfileBlock{origin: OriginRegistry, attributes: map[string]string{"source_url": match[1]}})
+			} else {
+				globalSource = match[1]
 			}
+			continue
+		}
+		if match := gemfileOriginBlock.FindStringSubmatch(line); match != nil && gemfileBlockStart.MatchString(line) {
+			source := DependencyReference{}
+			gemfileSetSource(&source, match[1], match[2])
+			gemfileSetSourceOptions(&source, line)
+			blockStack = append(blockStack, gemfileBlock{origin: source.OriginKind, attributes: source.Attributes})
 			continue
 		}
 		if gemfileGemspecCall.MatchString(line) {
@@ -104,7 +120,7 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 			if len(groups) == 0 {
 				result.incomplete = append(result.incomplete, fmt.Sprintf("Gemfile line %d has a dynamic group declaration", lineNumber+1))
 			}
-			blockStack = append(blockStack, groups)
+			blockStack = append(blockStack, gemfileBlock{groups: groups})
 			continue
 		}
 		if trimmed == "end" {
@@ -114,7 +130,7 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 			continue
 		}
 		if gemfileBlockStart.MatchString(line) {
-			blockStack = append(blockStack, nil)
+			blockStack = append(blockStack, gemfileBlock{})
 		}
 		if !gemfileCall.MatchString(line) {
 			continue
@@ -163,33 +179,59 @@ func parseGemfile(path string, content []byte) (gemfileParseResult, error) {
 			dependency.VersionConstraint = strings.Join(constraints, ", ")
 			dependency.Raw += "@" + dependency.VersionConstraint
 		}
-		sourceURL := globalSource
-		if match := gemfileOption.FindStringSubmatch(line); match != nil {
-			switch match[1] {
-			case "path":
-				dependency.OriginKind = OriginPath
-				dependency.Attributes = map[string]string{"source_path": match[2]}
-			case "git":
-				dependency.OriginKind = OriginGit
-				dependency.Attributes = map[string]string{"source_url": match[2]}
-			case "github":
-				dependency.OriginKind = OriginGit
-				sourceURL = "https://github.com/" + strings.TrimSuffix(match[2], ".git") + ".git"
-				dependency.Attributes = map[string]string{"source_url": sourceURL}
-			case "source":
-				sourceURL = match[2]
+		if globalSource != "" {
+			gemfileSetSource(&dependency, "source", globalSource)
+		}
+		for _, block := range blockStack {
+			if block.origin != "" {
+				dependency.OriginKind = block.origin
+				dependency.Attributes = maps.Clone(block.attributes)
 			}
 		}
-		if dependency.OriginKind == "" && sourceURL != "" {
-			dependency.OriginKind = OriginRegistry
-			dependency.Attributes = map[string]string{"source_url": sourceURL}
-		}
+		gemfileSetSourceOptions(&dependency, line)
 		key := dependency.SourceGroup + "\x00" + dependency.Raw
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 	}
 
 	result.dependencies = dependencies
 	return result, nil
+}
+
+// A declaration's source replaces the inherited source, including its Git ref.
+func gemfileSetSource(dependency *DependencyReference, kind, value string) {
+	switch kind {
+	case "path":
+		dependency.OriginKind = OriginPath
+		dependency.Attributes = map[string]string{"source_path": value}
+	case "git", "github":
+		dependency.OriginKind = OriginGit
+		if kind == "github" {
+			value = "https://github.com/" + strings.TrimSuffix(value, ".git") + ".git"
+		}
+		dependency.Attributes = map[string]string{"source_url": value}
+	case "source":
+		dependency.OriginKind = OriginRegistry
+		dependency.Attributes = map[string]string{"source_url": value}
+	}
+}
+
+func gemfileSetSourceOptions(dependency *DependencyReference, line string) {
+	options := gemfileOption.FindAllStringSubmatch(line, -1)
+	for _, match := range options {
+		switch match[1] {
+		case "git", "github", "path", "source":
+			gemfileSetSource(dependency, match[1], match[2])
+		}
+	}
+	if dependency.OriginKind == OriginGit {
+		for _, match := range options {
+			switch match[1] {
+			case "tag", "branch", "ref":
+				dependency.Attributes["source_ref"] = match[2]
+				dependency.Attributes["source_ref_kind"] = match[1]
+			}
+		}
+	}
 }
 
 // Only accept a runtime directive before arbitrary Ruby code. A later
@@ -279,10 +321,10 @@ func gemfileGroups(value string) []string {
 	return uniqueSortedStrings(groups)
 }
 
-func flattenGemfileGroups(stack [][]string) []string {
+func flattenGemfileGroups(stack []gemfileBlock) []string {
 	groups := make([]string, 0)
 	for _, level := range stack {
-		groups = append(groups, level...)
+		groups = append(groups, level.groups...)
 	}
 	return groups
 }
