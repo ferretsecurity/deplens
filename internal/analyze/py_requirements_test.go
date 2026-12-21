@@ -112,7 +112,7 @@ func TestPyRequirementsParserJoinsContinuationLines(t *testing.T) {
 	if !result.Recognized {
 		t.Fatalf("expected match")
 	}
-	if want := []string{"very-long-package-name>=1.0, <2.0"}; !slices.Equal(dependencyNames(result.Dependencies), want) {
+	if want := []string{"very-long-package-name>=1.0,  <2.0"}; !slices.Equal(dependencyNames(result.Dependencies), want) {
 		t.Fatalf("unexpected dependencies: got %+v want %+v", result.Dependencies, want)
 	}
 	if result.Analysis.Presence != PresencePresent {
@@ -331,5 +331,48 @@ func TestPyRequirementsCompactIncludes(t *testing.T) {
 		if err != nil || result.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) || len(result.Diagnostics) != 0 {
 			t.Fatalf("Analyze(%q) = %+v, %v", option, result, err)
 		}
+	}
+}
+
+func TestPyRequirementsContinuationPreservesText(t *testing.T) {
+	parser, err := newPyRequirementsMatcher(pyRequirementsMatcherConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		content, raw, name string
+		extraction         ExtractionState
+	}{
+		{"req\\\nuests==2.32.3\n", "requests==2.32.3", "requests", ExtractionComplete},
+		{"req\\\r\nuests==2.32.3\r\n", "requests==2.32.3", "requests", ExtractionComplete},
+		{"requests>=1, \\\n  <3\n", "requests>=1,   <3", "requests", ExtractionComplete},
+		{"req\\\n uests==2.32.3\n", "req uests==2.32.3", "", ExtractionPartial},
+	} {
+		t.Run(test.content, func(t *testing.T) {
+			result, err := parser.Analyze("requirements.txt", []byte(test.content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Dependencies) != 1 || result.Dependencies[0].Raw != test.raw || result.Dependencies[0].Name != test.name || result.Analysis.Extraction != test.extraction {
+				t.Fatalf("unexpected result: %+v", result)
+			}
+		})
+	}
+}
+
+func TestPyRequirementsContinuationStopsAtComment(t *testing.T) {
+	parser, err := newPyRequirementsMatcher(pyRequirementsMatcherConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := parser.Analyze("requirements.txt", []byte(`requests\
+# comment \
+pytest
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := dependencyNames(result.Dependencies); !slices.Equal(got, []string{"requests", "pytest"}) {
+		t.Fatalf("unexpected requirements: %v", got)
 	}
 }

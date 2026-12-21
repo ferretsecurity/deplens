@@ -256,3 +256,99 @@ dependencies = ["unrelated"]
 		t.Fatalf("unexpected result: %+v", result)
 	}
 }
+
+func TestPyprojectDependencyGroupIncludes(t *testing.T) {
+	parser, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := parser.Analyze("pyproject.toml", []byte(`[dependency-groups]
+Coverage_Tools = ["coverage[toml]"]
+test = ["pytest>7", {include-group = "coverage-tools"}, "pytest<9"]
+all = [{include-group = "TEST"}, {include-group = "test"}]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Analysis.Extraction != ExtractionComplete || len(result.Dependencies) != 10 {
+		t.Fatalf("unexpected result: %+v", result)
+	}
+	var got []string
+	for _, d := range result.Dependencies {
+		got = append(got, d.SourceGroup+":"+d.Raw+":"+d.Attributes["included_from"])
+	}
+	want := []string{
+		"dependency-groups.Coverage_Tools:coverage[toml]:",
+		"dependency-groups.all:pytest>7:test", "dependency-groups.all:coverage[toml]:Coverage_Tools", "dependency-groups.all:pytest<9:test",
+		"dependency-groups.all:pytest>7:test", "dependency-groups.all:coverage[toml]:Coverage_Tools", "dependency-groups.all:pytest<9:test",
+		"dependency-groups.test:pytest>7:", "dependency-groups.test:coverage[toml]:Coverage_Tools", "dependency-groups.test:pytest<9:",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if result.Dependencies[0].Attributes["included_from"] != "" || result.Dependencies[2].Attributes["extras"] != "toml" {
+		t.Fatalf("lost original attributes: %+v", result.Dependencies)
+	}
+}
+
+func TestPyprojectInvalidDependencyGroupIncludes(t *testing.T) {
+	parser, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, declaration := range []string{
+		`test = ["pytest", {include-group = "missing"}]`,
+		`test = ["pytest", {include-group = "test"}]`,
+		"test = [\"pytest\", {include-group = \"other\"}]\nother = [{include-group = \"test\"}]",
+		`test = ["pytest", {include-group = 1}]`,
+		`test = ["pytest", {include-group = "test", extra = true}]`,
+		"test = [\"pytest\", {include-group = \"some-group\"}]\nsome_group = [\"a\"]\nsome-group = [\"b\"]",
+	} {
+		t.Run(declaration, func(t *testing.T) {
+			result, err := parser.Analyze("pyproject.toml", []byte("[dependency-groups]\n"+declaration))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.Analysis.Extraction != ExtractionPartial || len(result.Diagnostics) == 0 {
+				t.Fatalf("invalid include reported complete: %+v", result)
+			}
+			if err := validateSourceAnalyzerResult(result); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestPyprojectDependencyGroupExpansionLimit(t *testing.T) {
+	parser, err := newPythonPyprojectParser(pythonPyprojectParserConfig{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, leaf := range []string{`["pytest"]`, `[]`, `[{include-group = "missing"}]`} {
+		t.Run(leaf, func(t *testing.T) {
+			var manifest strings.Builder
+			fmt.Fprintf(&manifest, "[dependency-groups]\ng0 = %s\n", leaf)
+			for i := 1; i < 16; i++ {
+				fmt.Fprintf(&manifest, "g%d = [{include-group = 'g%d'}, {include-group = 'g%d'}]\n", i, i-1, i-1)
+			}
+			manifest.WriteString("z = ['direct-package']\n")
+			result, err := parser.Analyze("pyproject.toml", []byte(manifest.String()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, d := range result.Diagnostics {
+				found = found || strings.Contains(d.Message, "expansion limit")
+			}
+			if !slices.ContainsFunc(result.Dependencies, func(d DependencyReference) bool { return d.Name == "direct-package" }) {
+				t.Fatal("expansion limit dropped a directly declared requirement")
+			}
+			if !found || len(result.Dependencies) > 10000 {
+				t.Fatalf("expansion was not bounded: %d dependencies, %d diagnostics", len(result.Dependencies), len(result.Diagnostics))
+			}
+			if err := validateSourceAnalyzerResult(result); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
