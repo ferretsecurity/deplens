@@ -36,6 +36,7 @@ type cargoManifestGroup struct {
 	target          string
 	values          map[string]any
 	hasDeclarations bool
+	issue           string
 }
 
 func newCargoManifestParser(cargoManifestMatcherConfig) (sourceAnalyzer, error) {
@@ -50,6 +51,10 @@ func (cargoManifestParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	dependencies := make([]DependencyReference, 0)
 	incomplete := make([]string, 0)
 	for _, group := range document.groups {
+		if group.issue != "" {
+			incomplete = append(incomplete, group.issue)
+			continue
+		}
 		names := sortedAnyMapKeys(group.values)
 		for _, declaredName := range names {
 			dependency, ok, message := cargoManifestDependency(declaredName, group.values[declaredName], group)
@@ -66,15 +71,32 @@ func (cargoManifestParser) Analyze(path string, content []byte) (sourceAnalyzerR
 
 func cargoManifestGroups(root map[string]any) []cargoManifestGroup {
 	groups := make([]cargoManifestGroup, 0)
+	packageTable, _ := anyStringMap(root["package"])
+	edition, _ := packageTable["edition"].(string)
 	appendGroup := func(name string, scope DependencyScope, relationship Relationship, target string, parent map[string]any) {
-		if raw, exists := parent[name]; exists {
-			values, _ := anyStringMap(raw)
-			sourceGroup := name
+		sourceGroup := func(key string) string {
 			if target != "" {
-				sourceGroup = "target." + target + "." + name
+				return "target." + target + "." + key
 			}
+			return key
+		}
+		raw, exists := parent[name]
+		if name == "dev-dependencies" || name == "build-dependencies" {
+			alias := strings.ReplaceAll(name, "-", "_")
+			if legacy, hasAlias := parent[alias]; hasAlias {
+				if edition == "2024" {
+					groups = append(groups, cargoManifestGroup{
+						issue: fmt.Sprintf("%s: unsupported in edition 2024; use %s", sourceGroup(alias), name),
+					})
+				} else if !exists {
+					name, raw, exists = alias, legacy, true
+				}
+			}
+		}
+		if exists {
+			values, _ := anyStringMap(raw)
 			groups = append(groups, cargoManifestGroup{
-				name: sourceGroup, scope: scope, relationship: relationship,
+				name: sourceGroup(name), scope: scope, relationship: relationship,
 				target: target, values: values, hasDeclarations: nonEmptyValue(raw),
 			})
 		}
