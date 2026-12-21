@@ -175,17 +175,14 @@ func TestClojureDepsEDNAliasConstraints(t *testing.T) {
 	if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Dependencies) != 4 {
 		t.Fatalf("source = %+v", source)
 	}
-	for _, dep := range source.Dependencies {
-		want := RelationshipDirect
-		if dep.SourceGroup == "aliases.test.override-deps" || dep.SourceGroup == "aliases.test.default-deps" {
-			want = RelationshipInconclusive
-			if dep.Scope != ScopeTest {
-				t.Fatalf("constraint = %+v", dep)
-			}
-		}
-		if dep.Relationship != want || dep.VersionConstraint == "" {
-			t.Fatalf("dependency = %+v", dep)
-		}
+	want := []DependencyReference{
+		{PackageType: "maven", Raw: "org.clojure/data.json@2.5.0", Name: "org.clojure/data.json", VersionConstraint: "[2.5.0]", VERS: "vers:maven/2.5.0", SourceGroup: "aliases.test.default-deps", OriginKind: OriginRegistry, Relationship: RelationshipInconclusive, Scope: ScopeTest},
+		{PackageType: "maven", Raw: "test/runner@1.0", Name: "test/runner", VersionConstraint: "[1.0]", VERS: "vers:maven/1.0", SourceGroup: "aliases.test.extra-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
+		{PackageType: "maven", Raw: "org.clojure/clojure@1.11.1", Name: "org.clojure/clojure", VersionConstraint: "[1.11.1]", VERS: "vers:maven/1.11.1", SourceGroup: "aliases.test.override-deps", OriginKind: OriginRegistry, Relationship: RelationshipInconclusive, Scope: ScopeTest},
+		{PackageType: "maven", Raw: "org.clojure/clojure@1.12.0", Name: "org.clojure/clojure", VersionConstraint: "[1.12.0]", VERS: "vers:maven/1.12.0", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+	}
+	if !equalDependencies(source.Dependencies, want) {
+		t.Fatalf("dependencies = %#v, want %#v", source.Dependencies, want)
 	}
 }
 
@@ -197,7 +194,7 @@ func TestClojureDepsEDNMalformedAliasConstraint(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := sourceForPath(t, result, "deps.edn")
-	if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) == 0 {
+	if source.Analysis.Extraction != ExtractionUnsupported || len(source.Diagnostics) == 0 {
 		t.Fatalf("source = %+v", source)
 	}
 }

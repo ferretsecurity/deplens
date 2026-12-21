@@ -77,9 +77,9 @@ func TestScalaMillYAML(t *testing.T) {
 	}{
 		{"literal", "extends: ScalaModule\nscalaVersion: 3.3.4\nmvnDeps:\n - com.lihaoyi::mainargs:0.7.8\n", 1, ExtractionComplete},
 		{"empty", "extends: ScalaModule\nmvnDeps: []\n", 0, ExtractionComplete},
-		{"malformed coordinate", "extends: ScalaModule\nmvnDeps: [not-a-coordinate]\n", 0, ExtractionPartial},
-		{"dynamic coordinate", "extends: ScalaModule\nmvnDeps: ['com.lihaoyi::mainargs:${version}']\n", 0, ExtractionPartial},
-		{"wrong type", "extends: ScalaModule\nmvnDeps: {foo: bar}\n", 0, ExtractionPartial},
+		{"malformed coordinate", "extends: ScalaModule\nmvnDeps: [not-a-coordinate]\n", 0, ExtractionUnsupported},
+		{"dynamic coordinate", "extends: ScalaModule\nmvnDeps: ['com.lihaoyi::mainargs:${version}']\n", 0, ExtractionUnsupported},
+		{"wrong type", "extends: ScalaModule\nmvnDeps: {foo: bar}\n", 0, ExtractionUnsupported},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
@@ -99,5 +99,35 @@ func TestScalaMillYAML(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestScalaMillYAMLNestedModules(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "build.mill.yaml"), "extends: ScalaModule\nmvnDeps: [com.lihaoyi::mainargs:0.7.8]\nobject test:\n extends: [ScalaTests, TestModule.Utest]\n mvnDeps: [com.lihaoyi::utest:0.9.1]\n")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "build.mill.yaml")
+	if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || len(source.Dependencies) != 2 {
+		t.Fatalf("source = %+v", source)
+	}
+	dep := source.Dependencies[1]
+	if dep.Name != "com.lihaoyi:utest" || dep.VersionConstraint != "[0.9.1]" || dep.SourceGroup != "object test.mvnDeps" || dep.Scope != ScopeTest {
+		t.Fatalf("dependency = %+v", dep)
+	}
+}
+
+func TestScalaMillYAMLSyntaxError(t *testing.T) {
+	root := t.TempDir()
+	mustWriteFile(t, filepath.Join(root, "build.mill.yaml"), "mvnDeps: [\n")
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "build.mill.yaml")
+	if source.Analysis.Extraction != ExtractionFailed || len(source.Diagnostics) == 0 {
+		t.Fatalf("source = %+v", source)
 	}
 }
