@@ -36,6 +36,10 @@ func (juliaProjectParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 	}
 
 	compatibility, incomplete := juliaProjectCompatibility(project)
+	sources, validSources := anyStringMap(project["sources"])
+	if _, exists := project["sources"]; exists && !validSources {
+		incomplete = append(incomplete, "sources: expected a table of dependency sources")
+	}
 	testExtras := juliaProjectTestExtras(project)
 	dependencies := make([]DependencyReference, 0)
 	for _, group := range juliaProjectDependencyGroups {
@@ -56,6 +60,11 @@ func (juliaProjectParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 			}
 			if group.name == "extras" && testExtras[dependency.Name] {
 				dependency.Scope = ScopeTest
+			}
+			if source, exists := sources[dependency.Name]; exists {
+				if message := juliaProjectSource(&dependency, source); message != "" {
+					incomplete = append(incomplete, message)
+				}
 			}
 			dependencies = append(dependencies, dependency)
 		}
@@ -151,4 +160,43 @@ func juliaProjectDependency(declaredName string, rawValue any, group juliaProjec
 		dependency.VersionConstraint = constraint
 	}
 	return dependency, ""
+}
+
+func juliaProjectSource(dependency *DependencyReference, rawSource any) string {
+	invalid := fmt.Sprintf("sources.%s: expected a URL with optional rev/subdir, or a path", dependency.Name)
+	source, ok := anyStringMap(rawSource)
+	if !ok {
+		dependency.OriginKind = ""
+		return invalid
+	}
+	values := make(map[string]string)
+	for _, key := range []string{"url", "path", "rev", "subdir"} {
+		if raw, exists := source[key]; exists {
+			value, ok := raw.(string)
+			if !ok || strings.TrimSpace(value) == "" {
+				dependency.OriginKind = ""
+				return invalid
+			}
+			values[key] = strings.TrimSpace(value)
+		}
+	}
+	if (values["url"] == "" && values["path"] == "") || (values["path"] != "" && (values["url"] != "" || values["rev"] != "")) {
+		dependency.OriginKind = ""
+		return invalid
+	}
+	if values["path"] != "" {
+		dependency.OriginKind = OriginPath
+		dependency.Attributes["path"] = values["path"]
+	} else {
+		dependency.OriginKind = OriginGit
+		dependency.Attributes["source_url"] = values["url"]
+		if values["rev"] != "" {
+			dependency.Attributes["source_ref"] = values["rev"]
+			dependency.Attributes["source_ref_kind"] = "rev"
+		}
+	}
+	if values["subdir"] != "" {
+		dependency.Attributes["subdir"] = values["subdir"]
+	}
+	return ""
 }

@@ -136,6 +136,10 @@ Any other coordinate gives a `dependency-extraction-incomplete` warning.
 | `mix.exs` | `elixir-mix` | Each entry in `deps`, with its version constraint. |
 | `mix.lock` | `elixir-mix-lock` | Each Hex and Git entry, with its locked version. See [mix.lock](#mixlock). |
 
+In `mix.exs`, a literal `git:` option sets `attributes.source_url`.
+A literal `path:` option sets `attributes.path`.
+deplens also reads a Git branch, tag, or ref from the same tuple.
+
 ### mix.lock
 
 deplens reads the map that Mix writes, with quoted keys such as `"plug": {...}`.
@@ -164,6 +168,10 @@ A map with a missing or broken delimiter fails.
 |------|----------|----------------------|
 | `Project.toml` | `julia-project` | Each `[deps]` and `[extras]` entry, with its `[compat]` version constraint. |
 | `Manifest.toml` | `julia-manifest` | Each package, with its version. See [Manifest.toml](#manifesttoml). |
+
+deplens treats each `Project.toml` as the active project.
+For a dependency in `[sources]`, it reports the repository URL or local path alongside the UUID and any version constraint.
+It keeps `rev` in `attributes.source_ref` and `subdir` in `attributes.subdir`.
 
 ### Manifest.toml
 
