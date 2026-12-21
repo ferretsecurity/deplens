@@ -86,3 +86,28 @@ func perlCpanfileTestDependency(name, constraint, group string, scope Dependency
 	}
 	return dependency
 }
+
+func TestPerlCpanfileBuildAndTestDeclarations(t *testing.T) {
+	tests := []struct {
+		name, content string
+		want          []DependencyReference
+		extraction    ExtractionState
+	}{
+		{"test shortcut", "test_requires 'Test::More', '0.96';\n", []DependencyReference{perlCpanfileTestDependency("Test::More", "0.96", "test_requires", ScopeTest)}, ExtractionComplete},
+		{"build shortcut", "build_requires('Module::Build', 0.42);\n", []DependencyReference{perlCpanfileTestDependency("Module::Build", "0.42", "build_requires", ScopeBuild)}, ExtractionComplete},
+		{"build block and following runtime", "on 'build' => sub {\n requires 'Module::Build', '0.42';\n};\nrequires 'Plack';\n", []DependencyReference{perlCpanfileTestDependency("Module::Build", "0.42", "on.build.requires", ScopeBuild), perlCpanfileTestDependency("Plack", "", "requires", ScopeRuntime)}, ExtractionComplete},
+		{"dynamic test shortcut", "test_requires $module;\nrequires 'Plack';\n", []DependencyReference{perlCpanfileTestDependency("Plack", "", "requires", ScopeRuntime)}, ExtractionPartial},
+		{"unrelated function", "my_test_requires 'Test::More';\n", []DependencyReference{}, ExtractionComplete},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := (perlCpanfileParser{}).Analyze("cpanfile", []byte(tc.content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.Analysis.Extraction != tc.extraction || !equalDependencies(result.Dependencies, tc.want) {
+				t.Fatalf("result = %+v, want dependencies %+v and extraction %s", result, tc.want, tc.extraction)
+			}
+		})
+	}
+}

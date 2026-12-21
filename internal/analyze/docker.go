@@ -66,7 +66,8 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	args := make(map[string]string)
 	globalArgs := make(map[string]string)
 	inStage := false
-	stages := make(map[string]struct{})
+	// Each named stage retains the index of its external FROM ancestor, or -1.
+	stages := make(map[string]int)
 	images := make([]DependencyReference, 0)
 	copyImages := make([]DependencyReference, 0)
 	var runPackages []DependencyReference
@@ -159,21 +160,21 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				finalImageIndex = -1
 				incomplete = append(incomplete, fmt.Sprintf("Dockerfile FROM image contains unresolved interpolation: %s", rawImage))
 				if stage != "" {
-					stages[strings.ToLower(stage)] = struct{}{}
+					stages[strings.ToLower(stage)] = finalImageIndex
 				}
 				continue
 			}
 			if strings.EqualFold(image, "scratch") {
 				finalImageIndex = -1
 				if stage != "" {
-					stages[strings.ToLower(stage)] = struct{}{}
+					stages[strings.ToLower(stage)] = finalImageIndex
 				}
 				continue
 			}
-			if _, isPriorStage := stages[strings.ToLower(image)]; isPriorStage {
-				finalImageIndex = -1
+			if ancestorIndex, isPriorStage := stages[strings.ToLower(image)]; isPriorStage {
+				finalImageIndex = ancestorIndex
 				if stage != "" {
-					stages[strings.ToLower(stage)] = struct{}{}
+					stages[strings.ToLower(stage)] = finalImageIndex
 				}
 				continue
 			}
@@ -197,10 +198,12 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 					dependency.Attributes = make(map[string]string)
 				}
 				dependency.Attributes["stage"] = stage
-				stages[strings.ToLower(stage)] = struct{}{}
 			}
 			images = append(images, dependency)
 			finalImageIndex = len(images) - 1
+			if stage != "" {
+				stages[strings.ToLower(stage)] = finalImageIndex
+			}
 		case *instructions.CopyCommand:
 			rawSource := strings.Trim(cmd.From, `"'`)
 			if rawSource == "" {
