@@ -448,3 +448,33 @@ func TestComposeTopLevelServiceContext(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestDockerfileARGScopeForFROM(t *testing.T) {
+	for _, tc := range []struct {
+		name, content, version string
+		count                  int
+		extraction             ExtractionState
+	}{
+		{"global survives stage override", "ARG VERSION=3.20\nFROM alpine:${VERSION} AS build\nARG VERSION=3.21\nFROM alpine:${VERSION}\n", "3.20", 1, ExtractionComplete},
+		{"stage argument is unavailable to FROM", "FROM scratch AS build\nARG VERSION=3.21\nFROM alpine:${VERSION}\n", "", 0, ExtractionUnsupported},
+		{"literal stages", "FROM alpine:3.20 AS build\nARG VERSION=3.21\nFROM alpine:3.22\n", "3.22", 2, ExtractionComplete},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := (dockerfileParser{}).Analyze("Dockerfile", []byte(tc.content))
+			if err != nil || len(result.Dependencies) != tc.count || result.Analysis.Extraction != tc.extraction {
+				t.Fatalf("result = %+v, %v", result, err)
+			}
+			if tc.version != "" {
+				found := false
+				for _, dep := range result.Dependencies {
+					if dep.Scope == ScopeRuntime && dep.Version == tc.version {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatalf("runtime version %q missing: %+v", tc.version, result)
+				}
+			}
+		})
+	}
+}

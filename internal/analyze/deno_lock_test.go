@@ -85,3 +85,24 @@ func TestDenoLockDuplicateKeysAcrossLayoutsAreComplete(t *testing.T) {
 		t.Fatalf("expected one resolved dependency without warnings, got %+v", result)
 	}
 }
+
+func TestDenoLockPeerPackageKeys(t *testing.T) {
+	for key, name := range map[string]string{
+		"react-dom@18.3.1_react@18.3.0":       "react-dom",
+		"@scope/pkg@18.3.1_@peer/name@18.3.0": "@scope/pkg",
+		"@scope/pkg@18.3.1":                   "@scope/pkg",
+		"plain@18.3.1":                        "plain",
+	} {
+		t.Run(key, func(t *testing.T) {
+			content := []byte(`{"version":"4","npm":{"` + key + `":{}}}`)
+			result, err := (denoLockParser{}).Analyze("deno.lock", content)
+			if err != nil || len(result.Dependencies) != 1 {
+				t.Fatalf("result = %+v, %v", result, err)
+			}
+			dep := result.Dependencies[0]
+			if dep.Raw != key || dep.Name != name || dep.Version != "18.3.1" || result.Analysis.Extraction != ExtractionComplete {
+				t.Fatalf("result = %+v", result)
+			}
+		})
+	}
+}

@@ -56,3 +56,25 @@ func TestSharedMSBuildDynamicNames(t *testing.T) {
 		t.Fatalf("unexpected result %+v, %v", result, err)
 	}
 }
+
+func TestMSBuildPropertiesExpandInAssignmentOrder(t *testing.T) {
+	for _, tc := range []struct {
+		name, properties, want string
+		extraction             ExtractionState
+	}{
+		{"captured value", `<BaseVersion>1.0.0</BaseVersion><PackageVersion>$(BaseVersion)</PackageVersion><BaseVersion>2.0.0</BaseVersion>`, "1.0.0", ExtractionComplete},
+		{"last direct assignment", `<PackageVersion>1.0.0</PackageVersion><PackageVersion>2.0.0</PackageVersion>`, "2.0.0", ExtractionComplete},
+		{"unresolved forward reference", `<PackageVersion>$(Future)</PackageVersion><Future>2.0.0</Future>`, "$(PackageVersion)", ExtractionPartial},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			content := `<Project><PropertyGroup>` + tc.properties + `</PropertyGroup><ItemGroup><PackageReference Include="Example.Package" Version="$(PackageVersion)" /></ItemGroup></Project>`
+			result, err := (dotnetProjectParser{}).Analyze("app.csproj", []byte(content))
+			if err != nil || len(result.Dependencies) != 1 {
+				t.Fatalf("result = %+v, %v", result, err)
+			}
+			if result.Dependencies[0].VersionConstraint != tc.want || result.Analysis.Extraction != tc.extraction {
+				t.Fatalf("result = %+v", result)
+			}
+		})
+	}
+}

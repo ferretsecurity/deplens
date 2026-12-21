@@ -75,3 +75,25 @@ func duneProjectTestDependency(name, constraint, group string, scope DependencyS
 	}
 	return dependency
 }
+
+func TestDuneVersionLogicalGrouping(t *testing.T) {
+	for _, tc := range []struct{ expression, want string }{
+		{`(or (= 4.14) (= 5.2))`, "= 4.14 || = 5.2"},
+		{`(and (or (= 4.14) (= 5.2)) (< 6.0))`, "(= 4.14 || = 5.2) && < 6.0"},
+		{`(or (and (>= 4.14) (< 5.0)) (= 5.2))`, ">= 4.14 && < 5.0 || = 5.2"},
+		{`(>= 4.14) (< 6.0)`, ">= 4.14 && < 6.0"},
+		{`(and :with-test (>= 4.14))`, ">= 4.14"},
+		{`(and (and (or (= 4.14) (= 5.2))) (< 6.0))`, "(= 4.14 || = 5.2) && < 6.0"},
+	} {
+		t.Run(tc.expression, func(t *testing.T) {
+			content := `(lang dune 3.17) (package (name demo) (depends (ocaml ` + tc.expression + `)))`
+			result, err := (ocamlDuneProjectParser{}).Analyze("dune-project", []byte(content))
+			if err != nil || len(result.Dependencies) != 1 {
+				t.Fatalf("result = %+v, %v", result, err)
+			}
+			if result.Dependencies[0].VersionConstraint != tc.want {
+				t.Fatalf("constraint = %q, want %q", result.Dependencies[0].VersionConstraint, tc.want)
+			}
+		})
+	}
+}
