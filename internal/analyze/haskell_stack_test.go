@@ -78,3 +78,26 @@ func haskellStackHackageTestDependency(name, version string) DependencyReference
 		Scope:             ScopeRuntime,
 	}
 }
+
+func TestHaskellStackSnapshotSpellings(t *testing.T) {
+	for _, key := range []string{"snapshot: lts-24.65", "resolver: lts-24.65", "snapshot: {url: https://example.org/lts.yaml}", "snapshot: {filepath: local.yaml}"} {
+		t.Run(key, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "stack.yaml"), key+"\nextra-deps:\n- acme-missiles-0.3\n")
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := sourceForPath(t, result, "stack.yaml")
+			if source.Detector != "haskell-stack" || source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || !equalDependencies(source.Dependencies, []DependencyReference{haskellStackHackageTestDependency("acme-missiles", "0.3")}) {
+				t.Fatalf("source = %+v", source)
+			}
+		})
+	}
+	for _, content := range []string{"extra-deps: [acme-missiles-0.3]\n", "snapshot: ' '\nextra-deps: [acme-missiles-0.3]\n", "metadata:\n  snapshot: lts-24.65\nextra-deps: [acme-missiles-0.3]\n"} {
+		result, err := (haskellStackParser{}).Analyze("stack.yaml", []byte(content))
+		if err != nil || result.Recognized {
+			t.Fatalf("Analyze(%q) = %+v, %v; want unrecognized", content, result, err)
+		}
+	}
+}

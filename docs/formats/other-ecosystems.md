@@ -111,7 +111,7 @@ deplens skips entries with other types, such as `reference`.
 |------|----------|----------------------|
 | `*.cabal` | `haskell-cabal` | Each `build-depends` entry of each component, with its version constraint. |
 | `package.yaml` | `haskell-package-yaml` | Each `dependencies` entry of the package and of each component, with its version constraint. |
-| `stack.yaml` | `haskell-stack` | Each `extra-deps` entry, with its version constraint. |
+| `stack.yaml` | `haskell-stack` | Each `extra-deps` entry in a file with `snapshot` or `resolver`. |
 | `stack.yaml.lock` | `haskell-stack-lock` | Each package, with its locked version. See [stack.yaml.lock](#stackyamllock). |
 | `cabal.project.freeze` | `haskell-cabal-project-freeze` | Each `constraints` entry, with its version. |
 | `cabal.project` | `haskell-cabal-project` | The file only, as `identified only`. |

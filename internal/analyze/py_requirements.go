@@ -182,6 +182,11 @@ func parsePyRequirementsInclude(line string) (string, bool) {
 			return target, target != ""
 		}
 	}
+	// Only the short option accepts an argument without a separator.
+	if strings.HasPrefix(line, "-r") {
+		target := strings.TrimSpace(line[2:])
+		return target, target != ""
+	}
 	return "", false
 }
 

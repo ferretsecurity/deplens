@@ -93,3 +93,25 @@ func gleamTestDependency(name, constraint, sourceGroup string, scope DependencyS
 		Scope:             scope,
 	}
 }
+
+func TestGleamDevDependencySpellings(t *testing.T) {
+	for _, group := range []string{"dev_dependencies", "dev-dependencies"} {
+		t.Run(group, func(t *testing.T) {
+			root := t.TempDir()
+			mustWriteFile(t, filepath.Join(root, "gleam.toml"), "name = \"demo\"\nversion = \"1.0.0\"\n["+group+"]\ngleeunit = \">= 1.0.0 and < 2.0.0\"\n")
+			result, err := Scan(root, nil, mustLoadDefaultRules(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := sourceForPath(t, result, "gleam.toml")
+			want := []DependencyReference{gleamTestDependency("gleeunit", ">= 1.0.0 and < 2.0.0", group, ScopeTest)}
+			if source.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || !equalDependencies(source.Dependencies, want) {
+				t.Fatalf("source = %+v", source)
+			}
+		})
+	}
+	result, err := (gleamParser{}).Analyze("gleam.toml", []byte("name = \"demo\"\n[tools.dev_dependencies]\ngleeunit = \"1.0.0\"\n"))
+	if err != nil || result.Analysis != (SourceAnalysis{Presence: PresenceAbsent, Extraction: ExtractionComplete}) {
+		t.Fatalf("tool table: result = %+v, err = %v", result, err)
+	}
+}
