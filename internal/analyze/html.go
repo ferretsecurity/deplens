@@ -7,11 +7,12 @@ import (
 	"regexp"
 	"strings"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	tstypescript "github.com/tree-sitter/tree-sitter-typescript/bindings/go"
 	"golang.org/x/net/html"
 )
 
 var (
-	moduleImportRegexp     = regexp.MustCompile(`(?is)\bimport\s+(?:[^"'()]+?\s+from\s+)?(?:"(https?://[^"]+)"|'(https?://[^']+)')`)
 	importMapImportsRegexp = regexp.MustCompile(`(?is)"imports"\s*:\s*\{(.*?)\}`)
 	importMapHTTPURLRegexp = regexp.MustCompile(`(?is)"[^"]+"\s*:\s*"(https?://[^"]+)"`)
 )
@@ -40,7 +41,9 @@ func (p htmlExternalScriptsParser) Analyze(path string, content []byte) (sourceA
 		}
 	}
 
-	scanHTMLAssets(content, true, add)
+	if err := scanHTMLAssets(content, true, add); err != nil {
+		return sourceAnalyzerResult{}, err
+	}
 	if len(dependencies) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
@@ -51,7 +54,7 @@ func (p htmlExternalScriptsParser) Analyze(path string, content []byte) (sourceA
 // reads tags in the alternative form that exposes markup to other browsers.
 var ieCondition = regexp.MustCompile(`(?is)^<!--\[if\s+(?:IE|(?:(?:lt|lte|gt|gte)\s+)?IE\s+(?:[5-9]|10)(?:\.\d+)?)\s*\]>(.*)<!\[endif\]-->$`)
 
-func scanHTMLAssets(content []byte, allowConditions bool, add func(string, bool)) {
+func scanHTMLAssets(content []byte, allowConditions bool, add func(string, bool)) error {
 	tokens := html.NewTokenizer(bytes.NewReader(content))
 	for {
 		kind := tokens.Next()
@@ -60,7 +63,9 @@ func scanHTMLAssets(content []byte, allowConditions bool, add func(string, bool)
 		}
 		if allowConditions && kind == html.CommentToken {
 			if match := ieCondition.FindSubmatch(tokens.Raw()); match != nil {
-				scanHTMLAssets(match[1], false, add)
+				if err := scanHTMLAssets(match[1], false, add); err != nil {
+					return err
+				}
 			}
 			continue
 		}
@@ -103,19 +108,49 @@ func scanHTMLAssets(content []byte, allowConditions bool, add func(string, bool)
 		if kind == html.SelfClosingTagToken || tokens.Next() != html.TextToken {
 			continue
 		}
-		body := string(tokens.Text())
+		body := tokens.Text()
 		if strings.EqualFold(typ, "importmap") {
-			for _, imports := range importMapImportsRegexp.FindAllStringSubmatch(body, -1) {
+			for _, imports := range importMapImportsRegexp.FindAllStringSubmatch(string(body), -1) {
 				for _, item := range importMapHTTPURLRegexp.FindAllStringSubmatch(imports[1], -1) {
 					add(item[1], false)
 				}
 			}
 			continue
 		}
-		for _, item := range moduleImportRegexp.FindAllStringSubmatch(body, -1) {
-			add(item[1]+item[2], false)
+		if err := scanHTMLModuleImports(body, add); err != nil {
+			return err
 		}
 	}
+	return nil
+}
+
+// The existing TypeScript grammar also reads JavaScript imports, comments and
+// literals, so examples inside strings or comments cannot become dependencies.
+func scanHTMLModuleImports(content []byte, add func(string, bool)) error {
+	if !bytes.Contains(content, []byte("import")) {
+		return nil
+	}
+	parser := sitter.NewParser()
+	defer parser.Close()
+	if err := parser.SetLanguage(sitter.NewLanguage(tstypescript.LanguageTypescript())); err != nil {
+		return fmt.Errorf("configure HTML script parser: %w", err)
+	}
+	tree := parser.Parse(content, nil)
+	defer tree.Close()
+	for _, node := range namedChildren(tree.RootNode()) {
+		if node.Kind() != "import_statement" {
+			continue
+		}
+		source := node.ChildByFieldName("source")
+		if source == nil || source.Kind() != "string" {
+			continue
+		}
+		raw := nodeText(source, content)
+		if len(raw) >= 2 {
+			add(raw[1:len(raw)-1], false)
+		}
+	}
+	return nil
 }
 
 var cdnjsAssetPath = regexp.MustCompile(`^/ajax/libs/([a-zA-Z0-9_][a-zA-Z0-9_.+-]*)/([a-zA-Z0-9][a-zA-Z0-9_.+-]*)/[^/].*$`)
