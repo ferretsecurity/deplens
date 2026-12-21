@@ -46,7 +46,7 @@ func (erlangRebarConfigParser) Analyze(path string, content []byte) (sourceAnaly
 func collectRebarConfigDependencies(term erlangTerm, prefix string, dependencies []DependencyReference, incomplete []string) ([]DependencyReference, []string) {
 	if term.kind == erlangTuple && len(term.values) >= 2 {
 		switch erlangAtomValue(term.values[0]) {
-		case "deps", "project_plugins":
+		case "deps", "project_plugins", "plugins":
 			group := joinRebarGroup(prefix, erlangAtomValue(term.values[0]))
 			values := term.values[1]
 			if values.kind != erlangList {
@@ -80,7 +80,11 @@ func collectRebarConfigDependencies(term erlangTerm, prefix string, dependencies
 		}
 	}
 
+	// Only top-level and profile plugin lists configure Rebar itself.
 	for _, child := range term.values {
+		if child.kind == erlangTuple && len(child.values) > 0 && erlangAtomValue(child.values[0]) == "plugins" {
+			continue
+		}
 		dependencies, incomplete = collectRebarConfigDependencies(child, prefix, dependencies, incomplete)
 	}
 	return dependencies, incomplete
@@ -219,7 +223,7 @@ func rebarDependencyScope(group string) DependencyScope {
 	if strings.Contains(group, ".profiles.test.") || strings.HasPrefix(group, "profiles.test.") {
 		return ScopeTest
 	}
-	if strings.HasSuffix(group, "project_plugins") {
+	if strings.HasSuffix(group, "plugins") {
 		return ScopeBuild
 	}
 	return ScopeRuntime

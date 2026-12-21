@@ -54,3 +54,29 @@ func TestFortranFPMFixtures(t *testing.T) {
 		})
 	}
 }
+
+func TestFortranFPMExecutableDependencies(t *testing.T) {
+	result, err := (fortranFPMParser{}).Analyze("fpm.toml", []byte(`name = "hello"
+[[executable]]
+name = "hello"
+[executable.dependencies]
+stdlib = {git = "https://github.com/fortran-lang/stdlib"}
+[[executable]]
+name = "other"
+[executable.dependencies]
+local = {path = "../local"}
+[extra.dependencies]
+ignored = "*"
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Raw: "stdlib@https://github.com/fortran-lang/stdlib", Name: "stdlib", SourceGroup: "executable.hello.dependencies", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"source_url": "https://github.com/fortran-lang/stdlib"}},
+		{Raw: "local@../local", Name: "local", SourceGroup: "executable.other.dependencies", OriginKind: OriginPath, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"path": "../local"}},
+	}
+	sortDependencyReferences(want)
+	if !equalDependencies(result.Dependencies, want) {
+		t.Fatalf("dependencies = %#v, want %#v", result.Dependencies, want)
+	}
+}

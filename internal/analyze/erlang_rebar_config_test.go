@@ -70,3 +70,26 @@ func TestErlangRebarConfigRejectsMalformedTerms(t *testing.T) {
 		t.Fatal("expected malformed rebar.config error")
 	}
 }
+
+func TestErlangRebarConfigPlugins(t *testing.T) {
+	result, err := (erlangRebarConfigParser{}).Analyze("rebar.config", []byte(`
+{plugins, [{rebar_erl_vsn, "~> 0.1"}, local_plugin]}.
+{profiles, [{test, [{plugins, [test_plugin]}]}, {dev, [{plugins, [{git_plugin, {git, "https://example.org/plugin.git"}}]}]}]}.
+{custom, [{plugins, [ignored]}]}.
+{overrides, [{override, other, [{deps, [kept]}]}]}.
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Raw: "rebar_erl_vsn@~> 0.1", Name: "rebar_erl_vsn", VersionConstraint: "~> 0.1", SourceGroup: "plugins", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeBuild},
+		{Raw: "kept", Name: "kept", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+		{Raw: "local_plugin", Name: "local_plugin", SourceGroup: "plugins", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeBuild},
+		{Raw: "test_plugin", Name: "test_plugin", SourceGroup: "profiles.test.plugins", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
+		{Raw: "git_plugin@https://example.org/plugin.git", Name: "git_plugin", SourceGroup: "profiles.dev.plugins", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeBuild, Attributes: map[string]string{"source_url": "https://example.org/plugin.git"}},
+	}
+	sortDependencyReferences(want)
+	if !equalDependencies(result.Dependencies, want) {
+		t.Fatalf("dependencies = %#v, want %#v", result.Dependencies, want)
+	}
+}

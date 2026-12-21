@@ -36,15 +36,14 @@ func (fortranFPMParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 
 	dependencies := make([]DependencyReference, 0)
 	incomplete := make([]string, 0)
-	for _, group := range fortranFPMDependencyGroups {
-		rawValues, exists := manifest[group.name]
-		if !exists || rawValues == nil {
-			continue
+	collect := func(rawValues any, group fortranFPMDependencyGroup) {
+		if rawValues == nil {
+			return
 		}
 		values, ok := anyStringMap(rawValues)
 		if !ok {
 			incomplete = append(incomplete, fmt.Sprintf("%s: expected a table of dependency declarations", group.name))
-			continue
+			return
 		}
 		for _, declaredName := range sortedAnyMapKeys(values) {
 			dependency, message := fortranFPMDependency(declaredName, values[declaredName], group)
@@ -55,6 +54,22 @@ func (fortranFPMParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				dependencies = append(dependencies, dependency)
 			}
 		}
+	}
+	for _, group := range fortranFPMDependencyGroups {
+		collect(manifest[group.name], group)
+	}
+	for index, target := range appendTOMLArrayValues(nil, manifest["executable"], "") {
+		values, ok := anyStringMap(target.value)
+		if !ok {
+			continue
+		}
+		name, _ := fortranFPMString(values, "name")
+		if name == "" {
+			name = fmt.Sprint(index)
+		}
+		collect(values["dependencies"], fortranFPMDependencyGroup{
+			name: "executable." + name + ".dependencies", scope: ScopeRuntime,
+		})
 	}
 
 	sortDependencyReferences(dependencies)
