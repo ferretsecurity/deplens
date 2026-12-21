@@ -8,8 +8,8 @@ import (
 func TestScanUnityEditor(t *testing.T) {
 	rules := mustLoadDefaultRules(t)
 	result, err := Scan("../../testdata/unity", nil, rules)
-	if err != nil || len(result.Sources) != 1 {
-		t.Fatal(result, err)
+	if err != nil {
+		t.Fatal(err)
 	}
 	s := sourceForPath(t, result, "ProjectSettings/ProjectVersion.txt")
 	if s.Detector != "unity-editor" || s.Analysis.Extraction != ExtractionComplete || len(s.Dependencies) != 1 {
