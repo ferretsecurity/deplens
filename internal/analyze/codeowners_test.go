@@ -428,3 +428,26 @@ func findingsForCheck(findings []Finding, id CheckID) []Finding {
 		return finding.CheckID != id
 	})
 }
+
+func TestCodeownersReportsOneFindingPerPathWithMultipleDetectors(t *testing.T) {
+	sources := []DependencySourceResult{
+		{Path: "resources.yaml", Detector: "gitops-sources"},
+		{Path: "resources.yaml", Detector: "kubernetes-images"},
+		{Path: "other.yaml", Detector: "kubernetes-images"},
+	}
+	for _, tt := range []struct {
+		name   string
+		inputs map[string]policyInput
+		want   int
+	}{
+		{name: "missing", inputs: map[string]policyInput{}, want: 2},
+		{name: "partly-covered", inputs: map[string]policyInput{"CODEOWNERS": {path: "CODEOWNERS", content: []byte("resources.yaml @team\n")}}, want: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			_, findings := evaluateDependencySourceCodeowners(sources, tt.inputs, check{ID: "dependency-source-codeowners-missing"}, codeownersPlatform("github"))
+			if len(findings) != tt.want {
+				t.Fatalf("got %d findings, want %d: %+v", len(findings), tt.want, findings)
+			}
+		})
+	}
+}
