@@ -30,6 +30,11 @@ func dependencyVERS(packageType PackageType, versionConstraint string) string {
 	if strings.Contains(versionConstraint, "${") || strings.Contains(versionConstraint, "$(") {
 		return ""
 	}
+	// Gradle and Ivy selectors are not Maven minimum-version constraints.
+	if packageType == "maven" && isDynamicJVMVersionSelector(versionConstraint) {
+		return ""
+	}
+
 	nativeScheme, outputScheme, ok := versSchemeForPackageType(packageType)
 	if !ok || strings.Trim(versionConstraint, " \t\r\n<>=!^~|,") == "" {
 		return ""
@@ -49,4 +54,8 @@ func versSchemeForPackageType(packageType PackageType) (nativeScheme, outputSche
 	default:
 		return "", "", false
 	}
+}
+
+func isDynamicJVMVersionSelector(value string) bool {
+	return strings.HasPrefix(value, "latest.") || strings.HasSuffix(value, "+")
 }

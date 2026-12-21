@@ -14,7 +14,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `settings.gradle` and `settings.gradle.kts` | `java-gradle-settings` and `java-gradle-settings-kts` | The file only, as `identified only`. |
 | `gradle/wrapper/gradle-wrapper.properties` | `java-gradle-wrapper` | The Gradle version from a literal HTTP or HTTPS `distributionUrl` ending in `gradle-<version>-bin.zip` or `gradle-<version>-all.zip`. |
 | `.scalafmt.conf` | `scalafmt` | `scalameta/scalafmt` as a build dependency for a single top-level `version` such as `3.8.6`. |
-| `build.sbt` | `scala-sbt-build` | Each dependency, including `%%` and `%%%` cross-built ones. |
+| `build.sbt` | `scala-sbt-build` | Each dependency, including `%%` and `%%%` cross-built ones. Both `% Test` and `% "test"` set the test scope. |
 | `project/plugins.sbt`, `project/Dependencies.scala`, and `project/build.properties` | `scala-sbt-plugins`, `scala-sbt-dependencies`, and `scala-sbt-build-props` | The file only, as `identified only`. |
 | `build.sc` | `scala-mill` | Each dependency, including `import $ivy` build plugins. |
 | `ivy.xml` | `java-ivy` | Each dependency. |
@@ -138,6 +138,7 @@ When a parent is missing, deplens warns and keeps the references it found, and r
 
 deplens reads literal `group:artifact` declarations in Groovy and Kotlin build files, with their configuration in `source_group` and a matching `scope`.
 
+- For dynamic selectors such as `latest.release` and `1.7.+`, deplens keeps the selector in `version_constraint` and omits `vers`. The same rule applies to Ivy revisions.
 - For `implementation("org.example:lib:$libVersion")`, deplens keeps `org.example:lib` and the raw declaration, leaves the version unset, and reports `partial`.
 - In `build.gradle`, deplens reads literal entries in Groovy maps such as `ext.deps = [api: 'org.sample:client:2.1']`. Each entry has `relationship: "inconclusive"` because the build can leave it unused.
 - A dependency whose version comes from a BOM has no version. deplens does not read BOM versions.
