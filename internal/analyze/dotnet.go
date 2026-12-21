@@ -252,7 +252,14 @@ func dotnetProperties(root *dotnetXMLNode) map[string]string {
 			if strings.TrimSpace(property.attributes["Condition"]) != "" || len(property.children) > 0 {
 				continue
 			}
-			properties[property.name] = strings.TrimSpace(property.text)
+			// MSBuild expands property references when assigning each property,
+			// before later declarations can replace its inputs.
+			value, ok := resolveMSBuildValue(property.text, properties)
+			if !ok {
+				delete(properties, property.name)
+				continue
+			}
+			properties[property.name] = value
 		}
 	}
 	return properties

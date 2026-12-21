@@ -64,6 +64,8 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 	}
 
 	args := make(map[string]string)
+	globalArgs := make(map[string]string)
+	inStage := false
 	stages := make(map[string]struct{})
 	images := make([]DependencyReference, 0)
 	copyImages := make([]DependencyReference, 0)
@@ -137,15 +139,19 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			for _, arg := range cmd.Args {
 				if arg.Value != nil {
 					args[arg.Key] = *arg.Value
+					if !inStage {
+						globalArgs[arg.Key] = *arg.Value
+					}
 				}
 			}
 		case *instructions.Stage:
 			requireStage = false
+			inStage = true
 			rawImage, platform, stage := cmd.BaseName, cmd.Platform, ""
 			if cmd.Name != "" {
 				stage = node.Next.Next.Next.Value
 			}
-			image, unresolved := resolveDockerVariables(rawImage, args)
+			image, unresolved := resolveDockerVariables(rawImage, globalArgs)
 			currentStage = strings.ToLower(stage)
 			customShell = stageShells[strings.ToLower(image)]
 			stageShells[currentStage] = customShell

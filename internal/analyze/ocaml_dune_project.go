@@ -80,7 +80,7 @@ func duneProjectDependency(declaration duneProjectTerm, group string) (Dependenc
 		return DependencyReference{}, false
 	}
 
-	constraint := strings.Join(duneProjectVersionConstraints(conditions), " && ")
+	constraint, _ := duneProjectVersionExpression(conditions, "and")
 	dependency := DependencyReference{
 		PackageType:  "opam",
 		Raw:          name,
@@ -100,10 +100,14 @@ func duneProjectDependency(declaration duneProjectTerm, group string) (Dependenc
 	return dependency, true
 }
 
-func duneProjectVersionConstraints(terms []duneProjectTerm) []string {
+// The boolean result records a top-level disjunction so an enclosing
+// conjunction can keep its grouping, including through single-child forms.
+func duneProjectVersionExpression(terms []duneProjectTerm, operator string) (string, bool) {
 	constraints := make([]string, 0)
+	disjunctions := make([]bool, 0)
 	for _, term := range terms {
-		if len(term.children) > 1 && isDuneProjectVersionOperator(duneProjectTermAtom(term.children[0])) {
+		head := duneProjectFormHead(term)
+		if len(term.children) > 1 && isDuneProjectVersionOperator(head) {
 			values := make([]string, 0, len(term.children)-1)
 			for _, value := range term.children[1:] {
 				if text := duneProjectTermText(value); text != "" {
@@ -111,13 +115,35 @@ func duneProjectVersionConstraints(terms []duneProjectTerm) []string {
 				}
 			}
 			if len(values) > 0 {
-				constraints = append(constraints, duneProjectTermAtom(term.children[0])+" "+strings.Join(values, " "))
+				constraints = append(constraints, head+" "+strings.Join(values, " "))
+				disjunctions = append(disjunctions, false)
 			}
 			continue
 		}
-		constraints = append(constraints, duneProjectVersionConstraints(term.children)...)
+		childOperator := "and"
+		if head == "or" {
+			childOperator = "or"
+		}
+		constraint, disjunction := duneProjectVersionExpression(term.children, childOperator)
+		if constraint != "" {
+			constraints = append(constraints, constraint)
+			disjunctions = append(disjunctions, disjunction)
+		}
 	}
-	return constraints
+	if len(constraints) == 1 {
+		return constraints[0], disjunctions[0]
+	}
+	separator := " && "
+	if operator == "or" {
+		separator = " || "
+	} else {
+		for index, disjunction := range disjunctions {
+			if disjunction {
+				constraints[index] = "(" + constraints[index] + ")"
+			}
+		}
+	}
+	return strings.Join(constraints, separator), operator == "or" && len(constraints) > 1
 }
 
 func isDuneProjectVersionOperator(value string) bool {

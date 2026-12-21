@@ -68,7 +68,7 @@ func (denoLockParser) Analyze(path string, content []byte) (sourceAnalyzerResult
 				continue
 			}
 			dependency := DependencyReference{
-				Raw:          name + "@" + version,
+				Raw:          packageKey,
 				Name:         name,
 				Version:      version,
 				SourceGroup:  group.registry,
@@ -102,14 +102,17 @@ func isDenoLockVersion(version string) bool {
 
 func splitDenoLockPackageKey(value string) (name, version string) {
 	value = strings.TrimSpace(value)
+	// The first separator after a possible scope starts the package version.
+	// npm peer identities follow the version, separated by underscores.
+	start := 0
 	if strings.HasPrefix(value, "@") {
-		if index := strings.LastIndex(value[1:], "@"); index > 0 {
-			return value[:index+1], value[index+2:]
-		}
+		start = 1
+	}
+	index := strings.Index(value[start:], "@")
+	if index <= 0 {
 		return "", ""
 	}
-	if index := strings.LastIndex(value, "@"); index > 0 {
-		return value[:index], value[index+1:]
-	}
-	return "", ""
+	index += start
+	version, _, _ = strings.Cut(value[index+1:], "_")
+	return value[:index], version
 }
