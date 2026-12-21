@@ -96,3 +96,97 @@ func haskellPackageYAMLTestDependency(name, constraint, group string, scope Depe
 	}
 	return dependency
 }
+
+func TestHaskellPackageYAMLConditionalAndMappingDependencies(t *testing.T) {
+	tests := []struct {
+		name, content string
+		want          []DependencyReference
+	}{
+		{"mapping", `name: demo
+dependencies:
+  base: ">= 4.10.1.0"
+  containers: ">= 0.5"
+`, []DependencyReference{
+			haskellPackageYAMLTestDependency("base", ">= 4.10.1.0", "dependencies", ScopeRuntime),
+			haskellPackageYAMLTestDependency("containers", ">= 0.5", "dependencies", ScopeRuntime),
+		}},
+		{"list conditional", `name: demo
+library:
+  dependencies: [base]
+  when:
+  - condition: os(windows)
+    dependencies: [Win32]
+`, []DependencyReference{
+			haskellPackageYAMLTestDependency("base", "", "library.dependencies", ScopeRuntime),
+			haskellPackageYAMLConditionalTestDependency("Win32", "library.when.dependencies", ScopeRuntime, "os(windows)"),
+		}},
+		{"nested then else", `name: demo
+tests:
+  spec:
+    when:
+      condition: os(windows)
+      then:
+        dependencies: {Win32: ">= 2"}
+        when:
+          condition: flag(debug)
+          dependencies: [debug]
+      else:
+        dependencies: unix
+`, []DependencyReference{
+			func() DependencyReference {
+				d := haskellPackageYAMLConditionalTestDependency("Win32", "tests.spec.when.then.dependencies", ScopeTest, "os(windows)")
+				d.Raw = "Win32@>= 2"
+				d.VersionConstraint = ">= 2"
+				return d
+			}(),
+			haskellPackageYAMLConditionalTestDependency("debug", "tests.spec.when.then.when.dependencies", ScopeTest, "(os(windows)) && (flag(debug))"),
+			haskellPackageYAMLConditionalTestDependency("unix", "tests.spec.when.else.dependencies", ScopeTest, "!(os(windows))"),
+		}},
+		{"dependency aliases", `name: demo
+shared: &deps [base]
+library:
+  dependencies: *deps
+`, []DependencyReference{haskellPackageYAMLTestDependency("base", "", "library.dependencies", ScopeRuntime)}},
+		{"non dependency conditional", "name: demo\nwhen:\n  condition: os(windows)\n  ghc-options: -Wall\n", []DependencyReference{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := (haskellPackageYAMLParser{}).Analyze("package.yaml", []byte(tt.content))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i := range tt.want {
+				tt.want[i].PackageType = ""
+			}
+			sortDependencyReferences(tt.want)
+			presence := PresencePresent
+			if len(tt.want) == 0 {
+				presence = PresenceAbsent
+			}
+			if result.Analysis != (SourceAnalysis{Presence: presence, Extraction: ExtractionComplete}) || !equalDependencies(result.Dependencies, tt.want) {
+				t.Fatalf("result = %+v, want %#v", result, tt.want)
+			}
+		})
+	}
+}
+
+func haskellPackageYAMLConditionalTestDependency(name, group string, scope DependencyScope, condition string) DependencyReference {
+	d := haskellPackageYAMLTestDependency(name, "", group, scope)
+	d.Attributes = map[string]string{"condition": condition}
+	return d
+}
+
+func TestHaskellPackageYAMLUnsupportedDeclarationsKeepKnownDependencies(t *testing.T) {
+	for _, content := range []string{
+		"name: demo\ndependencies:\n  base: '>= 4'\n  other: {git: https://example.com/other}\n",
+		"name: demo\ndependencies: [base]\nwhen:\n  dependencies: [Win32]\n",
+	} {
+		result, err := (haskellPackageYAMLParser{}).Analyze("package.yaml", []byte(content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(result.Dependencies) != 1 || result.Dependencies[0].Name != "base" || len(result.Diagnostics) == 0 {
+			t.Fatalf("result = %+v", result)
+		}
+	}
+}
