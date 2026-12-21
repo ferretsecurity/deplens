@@ -12,8 +12,9 @@ type haskellStackMatcherConfig struct{}
 type haskellStackParser struct{}
 
 type haskellStackFile struct {
-	Resolver  string `yaml:"resolver"`
-	ExtraDeps []any  `yaml:"extra-deps"`
+	Snapshot  any   `yaml:"snapshot"`
+	Resolver  any   `yaml:"resolver"`
+	ExtraDeps []any `yaml:"extra-deps"`
 }
 
 func newHaskellStackParser(haskellStackMatcherConfig) (sourceAnalyzer, error) {
@@ -25,7 +26,7 @@ func (haskellStackParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 	if err := yaml.Unmarshal(content, &manifest); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Stack manifest %q: %w", path, err)
 	}
-	if strings.TrimSpace(manifest.Resolver) == "" {
+	if !hasStackSnapshot(manifest.Snapshot) && !hasStackSnapshot(manifest.Resolver) {
 		return sourceAnalyzerResult{}, nil
 	}
 
@@ -42,6 +43,18 @@ func (haskellStackParser) Analyze(path string, content []byte) (sourceAnalyzerRe
 
 	sortDependencyReferences(dependencies)
 	return semanticAnalyzerResult(dependencies, incomplete), nil
+}
+
+func hasStackSnapshot(value any) bool {
+	switch location := value.(type) {
+	case string:
+		return strings.TrimSpace(location) != ""
+	case map[string]any:
+		url, _ := location["url"].(string)
+		path, _ := location["filepath"].(string)
+		return strings.TrimSpace(url) != "" || strings.TrimSpace(path) != ""
+	}
+	return false
 }
 
 func haskellStackExtraDependency(value any) (DependencyReference, string) {

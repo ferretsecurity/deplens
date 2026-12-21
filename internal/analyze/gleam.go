@@ -18,6 +18,7 @@ type gleamDependencyGroup struct {
 
 var gleamDependencyGroups = []gleamDependencyGroup{
 	{name: "dependencies", scope: ScopeRuntime},
+	{name: "dev_dependencies", scope: ScopeTest},
 	{name: "dev-dependencies", scope: ScopeTest},
 }
 

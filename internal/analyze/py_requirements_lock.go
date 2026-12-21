@@ -98,6 +98,9 @@ func validPyRequirementsFileOption(line string) bool {
 		return false
 	}
 	option, value, assigned := strings.Cut(words[0], "=")
+	if strings.HasPrefix(option, "-r") && len(option) > 2 {
+		option, value, assigned = "-r", words[0][2:], true
+	}
 	switch option {
 	case "--no-index", "--prefer-binary", "--pre", "--require-hashes":
 		return len(words) == 1 && !assigned
