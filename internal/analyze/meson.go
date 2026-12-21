@@ -11,7 +11,7 @@ var (
 	mesonDependencyCall     = regexp.MustCompile(`(?m)(?:^|[^A-Za-z0-9_.])dependency\s*\(`)
 	mesonFindLibraryCall    = regexp.MustCompile(`(?m)\b[A-Za-z_][A-Za-z0-9_]*\s*\.\s*find_library\s*\(`)
 	mesonPythonInstallation = regexp.MustCompile(`(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*import\s*\(\s*['"]python['"]\s*\)\s*\.\s*find_installation\s*\(`)
-	mesonVersionArgument    = regexp.MustCompile(`(?m)\bversion\s*:\s*['"]([^'"\r\n]*)['"]`)
+	mesonVersionArgument    = regexp.MustCompile(`^\s*version\s*:`)
 )
 
 func newMesonParser(mesonMatcherConfig) (sourceAnalyzer, error) {
@@ -19,11 +19,12 @@ func newMesonParser(mesonMatcherConfig) (sourceAnalyzer, error) {
 }
 
 func (mesonParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	source := mesonWithoutComments(string(content))
+	source := mesonMask(string(content), false)
+	code := mesonMask(source, true)
 	dependencies := make([]DependencyReference, 0)
 	seen := make(map[string]struct{})
 
-	for _, match := range mesonDependencyCall.FindAllStringIndex(source, -1) {
+	for _, match := range mesonDependencyCall.FindAllStringIndex(code, -1) {
 		openParen := match[0] + strings.LastIndexByte(source[match[0]:match[1]], '(')
 		body, ok := mesonCallBody(source, openParen)
 		if !ok {
@@ -38,7 +39,7 @@ func (mesonParser) Analyze(path string, content []byte) (sourceAnalyzerResult, e
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 	}
 
-	for _, match := range mesonFindLibraryCall.FindAllStringIndex(source, -1) {
+	for _, match := range mesonFindLibraryCall.FindAllStringIndex(code, -1) {
 		openParen := match[0] + strings.LastIndexByte(source[match[0]:match[1]], '(')
 		body, ok := mesonCallBody(source, openParen)
 		if !ok {
@@ -53,9 +54,13 @@ func (mesonParser) Analyze(path string, content []byte) (sourceAnalyzerResult, e
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
 	}
 
-	for _, match := range mesonPythonInstallation.FindAllStringSubmatch(source, -1) {
-		pythonDependency := regexp.MustCompile(`(?m)\b` + regexp.QuoteMeta(match[1]) + `\s*\.\s*dependency\s*\(\s*\)`)
-		if !pythonDependency.MatchString(source) {
+	for _, indices := range mesonPythonInstallation.FindAllStringSubmatchIndex(source, -1) {
+		name := source[indices[2]:indices[3]]
+		if code[indices[2]:indices[3]] != name {
+			continue
+		}
+		pythonDependency := regexp.MustCompile(`(?m)\b` + regexp.QuoteMeta(name) + `\s*\.\s*dependency\s*\(\s*\)`)
+		if !pythonDependency.MatchString(code) {
 			continue
 		}
 		dependency := mesonDependency("python", "dependency", "")
@@ -83,50 +88,113 @@ func mesonDependency(name, group, body string) DependencyReference {
 }
 
 func mesonStaticVersion(body string) string {
-	match := mesonVersionArgument.FindStringSubmatch(body)
-	if match == nil {
+	code := mesonMask(body, true)
+	depth, start := 0, 0
+	for index := 0; index <= len(code); index++ {
+		if index < len(code) {
+			switch code[index] {
+			case '(', '[', '{':
+				depth++
+			case ')', ']', '}':
+				depth--
+			}
+			if depth != 0 || code[index] != ',' {
+				continue
+			}
+		}
+		match := mesonVersionArgument.FindStringIndex(code[start:index])
+		if match != nil {
+			return mesonLiteralVersion(strings.TrimSpace(body[start+match[1] : index]))
+		}
+		start = index + 1
+	}
+	return ""
+}
+
+func mesonLiteralVersion(value string) string {
+	if len(value) == 0 {
 		return ""
 	}
-	return match[1]
+	if value[0] != '[' {
+		if mesonStringEnd(value, 0) != len(value) {
+			return ""
+		}
+		version, _ := mesonFirstStringArgument(value)
+		return version
+	}
+	var versions []string
+	value = strings.TrimSpace(value[1:])
+	for len(value) > 0 && value[0] != ']' {
+		end := mesonStringEnd(value, 0)
+		if end == 0 {
+			return ""
+		}
+		versions = append(versions, value[:end])
+		value = strings.TrimSpace(value[end:])
+		if len(value) == 0 {
+			return ""
+		}
+		if value[0] == ']' {
+			break
+		}
+		if value[0] != ',' {
+			return ""
+		}
+		value = strings.TrimSpace(value[1:])
+	}
+	if value != "]" || len(versions) == 0 {
+		return ""
+	}
+	return "[" + strings.Join(versions, ", ") + "]"
 }
 
 func mesonFirstStringArgument(body string) (string, bool) {
-	trimmed := strings.TrimLeft(body, " \t\r\n")
-	if len(trimmed) < 2 || (trimmed[0] != '\'' && trimmed[0] != '"') {
+	trimmed := strings.TrimSpace(body)
+	end := mesonStringEnd(trimmed, 0)
+	if end == 0 {
 		return "", false
 	}
-	quote := trimmed[0]
-	for index := 1; index < len(trimmed); index++ {
-		if trimmed[index] == '\\' {
+	width := 1
+	if strings.HasPrefix(trimmed, strings.Repeat(trimmed[:1], 3)) {
+		width = 3
+	}
+	return trimmed[width : end-width], true
+}
+
+// mesonStringEnd returns the byte after a complete quoted literal, or zero.
+func mesonStringEnd(source string, start int) int {
+	if start >= len(source) || (source[start] != '\'' && source[start] != '"') {
+		return 0
+	}
+	width := 1
+	if strings.HasPrefix(source[start:], strings.Repeat(source[start:start+1], 3)) {
+		width = 3
+	}
+	delimiter := source[start : start+width]
+	for index := start + width; index < len(source); index++ {
+		if source[index] == '\\' {
 			index++
 			continue
 		}
-		if trimmed[index] == quote {
-			return trimmed[1:index], true
+		if strings.HasPrefix(source[index:], delimiter) {
+			return index + width
 		}
 	}
-	return "", false
+	return 0
 }
 
 func mesonCallBody(source string, openParen int) (string, bool) {
 	depth := 1
-	var quote byte
-	escaped := false
 	for index := openParen + 1; index < len(source); index++ {
-		current := source[index]
-		if quote != 0 {
-			if escaped {
-				escaped = false
-			} else if current == '\\' {
-				escaped = true
-			} else if current == quote {
-				quote = 0
+		if source[index] == '\'' || source[index] == '"' {
+			end := mesonStringEnd(source, index)
+			if end == 0 {
+				return "", false
 			}
+			index = end - 1
 			continue
 		}
-		switch current {
-		case '\'', '"':
-			quote = current
+		switch source[index] {
 		case '(':
 			depth++
 		case ')':
@@ -139,40 +207,33 @@ func mesonCallBody(source string, openParen int) (string, bool) {
 	return "", false
 }
 
-func mesonWithoutComments(source string) string {
-	var output strings.Builder
-	output.Grow(len(source))
-	var quote byte
-	escaped := false
+// Keep byte offsets stable so matches in code refer back to original literals.
+func mesonMask(source string, maskStrings bool) string {
+	output := []byte(source)
 	for index := 0; index < len(source); index++ {
-		current := source[index]
-		if quote != 0 {
-			output.WriteByte(current)
-			if escaped {
-				escaped = false
-			} else if current == '\\' {
-				escaped = true
-			} else if current == quote {
-				quote = 0
+		end := index
+		if source[index] == '\'' || source[index] == '"' {
+			end = mesonStringEnd(source, index)
+			if end == 0 {
+				end = len(source)
 			}
+			if !maskStrings {
+				index = end - 1
+				continue
+			}
+		} else if source[index] == '#' {
+			for end < len(source) && source[end] != '\n' {
+				end++
+			}
+		} else {
 			continue
 		}
-		if current == '\'' || current == '"' {
-			quote = current
-			output.WriteByte(current)
-			continue
-		}
-		if current == '#' {
-			for index < len(source) && source[index] != '\n' {
-				output.WriteByte(' ')
-				index++
+		for current := index; current < end; current++ {
+			if output[current] != '\n' && output[current] != '\r' {
+				output[current] = ' '
 			}
-			if index < len(source) {
-				output.WriteByte('\n')
-			}
-			continue
 		}
-		output.WriteByte(current)
+		index = end - 1
 	}
-	return output.String()
+	return string(output)
 }

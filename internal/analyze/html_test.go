@@ -64,3 +64,39 @@ func TestHTMLConditionalComments(t *testing.T) {
 		}
 	}
 }
+
+func TestHTMLModuleImportsIgnoreJavaScriptCommentsAndStrings(t *testing.T) {
+	for _, body := range []string{
+		`// import "https://example.com/fake.js";`,
+		`/* import "https://example.com/fake.js"; */`,
+		`const example = 'import "https://example.com/fake.js"';`,
+		"const example = `import 'https://example.com/fake.js'`;",
+		`const regex = /import "https:\/\/example.com\/fake.js"/;`,
+	} {
+		got, err := (htmlExternalScriptsParser{}).Analyze("index.html", []byte(`<script type="module">`+body+`</script>`))
+		if err != nil || got.Recognized || len(got.Dependencies) != 0 {
+			t.Errorf("%s: Analyze = %+v, %v", body, got, err)
+		}
+	}
+}
+
+func TestHTMLModuleImportsPreserveRealURLs(t *testing.T) {
+	const body = `
+// import "https://example.com/fake.js"
+/* import "https://example.com/fake2.js" */
+const example = 'import "https://example.com/fake3.js"';
+import "https://example.com/side.js";
+import value from 'https://example.com/default.js';
+import /* comment */ { other } from "https://example.com/named.js";
+import * as ns from "https://example.com/namespace.js";
+`
+	got, err := (htmlExternalScriptsParser{}).Analyze("index.html", []byte(`<script type="module">`+body+`</script>`))
+	if err != nil || len(got.Dependencies) != 4 {
+		t.Fatalf("Analyze = %+v, %v", got, err)
+	}
+	for i, name := range []string{"side", "default", "named", "namespace"} {
+		if got.Dependencies[i].Raw != "https://example.com/"+name+".js" {
+			t.Errorf("dependency %d = %+v", i, got.Dependencies[i])
+		}
+	}
+}
