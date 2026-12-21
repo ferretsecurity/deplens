@@ -26,6 +26,7 @@ func (miseParser) Analyze(path string, content []byte) (sourceAnalyzerResult, er
 	if len(tools) == 0 {
 		return sourceAnalyzerResult{}, nil
 	}
+	aliases, _ := config["tool_alias"].(map[string]any)
 	var deps []DependencyReference
 	var notes []string
 	for _, key := range slices.Sorted(maps.Keys(tools)) {
@@ -41,9 +42,17 @@ func (miseParser) Analyze(path string, content []byte) (sourceAnalyzerResult, er
 			}
 			field += ".version"
 		}
-		backend, name, qualified := strings.Cut(key, ":")
+		target := key
+		if alias, exists := aliases[key]; exists {
+			if value, ok := alias.(string); ok {
+				target = value
+			} else if _, ok := alias.(map[string]any); !ok {
+				target = ""
+			}
+		}
+		backend, name, qualified := strings.Cut(target, ":")
 		if !qualified {
-			name = key
+			name = target
 			backend = ""
 		}
 		if !miseToolName.MatchString(name) || !literalToolToken.MatchString(selector) || selector == "system" || (qualified && !literalToolToken.MatchString(backend)) {
@@ -63,6 +72,9 @@ func (miseParser) Analyze(path string, content []byte) (sourceAnalyzerResult, er
 			case "go":
 				dep.PackageType = "golang"
 			}
+		}
+		if target != key {
+			ensureDependencyAttribute(&dep, "declared_name", key)
 		}
 		deps = append(deps, dep)
 	}

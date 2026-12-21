@@ -206,7 +206,11 @@ func gemfileSetSource(dependency *DependencyReference, kind, value string) {
 	case "git", "github":
 		dependency.OriginKind = OriginGit
 		if kind == "github" {
-			value = "https://github.com/" + strings.TrimSuffix(value, ".git") + ".git"
+			value = strings.TrimSuffix(value, ".git")
+			if !strings.Contains(value, "/") {
+				value += "/" + value
+			}
+			value = "https://github.com/" + value + ".git"
 		}
 		dependency.Attributes = map[string]string{"source_url": value}
 	case "source":

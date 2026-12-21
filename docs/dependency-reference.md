@@ -100,6 +100,10 @@ It also reads `config.toml` directly inside `mise` or `.mise` directories.
 It skips arrays, templates, `system`, and tables with `path`, `ref`, `url`, `prefix`, or `source`.
 For `"pipx:ruff" = { version = "0.12.1" }`, the name is `ruff`, the package type is `pypi`, and `attributes.backend` is `pipx`.
 
+A string in `[tool_alias]` can name the backend and package.
+For example, if `myruff = "pipx:ruff"`, a version of `myruff` in `[tools]` gives a PyPI dependency on `ruff`.
+The alias stays in `attributes.declared_name`.
+
 Both tools declare direct build dependencies.
 For mise, the `source_group` is `tools`.
 Configuration files supply `version_constraint`.
@@ -358,6 +362,8 @@ It keeps the constraint in `version_constraint` and the field name in `source_gr
 | `ProjectSettings/ProjectVersion.txt` | `m_EditorVersion` | `unity-editor` | An editor version such as `2022.3.11f1`. |
 
 A Dart requirement alone counts as a dependency in a pubspec.
+When FVM sets `flutterUrl`, deplens records the Git URL in `attributes.source_url`.
+For a GitHub URL, the owner and repository replace `flutter/flutter` in `name`.
 deplens skips Flutter flavor overrides and leaves channels unresolved.
 For Unity, deplens records `attributes.revision` when `m_EditorVersionWithRevision` repeats the editor version followed by 12 lowercase hexadecimal digits in parentheses.
 

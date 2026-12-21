@@ -20,6 +20,8 @@ A gem inherits the source of its enclosing `git`, `path`, or `source` block.
 A source on the gem itself takes precedence.
 For example, both `git: "https://github.com/rails/rails.git"` and `:git => "https://github.com/rails/rails.git"` set the Git repository.
 
+The shorthand `github: "rails"` names the repository `rails/rails`.
+
 deplens reads a top-level `ruby` call with one quoted requirement, such as `ruby '>= 3.2.0'`, before arbitrary Ruby code.
 It reports the runtime as a build dependency.
 A runtime requirement alone does not trigger a missing lockfile finding.
@@ -59,6 +61,8 @@ deplens reports every platform in the specs, whatever the `PLATFORMS` list says.
 | Other `*.props` and `*.targets` files | `dotnet-msbuild-packages` | NuGet package items, versioned SDKs, and command-line tools. |
 | `global.json` | `dotnet-global-json` | The .NET SDK version in `sdk.version` and the package versions in `msbuild-sdks`. |
 | `dotnet-tools.json` | `dotnet-tools-manifest` | Each tool with a version and commands in a version 1 manifest with a Boolean `isRoot`. Under `.config`, deplens also identifies unsupported manifests. |
+
+For `github forki/FsUnit:master FsUnit.fs` in `paket.dependencies`, deplens records `master` in `attributes.source_ref` and `FsUnit.fs` in `attributes.source_path`.
 
 ### MSBuild files
 
