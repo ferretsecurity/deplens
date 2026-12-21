@@ -63,3 +63,32 @@ version = "1"
 		t.Fatal(got, err)
 	}
 }
+
+func TestMiseBackendAlias(t *testing.T) {
+	got, err := (miseParser{}).Analyze("mise.toml", []byte(`[tool_alias]
+myruff = "pipx:ruff"
+unused = "npm:unused"
+[tools]
+myruff = "0.12.1"
+"cargo:ruff" = "0.1.0"
+`))
+	if err != nil || got.Analysis.Extraction != ExtractionComplete || len(got.Dependencies) != 2 {
+		t.Fatalf("%+v: %v", got, err)
+	}
+	d := got.Dependencies[1]
+	if d.Name != "ruff" || d.PackageType != "pypi" || d.Attributes["backend"] != "pipx" || d.Attributes["declared_name"] != "myruff" || d.Raw != `myruff = "0.12.1"` {
+		t.Fatalf("%+v", d)
+	}
+	if got.Dependencies[0].PackageType != "cargo" {
+		t.Fatalf("%+v", got.Dependencies[0])
+	}
+}
+
+func TestMiseUnsupportedBackendAlias(t *testing.T) {
+	for _, target := range []string{`"{{env.BACKEND}}:ruff"`, `"pipx:ruff[extras=test]"`, `true`} {
+		got, err := (miseParser{}).Analyze("mise.toml", []byte("[tool_alias]\nmyruff = "+target+"\n[tools]\nmyruff = '1.0'\nnode = '22'\n"))
+		if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "node" {
+			t.Fatalf("%+v: %v", got, err)
+		}
+	}
+}

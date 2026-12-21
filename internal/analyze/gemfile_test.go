@@ -333,3 +333,16 @@ gem "rack"
 		t.Fatal(d)
 	}
 }
+
+func TestGemfileGitHubShortRepository(t *testing.T) {
+	for _, source := range []string{"rails", "rails/rails", "rails/rails.git"} {
+		got, err := (gemfileParser{}).Analyze("Gemfile", []byte(`gem "rails", github: "`+source+`", branch: "main"`))
+		if err != nil || len(got.Dependencies) != 1 {
+			t.Fatalf("%+v: %v", got, err)
+		}
+		d := got.Dependencies[0]
+		if d.OriginKind != OriginGit || d.Attributes["source_url"] != "https://github.com/rails/rails.git" || d.Attributes["source_ref"] != "main" {
+			t.Fatalf("%s: %+v", source, d)
+		}
+	}
+}
