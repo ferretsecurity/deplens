@@ -100,3 +100,28 @@ func luaRocksTestDependencyInGroup(name, constraint, sourceGroup string, scope D
 	}
 	return dependency
 }
+
+func TestLuaRocksPlatformDependencies(t *testing.T) {
+	parser := luaRocksParser{}
+	result, err := parser.Analyze("demo.rockspec", []byte(`package = "demo"
+version = "1-1"
+dependencies = { "lua >= 5.1", platforms = { linux = { "luaposix >= 36" }, ["win32"] = { "winapi" } } }
+build_dependencies = { platforms = { linux = { "builder" } } }
+test_dependencies = { platforms = { unix = { "busted" } } }
+build = { platforms = { linux = { modules = { "not-a-dependency" } } } }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DependencyReference{
+		{Raw: "lua@>= 5.1", Name: "lua", VersionConstraint: ">= 5.1", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+		{Raw: "luaposix@>= 36", Name: "luaposix", VersionConstraint: ">= 36", SourceGroup: "dependencies.platforms.linux", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"platform": "linux"}},
+		{Raw: "winapi", Name: "winapi", SourceGroup: "dependencies.platforms.win32", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime, Attributes: map[string]string{"platform": "win32"}},
+		{Raw: "builder", Name: "builder", SourceGroup: "build_dependencies.platforms.linux", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeBuild, Attributes: map[string]string{"platform": "linux"}},
+		{Raw: "busted", Name: "busted", SourceGroup: "test_dependencies.platforms.unix", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest, Attributes: map[string]string{"platform": "unix"}},
+	}
+	sortDependencyReferences(want)
+	if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete}) || !equalDependencies(result.Dependencies, want) {
+		t.Fatalf("result = %+v, want %#v", result, want)
+	}
+}
