@@ -54,11 +54,7 @@ func (ivyParser) Analyze(path string, content []byte) (sourceAnalyzerResult, err
 		}
 		if revision := strings.TrimSpace(value.Revision); revision != "" {
 			dependency.Raw += ":" + revision
-			if isDynamicJVMVersionSelector(revision) {
-				dependency.VersionConstraint = revision
-			} else {
-				dependency.VersionConstraint = normalizeMavenManifestConstraint(revision)
-			}
+			dependency.VersionConstraint = revision
 		}
 		if configuration := strings.TrimSpace(value.Configuration); configuration != "" {
 			dependency.Attributes = map[string]string{"conf": configuration}

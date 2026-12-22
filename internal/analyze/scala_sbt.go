@@ -84,7 +84,7 @@ func scalaSBTDependency(group, crossVersion, artifact, version, configuration st
 	return DependencyReference{
 		Raw:               group + crossVersion + artifact + "@" + version,
 		Name:              group + ":" + artifact,
-		VersionConstraint: normalizeMavenManifestConstraint(version),
+		VersionConstraint: strings.TrimSpace(version),
 		SourceGroup:       "libraryDependencies",
 		OriginKind:        OriginRegistry,
 		Relationship:      RelationshipDirect,

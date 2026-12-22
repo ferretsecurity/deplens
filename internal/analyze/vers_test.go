@@ -139,3 +139,26 @@ func TestApplyDependencyVERS(t *testing.T) {
 		t.Fatalf("resolved version produced VERS %q", dependencies[1].VERS)
 	}
 }
+
+func TestDependencyVERSMavenPreservesNativeConstraint(t *testing.T) {
+	for _, tc := range []struct{ constraint, want string }{
+		{"1.2.3", "vers:maven/1.2.3"},
+		{" 1.2.3 ", "vers:maven/1.2.3"},
+		{"[1.2.3]", "vers:maven/1.2.3"},
+		{"[1.0,2.0)", "vers:maven/>=1.0|<2.0"},
+		{"[1.0,)", "vers:maven/>=1.0"},
+		{"1.7+build", "vers:maven/1.7+build"},
+		{"1.7.+", ""},
+		{" latest.release ", ""},
+		{"${revision}", ""},
+		{"", ""},
+	} {
+		t.Run(tc.constraint, func(t *testing.T) {
+			deps := []DependencyReference{{PackageType: "maven", VersionConstraint: tc.constraint}}
+			applyDependencyVERS(deps)
+			if deps[0].VersionConstraint != tc.constraint || deps[0].VERS != tc.want {
+				t.Fatalf("dependency = %+v, want constraint %q and VERS %q", deps[0], tc.constraint, tc.want)
+			}
+		})
+	}
+}

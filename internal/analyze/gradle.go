@@ -495,7 +495,7 @@ func gradleCoordinateDependency(coordinate, configuration string, context gradle
 				dependency.Attributes = map[string]string{"extension": extension}
 			}
 		}
-		dependency.VersionConstraint = normalizeGradleMavenConstraint(version)
+		dependency.VersionConstraint = strings.TrimSpace(version)
 	}
 	if len(parts) >= 4 && parts[3] != "" {
 		if dependency.Attributes == nil {
@@ -514,15 +514,6 @@ func setGradleConfiguration(dep *DependencyReference, configuration string, cont
 		dep.SourceGroup = "constraints." + configuration
 		dep.Relationship = RelationshipInconclusive
 	}
-}
-
-func normalizeGradleMavenConstraint(value string) string {
-	value = strings.TrimSpace(value)
-	if value == "" || strings.HasPrefix(value, "[") || strings.HasPrefix(value, "(") ||
-		isDynamicJVMVersionSelector(value) || strings.Contains(value, "*") {
-		return value
-	}
-	return "[" + value + "]"
 }
 
 func gradleConfigurationScope(configuration string) DependencyScope {
@@ -836,7 +827,7 @@ func (catalog gradleVersionCatalogFile) reference(group, alias string, raw any) 
 			dep.Raw += ":" + value
 			dep.VersionConstraint = value
 			if group == "libraries" {
-				dep.VersionConstraint = normalizeGradleMavenConstraint(value)
+				dep.VersionConstraint = strings.TrimSpace(value)
 			}
 		}
 	case map[string]any:

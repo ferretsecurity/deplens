@@ -15,24 +15,24 @@ func TestScalaSBTBuildFixturesExtractDependencies(t *testing.T) {
 			name:    "cross version dependency",
 			fixture: "sbt-cross-version",
 			want: []DependencyReference{
-				{PackageType: "maven", Raw: "sample.xml%%codec@2.1.0", Name: "sample.xml:codec", VersionConstraint: "[2.1.0]", VERS: "vers:maven/2.1.0", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "sample.xml%%codec@2.1.0", Name: "sample.xml:codec", VersionConstraint: "2.1.0", VERS: "vers:maven/2.1.0", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
 			},
 		},
 		{
 			name:    "runtime and test dependencies",
 			fixture: "sbt-runtime-and-test",
 			want: []DependencyReference{
-				{PackageType: "maven", Raw: "sample.logging%logger@1.4.14", Name: "sample.logging:logger", VersionConstraint: "[1.4.14]", VERS: "vers:maven/1.4.14", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
-				{PackageType: "maven", Raw: "sample.runtime%%engine@1.1.0", Name: "sample.runtime:engine", VersionConstraint: "[1.1.0]", VERS: "vers:maven/1.1.0", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
-				{PackageType: "maven", Raw: "sample.test%%checks@3.2.19", Name: "sample.test:checks", VersionConstraint: "[3.2.19]", VERS: "vers:maven/3.2.19", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
+				{PackageType: "maven", Raw: "sample.logging%logger@1.4.14", Name: "sample.logging:logger", VersionConstraint: "1.4.14", VERS: "vers:maven/1.4.14", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "sample.runtime%%engine@1.1.0", Name: "sample.runtime:engine", VersionConstraint: "1.1.0", VERS: "vers:maven/1.1.0", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "sample.test%%checks@3.2.19", Name: "sample.test:checks", VersionConstraint: "3.2.19", VERS: "vers:maven/3.2.19", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
 			},
 		},
 		{
 			name:    "Scala.js dependencies",
 			fixture: "sbt-scalajs",
 			want: []DependencyReference{
-				{PackageType: "maven", Raw: "sample.js%%%dom@0.8.2", Name: "sample.js:dom", VersionConstraint: "[0.8.2]", VERS: "vers:maven/0.8.2", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
-				{PackageType: "maven", Raw: "sample.js%%%widgets@0.8.1", Name: "sample.js:widgets", VersionConstraint: "[0.8.1]", VERS: "vers:maven/0.8.1", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "sample.js%%%dom@0.8.2", Name: "sample.js:dom", VersionConstraint: "0.8.2", VERS: "vers:maven/0.8.2", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "sample.js%%%widgets@0.8.1", Name: "sample.js:widgets", VersionConstraint: "0.8.1", VERS: "vers:maven/0.8.1", SourceGroup: "libraryDependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
 			},
 		},
 	}
@@ -90,7 +90,7 @@ func TestScalaSBTConfigurations(t *testing.T) {
 				t.Fatalf("source = %+v", source)
 			}
 			dependency := source.Dependencies[0]
-			if dependency.Scope != tc.scope || dependency.VersionConstraint != "[10.4.1.3]" || dependency.VERS != "vers:maven/10.4.1.3" {
+			if dependency.Scope != tc.scope || dependency.VersionConstraint != "10.4.1.3" || dependency.VERS != "vers:maven/10.4.1.3" {
 				t.Fatalf("dependency = %+v, want scope %q", dependency, tc.scope)
 			}
 		})
@@ -99,8 +99,8 @@ func TestScalaSBTConfigurations(t *testing.T) {
 
 func TestScalaSBTVersionReferences(t *testing.T) {
 	for _, tc := range []struct{ name, declaration, expression, version string }{
-		{"literal val", `val derbyVersion = "10.4.1.3"`, "derbyVersion", "[10.4.1.3]"},
-		{"lazy val", `lazy val derbyVersion = "10.4.1.3"`, "derbyVersion", "[10.4.1.3]"},
+		{"literal val", `val derbyVersion = "10.4.1.3"`, "derbyVersion", "10.4.1.3"},
+		{"lazy val", `lazy val derbyVersion = "10.4.1.3"`, "derbyVersion", "10.4.1.3"},
 		{"computed val", `val derbyVersion = "10.4" + ".1.3"`, "derbyVersion", ""},
 		{"unknown", "", "derbyVersion", ""},
 		{"concatenated reference", `val derbyVersion = "10.4.1.3"`, `derbyVersion + ".1"`, ""},
@@ -139,7 +139,7 @@ libraryDependencies += "g" % "b" % "1.2";
 		t.Fatal(result, err)
 	}
 	for _, dep := range result.Dependencies {
-		if dep.VersionConstraint != "[1.2]" {
+		if dep.VersionConstraint != "1.2" {
 			t.Fatal(dep)
 		}
 	}

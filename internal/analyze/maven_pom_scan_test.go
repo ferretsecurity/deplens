@@ -40,7 +40,7 @@ func TestScanMavenPOMProfileManagementOnly(t *testing.T) {
 		t.Fatalf("source = %+v", source)
 	}
 	dependency := source.Dependencies[0]
-	assertDependency(t, dependency, "org.example:platform", "[2.0]", "profiles.production.dependencyManagement", RelationshipInconclusive, ScopeBuild)
+	assertDependency(t, dependency, "org.example:platform", "2.0", "profiles.production.dependencyManagement", RelationshipInconclusive, ScopeBuild)
 	if dependency.PackageType != "maven" || dependency.Attributes["profile"] != "production" || dependency.Attributes["conditional"] != "true" || dependency.Attributes["type"] != "pom" {
 		t.Fatalf("dependency = %+v", dependency)
 	}
@@ -56,7 +56,7 @@ func TestScanMavenPublishedPOM(t *testing.T) {
 		t.Fatalf("source = %+v", source)
 	}
 	dependency := source.Dependencies[0]
-	assertDependency(t, dependency, "commons-io:commons-io", "[2.19.0]", "dependencies", RelationshipDirect, ScopeRuntime)
+	assertDependency(t, dependency, "commons-io:commons-io", "2.19.0", "dependencies", RelationshipDirect, ScopeRuntime)
 	if dependency.PackageType != "maven" || dependency.VERS != "vers:maven/2.19.0" {
 		t.Fatalf("dependency = %+v", dependency)
 	}
@@ -76,10 +76,10 @@ func TestScanMavenPOMBuildPlugins(t *testing.T) {
 		name, version string
 		relationship  Relationship
 	}{
-		"build.plugins.dependencies": {"org.example:compiler-helper", "[1]", RelationshipDirect},
+		"build.plugins.dependencies": {"org.example:compiler-helper", "1", RelationshipDirect},
 		"build.plugins":              {compiler, "", RelationshipDirect},
-		"build.pluginManagement":     {compiler, "[3.14.0]", RelationshipInconclusive},
-		"build.extensions":           {"org.example:build-extension", "[2]", RelationshipDirect},
+		"build.pluginManagement":     {compiler, "3.14.0", RelationshipInconclusive},
+		"build.extensions":           {"org.example:build-extension", "2", RelationshipDirect},
 		"reporting.plugins":          {"org.apache.maven.plugins:maven-javadoc-plugin", "", RelationshipDirect},
 	}
 	for _, dep := range source.Dependencies {
@@ -129,7 +129,7 @@ func TestScanMavenPOMNamedEntities(t *testing.T) {
 		t.Fatalf("analysis = %+v, diagnostics = %+v", source.Analysis, source.Diagnostics)
 	}
 	assertDependency(t, dependencyByName(t, source.Dependencies, "example:library"),
-		"example:library", "[2.0]", "dependencies", RelationshipDirect, ScopeRuntime)
+		"example:library", "2.0", "dependencies", RelationshipDirect, ScopeRuntime)
 }
 
 func TestScanMavenPOMInheritedProperties(t *testing.T) {
@@ -143,15 +143,15 @@ func TestScanMavenPOMInheritedProperties(t *testing.T) {
 		t.Fatalf("source = %+v", source)
 	}
 	parent := dependencyByName(t, source.Dependencies, "example:modules")
-	if parent.SourceGroup != "parent" || parent.Relationship != RelationshipDirect || parent.Scope != ScopeBuild || parent.VersionConstraint != "[1]" {
+	if parent.SourceGroup != "parent" || parent.Relationship != RelationshipDirect || parent.Scope != ScopeBuild || parent.VersionConstraint != "1" {
 		t.Fatalf("parent = %+v", parent)
 	}
 	dep := dependencyByName(t, source.Dependencies, "example:child_2.12")
-	if dep.VersionConstraint != "[2.0]" || dep.VERS != "vers:maven/2.0" || dep.Raw != "${project.groupId}:${consumer}_${scala.version}:${lib.version}" {
+	if dep.VersionConstraint != "2.0" || dep.VERS != "vers:maven/2.0" || dep.Raw != "${project.groupId}:${consumer}_${scala.version}:${lib.version}" {
 		t.Fatalf("inherited reference = %+v", dep)
 	}
 	profile := dependencyByName(t, source.Dependencies, "example:profile")
-	if profile.VersionConstraint != "[3.0]" || profile.Attributes["conditional"] != "true" {
+	if profile.VersionConstraint != "3.0" || profile.Attributes["conditional"] != "true" {
 		t.Fatalf("profile reference = %+v", profile)
 	}
 	for _, ref := range source.Dependencies {
@@ -167,7 +167,7 @@ func TestScanMavenPOMInheritedProperties(t *testing.T) {
 		default:
 			continue
 		}
-		if ref.Raw != ref.Name || ref.VersionConstraint != "["+version+"]" || ref.VERS != "vers:maven/"+version || ref.Attributes["maven_managed_by"] != origin+"#dependencyManagement" {
+		if ref.Raw != ref.Name || ref.VersionConstraint != version || ref.VERS != "vers:maven/"+version || ref.Attributes["maven_managed_by"] != origin+"#dependencyManagement" {
 			t.Fatalf("inherited management = %+v", ref)
 		}
 	}
@@ -204,7 +204,7 @@ func TestScanMavenPOMInheritedEmptyProperty(t *testing.T) {
 			}
 			source := sourceForPath(t, result, "middle/child/pom.xml")
 			dep := dependencyByName(t, source.Dependencies, tc.wantName)
-			assertDependency(t, dep, tc.wantName, "[1.3.0-SNAPSHOT]", "inherited.dependencies", RelationshipDirect, ScopeRuntime)
+			assertDependency(t, dep, tc.wantName, "1.3.0-SNAPSHOT", "inherited.dependencies", RelationshipDirect, ScopeRuntime)
 			if dep.Attributes["maven_declared_in"] != "middle/pom.xml" || source.Analysis.Extraction != tc.extraction {
 				t.Fatalf("dependency = %+v, analysis = %+v, diagnostics = %+v", dep, source.Analysis, source.Diagnostics)
 			}
@@ -221,8 +221,8 @@ func TestScanMavenInheritedDependencies(t *testing.T) {
 	for _, tc := range []struct {
 		path, release, sharedVersion, sharedOrigin, baseVersion, managedBy string
 	}{
-		{"modules/empty/pom.xml", "[1.0]", "[4]", "modules/pom.xml", "", ""},
-		{"modules/child/pom.xml", "[2.0]", "[7]", "", "[8]", "modules/child/pom.xml#dependencyManagement"},
+		{"modules/empty/pom.xml", "1.0", "4", "modules/pom.xml", "", ""},
+		{"modules/child/pom.xml", "2.0", "7", "", "8", "modules/child/pom.xml#dependencyManagement"},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			source := sourceForPath(t, result, tc.path)
@@ -237,7 +237,7 @@ func TestScanMavenInheritedDependencies(t *testing.T) {
 			want := map[string]declaration{
 				"example:base-only":    {"example:base-only", tc.baseVersion, base, tc.managedBy, ScopeTest},
 				"example:shared:tests": {"example:shared:${release}", tc.release, base, "", ScopeRuntime},
-				"example:shared:pom":   {"example:shared:1", "[1]", base, "", ScopeRuntime},
+				"example:shared:pom":   {"example:shared:1", "1", base, "", ScopeRuntime},
 				"example:shared":       {"example:shared:" + strings.Trim(tc.sharedVersion, "[]"), tc.sharedVersion, tc.sharedOrigin, "", ScopeRuntime},
 			}
 			for _, ref := range source.Dependencies {
@@ -305,7 +305,7 @@ func TestScanMavenPOMParentLookup(t *testing.T) {
 			probe := dependencyByName(t, source.Dependencies, "example:probe")
 			wantConstraint := ""
 			if tc.resolved {
-				wantConstraint = "[7]"
+				wantConstraint = "7"
 			}
 			if probe.VersionConstraint != wantConstraint {
 				t.Fatalf("managed version = %q, want %q", probe.VersionConstraint, wantConstraint)
@@ -366,7 +366,7 @@ func TestScanMavenPOMParentCycle(t *testing.T) {
 	for _, path := range []string{"one/pom.xml", "two/pom.xml"} {
 		source := sourceForPath(t, result, path)
 		dep := dependencyByName(t, source.Dependencies, "example:"+filepath.Dir(path)+"-lib")
-		if len(source.Dependencies) != 2 || dep.VersionConstraint != "[1]" || source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
+		if len(source.Dependencies) != 2 || dep.VersionConstraint != "1" || source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 {
 			t.Fatalf("cyclic parent chain = %+v", source)
 		}
 	}
@@ -391,7 +391,7 @@ func TestScanMavenPOMParentDepth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for depth, want := range map[int]string{maxMavenParentDepth: "[9]", maxMavenParentDepth + 1: "${release}"} {
+	for depth, want := range map[int]string{maxMavenParentDepth: "9", maxMavenParentDepth + 1: "${release}"} {
 		source := sourceForPath(t, result, fmt.Sprintf("p%d/pom.xml", depth))
 		if dep := dependencyByName(t, source.Dependencies, "example:lib"); dep.VersionConstraint != want {
 			t.Fatalf("depth %d: got %q, want %q", depth, dep.VersionConstraint, want)
@@ -404,13 +404,13 @@ func TestScanMavenManagedVersionWithSharedParentVersion(t *testing.T) {
 	const dep = "<groupId>example</groupId><artifactId>lib</artifactId>"
 	rules := mustLoadDefaultRules(t)
 	for _, tc := range []struct{ name, version, parent, child, requested, want string }{
-		{"parent revision", "${revision}", "<revision>1</revision>", "", "${revision}", "[2]"},
+		{"parent revision", "${revision}", "<revision>1</revision>", "", "${revision}", "2"},
 		{"conflicting revision", "${revision}", "<revision>1</revision>", "<revision>3</revision>", "${revision}", ""},
 		{"empty revision override", "${revision}", "<revision>1</revision>", "<revision/>", "${revision}", ""},
 		{"unresolved revision", "${revision}", "", "", "${revision}", ""},
-		{"from parent", "${release}", "<release>1</release>", "", "${release}", "[2]"},
+		{"from parent", "${release}", "<release>1</release>", "", "${release}", "2"},
 		{"conflicting property", "${release}", "<release>1</release>", "<release>3</release>", "${release}", ""},
-		{"chained property", "${release}", "<release>${base.version}</release><base.version>1</base.version>", "", "${release}", "[2]"},
+		{"chained property", "${release}", "<release>${base.version}</release><base.version>1</base.version>", "", "${release}", "2"},
 		{"conflicting chained property", "${release}", "<release>${base.version}</release><base.version>1</base.version>", "<base.version>3</base.version>", "${release}", ""},
 		{"unresolved property", "${release}", "", "", "${release}", ""},
 		{"different expression", "${release}", "<release>1</release><other>1</other>", "", "${other}", ""},
@@ -474,7 +474,7 @@ func TestScanMavenCompilerExecutionProcessor(t *testing.T) {
 		t.Fatal(err)
 	}
 	dep := dependencyByName(t, sourceForPath(t, result, "pom.xml").Dependencies, "example:processor")
-	if dep.SourceGroup != "build.plugins.annotationProcessorPaths" || dep.Relationship != RelationshipDirect || dep.Scope != ScopeBuild || dep.VersionConstraint != "[1.0]" || dep.Raw != "example:processor:${project.version}" {
+	if dep.SourceGroup != "build.plugins.annotationProcessorPaths" || dep.Relationship != RelationshipDirect || dep.Scope != ScopeBuild || dep.VersionConstraint != "1.0" || dep.Raw != "example:processor:${project.version}" {
 		t.Fatal(dep)
 	}
 }
@@ -484,7 +484,7 @@ func TestScanMavenDependencyExecutionArtifact(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"example:bundle:": "[1.0]", "example:bundle:sources": "[3]", "example:tool:": "[4]"}
+	want := map[string]string{"example:bundle:": "1.0", "example:bundle:sources": "3", "example:tool:": "4"}
 	for _, dep := range sourceForPath(t, result, "pom.xml").Dependencies {
 		if dep.SourceGroup != "build.plugins.artifactItems" {
 			continue
@@ -518,7 +518,7 @@ func TestScanNamedMavenPOM(t *testing.T) {
 		t.Fatal(s)
 	}
 	d := s.Dependencies[0]
-	if d.Name != "example:codec" || d.PackageType != "maven" || d.VersionConstraint != "[2.3]" || d.VERS != "vers:maven/2.3" {
+	if d.Name != "example:codec" || d.PackageType != "maven" || d.VersionConstraint != "2.3" || d.VERS != "vers:maven/2.3" {
 		t.Fatal(d)
 	}
 }

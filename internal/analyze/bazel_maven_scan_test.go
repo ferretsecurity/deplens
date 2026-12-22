@@ -13,12 +13,12 @@ func TestScanBazelMaven(t *testing.T) {
 			t.Fatal(s)
 		}
 		d := dependencyByName(t, s.Dependencies, "org.example:core")
-		if d.VersionConstraint != "[1.0]" || d.Version != "" || d.SourceGroup != "maven_install" || d.PackageType != "maven" || d.OriginKind != OriginRegistry || d.Scope != ScopeBuild {
+		if d.VersionConstraint != "1.0" || d.Version != "" || d.SourceGroup != "maven_install" || d.PackageType != "maven" || d.OriginKind != OriginRegistry || d.Scope != ScopeBuild {
 			t.Fatal(d)
 		}
 		if path == "WORKSPACE" {
 			ui := dependencyByName(t, s.Dependencies, "org.example:ui")
-			if ui.Attributes["type"] != "aar" || ui.VersionConstraint != "[2.0]" {
+			if ui.Attributes["type"] != "aar" || ui.VersionConstraint != "2.0" {
 				t.Fatal(ui)
 			}
 		} else {
@@ -40,7 +40,7 @@ func TestScanBazelModuleMaven(t *testing.T) {
 		t.Fatal(s)
 	}
 	d := dependencyByName(t, s.Dependencies, "org.example:ui")
-	if d.SourceGroup != "maven.install" || d.Name != "org.example:ui" || d.PackageType != "maven" || d.Attributes["classifier"] != "tests" || d.VersionConstraint != "[2.0]" || d.Scope != ScopeDevelopment {
+	if d.SourceGroup != "maven.install" || d.Name != "org.example:ui" || d.PackageType != "maven" || d.Attributes["classifier"] != "tests" || d.VersionConstraint != "2.0" || d.Scope != ScopeDevelopment {
 		t.Fatal(d)
 	}
 }

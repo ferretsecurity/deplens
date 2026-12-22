@@ -1005,7 +1005,7 @@ func TestScanMatchesMavenPOMWithDependencies(t *testing.T) {
 	}
 	dependencies := result.Sources[0].Dependencies
 	if len(dependencies) != 1 || dependencies[0].Name != "org.slf4j:slf4j-api" ||
-		dependencies[0].VersionConstraint != "[2.0.17]" || dependencies[0].Relationship != RelationshipDirect {
+		dependencies[0].VersionConstraint != "2.0.17" || dependencies[0].Relationship != RelationshipDirect {
 		t.Fatalf("expected extracted Maven dependency, got %+v", dependencies)
 	}
 }

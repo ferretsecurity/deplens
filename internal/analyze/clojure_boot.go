@@ -131,7 +131,7 @@ func clojureBootDependency(entry clojureNode) (DependencyReference, bool, string
 	if index < len(entry.children) && clojureNodeValue(entry.children[index]) != "" && !strings.HasPrefix(clojureNodeValue(entry.children[index]), ":") {
 		version := clojureNodeValue(entry.children[index])
 		dependency.Raw += "@" + version
-		dependency.VersionConstraint = normalizeMavenManifestConstraint(version)
+		dependency.VersionConstraint = strings.TrimSpace(version)
 		index++
 	}
 

@@ -33,7 +33,7 @@ dependencies {
 	}; !slices.Equal(got, want) {
 		t.Fatalf("dependencies: got %v want %v", got, want)
 	}
-	if result.Dependencies[0].VersionConstraint != "[1.2.3]" || result.Dependencies[0].Scope != ScopeRuntime {
+	if result.Dependencies[0].VersionConstraint != "1.2.3" || result.Dependencies[0].Scope != ScopeRuntime {
 		t.Fatalf("unexpected structured dependency: %+v", result.Dependencies[0])
 	}
 }
@@ -106,7 +106,7 @@ func TestGradleBuildParserKeepsConstraintsSeparateFromDirectDependencies(t *test
 			groups := make(map[string]Relationship)
 			for _, dependency := range result.Dependencies {
 				if dependency.Raw != "org.example:core:1.2" || dependency.Name != "org.example:core" ||
-					dependency.VersionConstraint != "[1.2]" || dependency.Scope != ScopeRuntime {
+					dependency.VersionConstraint != "1.2" || dependency.Scope != ScopeRuntime {
 					t.Fatalf("unexpected dependency: %+v", dependency)
 				}
 				groups[dependency.SourceGroup] = dependency.Relationship
@@ -354,7 +354,7 @@ func TestGradleBuildParserPreservesVersionlessCoordinates(t *testing.T) {
 			}
 			for _, dependency := range result.Dependencies {
 				if dependency.Name == "org.example:platform" {
-					if dependency.SourceGroup != "implementation" || dependency.Scope != ScopeRuntime || dependency.VersionConstraint != "[1.2.3]" {
+					if dependency.SourceGroup != "implementation" || dependency.Scope != ScopeRuntime || dependency.VersionConstraint != "1.2.3" {
 						t.Fatalf("unexpected platform dependency: %+v", dependency)
 					}
 					continue
@@ -795,7 +795,7 @@ string = "org.example:string:1.5"
 		t.Fatalf("unexpected simple version extraction: %+v", result)
 	}
 	for _, dependency := range result.Dependencies {
-		if dependency.VersionConstraint != "[1.5]" || dependency.Version != "" || dependency.Raw != dependency.Name+":1.5" {
+		if dependency.VersionConstraint != "1.5" || dependency.Version != "" || dependency.Raw != dependency.Name+":1.5" {
 			t.Errorf("simple version behavior changed: %+v", dependency)
 		}
 	}
@@ -881,7 +881,7 @@ project.ext.externalDependency = [
 		t.Fatalf("%+v %v", got, err)
 	}
 	d := got.Dependencies[0]
-	if d.Name != "org.sample:client" || d.VersionConstraint != "[2.1]" || d.Attributes["alias"] != "api" || d.SourceGroup != "ext.externalDependency" || d.Relationship != RelationshipInconclusive {
+	if d.Name != "org.sample:client" || d.VersionConstraint != "2.1" || d.Attributes["alias"] != "api" || d.SourceGroup != "ext.externalDependency" || d.Relationship != RelationshipInconclusive {
 		t.Fatalf("%+v", d)
 	}
 }

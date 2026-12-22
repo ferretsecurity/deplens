@@ -163,7 +163,7 @@ func clojureDepsEDNDependency(name string, node clojureNode, group string, scope
 	}
 	if version := strings.TrimSpace(coordinates[":mvn/version"]); version != "" {
 		dependency.Raw += "@" + version
-		dependency.VersionConstraint = normalizeMavenManifestConstraint(version)
+		dependency.VersionConstraint = version
 		dependency.OriginKind = OriginRegistry
 		return dependency, true, ""
 	}

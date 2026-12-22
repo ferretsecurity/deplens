@@ -15,12 +15,12 @@ func TestMavenPOMSemanticFixture(t *testing.T) {
 	if len(dependencies) != 3 {
 		t.Fatalf("dependencies = %+v, want three", dependencies)
 	}
-	assertDependency(t, dependencies[0], "org.junit.jupiter:junit-jupiter", "[5.11.0]", "dependencies", RelationshipDirect, ScopeTest)
+	assertDependency(t, dependencies[0], "org.junit.jupiter:junit-jupiter", "5.11.0", "dependencies", RelationshipDirect, ScopeTest)
 	assertDependency(t, dependencies[1], "org.slf4j:slf4j-api", "[2.0,3.0)", "dependencies", RelationshipDirect, ScopeRuntime)
 	if dependencies[1].Raw != "org.slf4j:slf4j-api:${slf4j.range}" || dependencies[1].VERS != "vers:maven/>=2.0|<3.0" {
 		t.Fatalf("property-backed Maven dependency = %+v", dependencies[1])
 	}
-	assertDependency(t, dependencies[2], "org.springframework.boot:spring-boot-dependencies", "[3.3.2]", "dependencyManagement", RelationshipInconclusive, ScopeBuild)
+	assertDependency(t, dependencies[2], "org.springframework.boot:spring-boot-dependencies", "3.3.2", "dependencyManagement", RelationshipInconclusive, ScopeBuild)
 	if dependencies[2].Attributes["maven_scope"] != "import" || dependencies[2].Attributes["type"] != "pom" {
 		t.Fatalf("managed Maven attributes = %+v", dependencies[2])
 	}

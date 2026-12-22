@@ -79,7 +79,7 @@ func scalaMillCoordinateDependency(coordinate string, versions map[string]string
 	return DependencyReference{
 		Raw:               coordinate,
 		Name:              parts[0] + ":" + parts[1],
-		VersionConstraint: normalizeMavenManifestConstraint(version),
+		VersionConstraint: strings.TrimSpace(version),
 		SourceGroup:       group,
 		OriginKind:        OriginRegistry,
 		Relationship:      RelationshipDirect,

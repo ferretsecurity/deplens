@@ -13,7 +13,7 @@ func TestScanMavenExtensions(t *testing.T) {
 	}
 	s := sourceForPath(t, result, ".mvn/extensions.xml")
 	d := dependencyByName(t, s.Dependencies, "org.example:build-events")
-	if s.Detector != "java-maven-extensions" || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect || d.SourceGroup != "extensions" || d.PackageType != "maven" || d.VersionConstraint != "[1.2.3]" {
+	if s.Detector != "java-maven-extensions" || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect || d.SourceGroup != "extensions" || d.PackageType != "maven" || d.VersionConstraint != "1.2.3" {
 		t.Fatal(s)
 	}
 	root := t.TempDir()

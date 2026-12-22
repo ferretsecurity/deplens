@@ -183,9 +183,15 @@ Some conversions:
 | Package type | `version_constraint` | `vers` |
 | --- | --- | --- |
 | `golang` | `^1.2.0` | `vers:go/^1.2.0` |
+| `maven` | `1.2.3` | `vers:maven/1.2.3` |
+| `maven` | `[1.2.3]` | `vers:maven/1.2.3` |
+| `maven` | `[1.2.3,)` | `vers:maven/>=1.2.3` |
 | `pypi` | `==1.2.3` | `vers:pypi/1.2.3` |
 | `pypi` | `==1.2.*` | `vers:pypi/>=1.2.dev0\|<1.3.dev0` |
 | `cargo` | `>=1.0,<2.0` | `vers:cargo/>=1.0.0\|<2.0.0-0` |
+
+For Maven dependencies, deplens treats a bare version as exact in `vers`.
+Maven treats a bare version in `pom.xml` as a preference, so it can select a different version.
 
 Go uses the `vers:go/` scheme with `package_type: "golang"`.
 In Cargo, `-0` on an upper bound leaves out prereleases.

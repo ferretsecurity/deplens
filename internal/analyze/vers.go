@@ -30,14 +30,21 @@ func dependencyVERS(packageType PackageType, versionConstraint string) string {
 	if strings.Contains(versionConstraint, "${") || strings.Contains(versionConstraint, "$(") {
 		return ""
 	}
-	// Gradle and Ivy selectors are not Maven minimum-version constraints.
-	if packageType == "maven" && isDynamicJVMVersionSelector(versionConstraint) {
-		return ""
-	}
 
 	nativeScheme, outputScheme, ok := versSchemeForPackageType(packageType)
 	if !ok || strings.Trim(versionConstraint, " \t\r\n<>=!^~|,") == "" {
 		return ""
+	}
+
+	if packageType == "maven" {
+		versionConstraint = strings.TrimSpace(versionConstraint)
+		// Gradle and Ivy selectors are not Maven minimum-version constraints.
+		if isDynamicJVMVersionSelector(versionConstraint) {
+			return ""
+		}
+		if !strings.ContainsAny(versionConstraint, "[]()<>=!^~|,*") {
+			versionConstraint = "[" + versionConstraint + "]"
+		}
 	}
 
 	parsed, err := vers.ParseNative(versionConstraint, nativeScheme)
