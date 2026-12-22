@@ -182,6 +182,19 @@ func TestGenerateMavenPOMFromMixedDatabricksBundle(t *testing.T) {
 	if result.Generation.Format != analyze.GenerationMavenPOM || len(result.Generation.Paths) != 1 {
 		t.Fatalf("generation = %+v", result.Generation)
 	}
+	rescan := runComposedJSON(t, project)
+	if len(rescan.Sources) != 2 {
+		t.Fatalf("expected bundle and generated POM, got %+v", rescan.Sources)
+	}
+	for _, source := range rescan.Sources {
+		if len(source.Dependencies) != 1 {
+			t.Fatalf("%s: expected one dependency, got %+v", source.Path, source.Dependencies)
+		}
+		dep := source.Dependencies[0]
+		if dep.Name != "org.example:app" || dep.VersionConstraint != "1.2.3" || dep.VERS != "vers:maven/1.2.3" {
+			t.Errorf("%s: %s constraint=%q vers=%q", source.Path, dep.Name, dep.VersionConstraint, dep.VERS)
+		}
+	}
 }
 
 func TestGenerateMavenFailureLeavesNoDirectories(t *testing.T) {

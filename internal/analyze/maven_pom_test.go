@@ -43,9 +43,9 @@ func TestMavenPOMEmptyAndMissingProperties(t *testing.T) {
 		name, artifact, version, wantName, wantVersion string
 		extraction                                     ExtractionState
 	}{
-		{"empty suffix", "bundle${alias}_2.12", "1.3.0-SNAPSHOT", "example:bundle_2.12", "[1.3.0-SNAPSHOT]", ExtractionComplete},
+		{"empty suffix", "bundle${alias}_2.12", "1.3.0-SNAPSHOT", "example:bundle_2.12", "1.3.0-SNAPSHOT", ExtractionComplete},
 		{"empty version", "bundle", "${empty.version}", "example:bundle", "", ExtractionComplete},
-		{"missing suffix", "bundle${alias}${missing}_2.12", "1", "example:bundle${alias}${missing}_2.12", "[1]", ExtractionPartial},
+		{"missing suffix", "bundle${alias}${missing}_2.12", "1", "example:bundle${alias}${missing}_2.12", "1", ExtractionPartial},
 		{"missing version", "bundle", "${missing}", "example:bundle", "${missing}", ExtractionPartial},
 		{"missing project version", "bundle", "${project.version}", "example:bundle", "${project.version}", ExtractionPartial},
 	} {
@@ -107,9 +107,9 @@ func TestMavenPOMProfilePropertiesAreLocal(t *testing.T) {
 	if result.Analysis != (SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionPartial}) || len(result.Dependencies) != 4 {
 		t.Fatalf("result = %+v", result)
 	}
-	assertDependency(t, dependencyByName(t, result.Dependencies, "org.example:root"), "org.example:root", "[1.0]", "dependencies", RelationshipDirect, ScopeRuntime)
-	assertDependency(t, dependencyByName(t, result.Dependencies, "org.example:first"), "org.example:first", "[2.0]", "profiles.first.dependencies", RelationshipDirect, ScopeRuntime)
-	assertDependency(t, dependencyByName(t, result.Dependencies, "org.example:second"), "org.example:second", "[1.0]", "profiles.second.dependencies", RelationshipDirect, ScopeRuntime)
+	assertDependency(t, dependencyByName(t, result.Dependencies, "org.example:root"), "org.example:root", "1.0", "dependencies", RelationshipDirect, ScopeRuntime)
+	assertDependency(t, dependencyByName(t, result.Dependencies, "org.example:first"), "org.example:first", "2.0", "profiles.first.dependencies", RelationshipDirect, ScopeRuntime)
+	assertDependency(t, dependencyByName(t, result.Dependencies, "org.example:second"), "org.example:second", "1.0", "profiles.second.dependencies", RelationshipDirect, ScopeRuntime)
 	assertDependency(t, dependencyByName(t, result.Dependencies, "org.example:third"), "org.example:third", "${first.only}", "profiles.third.dependencies", RelationshipDirect, ScopeRuntime)
 	root := dependencyByName(t, result.Dependencies, "org.example:root")
 	if len(root.Attributes) != 0 {
@@ -136,12 +136,12 @@ func TestMavenPOMProfileActivationIsPreserved(t *testing.T) {
 		t.Fatalf("result = %+v", result)
 	}
 	client := dependencyByName(t, result.Dependencies, "org.example:client")
-	assertDependency(t, client, "org.example:client", "[1.0]", "profiles.conditional.dependencies", RelationshipDirect, ScopeTest)
+	assertDependency(t, client, "org.example:client", "1.0", "profiles.conditional.dependencies", RelationshipDirect, ScopeTest)
 	if want := (map[string]string{"profile": "conditional", "conditional": "true", "maven_activation": activation, "maven_scope": "test", "classifier": "tests"}); !reflect.DeepEqual(client.Attributes, want) {
 		t.Fatalf("client attributes = %+v, want %+v", client.Attributes, want)
 	}
 	bom := dependencyByName(t, result.Dependencies, "org.example:bom")
-	assertDependency(t, bom, "org.example:bom", "[2.0]", "profiles.conditional.dependencyManagement", RelationshipInconclusive, ScopeBuild)
+	assertDependency(t, bom, "org.example:bom", "2.0", "profiles.conditional.dependencyManagement", RelationshipInconclusive, ScopeBuild)
 	if want := (map[string]string{"profile": "conditional", "conditional": "true", "maven_activation": activation, "maven_scope": "import", "type": "pom"}); !reflect.DeepEqual(bom.Attributes, want) {
 		t.Fatalf("bom attributes = %+v, want %+v", bom.Attributes, want)
 	}
@@ -226,7 +226,7 @@ func TestMavenPOMProfilePlugins(t *testing.T) {
 		t.Fatalf("result = %+v", result)
 	}
 	generator := dependencyByName(t, result.Dependencies, "org.example:generator")
-	assertDependency(t, generator, "org.example:generator", "[2]", "profiles.docs.build.plugins", RelationshipDirect, ScopeBuild)
+	assertDependency(t, generator, "org.example:generator", "2", "profiles.docs.build.plugins", RelationshipDirect, ScopeBuild)
 	if generator.Raw != "${plugin.group}:generator:${plugin.version}" {
 		t.Fatalf("raw = %q", generator.Raw)
 	}
@@ -275,7 +275,7 @@ func TestMavenPluginDependencyContexts(t *testing.T) {
 		if dep.Name != "example:helper" {
 			continue
 		}
-		version, owner := "[1]", "tools:compiler"
+		version, owner := "1", "tools:compiler"
 		if strings.HasPrefix(dep.SourceGroup, "profiles.") {
 			version, owner = "${v}", "docs:compiler"
 			if dep.Attributes["profile"] != "docs" || dep.Attributes["conditional"] != "true" {
@@ -327,7 +327,7 @@ func TestMavenPOMParentCoordinateAliases(t *testing.T) {
 	for _, tc := range []struct {
 		name, parent, wantName, wantVersion string
 	}{
-		{"declared", "<parent><groupId>example</groupId><artifactId>base</artifactId><version>1</version></parent>", "example:base-app", "[1]"},
+		{"declared", "<parent><groupId>example</groupId><artifactId>base</artifactId><version>1</version></parent>", "example:base-app", "1"},
 		{"absent", "", "${project.parent.groupId}:${pom.parent.artifactId}-${project.artifactId}", "${project.parent.version}"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -349,8 +349,8 @@ func TestMavenPOMUnprefixedParentAliases(t *testing.T) {
 	for _, tc := range []struct {
 		name, model, wantName, wantVersion string
 	}{
-		{"declared parent", parent, "example:base", "[1]"},
-		{"explicit property", parent + "<properties><parent.version>3</parent.version></properties>", "example:base", "[3]"},
+		{"declared parent", parent, "example:base", "1"},
+		{"explicit property", parent + "<properties><parent.version>3</parent.version></properties>", "example:base", "3"},
 		{"explicit empty property", parent + "<properties><parent.version/></properties>", "example:base", ""},
 		{"missing parent", "", "${parent.groupId}:${parent.artifactId}", "${parent.version}"},
 	} {
@@ -374,12 +374,12 @@ func TestMavenPOMManagedVersion(t *testing.T) {
 		name, managed, direct, constraint string
 		applied                           bool
 	}{
-		{"default jar", "<type>jar</type><version>1</version>", "", "[1]", true},
+		{"default jar", "<type>jar</type><version>1</version>", "", "1", true},
 		{"resolved key and range", "<type>${kind}</type><classifier>tests</classifier><version>[1,2)</version>", "<type>test-jar</type><classifier>tests</classifier>", "[1,2)", true},
 		{"different type", "<type>pom</type><version>2</version>", "", "", false},
 		{"different classifier", "<classifier>tests</classifier><version>2</version>", "", "", false},
 		{"unresolved classifier", "<classifier>${unknown}</classifier><version>1</version>", "<classifier>${unknown}</classifier>", "", false},
-		{"explicit version", "<version>1</version>", "<version>2</version>", "[2]", false},
+		{"explicit version", "<version>1</version>", "<version>2</version>", "2", false},
 		{"explicit expression", "<version>1</version>", "<version>${missing}</version>", "${missing}", false},
 		{"unresolved management", "<version>${missing}</version>", "", "", false},
 		{"imported BOM", "<type>pom</type><scope>import</scope><version>2</version>", "<type>pom</type>", "", false},
@@ -424,7 +424,7 @@ func TestMavenPOMManagedVersionProfileBoundaries(t *testing.T) {
 	for _, ref := range result.Dependencies {
 		switch ref.SourceGroup {
 		case "profiles.one.dependencies":
-			if ref.VersionConstraint != "[2]" || ref.Attributes["maven_managed_by"] != "pom.xml#profiles.one.dependencyManagement" || ref.Attributes["conditional"] != "true" {
+			if ref.VersionConstraint != "2" || ref.Attributes["maven_managed_by"] != "pom.xml#profiles.one.dependencyManagement" || ref.Attributes["conditional"] != "true" {
 				t.Fatalf("profile dependency = %+v", ref)
 			}
 		case "dependencies", "profiles.two.dependencies", "build.plugins.dependencies":
@@ -444,7 +444,7 @@ func TestMavenParentBuildReference(t *testing.T) {
 		t.Fatalf("%+v %v", result, err)
 	}
 	d := result.Dependencies[0]
-	if d.Name != "example:base" || d.Raw != "example:base:${revision}" || d.VersionConstraint != "[3.1]" || d.SourceGroup != "parent" || d.Scope != ScopeBuild {
+	if d.Name != "example:base" || d.Raw != "example:base:${revision}" || d.VersionConstraint != "3.1" || d.SourceGroup != "parent" || d.Scope != ScopeBuild {
 		t.Fatalf("%+v", d)
 	}
 }
@@ -475,7 +475,7 @@ func TestMavenCompilerProcessorContexts(t *testing.T) {
 		}
 		got[d.Name] = d.VersionConstraint
 	}
-	if !reflect.DeepEqual(got, map[string]string{"demo:proc": "[2]", "demo:bare": ""}) {
+	if !reflect.DeepEqual(got, map[string]string{"demo:proc": "2", "demo:bare": ""}) {
 		t.Fatal(got)
 	}
 }
@@ -505,7 +505,7 @@ func TestMavenArtifactItemContexts(t *testing.T) {
 		}
 		got[d.Name] = d.VersionConstraint
 	}
-	if !reflect.DeepEqual(got, map[string]string{"example:tool": "[2]", "example:data": ""}) {
+	if !reflect.DeepEqual(got, map[string]string{"example:tool": "2", "example:data": ""}) {
 		t.Fatal(got)
 	}
 }
@@ -516,8 +516,8 @@ func TestMavenPluginConfigurationArtifacts(t *testing.T) {
  <reportPlugins><plugin><groupId>org.example</groupId><artifactId>report</artifactId><version>2</version></plugin></reportPlugins>
  </configuration>`
 	for _, tc := range []struct{ group, id, artifact, field, version string }{
-		{"org.codehaus.mojo", "animal-sniffer-maven-plugin", "org.example:api", "signature", "[1.0]"},
-		{"org.apache.maven.plugins", "maven-site-plugin", "org.example:report", "reportPlugins", "[2]"},
+		{"org.codehaus.mojo", "animal-sniffer-maven-plugin", "org.example:api", "signature", "1.0"},
+		{"org.apache.maven.plugins", "maven-site-plugin", "org.example:report", "reportPlugins", "2"},
 		{"other", "animal-sniffer-maven-plugin", "", "", ""},
 		{"other", "maven-site-plugin", "", "", ""},
 	} {

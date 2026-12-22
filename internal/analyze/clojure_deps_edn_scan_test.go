@@ -12,7 +12,7 @@ func TestScanBabashka(t *testing.T) {
 		t.Fatal(s)
 	}
 	core := dependencyByName(t, s.Dependencies, "example/core")
-	if core.Scope != ScopeRuntime || core.VersionConstraint != "[1.2.3]" {
+	if core.Scope != ScopeRuntime || core.VersionConstraint != "1.2.3" {
 		t.Fatal(core)
 	}
 	task := dependencyByName(t, s.Dependencies, "example/check")

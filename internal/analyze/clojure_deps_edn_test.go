@@ -24,9 +24,9 @@ func TestClojureDepsEDNFixturesExtractDependencies(t *testing.T) {
 			analysis: SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
 			want: []DependencyReference{
 				{PackageType: "maven", Raw: "tools/build@v0.10.7", Name: "tools/build", SourceGroup: "aliases.build.deps", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeBuild, Attributes: map[string]string{"source_ref": "573711e", "source_ref_kind": "revision", "source_tag": "v0.10.7"}},
-				{PackageType: "maven", Raw: "org.clojure/test.check@1.1.3", Name: "org.clojure/test.check", VersionConstraint: "[1.1.3]", VERS: "vers:maven/1.1.3", SourceGroup: "aliases.test.extra-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
-				{PackageType: "maven", Raw: "org.clojure/clojure@1.12.4", Name: "org.clojure/clojure", VersionConstraint: "[1.12.4]", VERS: "vers:maven/1.12.4", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
-				{PackageType: "maven", Raw: "ring/ring-core@1.15.3", Name: "ring/ring-core", VersionConstraint: "[1.15.3]", VERS: "vers:maven/1.15.3", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "org.clojure/test.check@1.1.3", Name: "org.clojure/test.check", VersionConstraint: "1.1.3", VERS: "vers:maven/1.1.3", SourceGroup: "aliases.test.extra-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
+				{PackageType: "maven", Raw: "org.clojure/clojure@1.12.4", Name: "org.clojure/clojure", VersionConstraint: "1.12.4", VERS: "vers:maven/1.12.4", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "ring/ring-core@1.15.3", Name: "ring/ring-core", VersionConstraint: "1.15.3", VERS: "vers:maven/1.15.3", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
 			},
 		},
 		{
@@ -35,9 +35,9 @@ func TestClojureDepsEDNFixturesExtractDependencies(t *testing.T) {
 			analysis: SourceAnalysis{Presence: PresencePresent, Extraction: ExtractionComplete},
 			want: []DependencyReference{
 				{PackageType: "maven", Raw: "tools/build@v0.9.6", Name: "tools/build", SourceGroup: "aliases.build.deps", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeBuild, Attributes: map[string]string{"source_ref": "8e78bcc", "source_ref_kind": "revision", "source_tag": "v0.9.6"}},
-				{PackageType: "maven", Raw: "deploy/tool@0.1.5", Name: "deploy/tool", VersionConstraint: "[0.1.5]", VERS: "vers:maven/0.1.5", SourceGroup: "aliases.deploy.replace-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeBuild},
-				{PackageType: "maven", Raw: "org.clojure/clojure@1.11.4", Name: "org.clojure/clojure", VersionConstraint: "[1.11.4]", VERS: "vers:maven/1.11.4", SourceGroup: "aliases.dev.extra-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeDevelopment},
-				{PackageType: "maven", Raw: "logback/classic@1.1.3", Name: "logback/classic", VersionConstraint: "[1.1.3]", VERS: "vers:maven/1.1.3", SourceGroup: "aliases.test.extra-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
+				{PackageType: "maven", Raw: "deploy/tool@0.1.5", Name: "deploy/tool", VersionConstraint: "0.1.5", VERS: "vers:maven/0.1.5", SourceGroup: "aliases.deploy.replace-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeBuild},
+				{PackageType: "maven", Raw: "org.clojure/clojure@1.11.4", Name: "org.clojure/clojure", VersionConstraint: "1.11.4", VERS: "vers:maven/1.11.4", SourceGroup: "aliases.dev.extra-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeDevelopment},
+				{PackageType: "maven", Raw: "logback/classic@1.1.3", Name: "logback/classic", VersionConstraint: "1.1.3", VERS: "vers:maven/1.1.3", SourceGroup: "aliases.test.extra-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
 				{PackageType: "maven", Raw: "test/runner@https://example.test/runner.git", Name: "test/runner", SourceGroup: "aliases.test.extra-deps", OriginKind: OriginGit, Relationship: RelationshipDirect, Scope: ScopeTest, Attributes: map[string]string{"source_url": "https://example.test/runner.git", "source_ref": "209b645", "source_ref_kind": "revision"}},
 			},
 		},
@@ -128,7 +128,7 @@ func TestScanClojureDepsEDNMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := sourceForPath(t, result, "deps.edn")
-	want := map[string]string{"example/core": "[1.2.3]", "example/util": "[4.5.6]", "example/test": "[7.0]"}
+	want := map[string]string{"example/core": "1.2.3", "example/util": "4.5.6", "example/test": "7.0"}
 	if s.Analysis.Extraction != ExtractionComplete {
 		t.Fatalf("%+v", s)
 	}
@@ -176,10 +176,10 @@ func TestClojureDepsEDNAliasConstraints(t *testing.T) {
 		t.Fatalf("source = %+v", source)
 	}
 	want := []DependencyReference{
-		{PackageType: "maven", Raw: "org.clojure/data.json@2.5.0", Name: "org.clojure/data.json", VersionConstraint: "[2.5.0]", VERS: "vers:maven/2.5.0", SourceGroup: "aliases.test.default-deps", OriginKind: OriginRegistry, Relationship: RelationshipInconclusive, Scope: ScopeTest},
-		{PackageType: "maven", Raw: "test/runner@1.0", Name: "test/runner", VersionConstraint: "[1.0]", VERS: "vers:maven/1.0", SourceGroup: "aliases.test.extra-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
-		{PackageType: "maven", Raw: "org.clojure/clojure@1.11.1", Name: "org.clojure/clojure", VersionConstraint: "[1.11.1]", VERS: "vers:maven/1.11.1", SourceGroup: "aliases.test.override-deps", OriginKind: OriginRegistry, Relationship: RelationshipInconclusive, Scope: ScopeTest},
-		{PackageType: "maven", Raw: "org.clojure/clojure@1.12.0", Name: "org.clojure/clojure", VersionConstraint: "[1.12.0]", VERS: "vers:maven/1.12.0", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+		{PackageType: "maven", Raw: "org.clojure/data.json@2.5.0", Name: "org.clojure/data.json", VersionConstraint: "2.5.0", VERS: "vers:maven/2.5.0", SourceGroup: "aliases.test.default-deps", OriginKind: OriginRegistry, Relationship: RelationshipInconclusive, Scope: ScopeTest},
+		{PackageType: "maven", Raw: "test/runner@1.0", Name: "test/runner", VersionConstraint: "1.0", VERS: "vers:maven/1.0", SourceGroup: "aliases.test.extra-deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
+		{PackageType: "maven", Raw: "org.clojure/clojure@1.11.1", Name: "org.clojure/clojure", VersionConstraint: "1.11.1", VERS: "vers:maven/1.11.1", SourceGroup: "aliases.test.override-deps", OriginKind: OriginRegistry, Relationship: RelationshipInconclusive, Scope: ScopeTest},
+		{PackageType: "maven", Raw: "org.clojure/clojure@1.12.0", Name: "org.clojure/clojure", VersionConstraint: "1.12.0", VERS: "vers:maven/1.12.0", SourceGroup: "deps", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
 	}
 	if !equalDependencies(source.Dependencies, want) {
 		t.Fatalf("dependencies = %#v, want %#v", source.Dependencies, want)

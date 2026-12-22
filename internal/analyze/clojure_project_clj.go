@@ -136,7 +136,7 @@ func clojureProjectDependency(entry clojureNode, group string, scope DependencyS
 		}
 		if !strings.HasPrefix(version, ":") {
 			dependency.Raw += "@" + version
-			dependency.VersionConstraint = normalizeMavenManifestConstraint(version)
+			dependency.VersionConstraint = strings.TrimSpace(version)
 		}
 	}
 	return dependency, true, ""

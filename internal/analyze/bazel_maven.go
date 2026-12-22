@@ -48,7 +48,7 @@ func bazelMavenArtifacts(args *sitter.Node, content []byte, group string, scope 
 			Raw: raw, Name: parts[0] + ":" + parts[1], PackageType: "maven",
 			OriginKind: OriginRegistry, Relationship: RelationshipDirect,
 			Scope: scope, SourceGroup: group,
-			VersionConstraint: normalizeMavenManifestConstraint(parts[len(parts)-1]),
+			VersionConstraint: strings.TrimSpace(parts[len(parts)-1]),
 		}
 		if len(parts) >= 4 {
 			d.Attributes = map[string]string{"type": parts[2]}

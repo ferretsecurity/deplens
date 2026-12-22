@@ -191,7 +191,7 @@ func TestScanGradleVersionCatalogDoesNotNormalizeRichVersions(t *testing.T) {
 			t.Errorf("unexpected package type: %+v", dependency)
 		}
 		if dependency.Attributes["alias"] == "simple" {
-			if dependency.VersionConstraint != "[1.5]" || dependency.VERS != "vers:maven/1.5" {
+			if dependency.VersionConstraint != "1.5" || dependency.VERS != "vers:maven/1.5" {
 				t.Errorf("simple versions should still normalize: %+v", dependency)
 			}
 			continue
@@ -281,16 +281,16 @@ broken = { module = "org:broken", version.ref = "absent" }
 		diagnostics []string
 	}{
 		{"app/build.gradle.kts", []reference{
-			{"org:kit", "testImplementation", "[1.2]", ScopeTest, RelationshipDirect},
-			{"org:bom", "implementation", "[2.0]", ScopeRuntime, RelationshipDirect},
+			{"org:kit", "testImplementation", "1.2", ScopeTest, RelationshipDirect},
+			{"org:bom", "implementation", "2.0", ScopeRuntime, RelationshipDirect},
 			{"org:managed", "implementation", "", ScopeRuntime, RelationshipDirect},
 		}, nil},
 		{"lib/build.gradle", []reference{
-			{"org:kit", "constraints.compileOnly", "[1.2]", ScopeBuild, RelationshipInconclusive},
-			{"org:bom", "api", "[2.0]", ScopeRuntime, RelationshipDirect},
+			{"org:kit", "constraints.compileOnly", "1.2", ScopeBuild, RelationshipInconclusive},
+			{"org:bom", "api", "2.0", ScopeRuntime, RelationshipDirect},
 		}, []string{"libs.same.alias is ambiguous", "libs.missing could not be resolved", "invalid version reference", "libs.bundles.unknown could not be resolved"}},
-		{"independent/sub/build.gradle", []reference{{"nested:managed", "implementation", "[3]", ScopeRuntime, RelationshipDirect}}, nil},
-		{"independent/gradle/libs.versions.toml", []reference{{"nested:managed", "libraries", "[3]", "", RelationshipInconclusive}}, nil},
+		{"independent/sub/build.gradle", []reference{{"nested:managed", "implementation", "3", ScopeRuntime, RelationshipDirect}}, nil},
+		{"independent/gradle/libs.versions.toml", []reference{{"nested:managed", "libraries", "3", "", RelationshipInconclusive}}, nil},
 		{"other/build.gradle", nil, []string{"libs.managed could not be resolved"}},
 		{"buildSrc/build.gradle.kts", nil, []string{"libs.managed could not be resolved"}},
 	} {
@@ -429,7 +429,7 @@ func TestNamedGradleCatalogScan(t *testing.T) {
 	}
 	for _, path := range []string{"gradle/build.versions.toml", "build.gradle"} {
 		d := dependencyByName(t, sourceForPath(t, got, path).Dependencies, "org.sample:client")
-		if d.VersionConstraint != "[2.1]" || d.Relationship != RelationshipInconclusive {
+		if d.VersionConstraint != "2.1" || d.Relationship != RelationshipInconclusive {
 			t.Fatalf("%+v", d)
 		}
 	}
@@ -484,7 +484,7 @@ func TestGradleCatalogDiscoveryOutsideGradleDirectory(t *testing.T) {
 		t.Fatalf("%v: %+v", err, result)
 	}
 	client := dependencyByName(t, sourceForPath(t, result, "buildSrc/deps.versions.toml").Dependencies, "org.example:core")
-	if client.Attributes["version_ref"] != "core" || client.VersionConstraint != "[1.2]" || client.Relationship != RelationshipInconclusive {
+	if client.Attributes["version_ref"] != "core" || client.VersionConstraint != "1.2" || client.Relationship != RelationshipInconclusive {
 		t.Fatal(client)
 	}
 	plugin := dependencyByName(t, sourceForPath(t, result, "tools/plugins.versions.toml").Dependencies, "org.example.lint")

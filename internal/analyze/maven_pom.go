@@ -301,7 +301,7 @@ func mavenManagedVersions(sources []mavenDependencySource, properties mavenInter
 			scope, scopeOK := resolveMavenValue(declaration.Scope, properties)
 			version, versionOK := resolveMavenValue(declaration.Version, properties)
 			if scopeOK && scope != "import" && versionOK && version != "" {
-				versions[key] = mavenManagedVersion{normalizeMavenManifestConstraint(version), source.location}
+				versions[key] = mavenManagedVersion{version, source.location}
 			}
 		}
 	}
@@ -360,7 +360,7 @@ func findMavenArtifactItemVersion(key mavenDependencyKey, sources []mavenDepende
 				// An explicit unresolved version must not silently select another declaration.
 				return mavenManagedVersion{}, true
 			}
-			return mavenManagedVersion{normalizeMavenManifestConstraint(version), source.location}, true
+			return mavenManagedVersion{version, source.location}, true
 		}
 	}
 	return mavenManagedVersion{}, false
@@ -535,7 +535,7 @@ func appendMavenReference(dependencies []DependencyReference, incomplete []strin
 		dependency.Raw += ":" + rawVersion
 		resolvedVersion, ok := resolveMavenValue(rawVersion, properties)
 		if ok {
-			dependency.VersionConstraint = normalizeMavenManifestConstraint(resolvedVersion)
+			dependency.VersionConstraint = resolvedVersion
 		} else {
 			dependency.VersionConstraint = rawVersion
 			incomplete = append(incomplete, fmt.Sprintf("%s %s uses unresolved version expression %q", group, dependency.Name, rawVersion))
@@ -568,14 +568,6 @@ func resolveMavenValue(value string, properties mavenInterpolationProperties) (s
 		}
 	}
 	return current, false
-}
-
-func normalizeMavenManifestConstraint(value string) string {
-	value = strings.TrimSpace(value)
-	if value == "" || strings.HasPrefix(value, "[") || strings.HasPrefix(value, "(") {
-		return value
-	}
-	return "[" + value + "]"
 }
 
 func mavenDependencyScope(value mavenDependency) DependencyScope {

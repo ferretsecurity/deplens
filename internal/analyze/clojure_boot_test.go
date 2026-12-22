@@ -15,24 +15,24 @@ func TestClojureBootFixturesExtractDependencies(t *testing.T) {
 			name:    "client dependencies and test scope",
 			fixture: "boot-client",
 			want: []DependencyReference{
-				{PackageType: "maven", Raw: "demo/client@1.2.3", Name: "demo/client", VersionConstraint: "[1.2.3]", VERS: "vers:maven/1.2.3", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
-				{PackageType: "maven", Raw: "demo/client-test@1.2.4", Name: "demo/client-test", VersionConstraint: "[1.2.4]", VERS: "vers:maven/1.2.4", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
+				{PackageType: "maven", Raw: "demo/client@1.2.3", Name: "demo/client", VersionConstraint: "1.2.3", VERS: "vers:maven/1.2.3", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "demo/client-test@1.2.4", Name: "demo/client-test", VersionConstraint: "1.2.4", VERS: "vers:maven/1.2.4", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
 			},
 		},
 		{
 			name:    "service dependencies after version",
 			fixture: "boot-service",
 			want: []DependencyReference{
-				{PackageType: "maven", Raw: "demo/jdbc@3.4.5", Name: "demo/jdbc", VersionConstraint: "[3.4.5]", VERS: "vers:maven/3.4.5", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
-				{PackageType: "maven", Raw: "demo/json@2.3.4", Name: "demo/json", VersionConstraint: "[2.3.4]", VERS: "vers:maven/2.3.4", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "demo/jdbc@3.4.5", Name: "demo/jdbc", VersionConstraint: "3.4.5", VERS: "vers:maven/3.4.5", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "demo/json@2.3.4", Name: "demo/json", VersionConstraint: "2.3.4", VERS: "vers:maven/2.3.4", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
 			},
 		},
 		{
 			name:    "library dependencies with comments",
 			fixture: "boot-library",
 			want: []DependencyReference{
-				{PackageType: "maven", Raw: "demo/library@4.5.6", Name: "demo/library", VersionConstraint: "[4.5.6]", VERS: "vers:maven/4.5.6", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
-				{PackageType: "maven", Raw: "demo/test-runner@4.5.7-SNAPSHOT", Name: "demo/test-runner", VersionConstraint: "[4.5.7-SNAPSHOT]", VERS: "vers:maven/4.5.7-SNAPSHOT", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
+				{PackageType: "maven", Raw: "demo/library@4.5.6", Name: "demo/library", VersionConstraint: "4.5.6", VERS: "vers:maven/4.5.6", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeRuntime},
+				{PackageType: "maven", Raw: "demo/test-runner@4.5.7-SNAPSHOT", Name: "demo/test-runner", VersionConstraint: "4.5.7-SNAPSHOT", VERS: "vers:maven/4.5.7-SNAPSHOT", SourceGroup: "dependencies", OriginKind: OriginRegistry, Relationship: RelationshipDirect, Scope: ScopeTest},
 			},
 		},
 	}

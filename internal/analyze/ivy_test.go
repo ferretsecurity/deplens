@@ -17,19 +17,19 @@ func TestIvySemanticFixtures(t *testing.T) {
 			name:            "exact revisions",
 			fixture:         "ivy-exact-revisions",
 			wantRaw:         []string{"example.metrics:counter:1.4.0", "example.net:socket:3.2.1", "example.test:assertions:5.0"},
-			wantConstraints: []string{"[1.4.0]", "[3.2.1]", "[5.0]"},
+			wantConstraints: []string{"1.4.0", "3.2.1", "5.0"},
 		},
 		{
 			name:            "property revision with classifier-style configurations",
 			fixture:         "ivy-property-configurations",
 			wantRaw:         []string{"example.graphics:render:${render.version}", "example.graphics:render:${render.version}"},
-			wantConstraints: []string{"[${render.version}]", "[${render.version}]"},
+			wantConstraints: []string{"${render.version}", "${render.version}"},
 		},
 		{
 			name:            "configuration scoped dependencies",
 			fixture:         "ivy-scoped-dependencies",
 			wantRaw:         []string{"example.build:reporting:2.1", "example.logging:api:4.0.0", "example.testing:runner:6.3.0"},
-			wantConstraints: []string{"[2.1]", "[4.0.0]", "[6.3.0]"},
+			wantConstraints: []string{"2.1", "4.0.0", "6.3.0"},
 		},
 	}
 
