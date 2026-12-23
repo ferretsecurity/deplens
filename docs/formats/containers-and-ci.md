@@ -72,6 +72,7 @@ deplens skips `.dockerignore` files, such as `Dockerfile.dockerignore`.
 
 Each image in a `FROM` line or a `COPY --from` option is one dependency.
 For every `FROM` line, deplens uses only `ARG` defaults set before the first stage.
+Each global `ARG` default can refer to an earlier default, including inside double quotes. Later assignments do not change earlier values.
 A stage name, such as `builder` in `COPY --from=builder`, is not a dependency.
 The external base image of the last stage has `scope: "runtime"`.
 If the last stage starts with `FROM builder`, deplens follows the named stages back to their external base image.
