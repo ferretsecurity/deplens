@@ -407,11 +407,15 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 			continue
 		}
 		args = stripPythonCallComments(args)
-		if m.conditions.match(source, args, start) {
+		var options map[string][]string
+		if m.module == "setuptools" && m.function == "setup" && strings.HasPrefix(strings.TrimSpace(args), "**") {
+			options = pythonSetupFragments(content, start)
+		}
+		if m.conditions.match(source, args, start, options) {
 			if len(m.extract) == 0 {
 				return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
 			}
-			dependencies, unresolved := m.extractDependencies(args, source, start)
+			dependencies, unresolved := m.extractWithOptions(args, source, start, options)
 			return pythonExtractionResult(dependencies, unresolved, "python-call-incomplete"), nil
 		}
 	}
@@ -420,6 +424,11 @@ func (m pythonCallMatcher) Analyze(path string, content []byte) (sourceAnalyzerR
 }
 
 func (m pythonCallMatcher) extractDependencies(args, source string, start int) ([]DependencyReference, []string) {
+	return m.extractWithOptions(args, source, start, nil)
+}
+
+func (m pythonCallMatcher) extractWithOptions(args, source string, start int, options map[string][]string) ([]DependencyReference, []string) {
+	var fragments map[string][]string
 	var dependencies []DependencyReference
 	var unresolved []string
 	for _, argument := range splitTopLevel(args, ',') {
@@ -446,6 +455,13 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 		}
 		return getBindings().resolve(name)
 	}
+	var formatted []string
+	readList := func(value string) ([]string, bool) {
+		if setup {
+			return pythonListItems(value, &formatted)
+		}
+		return pythonStringListLiteral(value)
+	}
 	readSequence := func(value string) ([]string, bool) {
 		expr := strings.TrimSpace(value)
 		if tail, ok := strings.CutPrefix(expr, "list"); setup && ok {
@@ -460,16 +476,21 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 			}
 			inner := expr[1 : len(expr)-1]
 			if strings.TrimSpace(inner) == "" || topLevelRuneIndex(inner, ',') >= 0 {
-				return pythonStringListLiteral("[" + inner + "]")
+				return readList("[" + inner + "]")
 			}
 			return nil, false
 		}
-		return pythonStringListLiteral(expr)
+		return readList(expr)
 	}
 	seen := make(map[string]struct{})
 	for _, extract := range m.extract {
+		formatted = nil
 		value, ok := pythonKeywordArgumentValue(args, extract.keyword)
 		if !ok {
+			for _, raw := range options[extract.keyword] {
+				dep := m.dependencyReference(extract.keyword, raw)
+				dependencies = appendUniqueDependency(dependencies, seen, dep.SourceGroup+"\x00"+raw, dep)
+			}
 			continue
 		}
 
@@ -504,9 +525,24 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 			extracted, complete = pythonDictStringListsLiteral(resolve(value), resolve, readValue)
 		}
 		if !complete {
+			if setup && ((extract.keyword == "install_requires" && extract.literal == pythonLiteralStringList) || (extract.literal == pythonLiteralDictStringList && extract.keyword == "extras_require")) {
+				if fragments == nil {
+					fragments = pythonSetupFragments([]byte(source), start)
+				}
+				extracted = append(extracted, fragments[extract.keyword]...)
+			}
 			unresolved = append(unresolved, extract.keyword+" contains an unsupported expression; only literal dependency strings are extracted")
 		}
 
+		for _, expr := range formatted {
+			if base := pythonFormattedRequirement(expr); base != "" {
+				dep := m.dependencyReference(extract.keyword, base)
+				if dep.Name != "" {
+					dep.Raw = expr
+					dependencies = appendUniqueDependency(dependencies, seen, dep.SourceGroup+"\x00"+expr, dep)
+				}
+			}
+		}
 		for _, raw := range extracted {
 			dep := m.dependencyReference(extract.keyword, raw)
 			key := dep.SourceGroup + "\x00" + raw
@@ -577,17 +613,20 @@ func (m pythonCDKConstructMatcher) matchesConditions(source string, objectExpr s
 	return true, true
 }
 
-func (c pythonCallConditions) match(source string, args string, before int) bool {
+func (c pythonCallConditions) match(source string, args string, before int, options map[string][]string) bool {
+	matches := func(condition pythonCallArgumentCondition) bool {
+		return condition.present && len(options[condition.keyword]) > 0 || condition.match(source, args, before)
+	}
 	if len(c.allOf) > 0 {
 		for _, condition := range c.allOf {
-			if !condition.match(source, args, before) {
+			if !matches(condition) {
 				return false
 			}
 		}
 	}
 	if len(c.anyOf) > 0 {
 		for _, condition := range c.anyOf {
-			if condition.match(source, args, before) {
+			if matches(condition) {
 				return true
 			}
 		}
@@ -844,6 +883,10 @@ func resolvePythonStringValue(source string, expr string, before int) (string, b
 }
 
 func pythonStringListLiteral(expr string) ([]string, bool) {
+	return pythonListItems(expr, nil)
+}
+
+func pythonListItems(expr string, expressions *[]string) ([]string, bool) {
 	value := strings.TrimSpace(expr)
 	if value == "" || value[0] != '[' {
 		return nil, false
@@ -859,6 +902,9 @@ func pythonStringListLiteral(expr string) ([]string, bool) {
 	for _, item := range items {
 		resolved, ok := pythonDependencyStringLiteral(item)
 		if !ok {
+			if expressions != nil {
+				*expressions = append(*expressions, strings.TrimSpace(item))
+			}
 			complete = false
 			continue
 		}
