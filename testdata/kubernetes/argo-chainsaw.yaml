@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    workflows.argoproj.io/configmap-type: ExecutorPlugin
+data:
+  sidecar.container: |
+    image: example.org/plugin:1
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: workflow-controller-configmap
+data:
+  artifactDrivers: |
+    - name: archive
+      image: example.org/driver:v2
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  labels:
+    runner: busybox
+    unused: ignored
+spec:
+  templates:
+    - name: task
+      container:
+        image: "{{workflow.labels.runner}}"
+---
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+spec:
+  steps:
+    - try:
+        - create:
+            resource:
+              apiVersion: v1
+              kind: Pod
+              spec:
+                containers:
+                  - image: example.org/test:3
+        - assert:
+            resource:
+              apiVersion: v1
+              kind: Pod
+              spec:
+                containers:
+                  - image: ignored:1

@@ -1,0 +1,21 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+image: example.org/node:v1
+---
+apiVersion: jib/v1alpha1
+kind: BuildFile
+from:
+  image: example.org/base:2
+to:
+  image: example.org/output:3
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+spec:
+  template:
+    spec:
+      domain:
+        firmware:
+          kernelBoot:
+            container:
+              image: example.org/kernel:4
