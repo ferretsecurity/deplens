@@ -24,12 +24,32 @@ func TestDockerfileRunPackages(t *testing.T) {
 		{"sudo installers", `RUN sudo apt install -y jq; sudo /usr/bin/apt-get install curl=8.0; sudo apk add bash; sudo pip install requests`, []string{"apk:bash", "deb:curl=8.0", "deb:jq", "pypi:requests"}},
 		{"sudo exec", `RUN ["sudo","apt-get","install","git"]`, []string{"deb:git"}},
 		{"sudo noncommands", `RUN echo sudo apt install fake; sudo -u root apt install fake; sudo "$cmd" install fake; sudo ./apt install fake; sudo; sudo apt remove fake; sudo apt install $FLAGS fake`, nil},
+		{"comment substitutions", "RUN apt-get install -y `# compiler tools` gcc `# includes` libc6-dev; apk add `# tools` make", []string{"apk:make", "deb:gcc", "deb:libc6-dev"}},
+		{"comment before value", "RUN apt-get install -t `# distribution` stable curl", []string{"deb:curl"}},
+		{"nonempty substitutions", "RUN apt install `echo -t` wrong; apt install \"`# quoted`\" wrong; apt install `# attached`suffix wrong", nil},
+		{"sudo environment", `RUN sudo -E apt install jq; sudo DEBIAN_FRONTEND="noninteractive" apt-get install --allow-remove-essential curl`, []string{"deb:curl", "deb:jq"}},
+		{"APK repository", `RUN apk --no-interactive add git@edge nginx@community=1.2-r0`, []string{"apk:git@edge", "apk:nginx@community=1.2-r0"}},
+		{"invalid tag", `RUN apk add bad@ @repo bad@@edge bad@edge/more`, nil},
+		{"unsupported command forms", `RUN sudo -E -u root apt install nope; sudo KEY=$VAR apt install nope; sudo -E $OPTIONS apt install nope; apk add --virtual .build --unknown bad@edge; apt install a*=1.2* b=* c=2** d=1.2*abc`, nil},
+		{"glob version is unresolved", `RUN apt install lib=1.2* real`, []string{"deb:lib=1.2*", "deb:real"}},
+		{"possible apt option argument", `RUN apt-get install -y $BUILD_DEPS acl curl git`, []string{"deb:curl", "deb:git"}},
+		{"possible apk option argument", `RUN apk add --virtual .build-deps ${PACKAGES} autoconf make gcc`, []string{"apk:gcc", "apk:make"}},
+		{"flags after skipped argument", `RUN apt install $FLAGS release -o A=B jq; apk add $PKGS value --virtual .build curl`, []string{"apk:curl", "deb:jq"}},
+		{"ambiguous flag boundary", `RUN apt install $FLAGS -o value fake; apk add $PKGS --virtual name fake; apt install $FLAGS $OPT fake; apt $FLAGS install fake`, nil},
+		{"other expansions", `RUN apt install "$FLAGS" value fake; apk add ${PKGS:-empty} value fake; apt install $(echo x) value fake; pip install $FLAGS value fake`, nil},
+		{"end of options", `RUN apt-get install -- $PKGS curl jq`, []string{"deb:curl", "deb:jq"}},
+		{"xargs fixed operands", `RUN echo more | xargs apt-get install -y curl wget`, []string{"deb:curl", "deb:wget"}},
+		{"xargs options", `RUN xargs -I{} apt-get install fake; xargs "$cmd" install fake; echo xargs apt install fake`, nil},
+		{"xargs unsupported command", `RUN xargs apk add fake; xargs apt remove fake; xargs env apt install fake`, nil},
+		{"apt switches", `RUN apt-get --quiet=2 install --install-recommends jq; apt install --quiet=weird fake`, []string{"deb:jq"}},
+		{"possible flag value", `RUN apt-get install $FLAGS lib=${V} curl; apt install real "$OPT" value keep`, []string{"deb:curl", "deb:keep", "deb:real"}},
+		{"variable option consumes pin", `RUN apt-get install -t "target=$V" fake; apt install --unknown "fake=$V"`, nil},
 		{"sudo function", `RUN sudo() { echo "$@"; }; sudo apt install fake`, nil},
 		{"apt flags", `RUN apt-get -qqUy install jq; apt install -y -V curl; apt-get install --force-yes git`, []string{"deb:curl", "deb:git", "deb:jq"}},
 		{"version expansions", `RUN apt install libc6:amd64=$LIBC "jq=${JQ}" curl="$CURL" git=${GIT}`, []string{"deb:curl=$CURL", "deb:git=${GIT}", "deb:jq=${JQ}", "deb:libc6:amd64=$LIBC"}},
 		{"unknown operands", `RUN apt install $NAME=$VER; apt install foo=$(echo bad); apt install foo=${BAR:-2}; apt install -o foo=$VERSION; apt install --unknown foo=$VERSION; pip install foo=$VER; apk add foo=$VER`, nil},
 		{"quoted pattern", `RUN apt-get install 'kit=2.27.*+cuda12.9'`, []string{"deb:kit=2.27.*+cuda12.9"}},
-		{"unquoted glob", `RUN apt-get install kit=2.27.*`, nil},
+		{"unquoted glob", `RUN apt-get install kit=2.27.*`, []string{"deb:kit=2.27.*"}},
 		{"ash grouped options", `SHELL ["/bin/ash","-euo","pipefail","-c"]
 RUN apk add jq`, []string{"apk:jq"}},
 		{"ash options after c", `SHELL ["ash","-e","-x","-c","-o","pipefail"]
@@ -222,6 +242,26 @@ func TestScanDockerWrappedInstallers(t *testing.T) {
 		d := dependencyByName(t, deps, name)
 		if d.PackageType != "deb" || d.Scope != ScopeBuild || d.SourceGroup != "RUN" || d.Raw != name || d.Relationship != RelationshipDirect {
 			t.Fatal(d)
+		}
+	}
+}
+func TestScanDockerCompoundPins(t *testing.T) {
+	root := t.TempDir()
+	input := `FROM debian
+RUN apt-get install "lib=${VERSION}-1~${DIST}" driver=2.*-1
+RUN printf 'extra' | xargs apt install tool="${MAJOR}${PATCH}"
+`
+	if err := os.WriteFile(filepath.Join(root, "Dockerfile"), []byte(input), 0600); err != nil {
+		t.Fatal(err)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatalf("%v %+v", err, result)
+	}
+	for name, raw := range map[string]string{"lib": "lib=${VERSION}-1~${DIST}", "driver": "driver=2.*-1", "tool": "tool=${MAJOR}${PATCH}"} {
+		d := dependencyByName(t, result.Sources[0].Dependencies, name)
+		if d.Raw != raw || d.Version != "" || d.VersionConstraint != "" || d.PackageType != "deb" || d.SourceGroup != "RUN" {
+			t.Fatalf("%+v", d)
 		}
 	}
 }

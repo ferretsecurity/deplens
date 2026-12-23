@@ -7,9 +7,11 @@ import (
 )
 
 type shellWord struct {
-	value   string
-	literal bool
-	debPin  string
+	value          string
+	literal        bool
+	debPin         string
+	bareVariable   bool
+	quotedVariable bool
 }
 
 type commandSet uint8
@@ -65,12 +67,26 @@ func (commands commandSet) shellPackages(script, group string) (commandPackages,
 		case *syntax.CmdSubst, *syntax.ProcSubst, *syntax.Redirect:
 			return false
 		case *syntax.CallExpr:
-			words := make([]shellWord, len(node.Args))
-			for i, word := range node.Args {
-				words[i].value, words[i].literal = shellLiteralParts(word.Parts, false)
-				if !words[i].literal && commands&commandSystemPackages != 0 {
-					words[i].debPin = debVariablePin(script[word.Pos().Offset():word.End().Offset()])
+			words := make([]shellWord, 0, len(node.Args))
+			for _, word := range node.Args {
+				var arg shellWord
+				arg.value, arg.literal = shellLiteralParts(word.Parts, false)
+				if !arg.literal && commands&commandSystemPackages != 0 {
+					raw := script[word.Pos().Offset():word.End().Offset()]
+					// A standalone, unquoted comment substitution produces no argument.
+					// Drop it before option parsing so it cannot consume a value slot.
+					if len(word.Parts) == 1 && strings.HasPrefix(raw, "`#") {
+						if sub, ok := word.Parts[0].(*syntax.CmdSubst); ok && sub.Backquotes && len(sub.Stmts) == 0 {
+							continue
+						}
+					}
+					arg.debPin = debUnresolvedPin(raw)
+					arg.bareVariable = bareShellVariable.MatchString(raw)
+					arg.quotedVariable = len(raw) > 2 && raw[0] == '"' && raw[len(raw)-1] == '"' &&
+						bareShellVariable.MatchString(raw[1:len(raw)-1])
+
 				}
+				words = append(words, arg)
 			}
 			if len(words) > 0 && !functions[words[0].value] {
 				packages.addCommand(commands, words, group)
