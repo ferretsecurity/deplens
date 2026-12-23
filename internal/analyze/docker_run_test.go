@@ -307,3 +307,57 @@ func TestDockerPartialInstallPrefix(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestDockerERBRun(t *testing.T) {
+	for _, tc := range []struct {
+		script string
+		want   []string
+	}{
+		{"apt install curl <% if dev? -%>extra <% end -%> git", []string{"curl", "git"}},
+		{"apt install -t <% unless dev %>edge <% end %> maybe keep", []string{"keep"}},
+		{"apt install <% if unknown() %> extra <% end %> git", nil},
+		{"apt install <% if dev %>name<% end %>-suffix", nil},
+		{"apt install <%= packages %>", nil},
+	} {
+		got, err := (dockerfileParser{}).Analyze("Dockerfile.template", []byte("FROM debian\nRUN "+tc.script+"\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, d := range got.Dependencies {
+			if d.SourceGroup == "RUN" {
+				names = append(names, d.Name)
+			}
+		}
+		slices.Sort(names)
+		if !slices.Equal(names, tc.want) {
+			t.Errorf("%s: %v", tc.script, names)
+		}
+	}
+}
+
+func TestScanDockerERBRun(t *testing.T) {
+	root := t.TempDir()
+	input := "FROM debian\nRUN apt-get install git <% if dev? -%>extra <% end -%> build-essential\n"
+	if err := os.WriteFile(filepath.Join(root, "Dockerfile.template"), []byte(input), 0600); err != nil {
+		t.Fatal(err)
+	}
+	result, err := Scan(root, nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatalf("%v %+v", err, result)
+	}
+	src := result.Sources[0]
+	if src.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%+v", src.Analysis)
+	}
+	var names []string
+	for _, d := range src.Dependencies {
+		if d.SourceGroup == "RUN" {
+			names = append(names, d.Name)
+		}
+	}
+	slices.Sort(names)
+	if !slices.Equal(names, []string{"build-essential", "git"}) {
+		t.Fatalf("%v", names)
+	}
+}

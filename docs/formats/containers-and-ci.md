@@ -65,6 +65,8 @@ deplens still reports the other images of the file.
 
 ## Dockerfile
 
+deplens keeps literal image names and unconditional package names around template fields and skips conditional ERB packages.
+
 deplens follows literal install commands in shell helpers and login shells.
 
 For APT and APK installs, deplens reads fixed package names around options and shell comments. It also reads fixed arguments to `xargs apt-get install`.
