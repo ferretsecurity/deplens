@@ -1,0 +1,17 @@
+apiVersion: core.oam.dev/v1beta1
+kind: Application
+spec:
+  components:
+    - type: custom
+      properties:
+        image: ignored:1
+      traits:
+        - type: sidecar
+          properties:
+            image: example/metrics:1
+        - type: init-container
+          properties:
+            image: example/setup:2
+        - type: custom
+          properties:
+            image: ignored:2

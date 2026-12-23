@@ -158,6 +158,8 @@ Flux ignores the chart version for Git sources.
 
 ## Kubernetes workload images
 
+deplens reads Crossplane provider packages, operator pod templates, OCI imports and inline workflow containers.
+
 If a YAML file contains both a workload and a Flux repository, deplens reports two sources at the same path.
 For example, a Pod and a Flux `GitRepository` give one `kubernetes-images` source and one `gitops-sources` source.
 The CODEOWNERS check reports an unowned file once.
