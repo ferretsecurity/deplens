@@ -300,6 +300,14 @@ deplens does not report that `requirements.yaml` as an Ansible file, unless the 
 deplens reads `requirements.yaml` only inside the scan root.
 A symbolic link that points outside gives a `source-analysis-failed` error.
 
+## CloudFormation and Azure Bicep
+
+deplens reads literal container image fields in Terraform, CloudFormation and Azure Bicep files.
+
+In CloudFormation YAML and JSON, deplens checks known resource properties such as `ContainerDefinitions[].Image` in an ECS task.
+In Bicep, it reads literal image strings in multiline container app and container group declarations.
+It skips interpolated image names and does not report API versions as dependencies.
+
 ## Terraform and OpenTofu
 
 Each entry in `required_providers` is one dependency with `source_group: "required_providers"`.
@@ -355,6 +363,7 @@ deplens reads literal images from these declarations:
 
 - Docker containers, image pulls, registry data sources, and service container specifications. It skips Docker build outputs.
 - Containers and init containers in supported Kubernetes pod specifications.
+- Container fields in AWS, Google Cloud Run, and Azure resources, including ECS task definitions that use `jsonencode`.
 
 For a `helm_release` resource, deplens reads the chart name, remote repository, and optional version constraint.
 It stores the repository in `attributes.source_url`.

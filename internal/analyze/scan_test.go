@@ -4249,6 +4249,8 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("pulumi-project"),
 		DetectorID("skaffold-images"),
 		DetectorID("kustomize-images"),
+		DetectorID("cloudformation-images"),
+		DetectorID("bicep-images"),
 		DetectorID("kubernetes-images"),
 		DetectorID("github-actions-action"),
 		DetectorID("bazel-workspace"),

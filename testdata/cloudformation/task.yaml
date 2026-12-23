@@ -1,0 +1,7 @@
+Resources:
+  Worker:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      ContainerDefinitions:
+        - Name: queue
+          Image: example/queue:1.5

@@ -266,6 +266,8 @@ To report them, scan the Unity project folder itself.
 | `pulumi-project` | `deployment-definition` | `declaration, configuration` | `pulumi-project` | select, recognize, extract, relate |
 | `skaffold-images` | `deployment-definition` | `declaration, configuration` | `skaffold-images` | select, recognize, extract, normalize, relate |
 | `kustomize-images` | `deployment-definition` | `declaration, configuration` | `kustomize-images` | select, recognize, extract, normalize, relate |
+| `cloudformation-images` | `deployment-definition` | `declaration, configuration` | `cloudformation-images` | select, recognize, extract, normalize, relate |
+| `bicep-images` | `deployment-definition` | `declaration, configuration` | `bicep-images` | select, recognize, extract, normalize, relate |
 | `kubernetes-images` | `deployment-definition` | `declaration, configuration` | `kubernetes-images` | select, recognize, extract, normalize, relate |
 | `github-actions-action` | `automation-definition` | `configuration, usage` | `github-actions-action` | select, recognize, extract, normalize, relate |
 | `github-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |

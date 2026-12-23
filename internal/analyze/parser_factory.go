@@ -259,6 +259,10 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newPulumiParser)
 	case "skaffold-images":
 		return decodeAndCreate(raw.Analyzer, newSkaffoldParser)
+	case "cloudformation-images":
+		return decodeAndCreate(raw.Analyzer, newCloudFormationParser)
+	case "bicep-images":
+		return decodeAndCreate(raw.Analyzer, newBicepParser)
 	case "kubernetes-images":
 		return decodeAndCreate(raw.Analyzer, newKubernetesParser)
 	case "maven-extensions":
