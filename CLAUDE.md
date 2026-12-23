@@ -13,7 +13,7 @@ Guidance for coding agents working in this repository. `AGENTS.md` is a symlink 
 
 ## Before you change docs or open a pull request
 
-- To change `README.md`, a page in `docs/`, or another root doc, use the `writing-docs` skill. To write a pull request description, use the `writing-prs` skill.
+- To change `README.md`, a page in `docs/`, or another root doc, use the `writing-docs` skill. To write a commit, use the `commit` skill from the `git-workflow` plugin. To write a pull request description, use the `pr` skill from the same plugin.
 - Before you create a file for a plan, design, research, or other notes, find its place in [Document a change](CONTRIBUTING.md#document-a-change). Docs describe deplens as it works now, and plans go in an issue.
 - To install the skills, see [Use the agent skills](CONTRIBUTING.md#use-the-agent-skills).
 - If a skill is not installed, tell the user, and lint the docs as described in [Lint the docs](CONTRIBUTING.md#lint-the-docs) before you finish.
