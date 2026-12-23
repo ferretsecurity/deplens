@@ -1,7 +1,7 @@
 {
   "enabledPlugins": {
     "writing-docs@ferretsecurity-skills": true,
-    "writing-prs@ferretsecurity-skills": true
+    "git-workflow@ferretsecurity-skills": true
   },
   "extraKnownMarketplaces": {
     "ferretsecurity-skills": {

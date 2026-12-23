@@ -136,7 +136,7 @@ To lint the docs you changed:
 
 ## Use the agent skills
 
-`AGENTS.md` tells coding agents to use two skills: `writing-docs` for docs, and `writing-prs` for pull request descriptions.
+`AGENTS.md` tells coding agents to use the `writing-docs` skill for docs, and the `commit` and `pr` skills from the `git-workflow` plugin for commits and pull requests.
 The skills come from the `ferretsecurity-skills` plugin marketplace.
 For Claude Code, `.claude/settings.json` lists the marketplace and both plugins, and turns on auto-update for the marketplace.
 
@@ -156,7 +156,7 @@ To install the skills for deplens:
 
    ```shell
    claude plugin install writing-docs@ferretsecurity-skills --scope project
-   claude plugin install writing-prs@ferretsecurity-skills --scope project
+   claude plugin install git-workflow@ferretsecurity-skills --scope project
    ```
 
 1. Check the install with `claude plugin list`. Example output, trimmed:
@@ -168,6 +168,12 @@ To install the skills for deplens:
    ```
 
 With another agent, or without the plugins, lint the docs as described in [Lint the docs](#lint-the-docs).
+
+## Commit messages and branches
+
+Write commit messages as [Conventional Commits](https://www.conventionalcommits.org), for example `fix(parser): accept an empty file`.
+Name branches `<type>/<short-topic>`, for example `fix/empty-file`.
+The `git-workflow` plugin, described in [Use the agent skills](#use-the-agent-skills), does both for you.
 
 ## Pull request checklist
 
