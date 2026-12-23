@@ -424,7 +424,7 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 	var unresolved []string
 	for _, argument := range splitTopLevel(args, ',') {
 		if strings.HasPrefix(strings.TrimSpace(argument), "**") {
-			unresolved = append(unresolved, "install_requires or extras_require may be supplied by unsupported **kwargs")
+			unresolved = append(unresolved, "install_requires, extras_require, setup_requires or tests_require may be supplied by unsupported **kwargs")
 		}
 	}
 	setup := m.module == "setuptools" && m.function == "setup"
@@ -508,11 +508,9 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 		}
 
 		for _, raw := range extracted {
-			if _, ok := seen[raw]; ok {
-				continue
-			}
-			seen[raw] = struct{}{}
-			dependencies = append(dependencies, m.dependencyReference(extract.keyword, raw))
+			dep := m.dependencyReference(extract.keyword, raw)
+			key := dep.SourceGroup + "\x00" + raw
+			dependencies = appendUniqueDependency(dependencies, seen, key, dep)
 		}
 	}
 	return dependencies, unresolved
@@ -520,12 +518,26 @@ func (m pythonCallMatcher) extractDependencies(args, source string, start int) (
 
 func (m pythonCallMatcher) dependencyReference(keyword, raw string) DependencyReference {
 	dep := DependencyReference{Raw: raw}
-	if m.module == "setuptools" && m.function == "setup" && (keyword == "install_requires" || keyword == "extras_require") {
-		if parsed, err := parsePythonRequirement(raw); err == nil {
-			dep.Name = parsed.Name
-			dep.VersionConstraint = parsed.VersionConstraint
-			dep.Attributes = parsed.Attributes
-		}
+	if m.module != "setuptools" || m.function != "setup" {
+		return dep
+	}
+	switch keyword {
+	case "setup_requires":
+		dep.Scope = ScopeBuild
+	case "tests_require":
+		dep.Scope = ScopeTest
+	case "install_requires", "extras_require":
+	default:
+		return dep
+	}
+	if dep.Scope != "" {
+		dep.SourceGroup = keyword
+		dep.Relationship = RelationshipDirect
+	}
+	if parsed, err := parsePythonRequirement(raw); err == nil {
+		dep.Name = parsed.Name
+		dep.VersionConstraint = parsed.VersionConstraint
+		dep.Attributes = parsed.Attributes
 	}
 	return dep
 }

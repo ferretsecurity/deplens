@@ -136,6 +136,7 @@ These stay only in `raw`:
 
 deplens never runs `setup.py`, imports a package, or runs a build backend.
 It reads the text of the `setup()` call for `install_requires` and `extras_require`.
+deplens reports `setup_requires` with build scope and `tests_require` with test scope.
 
 deplens can follow:
 

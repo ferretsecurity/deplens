@@ -303,11 +303,19 @@ rules:
               present: true
             - keyword: extras_require
               present: true
+            - keyword: setup_requires
+              present: true
+            - keyword: tests_require
+              present: true
         extract:
           - keyword: install_requires
             literal: string_list
           - keyword: extras_require
             literal: dict_string_lists
+          - keyword: setup_requires
+            literal: string_list
+          - keyword: tests_require
+            literal: string_list
   - id: python-setup-cfg
     generate: [python-requirements]
     form: manifest
