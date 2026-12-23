@@ -158,6 +158,8 @@ Flux ignores the chart version for Git sources.
 
 ## Kubernetes workload images
 
+deplens reads conditional CronJobs in chart templates and skips Istio proxy placeholders.
+
 deplens reads images in KubeVela workload objects and Nocalhost development configurations.
 
 deplens reads image fields in cluster and virtual machine definitions, Argo plugins, Chainsaw tests and Airflow Spark workloads.

@@ -678,7 +678,14 @@ func (images *workloadImages) addScopedPodSpec(raw any, prefix, path string, sco
 	spec := workloadMap(raw, path)
 	for _, field := range []string{"containers", "initContainers", "ephemeralContainers"} {
 		for i, c := range workloadItems(spec[field]) {
-			images.addScoped(c, fmt.Sprintf("%s%s.%s[%d]", prefix, path, field, i), scope)
+			group := fmt.Sprintf("%s%s.%s[%d]", prefix, path, field, i)
+			container, _ := asStringMap(c)
+			if container["image"] == "auto" && container["name"] == "istio-proxy" {
+				images.incomplete = append(images.incomplete, group+".image is supplied by Istio injection")
+				images.templatedImage = true
+				continue
+			}
+			images.addScoped(c, group, scope)
 		}
 	}
 }
