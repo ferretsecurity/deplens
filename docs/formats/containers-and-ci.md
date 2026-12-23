@@ -158,6 +158,8 @@ Flux ignores the chart version for Git sources.
 
 ## Kubernetes workload images
 
+When only a tag or digest is unresolved, deplens keeps the literal image name and reports incomplete extraction.
+
 deplens reads Crossplane provider packages, operator pod templates, OCI imports and inline workflow containers.
 
 If a YAML file contains both a workload and a Flux repository, deplens reports two sources at the same path.

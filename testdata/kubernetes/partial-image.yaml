@@ -1,0 +1,8 @@
+apiVersion: apps/v1
+kind: Deployment
+spec:
+  template:
+    spec:
+      containers:
+        - image: example.org/demo:<tag>
+        - image: example.org/helper:1@sha256:REPLACE

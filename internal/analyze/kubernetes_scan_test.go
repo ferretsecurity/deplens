@@ -315,3 +315,59 @@ func TestKubernetesOperatorTemplatesScan(t *testing.T) {
 		t.Fatal(want)
 	}
 }
+
+func TestKubernetesVariableTagScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "variable-tag.yaml")
+	if len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "registry.example.org/team/engine" || d.Raw != d.Name+":v{{ version }}" || d.Version != "" || d.VersionConstraint != "" || d.Attributes["digest"] != "" || d.SourceGroup != "spec.sidecars[0].image" || d.Scope != ScopeBuild || d.OriginKind != OriginRegistry || d.Relationship != RelationshipDirect {
+		t.Fatal(d)
+	}
+}
+
+func TestKubernetesIncompleteImageScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "partial-image.yaml")
+	if len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(s)
+	}
+	want := map[string]string{"example.org/demo": "spec.template.spec.containers[0].image", "example.org/helper": "spec.template.spec.containers[1].image"}
+	for _, d := range s.Dependencies {
+		if d.Version != "" || d.Attributes["digest"] != "" || d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime {
+			t.Fatal(d)
+		}
+		delete(want, d.Name)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}
+
+func TestKubernetesDottedImageTagsScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ path, name, tag, group string }{
+		{"templates/qualified-image.yaml", "example.org/monitor", "{{ .Values.monitor.tag }}", "spec.monitor.image"},
+		{"runway.yaml", "example.org/gateway", "{{ .AppVersion }}", "spec.image"},
+	} {
+		s := sourceForPath(t, result, tc.path)
+		if len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionPartial {
+			t.Fatal(s)
+		}
+		d := s.Dependencies[0]
+		if d.Name != tc.name || d.Raw != tc.name+":"+tc.tag || d.SourceGroup != tc.group || d.Version != "" || d.VersionConstraint != "" || d.Attributes["digest"] != "" || d.Scope != ScopeRuntime {
+			t.Fatal(d)
+		}
+	}
+}

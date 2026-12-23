@@ -1,0 +1,9 @@
+{{- if .Values.enabled }}
+apiVersion: oceanbase.oceanbase.com/v1alpha1
+kind: OBCluster
+spec:
+  observer:
+    image: "{{ .Values.repository }}:{{ .Values.tag }}"
+  monitor:
+    image: example.org/monitor:{{ .Values.monitor.tag }}
+{{- end }}
