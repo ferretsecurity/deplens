@@ -13,6 +13,24 @@ func TestDockerfileRunPackages(t *testing.T) {
 		name, recipe string
 		want         []string
 	}{
+		{"login shell", "SHELL [\"bash\",\"--login\",\"-i\",\"-c\"]\nRUN apt install jq", []string{"deb:jq"}},
+		{"grouped Bash flags", "SHELL [\"bash\",\"-ceuxo\",\"pipefail\"]\nRUN apk add git", []string{"apk:git"}},
+		{"bad shell options", `SHELL ["bash","--login","-no","pipefail","-c"]
+RUN apt install fake
+SHELL ["bash","-co","noexec"]
+RUN apt install fake
+SHELL ["bash","-c","echo"]
+RUN apt install fake
+SHELL ["ash","--login","-c"]
+RUN apt install fake`, nil},
+		{"called helper", `RUN tools() { apt install jq; }; tools || tools`, []string{"deb:jq"}},
+		{"unused helper with chain", `RUN tools() { apt install fake; } && apk add git`, []string{"apk:git"}},
+		{"function shadow in chain", `RUN apt() { apk add fake; } && apt install fake`, nil},
+		{"local archives", `RUN apt-get install --auto-remove ./cache/*.deb curl; apk add --progress -f /tmp/*.apk bash`, []string{"apk:bash", "deb:curl"}},
+		{"patterns", `RUN apt install --upgrade lib-${CUDA/./-} libssl:"$ARCH" jq; apk add --arch=${ARCH} curl`, []string{"apk:curl", "deb:jq"}},
+		{"unresolved version suffix", `RUN apk add "python3${VER:+~=${VER}}" py3-pip; apt install redis-tools${VER:+=$VER} curl`, []string{"apk:py3-pip", "deb:curl"}},
+		{"unknown valued flags", `RUN apt install --mark-auto=bad fake; apk add --arch=$ARCH fake; apk add --progress=bad fake`, nil},
+		{"invalid shell prefix", `RUN echo "apt install fake && echo ${bad.key}"`, nil},
 		{"env assignments", `RUN env A= B='two words' _X3=a=b apt-get install -y curl; env apk add git; env LANG=C python3 -m pip install wheel`, []string{"apk:git", "deb:curl", "pypi:wheel"}},
 		{"chronic installs", `RUN chronic apt-get -qq install -y g++ curl && chronic apk add jq && chronic pip install requests`, []string{"apk:jq", "deb:curl", "deb:g++", "pypi:requests"}},
 		{"chronic exec", `RUN ["chronic","env","LANG=C","apt","install","git"]`, []string{"deb:git"}},
@@ -263,5 +281,29 @@ RUN printf 'extra' | xargs apt install tool="${MAJOR}${PATCH}"
 		if d.Raw != raw || d.Version != "" || d.VersionConstraint != "" || d.PackageType != "deb" || d.SourceGroup != "RUN" {
 			t.Fatalf("%+v", d)
 		}
+	}
+}
+func TestScanDockerInstallOptions(t *testing.T) {
+	result, err := Scan("../../testdata/docker-install-options", nil, mustLoadDefaultRules(t))
+	if err != nil || len(result.Sources) != 1 {
+		t.Fatal(result, err)
+	}
+	deps := sourceForPath(t, result, "Dockerfile").Dependencies
+	if len(deps) != 3 {
+		t.Fatal(deps)
+	}
+	for name, kind := range map[string]string{"jq": "deb", "git": "deb", "curl": "apk"} {
+		d := dependencyByName(t, deps, name)
+		if string(d.PackageType) != kind || d.Scope != ScopeBuild || d.Relationship != RelationshipDirect || d.SourceGroup != "RUN" || d.Raw != name {
+			t.Fatal(d)
+		}
+	}
+}
+
+func TestDockerPartialInstallPrefix(t *testing.T) {
+	analyzer, _ := newDockerfileParser(dockerfileMatcherConfig{})
+	got, err := analyzer.Analyze("Dockerfile", []byte("FROM scratch\nRUN apt-get update && apt-get install jq && echo ${bad.key} && apk add fake\n"))
+	if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "jq" || got.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(got, err)
 	}
 }
