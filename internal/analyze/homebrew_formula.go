@@ -1,0 +1,181 @@
+package analyze
+
+import (
+	"fmt"
+	"net/url"
+	"path"
+	"path/filepath"
+	"regexp"
+	"strings"
+)
+
+type homebrewFormulaConfig struct{}
+type homebrewFormulaParser struct{}
+
+func newHomebrewFormulaParser(homebrewFormulaConfig) (sourceAnalyzer, error) {
+	return homebrewFormulaParser{}, nil
+}
+
+var (
+	formulaRequire       = regexp.MustCompile(`^require\s+(?:"[\w./-]+"|'[\w./-]+')\s*(?:#.*)?$`)
+	formulaRequirement   = regexp.MustCompile(`^class\s+[A-Z]\w*\s*<\s*Requirement\s*(?:#.*)?$`)
+	formulaClass         = regexp.MustCompile(`^class\s+([A-Za-z0-9_]+)\s*<\s*Formula\s*(?:#.*)?$`)
+	formulaField         = regexp.MustCompile(`^([ \t]+)(url)\s+(.+)$`)
+	formulaLiteral       = regexp.MustCompile(`^(?:"([^"\\]+)"|'([^'\\]+)')(.*)$`)
+	formulaReleaseName   = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+	formulaReleaseSuffix = regexp.MustCompile(`^(?i:[-_](?:v|everywhere-src-)?([0-9]+(?:\.[0-9]+)+)(?:-src|-source|\.src|\.orig)?)\.(?:tar\.(?:gz|xz|bz2|zst|lz)|tgz|zip)$`)
+	formulaArchive       = regexp.MustCompile(`^/([^/]+/[^/]+)/(?:archive/(?:refs/tags/)?([^/]+)\.(?:tar\.(?:gz|bz2|xz)|zip)|releases/download/([^/]+)/[^/]+)$`)
+	formulaPyPI          = regexp.MustCompile(`^/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/([A-Za-z0-9]+(?:[_.]+[A-Za-z0-9]+)*)-([0-9]+(?:\.[0-9]+)+)\.tar\.gz$`)
+	formulaPyPISeparator = regexp.MustCompile(`[_.]+`)
+	formulaCrate         = regexp.MustCompile(`^/crates/([A-Za-z0-9_][A-Za-z0-9_-]*)/([A-Za-z0-9_-]+)-([0-9]+\.[0-9]+\.[0-9]+)\.crate$`)
+	formulaNPM           = regexp.MustCompile(`^/((?:@[^/]+/)?[^/]+)/-/([^/]+)\.tgz$`)
+)
+
+func (homebrewFormulaParser) Analyze(file string, content []byte) (sourceAnalyzerResult, error) {
+	var deps []DependencyReference
+	var messages []string
+	inClass, inRequirement := false, false
+	var formula string
+	indent := ""
+	stableIndent := ""
+	inStable := false
+	for i, line := range strings.Split(string(content), "\n") {
+		trim := strings.TrimSpace(line)
+		if trim == "" || strings.HasPrefix(trim, "#") {
+			continue
+		}
+		if strings.Contains(line, "<<") {
+			break
+		}
+		if !inClass {
+			// Requirement helpers precede the formula. Ignore their indented
+			// bodies and require a top-level end before accepting a new class.
+			if inRequirement {
+				if line == "end" {
+					inRequirement = false
+				} else if line == strings.TrimLeft(line, " \t") {
+					return sourceAnalyzerResult{}, nil
+				}
+				continue
+			}
+			if formulaRequire.MatchString(line) {
+				continue
+			}
+			if formulaRequirement.MatchString(line) {
+				inRequirement = true
+				continue
+			}
+			class := formulaClass.FindStringSubmatch(line)
+			if class == nil {
+				return sourceAnalyzerResult{}, nil
+			}
+			inClass = true
+			if stem, ok := strings.CutSuffix(filepath.Base(file), ".rb"); ok && strings.EqualFold(strings.ReplaceAll(stem, "-", ""), class[1]) {
+				formula = stem
+			}
+			continue
+		}
+		leading := line[:len(line)-len(strings.TrimLeft(line, " \t"))]
+		if leading == "" {
+			break
+		}
+		if indent == "" {
+			indent = leading
+		}
+		// Only a direct child of a class-level stable block can be its source.
+		// Learn its indentation from the first statement, even for nested resources.
+		if len(leading) <= len(indent) {
+			inStable = leading == indent && trim == "stable do"
+			stableIndent = ""
+		} else if inStable && stableIndent == "" && strings.HasPrefix(leading, indent) {
+			stableIndent = leading
+		}
+		field := formulaField.FindStringSubmatch(line)
+		if field == nil {
+			continue
+		}
+		stableURL := field[2] == "url" && field[1] == stableIndent
+		if field[1] != indent && !stableURL {
+			continue
+		}
+		literal := formulaLiteral.FindStringSubmatch(field[3])
+		if literal == nil || strings.Contains(literal[1], "#{") {
+			messages = append(messages, fmt.Sprintf("line %d: expected a literal %s argument", i+1, field[2]))
+			continue
+		}
+		value := literal[1] + literal[2]
+		suffix := strings.TrimSpace(literal[3])
+		if suffix != "" && !strings.HasPrefix(suffix, "#") && !strings.HasPrefix(suffix, ",") && !strings.HasPrefix(suffix, "=>") {
+			messages = append(messages, fmt.Sprintf("line %d: unsupported %s expression", i+1, field[2]))
+			continue
+		}
+		if field[2] == "url" {
+			dep, ok := formulaSource(value, formula)
+			if ok {
+				deps = append(deps, dep)
+			} else {
+				messages = append(messages, fmt.Sprintf("line %d: unsupported source URL", i+1))
+			}
+			continue
+		}
+
+	}
+	if !inClass {
+		return sourceAnalyzerResult{}, nil
+	}
+	if len(deps) == 0 && len(messages) == 0 {
+		return sourceAnalyzerResult{Recognized: true, Analysis: identifiedAnalysis()}, nil
+	}
+	sortDependencyReferences(deps)
+	return semanticAnalyzerResult(deps, messages), nil
+}
+
+func formulaSource(raw, formula string) (DependencyReference, bool) {
+	u, err := url.Parse(raw)
+	if err != nil || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" {
+		return DependencyReference{}, false
+	}
+	dep := DependencyReference{Raw: raw, SourceGroup: "url", OriginKind: OriginURL, Scope: ScopeBuild, Relationship: RelationshipInconclusive, Attributes: map[string]string{"source_url": raw}}
+	switch strings.ToLower(u.Host) {
+	case "github.com":
+		if m := formulaArchive.FindStringSubmatch(u.Path); m != nil {
+			dep.PackageType = "github"
+			dep.Name = m[1]
+			dep.Version = m[2] + m[3]
+		}
+	case "files.pythonhosted.org":
+		if m := formulaPyPI.FindStringSubmatch(u.EscapedPath()); m != nil {
+			dep.PackageType = "pypi"
+			dep.Name = formulaPyPISeparator.ReplaceAllString(strings.ToLower(m[1]), "-")
+			dep.Version = m[2]
+		}
+	case "static.crates.io":
+		if m := formulaCrate.FindStringSubmatch(u.EscapedPath()); m != nil && m[1] == m[2] {
+			dep.PackageType = "cargo"
+			dep.Name = m[1]
+			dep.Version = m[3]
+		}
+	case "registry.npmjs.org":
+		if m := formulaNPM.FindStringSubmatch(u.Path); m != nil {
+			if version, ok := strings.CutPrefix(m[2], path.Base(m[1])+"-"); ok && packageLockExactVersion(version) {
+				dep.Name = m[1]
+				dep.PackageType = "npm"
+				dep.Version = version
+			}
+		}
+	default:
+		// Only a release archive whose basename agrees with both the class
+		// and the formula file identifies a package outside known registries.
+		if formulaReleaseName.MatchString(formula) && u.RawQuery == "" && !u.ForceQuery && !strings.Contains(raw, "#") && !strings.HasSuffix(u.Path, "/") {
+			// Split at the known formula name so source markers cannot
+			// consume part of a hyphenated package name.
+			file := path.Base(u.EscapedPath())
+			if len(file) > len(formula) && strings.EqualFold(file[:len(formula)], formula) {
+				if m := formulaReleaseSuffix.FindStringSubmatch(file[len(formula):]); m != nil {
+					dep.Name, dep.Version = formula, m[1]
+				}
+			}
+		}
+	}
+	return dep, true
+}

@@ -232,6 +232,12 @@ The `version` sets what deplens reports:
 | No `version` | Nothing. deplens does not report the file. |
 | YAML that does not parse, or a field of the wrong type | `analysis failed`, and a `source-analysis-failed` error. |
 
+## Homebrew formulae
+
+In `Formula/**/*.rb`, deplens reads literal URLs in a formula class or its `stable` block.
+It uses indentation to identify these fields and stops at a possible heredoc.
+deplens reads stable source URLs, including PyPI and Cargo archives, and matches release filenames to formula names.
+
 ## Related topics
 
 - [Dependency reference](../dependency-reference.md), for the fields of each dependency
