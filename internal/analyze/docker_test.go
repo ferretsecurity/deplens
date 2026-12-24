@@ -508,3 +508,74 @@ func TestDockerfileInheritedRuntimeScope(t *testing.T) {
 		})
 	}
 }
+
+func TestDockerfileGlobalDefaults(t *testing.T) {
+	parser, _ := newDockerfileParser(dockerfileMatcherConfig{})
+	result, err := parser.Analyze("Dockerfile", []byte(`
+ARG REGISTRY='registry.example:5000'
+ARG VERSION=3.1
+ARG BASE="$REGISTRY/tools/base:${VERSION}"
+ARG VERSION=4
+ARG NEXT=${BASE}
+FROM $NEXT AS builder
+ARG NEXT=wrong:9
+FROM $NEXT
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Dependencies) != 1 || result.Dependencies[0].Scope != ScopeRuntime {
+		t.Fatal(result)
+	}
+	for _, d := range result.Dependencies {
+		if d.Name != "registry.example:5000/tools/base" || d.Version != "3.1" || d.Raw != "registry.example:5000/tools/base:3.1" || d.SourceGroup != "FROM" {
+			t.Fatal(d)
+		}
+	}
+}
+
+func TestDockerfileGlobalDefaultBoundaries(t *testing.T) {
+	parser, _ := newDockerfileParser(dockerfileMatcherConfig{})
+	for name, body := range map[string]string{
+		"later definition":     "ARG BASE=$NEXT\nARG NEXT=alpine",
+		"self reference":       "ARG BASE=$BASE",
+		"unavailable":          "ARG NEXT\nARG BASE=\"$NEXT/image\"",
+		"overwritten":          "ARG BASE=alpine\nARG BASE=$MISSING",
+		"literal dollar":       "ARG NEXT=alpine\nARG BASE='$NEXT'",
+		"escaped":              "ARG NEXT=alpine\nARG BASE=\\$NEXT",
+		"stage local":          "FROM scratch\nARG BASE=alpine",
+		"unsupported fallback": "ARG BASE=${MISSING:-alpine}",
+		"excessive":            "ARG BASE=xx\n" + strings.Repeat("ARG BASE=$BASE$BASE\n", 48),
+	} {
+		t.Run(name, func(t *testing.T) {
+			result, err := parser.Analyze("Dockerfile", []byte(body+"\nFROM $BASE\n"))
+			if err != nil || len(result.Dependencies) != 0 || result.Analysis.Extraction == ExtractionComplete {
+				t.Fatalf("%v %+v", err, result)
+			}
+		})
+	}
+}
+
+func TestDockerfileGlobalDefaultStages(t *testing.T) {
+	parser, _ := newDockerfileParser(dockerfileMatcherConfig{})
+	result, err := parser.Analyze("Dockerfile", []byte("ARG NAME=build\nARG STAGE=\"$NAME-er\"\nARG EMPTY='scratch'\nFROM $EMPTY AS build-er\nFROM $STAGE\n"))
+	if err != nil || len(result.Dependencies) != 0 {
+		t.Fatalf("%v %+v", err, result)
+	}
+}
+
+func TestDockerfileQuotedFromAndEmptyRepository(t *testing.T) {
+	parser, _ := newDockerfileParser(dockerfileMatcherConfig{})
+	result, err := parser.Analyze("Dockerfile", []byte("ARG BASE=\"example/tool:3\"\nARG EMPTY=\"\"\nFROM \"$BASE\" AS build\nFROM docker.io/library/${EMPTY} AS empty\nCOPY --from=empty /bin /bin\n"))
+	if err != nil || len(result.Dependencies) != 1 || result.Dependencies[0].Raw != "example/tool:3" || result.Analysis.Extraction != ExtractionPartial {
+		t.Fatalf("%v %+v", err, result)
+	}
+}
+
+func TestDockerfileQuotedTag(t *testing.T) {
+	parser, _ := newDockerfileParser(dockerfileMatcherConfig{})
+	result, err := parser.Analyze("Dockerfile", []byte("ARG version=24.04\nFROM ubuntu:\"${version}\"\n"))
+	if err != nil || len(result.Dependencies) != 1 || result.Dependencies[0].Raw != "ubuntu:24.04" {
+		t.Fatalf("%v %+v", err, result)
+	}
+}

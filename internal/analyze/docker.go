@@ -141,7 +141,11 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				if arg.Value != nil {
 					args[arg.Key] = *arg.Value
 					if !inStage {
-						globalArgs[arg.Key] = *arg.Value
+						if value, ok := dockerGlobalWord(*arg.Value, globalArgs); ok {
+							globalArgs[arg.Key] = value
+						} else {
+							delete(globalArgs, arg.Key)
+						}
 					}
 				}
 			}
@@ -152,7 +156,8 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 			if cmd.Name != "" {
 				stage = node.Next.Next.Next.Value
 			}
-			image, unresolved := resolveDockerVariables(rawImage, globalArgs)
+			image, resolved := dockerGlobalWord(rawImage, globalArgs)
+			unresolved := !resolved
 			currentStage = strings.ToLower(stage)
 			customShell = stageShells[strings.ToLower(image)]
 			stageShells[currentStage] = customShell
@@ -179,7 +184,10 @@ func (dockerfileParser) Analyze(path string, content []byte) (sourceAnalyzerResu
 				continue
 			}
 			dependency, ok := dockerImageDependency(image)
-			if !ok {
+			if !ok || (image != rawImage && strings.HasSuffix(dependency.Name, "/")) {
+				if stage != "" {
+					stages[currentStage] = -1
+				}
 				finalImageIndex = -1
 				incomplete = append(incomplete, fmt.Sprintf("Dockerfile FROM image could not be parsed: %s", rawImage))
 				continue
@@ -306,25 +314,54 @@ func lastDockerfileLine(content []byte) []byte {
 	return nil
 }
 
-func resolveDockerVariables(value string, args map[string]string) (string, bool) {
-	unresolved := false
-	resolved := dockerVariable.ReplaceAllStringFunc(value, func(match string) string {
-		submatch := dockerVariable.FindStringSubmatch(match)
-		name := submatch[1]
-		if name == "" {
-			name = submatch[2]
+// Global defaults and FROM read only earlier global ARGs. Do not reinterpret a literal
+// dollar sign, an escape, or unsupported shell syntax as an image name.
+func dockerGlobalWord(value string, args map[string]string) (string, bool) {
+	// A tag may be quoted separately from the repository.
+	if prefix, tag, ok := strings.Cut(value, `:"`); ok && strings.HasSuffix(tag, `"`) {
+		value = prefix + ":" + strings.TrimSuffix(tag, `"`)
+	} else if len(value) >= 2 && (value[0] == '"' || value[0] == '\'') && value[len(value)-1] == value[0] {
+		if value[0] == '\'' && strings.Contains(value, "$") {
+			return "", false
 		}
-		replacement, exists := args[name]
-		if !exists {
-			unresolved = true
-			return match
-		}
-		return replacement
-	})
-	if strings.Contains(resolved, "$") {
-		unresolved = true
+		value = value[1 : len(value)-1]
 	}
-	return resolved, unresolved
+	if strings.ContainsAny(value, "\"'\\`") {
+		return "", false
+	}
+	resolved, unknown := resolveDockerVariables(value, args)
+	return resolved, !unknown
+}
+
+// Limit the result before appending each substitution. Repeated references
+// to earlier ARGs can otherwise double the output at each declaration.
+func resolveDockerVariables(value string, args map[string]string) (string, bool) {
+	if !strings.Contains(value, "$") {
+		return value, false
+	}
+	const limit = 4096
+	var out strings.Builder
+	rest := value
+	for {
+		pos := dockerVariable.FindStringIndex(rest)
+		if pos == nil {
+			break
+		}
+		key := strings.Trim(rest[pos[0]+1:pos[1]], "{}")
+		replacement, ok := args[key]
+		if !ok || pos[0]+len(replacement) > limit-out.Len() {
+			return value, true
+		}
+		out.WriteString(rest[:pos[0]])
+		out.WriteString(replacement)
+		rest = rest[pos[1]:]
+	}
+	if len(rest) > limit-out.Len() {
+		return value, true
+	}
+	out.WriteString(rest)
+	resolved := out.String()
+	return resolved, strings.Contains(resolved, "$")
 }
 
 func appendOrMergeDockerDependency(dependencies []DependencyReference, indexByRaw map[string]int, dependency DependencyReference) []DependencyReference {
