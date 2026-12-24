@@ -20,7 +20,8 @@ var (
 	formulaRequire       = regexp.MustCompile(`^require\s+(?:"[\w./-]+"|'[\w./-]+')\s*(?:#.*)?$`)
 	formulaRequirement   = regexp.MustCompile(`^class\s+[A-Z]\w*\s*<\s*Requirement\s*(?:#.*)?$`)
 	formulaClass         = regexp.MustCompile(`^class\s+([A-Za-z0-9_]+)\s*<\s*Formula\s*(?:#.*)?$`)
-	formulaField         = regexp.MustCompile(`^([ \t]+)(url)\s+(.+)$`)
+	formulaField         = regexp.MustCompile(`^([ \t]+)(url|depends_on)\s+(.+)$`)
+	formulaQualifier     = regexp.MustCompile(`^(?:=>\s*:(build|test))?\s*(?:#.*)?$`)
 	formulaLiteral       = regexp.MustCompile(`^(?:"([^"\\]+)"|'([^'\\]+)')(.*)$`)
 	formulaReleaseName   = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 	formulaReleaseSuffix = regexp.MustCompile(`^(?i:[-_](?:v|everywhere-src-)?([0-9]+(?:\.[0-9]+)+)(?:-src|-source|\.src|\.orig)?)\.(?:tar\.(?:gz|xz|bz2|zst|lz)|tgz|zip)$`)
@@ -109,23 +110,35 @@ func (homebrewFormulaParser) Analyze(file string, content []byte) (sourceAnalyze
 		}
 		value := literal[1] + literal[2]
 		suffix := strings.TrimSpace(literal[3])
+		if field[2] == "depends_on" {
+			qualifier := formulaQualifier.FindStringSubmatch(suffix)
+			if qualifier == nil || value == "" {
+				messages = append(messages, fmt.Sprintf("line %d: unsupported depends_on expression", i+1))
+				continue
+			}
+			dep := homebrewBrewfileReference("depends_on", value, "")
+			switch qualifier[1] {
+			case "build":
+				dep.Scope = ScopeBuild
+			case "test":
+				dep.Scope = ScopeTest
+			}
+			deps = append(deps, dep)
+			continue
+		}
 		if suffix != "" && !strings.HasPrefix(suffix, "#") && !strings.HasPrefix(suffix, ",") && !strings.HasPrefix(suffix, "=>") {
 			messages = append(messages, fmt.Sprintf("line %d: unsupported %s expression", i+1, field[2]))
 			continue
 		}
-		if field[2] == "url" {
-			dep, ok := formulaSource(value, formula)
-			if ok {
-				if strings.HasSuffix(value, ".git") && strings.HasPrefix(suffix, ",") {
-					formulaGitSource(&dep, suffix, lines[i+1:])
-				}
-				deps = append(deps, dep)
-			} else {
-				messages = append(messages, fmt.Sprintf("line %d: unsupported source URL", i+1))
+		dep, ok := formulaSource(value, formula)
+		if ok {
+			if strings.HasSuffix(value, ".git") && strings.HasPrefix(suffix, ",") {
+				formulaGitSource(&dep, suffix, lines[i+1:])
 			}
-			continue
+			deps = append(deps, dep)
+		} else {
+			messages = append(messages, fmt.Sprintf("line %d: unsupported source URL", i+1))
 		}
-
 	}
 	if !inClass {
 		return sourceAnalyzerResult{}, nil
