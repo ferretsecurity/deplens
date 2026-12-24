@@ -65,6 +65,8 @@ deplens still reports the other images of the file.
 
 ## Dockerfile
 
+For APT and APK installs, deplens reads fixed package names around options and shell comments. It also reads fixed arguments to `xargs apt-get install`.
+
 deplens reads a file named `Dockerfile` or `Containerfile`, alone or followed by `.`, `_`, or `-` and a suffix.
 It also reads `*.Dockerfile`.
 Case does not matter.
