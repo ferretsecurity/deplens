@@ -456,13 +456,16 @@ func TestDockerfileARGScopeForFROM(t *testing.T) {
 		extraction             ExtractionState
 	}{
 		{"global survives stage override", "ARG VERSION=3.20\nFROM alpine:${VERSION} AS build\nARG VERSION=3.21\nFROM alpine:${VERSION}\n", "3.20", 1, ExtractionComplete},
-		{"stage argument is unavailable to FROM", "FROM scratch AS build\nARG VERSION=3.21\nFROM alpine:${VERSION}\n", "", 0, ExtractionUnsupported},
+		{"stage argument is unavailable to FROM", "FROM scratch AS build\nARG VERSION=3.21\nFROM alpine:${VERSION}\n", "", 1, ExtractionPartial},
 		{"literal stages", "FROM alpine:3.20 AS build\nARG VERSION=3.21\nFROM alpine:3.22\n", "3.22", 2, ExtractionComplete},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			result, err := (dockerfileParser{}).Analyze("Dockerfile", []byte(tc.content))
 			if err != nil || len(result.Dependencies) != tc.count || result.Analysis.Extraction != tc.extraction {
 				t.Fatalf("result = %+v, %v", result, err)
+			}
+			if tc.version == "" && (result.Dependencies[0].Name != "alpine" || result.Dependencies[0].Version != "") {
+				t.Fatal(result.Dependencies)
 			}
 			if tc.version != "" {
 				found := false
