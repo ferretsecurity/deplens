@@ -7,6 +7,7 @@ import (
 	"io"
 	"maps"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -165,6 +166,11 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	case kind == "TraefikProxy" && api == "gateway.traefik.io/v1alpha1":
 		images.add(workloadMap(root, "spec.deployment"), prefix+"spec.deployment")
 		return
+	case kind == "OBCluster" && api == "oceanbase.oceanbase.com/v1alpha1":
+		for _, path := range []string{"spec.observer", "spec.monitor"} {
+			images.add(workloadMap(root, path), prefix+path)
+		}
+		return
 	case kind == "RunwayService" && api == "runway/v1":
 		images.addList(workloadMap(root, "spec")["sidecars"], prefix+"spec.sidecars")
 		return
@@ -321,6 +327,7 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		kind == "ImageRepository" && (api == "image.toolkit.fluxcd.io/v1" || api == "image.toolkit.fluxcd.io/v1beta2"),
 		kind == "Image" && api == "caching.internal.knative.dev/v1alpha1",
 		kind == "SparkApplication" && api == "sparkoperator.k8s.io/v1beta2",
+		kind == "RunwayKubernetesService" && api == "runway/v1",
 		kind == "Tenant" && api == "minio.min.io/v2":
 		images.add(root["spec"], prefix+"spec")
 		if api == "ax.io/v1alpha1" {
@@ -657,15 +664,56 @@ func (images *workloadImages) addScoped(raw any, path string, scope DependencySc
 	images.addReference(image, path+".image", scope)
 }
 
+// Match one variable in the tag only. Never evaluate template actions.
+const qualifiedTagField = `(?:\.|\$)[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)+`
+
+var workloadTagVariable = regexp.MustCompile(
+	`^(?:\w[\w.-]*)?` +
+		`(?:\$[a-zA-Z_]\w*|\$?\{[a-zA-Z_]\w*\}|\{\{[ \t]*(?:\.?[a-zA-Z_]\w*|` + qualifiedTagField + `)[ \t]*\}\}|\[[A-Z][A-Z0-9_-]*\]|<[a-zA-Z_][a-zA-Z0-9_ -]*>)` +
+		`[\w.-]*$`,
+)
+
+// Only used after normal parsing fails. A malformed digest cannot establish a
+// version, even if a tag precedes it.
+var incompleteSHA256 = regexp.MustCompile(`^(?:[a-fA-F0-9]{1,64}|REPLACE(?:D)?(?:_[A-Z0-9]+)*)$`)
+
+func incompleteWorkloadImage(text string) (DependencyReference, bool) {
+	if strings.Contains(text, templateImageMarker) {
+		return DependencyReference{}, false
+	}
+	prefix, digest, hasDigest := strings.Cut(text, "@sha256:")
+	if hasDigest {
+		if strings.Contains(prefix, "@") || !incompleteSHA256.MatchString(digest) {
+			return DependencyReference{}, false
+		}
+	} else {
+		colon := strings.LastIndexByte(text, ':')
+		if colon <= 0 || !workloadTagVariable.MatchString(text[colon+1:]) {
+			return DependencyReference{}, false
+		}
+		prefix = text[:colon]
+	}
+	parsed, err := reference.Parse(prefix)
+	named, ok := parsed.(reference.Named)
+	if err != nil || !ok || (!hasDigest && named.Name() != prefix) {
+		return DependencyReference{}, false
+	}
+	return DependencyReference{PackageType: "docker", Name: named.Name(), Raw: text, OriginKind: OriginRegistry}, true
+}
+
 func (images *workloadImages) addReference(image any, group string, scope DependencyScope) {
 	text, _ := image.(string)
 	dep, ok := dockerImageDependency(text)
 	if _, err := reference.Parse(text); err != nil || !ok {
-		if strings.Contains(text, templateImageMarker) {
-			images.templatedImage = true
+		dep, ok = incompleteWorkloadImage(text)
+		if !ok {
+			if strings.Contains(text, templateImageMarker) {
+				images.templatedImage = true
+			}
+			images.incomplete = append(images.incomplete, group+" is not a literal container image")
+			return
 		}
-		images.incomplete = append(images.incomplete, group+" is not a literal container image")
-		return
+		images.incomplete = append(images.incomplete, group+" has an unresolved image tag or digest")
 	}
 	dep.SourceGroup = group
 	dep.Relationship = RelationshipDirect

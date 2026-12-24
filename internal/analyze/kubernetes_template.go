@@ -14,6 +14,12 @@ const templateImageMarker = "TEMPLATE$"
 
 var templateAction = regexp.MustCompile(`\{\{[^{}\r\n]*\}\}`)
 
+// During recovery keep only a qualified field in a tag on a standalone
+// image line. The YAML decoder still has to place it at a known workload site.
+var qualifiedImageLine = regexp.MustCompile(
+	`^(?:-\s+)?image:[ \t]+["']?[a-z0-9][a-z0-9._:/-]*:\{\{[ \t]*` +
+		qualifiedTagField + `[ \t]*\}\}["']?$`)
+
 // Recover literal image declarations when template actions prevent YAML decoding.
 // The marker is invalid in both Docker names and tags, including quoted ones.
 func templateWorkloadImages(path string, content []byte) workloadImages {
@@ -25,6 +31,10 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 		trimmed := bytes.TrimSpace(line)
 		if loc := templateAction.FindIndex(trimmed); loc != nil && loc[0] == 0 && loc[1] == len(trimmed) {
 			masked.WriteByte('\n')
+			continue
+		}
+		if qualifiedImageLine.Match(trimmed) {
+			masked.Write(line)
 			continue
 		}
 		line = templateAction.ReplaceAllLiteral(line, []byte(templateImageMarker))
@@ -47,7 +57,7 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 		}
 		root, _ := asStringMap(document)
 		switch root["kind"] {
-		case "Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob":
+		case "Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob", "OBCluster", "RunwayKubernetesService":
 			start := len(images.dependencies)
 			images.addWorkload(root, "")
 			switch workloadMap(root, "metadata.annotations")["helm.sh/hook"] {

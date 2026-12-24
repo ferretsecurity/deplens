@@ -1,0 +1,4 @@
+apiVersion: runway/v1
+kind: RunwayKubernetesService
+spec:
+  image: "example.org/gateway:{{ .AppVersion }}"
