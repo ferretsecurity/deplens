@@ -1,6 +1,9 @@
 package analyze
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestKubernetesListSkipsUnrelatedImages(t *testing.T) {
 	result, err := (kubernetesParser{}).Analyze("items.yaml", []byte(`apiVersion: v1
@@ -677,6 +680,37 @@ func TestKubernetesOperatorImagePaths(t *testing.T) {
 		{"actions.summerwind.dev/v1alpha1", "RunnerDeployment", "spec: {template: {spec: {image: 'registry.example/app:1'}}}", "spec.template.spec.image"},
 		{"databases.spotahome.com/v1", "RedisFailover", "spec: {redis: {exporter: {image: 'registry.example/app:1'}}}", "spec.redis.exporter.image"},
 		{"runway/v1", "RunwayService", "spec: {sidecars: [{image: 'registry.example/app:1'}]}", "spec.sidecars[0].image"},
+		{"k3d.io/v1alpha4", "Simple", "image: 'registry.example/app:1'", "image"},
+		{"k3d.io/v1alpha5", "Simple", "image: 'registry.example/app:1'", "image"},
+		{"jib/v1alpha1", "BuildFile", "from: {image: 'registry.example/app:1'}", "from.image"},
+		{"jobset.x-k8s.io/v1alpha2", "JobSet", "spec: {replicatedJobs: [{template: {spec: {template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}}]}", "spec.replicatedJobs[0].template.spec.template.spec.containers[0].image"},
+		{"kubevirt.io/v1", "VirtualMachineInstance", "spec: {domain: {firmware: {kernelBoot: {container: {image: 'registry.example/app:1'}}}}}", "spec.domain.firmware.kernelBoot.container.image"},
+		{"pool.kubevirt.io/v1beta1", "VirtualMachinePool", "spec: {virtualMachineTemplate: {spec: {template: {spec: {volumes: [{containerDisk: {image: 'registry.example/app:1'}}]}}}}}", "spec.virtualMachineTemplate.spec.template.spec.volumes[0].containerDisk.image"},
+		{"kubevirt.io/v1", "VirtualMachineInstanceReplicaSet", "spec: {template: {spec: {volumes: [{containerDisk: {image: 'registry.example/app:1'}}]}}}", "spec.template.spec.volumes[0].containerDisk.image"},
+		{"fairway/v1", "FairwayManifest", "spec: {image: 'registry.example/app:1'}", "spec.image"},
+		{"flink.apache.org/v1beta1", "FlinkDeployment", "spec: {image: 'registry.example/app:1'}", "spec.image"},
+		{"sparkoperator.k8s.io/v1beta1", "SparkApplication", "spec: {image: 'registry.example/app:1'}", "spec.image"},
+		{"pkg.crossplane.io/v1", "ConfigurationRevision", "spec: {image: 'registry.example/app:1'}", "spec.image"},
+		{"bench.opensandbox.io/v1alpha1", "BenchmarkProfile", "environment: {registry: {image: 'registry.example/app:1'}}", "environment.registry.image"},
+		{"serving.knative.dev/v1alpha1", "Service", "spec: {runLatest: {configuration: {revisionTemplate: {spec: {container: {image: 'registry.example/app:1'}}}}}}", "spec.runLatest.configuration.revisionTemplate.spec.container.image"},
+		{"monitoring.coreos.com/v1", "Prometheus", "spec: {containers: [{image: 'registry.example/app:1'}]}", "spec.containers[0].image"},
+		{"mssql.microsoft.com/v1", "SqlServer", "spec: {sqlServerContainer: {image: 'registry.example/app:1'}}", "spec.sqlServerContainer.image"},
+		{"postgresql.cnpg.io/v1", "Pooler", "spec: {pgbouncer: {image: 'registry.example/app:1'}}", "spec.pgbouncer.image"},
+		{"databases.spotahome.com/v1", "RedisFailover", "spec: {redis: {image: 'registry.example/app:1'}}", "spec.redis.image"},
+		{"databases.spotahome.com/v1", "RedisFailover", "spec: {sentinel: {image: 'registry.example/app:1'}}", "spec.sentinel.image"},
+		{"opstrace.com/v1alpha1", "Tenant", "spec: {goui: {image: 'registry.example/app:1'}}", "spec.goui.image"},
+		{"gateway.envoyproxy.io/v1alpha1", "EnvoyProxy", "spec: {provider: {kubernetes: {envoyDeployment: {patch: {value: {spec: {template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}}}}}}", "spec.provider.kubernetes.envoyDeployment.patch.value.spec.template.spec.containers[0].image"},
+		{"couchbase.com/v2", "CouchbaseCluster", "spec: {image: 'registry.example/app:1'}", "spec.image"},
+		{"couchbase.com/v2", "CouchbaseCluster", "spec: {monitoring: {prometheus: {image: 'registry.example/app:1'}}}", "spec.monitoring.prometheus.image"},
+		{"couchbase.com/v2", "CouchbaseCluster", "spec: {backup: {image: 'registry.example/app:1'}}", "spec.backup.image"},
+		{"data.packaging.carvel.dev/v1alpha1", "Package", "spec: {template: {spec: {fetch: [{imgpkgBundle: {image: 'registry.example/app:1'}}]}}}", "spec.template.spec.fetch[0].imgpkgBundle.image"},
+		{"dataflow.argoproj.io/v1alpha1", "Pipeline", "spec: {steps: [{container: {image: 'registry.example/app:1'}}]}", "spec.steps[0].container.image"},
+		{"dataflow.argoproj.io/v1alpha1", "Pipeline", "spec: {steps: [{git: {image: 'registry.example/app:1'}}]}", "spec.steps[0].git.image"},
+		{"e2etest.grpc.io/v1", "LoadTest", "spec: {clients: [{run: [{image: 'registry.example/app:1'}]}]}", "spec.clients[0].run[0].image"},
+		{"other.io/v1", "Simple", "image: ignored", ""},
+		{"jib/v1alpha1", "BuildFile", "to: {image: ignored}", ""},
+		{"kubevirt.io/v1", "VirtualMachineInstance", "spec: {volumes: [{rbd: {image: ignored}}]}", ""},
+		{"v1", "Template", "parameters: []\nobjects: [{kind: Deployment, apiVersion: apps/v1, spec: {template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}]", "objects[0].spec.template.spec.containers[0].image"},
 		{"other.io/v1", "PodList", "items: [{spec: {containers: [{image: wrong}]}}]", ""},
 	} {
 		got, err := (kubernetesParser{}).Analyze("resource.yaml", []byte("apiVersion: "+tc.api+"\nkind: "+tc.kind+"\n"+tc.fields+"\nstatus: {image: ignored}"))
@@ -731,6 +765,88 @@ func TestKubernetesIncompleteImageSelectors(t *testing.T) {
 		images.addReference(raw, "spec.image", ScopeRuntime)
 		if len(images.dependencies) != 0 || len(images.incomplete) != 1 {
 			t.Fatal(raw, images)
+		}
+	}
+}
+
+func TestKubernetesArgoAndChainsawFields(t *testing.T) {
+	for _, tc := range []struct {
+		api, kind, body string
+		count           int
+	}{
+		{"v1", "ConfigMap", "data: {sidecar.container: 'image: ignored', artifactDrivers: '- image: ignored'}", 0},
+		{"v1", "ConfigMap", "metadata: {name: workflow-controller-configmap}\ndata:\n  artifactDrivers: |\n    - image: ignored\n    ---\n    - image: ignored", 0},
+		{"argoproj.io/v1alpha1", "Workflow", "metadata: {labels: {app: unused}}\nspec: {templates: [{container: {image: '{{workflow.labels.missing}}'}}]}", 0},
+		{"argoproj.io/v1alpha1", "WorkflowTemplate", "metadata: {labels: {app: unused}}\nspec: {templates: [{container: {image: '{{workflow.labels.app}}'}}]}", 0},
+		{"chainsaw.kyverno.io/v1alpha1", "Test", "spec: {steps: [{try: [{apply: {resource: {kind: Deployment, apiVersion: apps/v1, spec: {template: {spec: {containers: [{image: alpine}]}}}}}}]}]}", 1},
+		{"chainsaw.kyverno.io/v1alpha1", "Test", "spec: {steps: [{try: [{create: {resource: {kind: Pod, apiVersion: other/v1, spec: {containers: [{image: ignored}]}}}}]}]}", 0},
+	} {
+		got, err := (kubernetesParser{}).Analyze("case.yaml", []byte("apiVersion: "+tc.api+"\nkind: "+tc.kind+"\n"+tc.body))
+		if err != nil || len(got.Dependencies) != tc.count {
+			t.Fatalf("%s: %+v %v", tc.body, got, err)
+		}
+		if tc.count == 1 && got.Dependencies[0].Scope != ScopeTest {
+			t.Fatal(got)
+		}
+	}
+}
+
+func TestKubernetesSparkWrapper(t *testing.T) {
+	const body = `spark:
+  apiVersion: sparkoperator.k8s.io/v1beta1
+  kind: SparkApplication
+  spec: {image: spark:3}
+kubernetes: {image: ignored:1}
+`
+	for _, tc := range []struct {
+		from, to string
+		want     bool
+	}{
+		{"", "", true},
+		{"sparkoperator.k8s.io", "other", false},
+		{"SparkApplication", "Pod", false},
+		{"spark:", "other:", false},
+		{"kubernetes:", "notes:", false},
+		{"kubernetes:", "extra: {}\nkubernetes:", false},
+		{"{image: ignored:1}", "[]", false},
+	} {
+		got, err := (kubernetesParser{}).Analyze("app.yaml", []byte(strings.Replace(body, tc.from, tc.to, 1)))
+		if err != nil || got.Recognized != tc.want || (tc.want && (len(got.Dependencies) != 1 || got.Dependencies[0].Name != "spark")) {
+			t.Fatal(tc, got, err)
+		}
+	}
+}
+
+func TestKubernetesHelmFlowMappings(t *testing.T) {
+	const body = `apiVersion: apps/v1
+kind: Deployment
+spec:
+  selector: {matchLabels: {app: {{ .Release.Name }}-worker}}
+  template:
+    spec:
+      containers:
+      - image: {{ .Values.image | quote }}
+`
+	for _, tc := range []struct {
+		from, to string
+		want     bool
+	}{
+		{"", "", true},
+		{"-worker}}", "-worker}}}", false},
+		{"-worker}}", "-worker}", false},
+		{"{{ .Release.Name }}", "{{ .Release.Name", false},
+		{"{{ .Values.image | quote }}", "example.org/app:3", true},
+	} {
+		got, err := (kubernetesParser{}).Analyze("templates/worker.yaml", []byte(strings.Replace(body, tc.from, tc.to, 1)))
+		if err != nil || got.Recognized != tc.want {
+			t.Fatal(tc, got, err)
+		}
+		if tc.to == "example.org/app:3" {
+			if len(got.Dependencies) != 1 || got.Dependencies[0].Raw != tc.to {
+				t.Fatal(got)
+			}
+		} else if len(got.Dependencies) != 0 {
+			t.Fatal(got)
 		}
 	}
 }

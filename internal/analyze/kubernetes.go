@@ -64,9 +64,17 @@ func (images *workloadImages) addDocument(root map[string]any) {
 	images.addEmbeddedImages(root)
 	var field string
 	switch {
+	case len(root) == 2 && root["spark"] != nil && root["kubernetes"] != nil:
+		// Airflow SparkKubernetesOperator wraps a SparkApplication alongside
+		// Kubernetes scheduling options. Only inspect the nested Spark resource.
+		spark, _ := asStringMap(root["spark"])
+		if _, ok := asStringMap(root["kubernetes"]); ok && spark["kind"] == "SparkApplication" {
+			images.addWorkload(spark, "spark.")
+		}
+		return
 	case root["kind"] == "List" && root["apiVersion"] == "v1":
 		field = "items"
-	case root["kind"] == "Template" && root["apiVersion"] == "template.openshift.io/v1":
+	case root["kind"] == "Template" && (root["apiVersion"] == "template.openshift.io/v1" || (root["apiVersion"] == "v1" && root["parameters"] != nil)):
 		field = "objects"
 	default:
 		images.addWorkload(root, "")
@@ -160,16 +168,61 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	case kind == "RunnerDeployment" && api == "actions.summerwind.dev/v1alpha1":
 		images.add(workloadMap(root, "spec.template.spec"), prefix+"spec.template.spec")
 		return
+	case kind == "Simple" && (api == "k3d.io/v1alpha4" || api == "k3d.io/v1alpha5"):
+		if image, ok := root["image"]; ok {
+			images.addReference(image, prefix+"image", ScopeRuntime)
+		}
+		return
+	case kind == "BuildFile" && api == "jib/v1alpha1":
+		images.addScoped(root["from"], prefix+"from", ScopeBuild)
+		return
+	case kind == "JobSet" && api == "jobset.x-k8s.io/v1alpha2":
+		images.addPodTemplates(root, prefix, "replicatedJobs", "template.spec.template.spec")
+		return
+	case kind == "EnvoyProxy" && api == "gateway.envoyproxy.io/v1alpha1":
+		path = "spec.provider.kubernetes.envoyDeployment.patch.value.spec.template.spec"
 	case kind == "RedisFailover" && api == "databases.spotahome.com/v1":
-		images.add(workloadMap(root, "spec.redis.exporter"), prefix+"spec.redis.exporter")
+		images.addImageFields(root, prefix, "spec.redis", "spec.redis.exporter", "spec.sentinel")
+		return
+	case kind == "CouchbaseCluster" && api == "couchbase.com/v2":
+		images.addImageFields(root, prefix, "spec", "spec.monitoring.prometheus", "spec.backup")
+		return
+	case kind == "Service" && api == "serving.knative.dev/v1alpha1":
+		images.addImageFields(root, prefix, "spec.runLatest.configuration.revisionTemplate.spec.container")
+		return
+	case kind == "BenchmarkProfile" && api == "bench.opensandbox.io/v1alpha1":
+		images.addImageFields(root, prefix, "environment.registry")
+		return
+	case kind == "SqlServer" && api == "mssql.microsoft.com/v1":
+		images.addImageFields(root, prefix, "spec.sqlServerContainer")
+		return
+	case kind == "Pooler" && api == "postgresql.cnpg.io/v1":
+		images.addImageFields(root, prefix, "spec.pgbouncer")
+		return
+	case kind == "Tenant" && api == "opstrace.com/v1alpha1":
+		images.addImageFields(root, prefix, "spec.goui")
+		return
+	case kind == "Package" && api == "data.packaging.carvel.dev/v1alpha1":
+		for i, item := range workloadItems(workloadMap(root, "spec.template.spec")["fetch"]) {
+			images.addImageFields(item, fmt.Sprintf("%sspec.template.spec.fetch[%d].", prefix, i), "imgpkgBundle")
+		}
+		return
+	case kind == "Pipeline" && api == "dataflow.argoproj.io/v1alpha1":
+		for i, item := range workloadItems(workloadMap(root, "spec")["steps"]) {
+			images.addImageFields(item, fmt.Sprintf("%sspec.steps[%d].", prefix, i), "container", "git")
+		}
+		return
+	case kind == "LoadTest" && api == "e2etest.grpc.io/v1":
+		for i, item := range workloadItems(workloadMap(root, "spec")["clients"]) {
+			client, _ := asStringMap(item)
+			images.addList(client["run"], fmt.Sprintf("%sspec.clients[%d].run", prefix, i))
+		}
 		return
 	case kind == "TraefikProxy" && api == "gateway.traefik.io/v1alpha1":
 		images.add(workloadMap(root, "spec.deployment"), prefix+"spec.deployment")
 		return
 	case kind == "OBCluster" && api == "oceanbase.oceanbase.com/v1alpha1":
-		for _, path := range []string{"spec.observer", "spec.monitor"} {
-			images.add(workloadMap(root, path), prefix+path)
-		}
+		images.addImageFields(root, prefix, "spec.observer", "spec.monitor")
 		return
 	case kind == "RunwayService" && api == "runway/v1":
 		images.addList(workloadMap(root, "spec")["sidecars"], prefix+"spec.sidecars")
@@ -273,18 +326,19 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		}
 		images.addNumaflow(workloadMap(root, path), prefix+path, kind == "PipelineRollout")
 		return
-	case api == "kubevirt.io/v1" && (kind == "VirtualMachine" || kind == "VirtualMachineInstance"):
-		spec, _ := asStringMap(root["spec"])
-		path = prefix + "spec"
-		if kind == "VirtualMachine" {
-			template, _ := asStringMap(spec["template"])
-			spec, _ = asStringMap(template["spec"])
-			path += ".template.spec"
+	case api == "kubevirt.io/v1" && (kind == "VirtualMachine" || kind == "VirtualMachineInstance" || kind == "VirtualMachineInstanceReplicaSet"),
+		api == "pool.kubevirt.io/v1beta1" && kind == "VirtualMachinePool":
+		path = "spec.template.spec"
+		switch kind {
+		case "VirtualMachineInstance":
+			path = "spec"
+		case "VirtualMachinePool":
+			path = "spec.virtualMachineTemplate.spec.template.spec"
 		}
-		volumes, _ := spec["volumes"].([]any)
-		for i, raw := range volumes {
-			volume, _ := asStringMap(raw)
-			images.add(volume["containerDisk"], fmt.Sprintf("%s.volumes[%d].containerDisk", path, i))
+		spec := workloadMap(root, path)
+		images.addImageFields(spec, prefix+path+".", "domain.firmware.kernelBoot.container")
+		for i, raw := range workloadItems(spec["volumes"]) {
+			images.addImageFields(raw, fmt.Sprintf("%s%s.volumes[%d].", prefix, path, i), "containerDisk")
 		}
 		return
 	case api == "opensandbox.io/v1" && kind == "UmbrellaRelease":
@@ -326,10 +380,17 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		kind == "Task" && api == "ax.io/v1alpha1",
 		kind == "ImageRepository" && (api == "image.toolkit.fluxcd.io/v1" || api == "image.toolkit.fluxcd.io/v1beta2"),
 		kind == "Image" && api == "caching.internal.knative.dev/v1alpha1",
-		kind == "SparkApplication" && api == "sparkoperator.k8s.io/v1beta2",
+
+		kind == "SparkApplication" && (api == "sparkoperator.k8s.io/v1beta1" || api == "sparkoperator.k8s.io/v1beta2"),
+		kind == "ConfigurationRevision" && api == "pkg.crossplane.io/v1",
+		kind == "FairwayManifest" && api == "fairway/v1",
+		kind == "FlinkDeployment" && api == "flink.apache.org/v1beta1",
 		kind == "RunwayKubernetesService" && api == "runway/v1",
 		kind == "Tenant" && api == "minio.min.io/v2":
 		images.add(root["spec"], prefix+"spec")
+		if kind == "Prometheus" {
+			images.addList(workloadMap(root, "spec")["containers"], prefix+"spec.containers")
+		}
 		if api == "ax.io/v1alpha1" {
 			images.add(workloadMap(root, "spec.profile"), prefix+"spec.profile")
 		}
@@ -416,6 +477,9 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		for i, raw := range cliques {
 			images.addPodSpec(raw, fmt.Sprintf("%sspec.template.cliques[%d].", prefix, i), "spec.podSpec")
 		}
+		return
+	case kind == "Test" && api == "chainsaw.kyverno.io/v1alpha1":
+		images.addChainsawResources(root, prefix)
 		return
 	case kind == "Rollout" && api == "argoproj.io/v1alpha1":
 		path = "spec.template.spec"
@@ -590,11 +654,43 @@ func (images *workloadImages) addPodTemplates(root map[string]any, prefix, field
 }
 
 func (images *workloadImages) addPodSpec(raw any, prefix, path string) {
+	images.addScopedPodSpec(raw, prefix, path, ScopeRuntime)
+}
+
+func (images *workloadImages) addScopedPodSpec(raw any, prefix, path string, scope DependencyScope) {
 	spec := workloadMap(raw, path)
 	for _, field := range []string{"containers", "initContainers", "ephemeralContainers"} {
-		images.addList(spec[field], prefix+path+"."+field)
+		for i, c := range workloadItems(spec[field]) {
+			images.addScoped(c, fmt.Sprintf("%s%s.%s[%d]", prefix, path, field, i), scope)
+		}
 	}
 }
+
+// Chainsaw assertions describe expected state. Only collect resources that
+// the test creates or applies.
+func (images *workloadImages) addChainsawResources(root map[string]any, prefix string) {
+	for i, step := range workloadItems(workloadMap(root, "spec")["steps"]) {
+		fields, _ := asStringMap(step)
+		for j, action := range workloadItems(fields["try"]) {
+			for _, verb := range []string{"apply", "create"} {
+				obj := workloadMap(action, verb+".resource")
+				var path string
+				switch {
+				case obj["apiVersion"] == "v1" && obj["kind"] == "Pod":
+					path = "spec"
+				case obj["apiVersion"] == "apps/v1" && obj["kind"] == "Deployment":
+					path = "spec.template.spec"
+				default:
+					continue
+				}
+				base := fmt.Sprintf("%sspec.steps[%d].try[%d].%s.resource.", prefix, i, j, verb)
+				images.addScopedPodSpec(obj, base, path, ScopeTest)
+			}
+		}
+	}
+}
+
+var argoLabelImage = regexp.MustCompile(`^\{\{workflow\.labels\.([A-Za-z_][A-Za-z0-9_]*)\}\}$`)
 
 func (images *workloadImages) addArgoWorkflow(root map[string]any, kind, prefix string) {
 	spec, _ := asStringMap(root["spec"])
@@ -610,6 +706,16 @@ func (images *workloadImages) addArgoWorkflow(root map[string]any, kind, prefix 
 	addContainers := func(raw any, group string) {
 		t, _ := asStringMap(raw)
 		for _, field := range []string{"container", "script"} {
+			if kind == "Workflow" {
+				container, _ := asStringMap(t[field])
+				image, _ := container["image"].(string)
+				if match := argoLabelImage.FindStringSubmatch(image); match != nil {
+					if value, ok := workloadMap(root, "metadata.labels")[match[1]].(string); ok {
+						images.addReference(value, group+field+".image", ScopeRuntime)
+						continue
+					}
+				}
+			}
 			images.add(t[field], group+field)
 		}
 	}
@@ -642,6 +748,12 @@ type workloadImages struct {
 	templatedImage bool
 	dependencies   []DependencyReference
 	incomplete     []string
+}
+
+func (images *workloadImages) addImageFields(root any, prefix string, paths ...string) {
+	for _, path := range paths {
+		images.add(workloadMap(root, path), prefix+path)
+	}
 }
 
 func (images *workloadImages) addList(raw any, path string) {

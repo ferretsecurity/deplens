@@ -38,7 +38,7 @@ func templateWorkloadImages(path string, content []byte) workloadImages {
 			continue
 		}
 		line = templateAction.ReplaceAllLiteral(line, []byte(templateImageMarker))
-		if bytes.Contains(line, []byte("{{")) || bytes.Contains(line, []byte("}}")) {
+		if bytes.Contains(line, []byte("{{")) || bytes.Contains(line, []byte("}}")) && bytes.Count(line, []byte("{")) != bytes.Count(line, []byte("}")) {
 			return workloadImages{}
 		}
 		masked.Write(line)

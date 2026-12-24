@@ -1,0 +1,7 @@
+spark:
+  apiVersion: sparkoperator.k8s.io/v1beta2
+  kind: SparkApplication
+  spec:
+    image: example.org/spark:3.5
+kubernetes:
+  env_vars: []

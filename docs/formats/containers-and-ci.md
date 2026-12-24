@@ -158,6 +158,8 @@ Flux ignores the chart version for Git sources.
 
 ## Kubernetes workload images
 
+deplens reads image fields in cluster and virtual machine definitions, Argo plugins, Chainsaw tests and Airflow Spark workloads.
+
 When only a tag or digest is unresolved, deplens keeps the literal image name and reports incomplete extraction.
 
 deplens reads Crossplane provider packages, operator pod templates, OCI imports and inline workflow containers.
