@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/distribution/reference"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 )
@@ -57,6 +56,10 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 				if message != "" {
 					incomplete = append(incomplete, message)
 				}
+			case kind == "aws_ecs_task_definition" || kind == "aws_batch_job_definition":
+				images, issues := terraformJSONImages(block.Body, kind, group)
+				deps = append(deps, images...)
+				incomplete = append(incomplete, issues...)
 			case kind == "docker_container":
 				addImage(block.Body, group, "image")
 			case kind == "docker_image":
@@ -75,6 +78,9 @@ func (terraformProvidersParser) Analyze(path string, content []byte) (sourceAnal
 					}
 				}
 			default:
+				for _, field := range terraformImageFields[kind] {
+					terraformNestedImage(block.Body, group, strings.Split(field, "."), addImage)
+				}
 				if path := terraformPodSpecPath(kind); path != nil {
 					terraformPodContainers(block.Body, group, path, addImage)
 				}
@@ -237,22 +243,12 @@ func terraformPodContainers(body *hclsyntax.Body, group string, path []string, v
 	}
 }
 
-// A Docker image ID identifies local content without a registry repository.
-var terraformImageID = regexp.MustCompile(`^(?:sha256:)?[[:xdigit:]]{64}$`)
-
 func terraformContainerImage(expr hclsyntax.Expression, group string) (DependencyReference, bool) {
 	raw, ok := terraformLiteralString(expr)
-	if !ok || terraformImageID.MatchString(raw) {
+	if !ok {
 		return DependencyReference{}, false
 	}
-	dep, ok := dockerImageDependency(raw)
-	if _, err := reference.Parse(raw); err != nil || !ok {
-		return DependencyReference{}, false
-	}
-	dep.SourceGroup = group
-	dep.Relationship = RelationshipDirect
-	dep.Scope = ScopeRuntime
-	return dep, true
+	return literalContainerImage(raw, group)
 }
 
 func terraformRequirement(local string, expr hclsyntax.Expression) (DependencyReference, error) {

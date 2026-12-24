@@ -1324,6 +1324,20 @@ rules:
     filename-regex: '^(kustomization\.ya?ml|Kustomization)$'
     analyzer:
       type: kustomize-images
+  - id: cloudformation-images
+    package-type: docker
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '(?i)\.(ya?ml|json)$'
+    analyzer:
+      type: cloudformation-images
+  - id: bicep-images
+    package-type: docker
+    form: deployment-definition
+    roles: [declaration, configuration]
+    filename-regex: '(?i)\.bicep$'
+    analyzer:
+      type: bicep-images
   - id: kubernetes-images
     package-type: docker
     form: deployment-definition
