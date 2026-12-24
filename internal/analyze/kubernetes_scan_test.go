@@ -483,3 +483,18 @@ func TestKubernetesConditionalCronScan(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestOLMCatalogInOpenShiftTemplate(t *testing.T) {
+	result, err := Scan("../../testdata/kubernetes", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "openshift-catalog.yaml")
+	if len(s.Dependencies) != 1 {
+		t.Fatal(s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "example.org/operator" || d.Version != "1.2" || d.SourceGroup != "objects[0].data.clusterServiceVersions[0].spec.install.spec.deployments[0].spec.template.spec.containers[0].image" {
+		t.Fatal(d)
+	}
+}

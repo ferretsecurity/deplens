@@ -92,6 +92,16 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 	api, _ := root["apiVersion"].(string)
 	var path string
 	switch {
+	case kind == "ConfigMap" && api == "v1":
+		var entries []map[string]any
+		if decodeEmbeddedImages(workloadMap(root, "data")["clusterServiceVersions"], &entries) {
+			for i, entry := range entries {
+				if entry["kind"] == "ClusterServiceVersion" && entry["apiVersion"] == "operators.coreos.com/v1alpha1" {
+					images.addWorkload(entry, fmt.Sprintf("%sdata.clusterServiceVersions[%d].", prefix, i))
+				}
+			}
+		}
+		return
 	case kind == "WasmPlugin" && api == "extensions.higress.io/v1alpha1",
 		kind == "OCIRepository" && (api == "source.toolkit.fluxcd.io/v1" || api == "source.toolkit.fluxcd.io/v1beta2"):
 		url, _ := workloadMap(root, "spec")["url"].(string)
