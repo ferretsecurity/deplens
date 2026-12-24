@@ -1,0 +1,18 @@
+{{- /*
+image: not-a-declaration:1
+*/}}
+{{- if .Capabilities.APIVersions.Has "batch/v1/CronJob" }}
+apiVersion: batch/v1
+{{- else }}
+apiVersion: batch/v1beta1
+{{- end }}
+kind: CronJob
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            {{- if .Values.enabled }} # optional
+            - image: example.org/job:2
+            {{- end }}
