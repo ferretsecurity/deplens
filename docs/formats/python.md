@@ -134,6 +134,8 @@ These stay only in `raw`:
 
 ## setup.py
 
+deplens follows local requirement lists, keyword mappings and simple helper returns when it can identify a fixed package name.
+
 deplens never runs `setup.py`, imports a package, or runs a build backend.
 It reads the text of the `setup()` call for `install_requires` and `extras_require`.
 deplens reports `setup_requires` with build scope and `tests_require` with test scope.
