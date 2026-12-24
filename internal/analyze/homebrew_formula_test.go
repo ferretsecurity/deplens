@@ -148,3 +148,20 @@ func TestFormulaReleaseArchiveVariants(t *testing.T) {
 		}
 	}
 }
+
+func TestFormulaDependencyBoundaries(t *testing.T) {
+	got, err := (homebrewFormulaParser{}).Analyze("tool.rb", []byte(`class Tool < Formula
+    depends_on 'check' => :test # runner
+    depends_on "conditional" if OS.mac?
+    depends_on "dynamic-#{version}"
+    on_linux do
+      depends_on "nested"
+    end
+    desc <<~TEXT
+    depends_on "example"
+    TEXT
+end`))
+	if err != nil || len(got.Dependencies) != 1 || got.Dependencies[0].Name != "check" || got.Dependencies[0].Scope != ScopeTest || got.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(got, err)
+	}
+}

@@ -234,6 +234,9 @@ The `version` sets what deplens reports:
 
 ## Homebrew formulae
 
+deplens reads unconditional `depends_on` strings at class indentation.
+The `:build` and `:test` qualifiers set the scope. Other unqualified dependencies have runtime scope.
+
 In `Formula/**/*.rb`, deplens reads literal URLs in a formula class or its `stable` block.
 It uses indentation to identify these fields and stops at a possible heredoc.
 For Git sources, deplens reads literal revisions and tags, including GitHub archive tags that contain slashes.

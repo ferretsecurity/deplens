@@ -11,8 +11,11 @@ func TestScanHomebrewFormula(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := sourceForPath(t, result, "Formula/t/tool.rb")
-	if s.Detector != "homebrew-formula" || len(s.Dependencies) != 1 {
+	if s.Detector != "homebrew-formula" || len(s.Dependencies) != 3 {
 		t.Fatalf("%+v", s)
+	}
+	if dependencyByName(t, s.Dependencies, "go").Scope != ScopeBuild || dependencyByName(t, s.Dependencies, "libyaml").Scope != ScopeRuntime {
+		t.Fatal(s)
 	}
 	archive := dependencyByName(t, s.Dependencies, "demo/tool")
 	if archive.PackageType != "github" || archive.Version != "v1.2.3" || archive.SourceGroup != "url" {
