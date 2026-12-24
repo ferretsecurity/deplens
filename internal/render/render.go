@@ -48,6 +48,12 @@ func displayDependency(d analyze.DependencyReference) string {
 }
 
 func displayMavenDependency(d analyze.DependencyReference) string {
+	if d.Name != "" && (d.SourceGroup == "libraryDependencies" || d.SourceGroup == "addSbtPlugin") {
+		if d.VersionConstraint == "" {
+			return d.Name
+		}
+		return d.Name + ":" + d.VersionConstraint
+	}
 	if d.Name == "" || strings.Contains(d.Name, "${") || strings.Contains(d.VersionConstraint, "${") {
 		return d.Raw
 	}

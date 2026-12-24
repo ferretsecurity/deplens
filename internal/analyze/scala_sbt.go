@@ -29,11 +29,12 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	}
 
 	versions := make(map[string]string)
+	masked := scalaSBTString.ReplaceAllStringFunc(cleaned, func(value string) string { return strings.Repeat("~", len(value)) })
 	counts := make(map[string]int)
-	for _, match := range scalaSBTValDeclaration.FindAllStringSubmatch(cleaned, -1) {
+	for _, match := range scalaSBTValDeclaration.FindAllStringSubmatch(masked, -1) {
 		counts[match[1]]++
 	}
-	masked := scalaSBTString.ReplaceAllStringFunc(cleaned, func(value string) string { return strings.Repeat(" ", len(value)) })
+
 	cursor, depth := 0, 0
 	for _, match := range scalaSBTLiteralVal.FindAllStringSubmatchIndex(cleaned, -1) {
 		for ; cursor < match[0]; cursor++ {
@@ -52,7 +53,8 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	incomplete := make([]string, 0)
 	dependencies := make([]DependencyReference, 0)
 	seen := make(map[string]struct{})
-	for _, match := range scalaSBTDependencyDeclaration.FindAllStringSubmatch(cleaned, -1) {
+	expressions := sbtLibraryExpressions(cleaned, masked, counts)
+	for _, match := range scalaSBTDependencyDeclaration.FindAllStringSubmatch(expressions, -1) {
 		configuration := cmp.Or(match[5], match[6])
 		expression := strings.TrimSpace(match[4])
 		if modifier := scalaSBTDependencyModifier.FindStringIndex(expression); modifier != nil {
@@ -90,4 +92,66 @@ func scalaSBTDependency(group, crossVersion, artifact, version, configuration st
 		Relationship:      RelationshipDirect,
 		Scope:             scope,
 	}
+}
+
+var (
+	sbtLibrarySetting = regexp.MustCompile(`\blibraryDependencies\s*(?:\+\+?=|:=)\s*`)
+	sbtModuleBinding  = regexp.MustCompile(`(?m)^[ \t]*(?:lazy[ \t]+)?val[ \t]+([a-zA-Z_]\w*)[ \t]*(?::[ \t]*ModuleID)?[ \t]*=\s*`)
+	sbtModuleUse      = regexp.MustCompile(`(?:^|[(,])\s*([a-zA-Z_]\w*)\s*`)
+)
+
+// Select the right-hand sides of library settings, including multiline lists.
+// Keep string offsets aligned so punctuation inside a coordinate has no effect.
+func sbtLibraryExpressions(source, masked string, counts map[string]int) string {
+	var selected strings.Builder
+	used := map[string]bool{}
+	for _, loc := range sbtLibrarySetting.FindAllStringIndex(masked, -1) {
+		start := loc[1]
+		end := sbtExpressionEnd(masked, start)
+		selected.WriteString(source[start:end])
+		selected.WriteString(";\n")
+		expr := masked[start:end]
+		for _, use := range sbtModuleUse.FindAllStringSubmatchIndex(expr, -1) {
+			if use[1] == len(expr) || expr[use[1]] == ',' || expr[use[1]] == ')' {
+				used[expr[use[2]:use[3]]] = true
+			}
+		}
+	}
+	cursor, depth := 0, 0
+	for _, loc := range sbtModuleBinding.FindAllStringSubmatchIndex(masked, -1) {
+		for ; cursor < loc[0]; cursor++ {
+			switch masked[cursor] {
+			case '{':
+				depth++
+			case '}':
+				depth--
+			}
+		}
+		name := source[loc[2]:loc[3]]
+		if depth == 0 && used[name] && counts[name] == 1 {
+			selected.WriteString(source[loc[1]:sbtExpressionEnd(masked, loc[1])])
+			selected.WriteString(";\n")
+		}
+	}
+	return selected.String()
+}
+
+func sbtExpressionEnd(masked string, start int) int {
+	depth := 0
+	for i := start; i < len(masked); i++ {
+		switch masked[i] {
+		case '(', '{', '[':
+			depth++
+		case ')', '}', ']':
+			if depth == 0 {
+				return i
+			}
+			depth--
+		case ',', ';', '\n':
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return len(masked)
 }

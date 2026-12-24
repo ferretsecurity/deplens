@@ -14,7 +14,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `settings.gradle` and `settings.gradle.kts` | `java-gradle-settings` and `java-gradle-settings-kts` | The file only, as `identified only`. |
 | `gradle/wrapper/gradle-wrapper.properties` | `java-gradle-wrapper` | The Gradle version from a literal HTTP or HTTPS `distributionUrl` ending in `gradle-<version>-bin.zip` or `gradle-<version>-all.zip`. |
 | `.scalafmt.conf` | `scalafmt` | `scalameta/scalafmt` as a build dependency for a single top-level `version` such as `3.8.6`. |
-| `build.sbt` | `scala-sbt-build` | Each dependency, including `%%` and `%%%` cross-built ones. A version can be a string or the name of a top-level `val` or `lazy val` with a literal string value. Both `% Test` and `% "test"` set the test scope. |
+| `build.sbt` | `scala-sbt-build` | Direct coordinates and module values referenced by `libraryDependencies`, including `%%` and `%%%` cross-built ones. A version can be a string or the name of a top-level `val` or `lazy val` with a literal string value. Both `% Test` and `% "test"` set the test scope. |
 | `project/plugins.sbt`, `project/Dependencies.scala`, and `project/build.properties` | `scala-sbt-plugins`, `scala-sbt-dependencies`, and `scala-sbt-build-props` | The file only, as `identified only`. |
 | `build.sc` | `scala-mill` | Each dependency, including `import $ivy` build plugins. |
 | `build.mill.yaml` | `scala-mill` | Literal Maven coordinates in `mvnDeps` lists. |
@@ -23,6 +23,9 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | Ant `build.xml` | `java-ant-build` | [Maven task dependencies](../dependency-reference.md#maven-tasks-in-ant-builds). Other builds appear as `identified only`. |
 | `bb.edn` | `clojure-deps-edn` | Babashka dependencies from `:deps` and each task's `:extra-deps`. |
 | `deps.edn`, `project.clj`, and `build.boot` | `clojure-deps-edn`, `clojure-project-clj`, and `clojure-boot` | Each dependency, with a scope from its alias or profile. |
+
+For sbt, the CLI shows `group:artifact:version` or `group:artifact` when deplens cannot resolve the version.
+The JSON `raw` field keeps the sbt operator (`%`, `%%`, or `%%%`).
 
 For Clojure, deplens reads dependency maps and profiles with metadata.
 In `deps.edn`, the `:override-deps` and `:default-deps` maps in an alias can change a dependency without adding it to the project.

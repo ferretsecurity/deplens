@@ -309,6 +309,26 @@ func TestDisplayMavenDependencyVersions(t *testing.T) {
 	}
 }
 
+func TestDisplaySBTCoordinates(t *testing.T) {
+	for _, tc := range []struct {
+		group, raw, version, want string
+	}{
+		{"libraryDependencies", "org%lib@1", "1", "org:lib:1"},
+		{"libraryDependencies", "org%%lib@1", "1", "org:lib:1"},
+		{"libraryDependencies", "org%%%lib@1", "1", "org:lib:1"},
+		{"addSbtPlugin", "org%lib@1", "1", "org:lib:1"},
+		{"addSbtPlugin", `org%lib@sys.props("version")`, "", "org:lib"},
+	} {
+		dep := analyze.DependencyReference{
+			PackageType: "maven", SourceGroup: tc.group, Raw: tc.raw,
+			Name: "org:lib", VersionConstraint: tc.version,
+		}
+		if got := displayDependency(dep); got != tc.want {
+			t.Errorf("%s %s rendered as %q, want %q", tc.group, tc.raw, got, tc.want)
+		}
+	}
+}
+
 func TestDisplayDockerDependencyPins(t *testing.T) {
 	for _, tc := range []struct {
 		name, version, digest, want string

@@ -144,3 +144,30 @@ libraryDependencies += "g" % "b" % "1.2";
 		}
 	}
 }
+
+func TestSBTModuleConsumers(t *testing.T) {
+	result, err := Scan("../../testdata/scala/sbt-consumed", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "build.sbt")
+	if len(s.Dependencies) != 2 {
+		t.Fatal(s.Dependencies)
+	}
+	dependencyByName(t, s.Dependencies, "org.example:used")
+	dependencyByName(t, s.Dependencies, "org.example:direct")
+}
+
+func TestSBTUnusedValues(t *testing.T) {
+	const input = `val unused = "g" % "unused" % "1"
+val selected = "g" % "selected" % "2"
+val text = "libraryDependencies += unused"
+libraryDependencies += selected
+println(unused)
+val more = "g" % "other" % "3"
+`
+	r, err := (scalaSBTBuildParser{}).Analyze("build.sbt", []byte(input))
+	if err != nil || len(r.Dependencies) != 1 || r.Dependencies[0].Name != "g:selected" {
+		t.Fatal(r, err)
+	}
+}
