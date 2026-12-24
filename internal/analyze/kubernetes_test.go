@@ -850,3 +850,36 @@ spec:
 		}
 	}
 }
+
+func TestKubeVelaWorkloadsAndPresets(t *testing.T) {
+	result, err := (kubernetesParser{}).Analyze("app.yaml", []byte(`apiVersion: core.oam.dev/v1beta1
+kind: Application
+spec:
+  components:
+    - type: daemon
+      properties: {image: nginx:1}
+      traits:
+        - {type: nocalhost, properties: {image: go}}
+        - {type: nocalhost, properties: {image: python}}
+        - {type: nocalhost, properties: {image: java}}
+        - {type: nocalhost, properties: {image: ruby}}
+        - {type: nocalhost, properties: {image: node}}
+    - type: statefulset
+      properties: {image: postgres:16}
+    - type: k8s-objects
+      properties:
+        objects:
+          - {apiVersion: example.org/v1, kind: Pod, spec: {containers: [{image: wrong}]}}
+          - apiVersion: core.oam.dev/v1beta1
+            kind: Application
+            spec: {components: [{type: worker, properties: {image: wrong}}]}
+`))
+	if err != nil || len(result.Dependencies) != 2 || result.Analysis.Extraction != ExtractionComplete {
+		t.Fatal(result, err)
+	}
+	for _, d := range result.Dependencies {
+		if d.Raw != "nginx:1" && d.Raw != "postgres:16" {
+			t.Fatal(d)
+		}
+	}
+}

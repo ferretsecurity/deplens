@@ -450,13 +450,30 @@ func (images *workloadImages) addWorkload(root map[string]any, prefix string) {
 		for i, raw := range components {
 			component, _ := asStringMap(raw)
 			switch component["type"] {
-			case "webservice", "worker":
+			case "k8s-objects":
+				props, _ := asStringMap(component["properties"])
+				for j, raw := range workloadItems(props["objects"]) {
+					object, _ := asStringMap(raw)
+					// Avoid recursing through nested KubeVela applications.
+					if object["apiVersion"] != "core.oam.dev/v1beta1" {
+						images.addWorkload(object, fmt.Sprintf("%sspec.components[%d].properties.objects[%d].", prefix, i, j))
+					}
+				}
+			case "webservice", "worker", "task", "daemon", "statefulset":
 				images.add(component["properties"], fmt.Sprintf("%sspec.components[%d].properties", prefix, i))
 			}
 			traits, _ := component["traits"].([]any)
 			for j, rawTrait := range traits {
 				trait, _ := asStringMap(rawTrait)
 				switch trait["type"] {
+				case "nocalhost":
+					props, _ := asStringMap(trait["properties"])
+					switch props["image"] {
+					case "go", "java", "node", "python", "ruby":
+						// These language presets select an image in the trait definition.
+						continue
+					}
+					images.addScoped(props, fmt.Sprintf("%sspec.components[%d].traits[%d].properties", prefix, i, j), ScopeDevelopment)
 				case "sidecar", "init-container":
 					images.add(trait["properties"], fmt.Sprintf("%sspec.components[%d].traits[%d].properties", prefix, i, j))
 				}

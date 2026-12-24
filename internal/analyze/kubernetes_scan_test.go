@@ -439,3 +439,32 @@ func TestKubernetesAirflowSparkScan(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestKubeVelaObjectsScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "vela-objects.yaml")
+	want := map[string]string{
+		"perl:5.34.0":       "spec.components[0].properties.objects[0].spec.template.spec.containers[0].image",
+		"busybox":           "spec.components[1].properties.image",
+		"example.org/dev:3": "spec.components[1].traits[0].properties.image",
+	}
+	if len(s.Dependencies) != len(want) || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatal(s)
+	}
+	for _, d := range s.Dependencies {
+		scope := ScopeRuntime
+		if d.Name == "example.org/dev" {
+			scope = ScopeDevelopment
+		}
+		if d.SourceGroup != want[d.Raw] || d.Scope != scope || d.PackageType != "docker" {
+			t.Fatal(d)
+		}
+		delete(want, d.Raw)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}

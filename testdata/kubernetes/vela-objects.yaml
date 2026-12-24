@@ -1,0 +1,19 @@
+apiVersion: core.oam.dev/v1beta1
+kind: Application
+spec:
+  components:
+    - type: k8s-objects
+      properties:
+        objects:
+          - apiVersion: batch/v1
+            kind: Job
+            spec:
+              template:
+                spec:
+                  containers:
+                    - image: perl:5.34.0
+    - type: task
+      properties: {image: busybox}
+      traits:
+        - type: nocalhost
+          properties: {image: example.org/dev:3}
