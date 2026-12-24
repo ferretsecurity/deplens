@@ -135,6 +135,7 @@ These stay only in `raw`:
 ## setup.py
 
 deplens follows local requirement lists, keyword mappings and simple helper returns when it can identify a fixed package name.
+It also reads literal dictionary selections such as `groups["base"] + groups["web"]` and keeps the partial extraction warning.
 
 deplens never runs `setup.py`, imports a package, or runs a build backend.
 It reads the text of the `setup()` call for `install_requires` and `extras_require`.

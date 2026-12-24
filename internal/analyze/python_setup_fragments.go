@@ -92,6 +92,8 @@ func pythonSetupFragments(source []byte, start int) map[string][]string {
 			if n.ChildByFieldName("operator").Kind() == "+" {
 				return append(sequence(n.ChildByFieldName("left"), depth+1), sequence(n.ChildByFieldName("right"), depth+1)...)
 			}
+		case "subscript":
+			return sequence(n, depth+1)
 		case "list", "tuple":
 			return pythonGroupLiterals(n, source)
 		}
@@ -165,6 +167,10 @@ func pythonFragmentBindings(block, stmt *sitter.Node, source []byte) func(*sitte
 	// Count every access, including captures and writes through aliases. A key
 	// in a keyword argument is a label, not a read of the local variable.
 	uses := map[string]int{}
+	reads := map[string]int{}
+	setupNames := map[string]bool{}
+	aliases := map[string]string{}
+	tables := map[string]map[string]*sitter.Node{}
 	values := map[string]*sitter.Node{}
 	helpers := map[string]*sitter.Node{}
 	for _, s := range namedChildren(block) {
@@ -177,12 +183,24 @@ func pythonFragmentBindings(block, stmt *sitter.Node, source []byte) func(*sitte
 		walkNamedNodes(s, func(n *sitter.Node) bool {
 			if n.Kind() == "identifier" {
 				parent := n.Parent()
+				// Repeated reads of one dictionary are safe only if every
+				// access selects a group for a requirement expression.
+				if parent.Kind() == "subscript" && parent.ChildByFieldName("value").Equals(*n) && pythonGroupRead(parent, stmt, source) {
+					name := n.Utf8Text(source)
+					reads[name]++
+					if parent.Parent().Kind() == "assignment" {
+						aliases[parent.Parent().ChildByFieldName("left").Utf8Text(source)] = name
+					}
+				}
 				// Appending does not invalidate items already in the list.
 				if parent.Kind() == "attribute" && parent.Parent().Kind() == "call" && pythonMethodArguments(parent.Parent(), source, n.Utf8Text(source), "append") != nil && parent.ChildByFieldName("object").Equals(*n) {
 					return false
 				}
 				if parent.Kind() != "keyword_argument" || !parent.ChildByFieldName("name").Equals(*n) {
 					uses[n.Utf8Text(source)]++
+					if s.Equals(*stmt) && (parent.Kind() == "keyword_argument" || parent.Kind() == "pair") {
+						setupNames[n.Utf8Text(source)] = true
+					}
 				}
 			}
 			return true
@@ -197,7 +215,32 @@ func pythonFragmentBindings(block, stmt *sitter.Node, source []byte) func(*sitte
 			}
 		}
 	}
+	// A selected list can be changed through its local alias before setup.
+	for alias, name := range aliases {
+		if uses[alias] != 2 || !setupNames[alias] {
+			delete(reads, name)
+		}
+	}
 	return func(n *sitter.Node) *sitter.Node {
+		if n != nil && n.Kind() == "subscript" {
+			name := n.ChildByFieldName("value").Utf8Text(source)
+			table := values[name]
+			if table == nil || table.Kind() != "dictionary" || table.EndByte() >= n.StartByte() || uses[name] != 1+reads[name] || n.NamedChildCount() != 2 {
+				return nil
+			}
+			key, ok := pythonDependencyStringLiteral(n.ChildByFieldName("subscript").Utf8Text(source))
+			if !ok {
+				return nil
+			}
+			if _, exists := tables[name]; !exists {
+				tables[name] = pythonSetupFields(table, source)
+			}
+			selected := tables[name][key]
+			if selected == nil || (selected.Kind() != "list" && selected.Kind() != "tuple") {
+				return nil
+			}
+			return selected
+		}
 		if n != nil && n.Kind() == "call" && n.ChildByFieldName("arguments").NamedChildCount() == 0 {
 			name := n.ChildByFieldName("function").Utf8Text(source)
 			if fn := helpers[name]; uses[name] == 2 && fn != nil && fn.EndByte() < n.StartByte() {
@@ -340,4 +383,19 @@ func pythonNamespaceSafe(stmt *sitter.Node, source []byte, name string) bool {
 		return safe
 	})
 	return safe
+}
+
+// Reject writes, calls on selected lists and lookups passed to other functions.
+func pythonGroupRead(n, stmt *sitter.Node, source []byte) bool {
+	for n.Parent().Kind() == "binary_operator" && n.Parent().ChildByFieldName("operator").Kind() == "+" {
+		n = n.Parent()
+	}
+	parent := n.Parent()
+	switch parent.Kind() {
+	case "assignment":
+		return parent.ChildByFieldName("right").Equals(*n) && parent.ChildByFieldName("left").Kind() == "identifier" && parent.Parent().Parent().Equals(*stmt.Parent())
+	case "keyword_argument":
+		return parent.Parent().Parent().Parent().Equals(*stmt) && parent.ChildByFieldName("name").Utf8Text(source) == "install_requires"
+	}
+	return false
 }
