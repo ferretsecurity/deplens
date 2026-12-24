@@ -31,6 +31,8 @@ func TestSetupFragmentBindings(t *testing.T) {
 		want      bool
 	}{
 		{"grouped", "setup(install_requires=(['ok']))", true},
+		{"unknown group", "groups={'a':['bad']}\nsetup(install_requires=groups['other'])", false},
+		{"dynamic group", "groups={'a':['bad']}\nsetup(install_requires=groups[key])", false},
 		{"sum", "setup(install_requires=['ok'] + dynamic)", true},
 		{"conditional append", "deps=['ok']\nif flag:\n    deps.append('conditional')\nsetup(install_requires=deps)", true},
 		{"local main", "def main():\n    deps=['ok']\n    setup(install_requires=deps)\nif __name__=='__main__':\n    main()", true},
@@ -138,6 +140,24 @@ func TestPythonFormattedRequirement(t *testing.T) {
 	} {
 		if got := pythonFormattedRequirement(tc.expr); got != tc.want {
 			t.Errorf("%s: %q", tc.expr, got)
+		}
+	}
+}
+
+func TestSetupGroupSelections(t *testing.T) {
+	rules := mustLoadDefaultRules(t)
+	src := scanPythonSource(t, "../../testdata/python/setup-groups", "python-setup-py")
+	names := dependencyNames(src.Dependencies)
+	slices.Sort(names)
+	if !slices.Equal(names, []string{"core==2", "http"}) || src.Analysis.Extraction != ExtractionPartial {
+		t.Fatal(src)
+	}
+	for _, expr := range []string{"groups['base'].clear()", "groups['base']=['new']", "groups={}", "alias=groups", "a=groups['base']\na.clear()", "groups.update(other)", "use(groups['base'])"} {
+		root := t.TempDir()
+		mustWriteFile(t, root+"/setup.py", "from setuptools import setup\ngroups={'base':['old']}\n"+expr+"\nsetup(install_requires=groups['base'])")
+		r, err := Scan(root, nil, rules)
+		if err != nil || len(r.Sources) != 1 || len(r.Sources[0].Dependencies) != 0 {
+			t.Fatal(expr, r, err)
 		}
 	}
 }
