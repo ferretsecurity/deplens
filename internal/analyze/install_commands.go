@@ -13,6 +13,17 @@ var pythonInstallExecutable = regexp.MustCompile(`^(?:python|pip)(?:[0-9]+(?:\.[
 var debInstallPackage = regexp.MustCompile(`^([a-z0-9][a-z0-9+.-]*(?::[a-z0-9][a-z0-9-]*)?)(=[A-Za-z0-9.+:~_*-]+)?$`)
 var apkInstallPackage = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9+_.-]*)(?:@[A-Za-z0-9][A-Za-z0-9_.-]*)?((?:=|~=|>=|<=|>|<|~)[A-Za-z0-9.+:_-]+)?$`)
 
+// A package-shaped word with a fixed prefix cannot itself be an option.
+// Skip the unresolved operand without assigning it a package name.
+var systemPackagePattern = regexp.MustCompile(`^"?[a-zA-Z0-9][a-zA-Z0-9+.:_=-]*(?:(?:\*|\$[a-zA-Z_]\w*|\$\{[a-zA-Z_]\w*(?:/[.]/-)?\})[a-zA-Z0-9+.:_=-]*)+"?$`)
+
+// A file glob with a path prefix expands to paths, never to option names.
+var localArchiveGlob = regexp.MustCompile(`^\.?/(?:[\w.+-]+/)*[\w.+-]*\*\.(?:deb|apk)$`)
+var debArchitecturePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]*:"\$[a-zA-Z_]\w*"$`)
+var apkArchOption = regexp.MustCompile(`^--arch=\$\{[a-zA-Z_]\w*\}$`)
+
+var conditionalVersionOperand = regexp.MustCompile(`^"?[a-z0-9][a-z0-9+.-]*\$\{\w+:\+~?=\$(?:\w+|\{\w+\})\}"?$`)
+
 var bareShellVariable = regexp.MustCompile(`^\$(?:[a-zA-Z_][a-zA-Z0-9_]*|\{[a-zA-Z_][a-zA-Z0-9_]*\})$`)
 
 var debVersionGlob = regexp.MustCompile(`^[0-9][a-zA-Z0-9.+:~_-]*\*(?:-[0-9][a-zA-Z0-9.+:~_-]*)?$`)
@@ -96,6 +107,10 @@ var installOptions = map[string]commandOptions{
 	},
 }
 
+var dockerEnvAssignment = regexp.MustCompile(`^[a-zA-Z_]\w*=`)
+
+// Only unwrap literal commands. Options and expansions can change which
+// word is the executable, so leave those forms to the normal rejection path.
 func dockerInstallerWords(words []shellWord) []shellWord {
 	for len(words) > 0 && words[0].literal {
 		switch words[0].value {
@@ -158,9 +173,13 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 	var dependencies []DependencyReference
 	for i := 1; i < len(words); i++ {
 		word := words[i]
-
+		if word.apkArch && options && packageType == "apk" {
+			continue
+		}
 		if !word.literal && installed && packageType == "deb" && word.debPin != "" {
 			word.value, _, _ = strings.Cut(word.debPin, "=")
+		} else if !word.literal && installed && word.packagePattern && (packageType == "deb" || packageType == "apk") {
+			continue
 		} else if !word.literal {
 			if !options {
 				continue
@@ -174,7 +193,7 @@ func installCommandDependencies(words []shellWord, group string, commands comman
 				return dependencies
 			}
 			next := words[i+1]
-			if packageType == "deb" && next.debPin != "" {
+			if packageType == "deb" && (next.packagePattern || next.debPin != "") {
 				// A known package expansion can occupy the option value slot.
 				i++
 				continue
@@ -285,5 +304,3 @@ func goInstallPackages(words []shellWord, group string) []DependencyReference {
 	}
 	return deps
 }
-
-var dockerEnvAssignment = regexp.MustCompile(`^[a-zA-Z_]\w*=`)

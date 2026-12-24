@@ -3,6 +3,7 @@ package analyze
 import (
 	"fmt"
 	"path"
+	"regexp"
 	"strings"
 
 	"github.com/moby/buildkit/frontend/dockerfile/instructions"
@@ -16,18 +17,15 @@ func dockerShellAcceptsScript(node *parser.Node) bool {
 	}
 	shell := path.Base(node.Next.Value)
 	switch shell {
-	case "ash":
-		return ashAcceptsScript(node.Next.Next)
-	case "sh", "bash", "dash", "ksh":
+	case "ash", "bash":
+		return groupedShellAcceptsScript(node.Next.Next, shell == "bash")
+	case "sh", "dash", "ksh":
 	default:
 		return false
 	}
 	for arg := node.Next.Next; arg != nil; arg = arg.Next {
-		// Bash also accepts a final -o in a short option group, e.g. -euo pipefail.
 		flags, ok := strings.CutPrefix(arg.Value, "-")
-		opts, withOption := strings.CutSuffix(flags, "o")
-		combined := shell == "bash" && ok && withOption && strings.Trim(opts, "abefhiklmptuvxBCEHPT") == ""
-		if arg.Value == "-o" || arg.Value == "+o" || combined {
+		if arg.Value == "-o" || arg.Value == "+o" {
 			arg = arg.Next
 			if arg == nil {
 				return false
@@ -44,9 +42,12 @@ func dockerShellAcceptsScript(node *parser.Node) bool {
 	return false
 }
 
-// ash consumes options even after -c. Each o in a short option group
-// consumes the next argument, so the script must still be the first operand.
-func ashAcceptsScript(arg *parser.Node) bool {
+// Bash and ash read options even after -c. Each grouped -o consumes a
+// separate option name. Docker must still supply the first operand.
+func groupedShellAcceptsScript(arg *parser.Node, bash bool) bool {
+	if bash && arg != nil && arg.Value == "--login" {
+		arg = arg.Next
+	}
 	command := false
 	for ; arg != nil; arg = arg.Next {
 		flags, ok := strings.CutPrefix(arg.Value, "-")
@@ -68,10 +69,18 @@ func ashAcceptsScript(arg *parser.Node) bool {
 				switch arg.Value {
 				case "pipefail", "errexit", "nounset", "xtrace", "noglob", "noclobber", "verbose",
 					"allexport", "notify", "monitor", "errtrace", "vi":
+				case "posix", "functrace", "braceexpand", "histexpand", "interactive-comments", "keyword", "onecmd", "physical", "privileged", "hashall", "history", "ignoreeof", "emacs":
+					if !bash {
+						return false
+					}
 				default:
 					return false
 				}
 			case 'a', 'b', 'e', 'f', 'l', 'm', 'u', 'v', 'x', 'C', 'E':
+			case 'h', 'i', 'k', 'p', 't', 'B', 'H', 'P', 'T':
+				if !bash {
+					return false
+				}
 			default:
 				return false
 			}
@@ -107,9 +116,19 @@ func dockerRunDependencies(cmd *instructions.RunCommand) ([]DependencyReference,
 		}
 		script = command.String()
 	}
+
 	packages, err := commands.shellPackages(script, "RUN")
 	if err != nil {
-		return nil, []string{fmt.Sprintf("Dockerfile RUN shell could not be parsed: %v", err)}
+		// A later malformed expansion need not hide an earlier complete install.
+		// Only recover a plain command chain without quoting or substitutions.
+		if len(cmd.Files) == 0 {
+			if prefix := dockerInstallPrefix.FindString(script); prefix != "" {
+				packages, _ = commandSystemPackages.shellPackages(strings.TrimSpace(strings.TrimSuffix(prefix, "&&")), "RUN")
+			}
+		}
+		return packages.dependencies, []string{fmt.Sprintf("Dockerfile RUN shell could not be parsed: %v", err)}
 	}
 	return packages.dependencies, packages.warnings
 }
+
+var dockerInstallPrefix = regexp.MustCompile(`^[ \t]*(?:apt(?:-get)?[ \t]+update[ \t]*&&[ \t]*)?(?:apt(?:-get)?[ \t]+install|apk[ \t]+add)[ \t]+[A-Za-z0-9._+@=:\t -]+&&`)
