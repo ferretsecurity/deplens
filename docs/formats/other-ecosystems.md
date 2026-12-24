@@ -236,6 +236,7 @@ The `version` sets what deplens reports:
 
 In `Formula/**/*.rb`, deplens reads literal URLs in a formula class or its `stable` block.
 It uses indentation to identify these fields and stops at a possible heredoc.
+For Git sources, deplens reads literal revisions and tags, including GitHub archive tags that contain slashes.
 deplens reads stable source URLs, including PyPI and Cargo archives, and matches release filenames to formula names.
 
 ## Related topics
