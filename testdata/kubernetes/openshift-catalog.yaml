@@ -1,0 +1,30 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+parameters:
+  - name: RESOURCE
+objects:
+  - apiVersion: v1
+    kind: ConfigMap
+    data:
+      clusterServiceVersions: |
+        - apiVersion: operators.coreos.com/v1alpha1
+          kind: ClusterServiceVersion
+          spec:
+            install:
+              strategy: deployment
+              spec:
+                deployments:
+                  - spec:
+                      template:
+                        spec:
+                          containers:
+                            - image: example.org/operator:1.2
+  - apiVersion: batch/v1
+    kind: "${RESOURCE}"
+    spec:
+      jobTemplate:
+        spec:
+          template:
+            spec:
+              containers:
+                - image: busybox:1

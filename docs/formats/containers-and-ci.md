@@ -187,6 +187,9 @@ The `source_group` gives the field path within the document, for example
 `spec.template.spec.containers[0].image`. Unresolved image values produce
 an incomplete extraction diagnostic.
 
+In a ConfigMap, deplens reads `data.clusterServiceVersions` as a single YAML list.
+For `operators.coreos.com/v1alpha1` entries of kind `ClusterServiceVersion`, it reports deployment images and `spec.relatedImages`.
+
 Embedded manifests retain their parent field in `source_group`. kOps file tasks
 use `contents` or `Contents`. Argo resource templates use
 `spec.templates[i].resource.manifest` for create, apply and replace actions.

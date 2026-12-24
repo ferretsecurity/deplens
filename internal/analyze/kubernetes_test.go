@@ -917,3 +917,27 @@ spec:
 		}
 	}
 }
+
+func TestOLMCatalogTypeBoundaries(t *testing.T) {
+	const input = `apiVersion: v1
+kind: ConfigMap
+data:
+  clusterServiceVersions: |
+    - apiVersion: operators.coreos.com/v1alpha1
+      kind: ClusterServiceVersion
+      spec:
+        relatedImages:
+          - image: demo/operator:1
+`
+	for _, tc := range []struct {
+		old, new string
+		count    int
+	}{
+		{"", "", 1}, {"operators.coreos.com/v1alpha1", "example.org/v1", 0}, {"ClusterServiceVersion", "Pod", 0}, {"clusterServiceVersions", "example", 0}, {"ConfigMap", "Secret", 0}, {"demo/operator:1", "demo/operator:1\n    ---\n    other: value", 0},
+	} {
+		r, err := (kubernetesParser{}).Analyze("catalog.yaml", []byte(strings.Replace(input, tc.old, tc.new, 1)))
+		if err != nil || len(r.Dependencies) != tc.count {
+			t.Fatal(tc, r, err)
+		}
+	}
+}
