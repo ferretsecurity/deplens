@@ -1,0 +1,22 @@
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+spec:
+  template:
+    containers:
+      - image: example.org/model:2
+---
+apiVersion: mlplatform.volcengine.com/v1
+kind: MLService
+spec:
+  roles:
+    - template:
+        spec:
+          template:
+            spec:
+              containers:
+                - image: example.org/worker:1
+---
+apiVersion: unrelated.example/v1
+kind: Elasticsearch
+spec:
+  image: ignored:1

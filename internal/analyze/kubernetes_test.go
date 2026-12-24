@@ -592,3 +592,99 @@ func TestKubernetesTemplateSourceWithoutLiteralImages(t *testing.T) {
 		}
 	}
 }
+
+func TestKubernetesOperatorReferences(t *testing.T) {
+	for _, tc := range []struct{ api, kind, spec, group string }{
+		{"core.strimzi.io/v1", "StrimziPodSet", "{pods: [{spec: {containers: [{image: example/app:1}]}}]}", "spec.pods[0].spec.containers[0].image"},
+		{"apps.kruise.io/v1alpha1", "SidecarSet", "{containers: [{image: example/app:1}]}", "spec.containers[0].image"},
+		{"sandbox.opensandbox.io/v1alpha1", "Pool", "{template: {spec: {initContainers: [{image: example/app:1}]}}}", "spec.template.spec.initContainers[0].image"},
+		{"workspace.devfile.io/v1alpha2", "DevWorkspace", "{template: {components: [{container: {image: example/app:1}}]}}", "spec.template.components[0].container.image"},
+		{"fission.io/v1", "Environment", "{runtime: {podspec: {containers: [{image: example/app:1}]}}}", "spec.runtime.podspec.containers[0].image"},
+		{"fission.io/v1", "Environment", "{runtime: {image: example/app:1}}", "spec.runtime.image"},
+		{"openfaas.com/v1", "Function", "{image: example/app:1}", "spec.image"},
+		{"operator.tigera.io/v1", "ImageSet", "{images: [{image: example/app}]}", "spec.images[0].image"},
+		{"apps.kruise.io/v1alpha1", "Other", "{template: {spec: {containers: [{image: wrong:1}]}}}", ""},
+		{"core.strimzi.io/v1", "StrimziPodSet", "{pods: [{status: {image: wrong:1}}]}", ""},
+		{"example.org/v1", "Function", "{image: wrong:1}", ""},
+		{"monitoring.coreos.com/v1", "Prometheus", "{image: example/app:1}", "spec.image"},
+		{"image.toolkit.fluxcd.io/v1", "ImageRepository", "{image: example/app}", "spec.image"},
+		{"postgresql.cnpg.io/v1", "ClusterImageCatalog", "{images: [{image: example/app:1}]}", "spec.images[0].image"},
+		{"keda.sh/v1alpha1", "ScaledJob", "{jobTargetRef: {template: {spec: {containers: [{image: example/app:1}]}}}}", "spec.jobTargetRef.template.spec.containers[0].image"},
+		{"argoproj.io/v1alpha1", "Experiment", "{templates: [{template: {spec: {initContainers: [{image: example/app:1}]}}}]}", "spec.templates[0].template.spec.initContainers[0].image"},
+		{"pkg.crossplane.io/v1alpha1", "Provider", "{package: example/app:1}", "spec.package"},
+		{"pkg.crossplane.io/v1", "Provider", "{package: '${PACKAGE}'}", ""},
+		{"pkg.crossplane.io/v1", "Provider", "{image: example/app:1}", ""},
+		{"monitoring.coreos.com/v1", "Unknown", "{image: example/app:1}", ""},
+		{"example.org/v1", "Provider", "{package: example/app:1}", ""},
+	} {
+		content := "apiVersion: " + tc.api + "\nkind: " + tc.kind + "\nspec: " + tc.spec + "\nstatus: {image: wrong:1}"
+		got, err := (kubernetesParser{}).Analyze("operator.yaml", []byte(content))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.group == "" {
+			if len(got.Dependencies) != 0 {
+				t.Fatalf("%s: %+v", content, got)
+			}
+			continue
+		}
+		if len(got.Dependencies) != 1 || got.Dependencies[0].SourceGroup != tc.group || got.Dependencies[0].Name != "example/app" {
+			t.Fatalf("%s: %+v", content, got)
+		}
+	}
+}
+
+func TestKubernetesOperatorImagePaths(t *testing.T) {
+	for _, tc := range []struct{ api, kind, fields, path string }{
+		{"source.toolkit.fluxcd.io/v1beta2", "OCIRepository", "spec: {url: 'oci://registry.example/app:1'}", "spec.url"},
+		{"extensions.higress.io/v1alpha1", "WasmPlugin", "spec: {url: file:///plugin.wasm}", ""},
+		{"postgresql.cnpg.io/v1", "Cluster", "spec: {imageName: 'registry.example/app:1'}", "spec.imageName"},
+		{"postgresql.cnpg.io/v1", "ImageCatalog", "spec: {componentImages: [{image: 'registry.example/app:1'}]}", "spec.componentImages[0].image"},
+		{"cr.kanister.io/v1alpha1", "Blueprint", "actions: {backup: {phases: [{func: KubeTask, args: {image: 'registry.example/app:1'}}]}}", "actions.backup.phases[0].args.image"},
+		{"cr.kanister.io/v1alpha1", "Blueprint", "actions: {backup: {phases: [{func: Other, args: {image: wrong}}]}}", ""},
+		{"argoproj.io/v1alpha1", "Workflow", "spec: {templates: [{steps: [[{inline: {script: {image: 'registry.example/app:1'}}}]]}]}", "spec.templates[0].steps[0][0].inline.script.image"},
+		{"serving.kserve.io/v1beta1", "InferenceService", "spec: {transformer: {containers: [{image: 'registry.example/app:1'}]}}", "spec.transformer.containers[0].image"},
+		{"core.oam.dev/v1beta1", "ApplicationRevision", "spec: {application: {spec: {components: [{type: worker, properties: {image: 'registry.example/app:1'}}]}}}", "spec.application.spec.components[0].properties.image"},
+		{"v1", "PodList", "items: [{spec: {containers: [{image: 'registry.example/app:1'}]}}]", "items[0].spec.containers[0].image"},
+		{"serving.kserve.io/v1alpha2", "LLMInferenceService", "spec: {template: {containers: [{image: 'registry.example/app:1'}]}}", "spec.template.containers[0].image"},
+		{"mlplatform.volcengine.com/v1", "MLService", "spec: {roles: [{template: {spec: {template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}}]}", "spec.roles[0].template.spec.template.spec.containers[0].image"},
+		{"elasticsearch.k8s.elastic.co/v1", "Elasticsearch", "spec: {image: 'registry.example/app:1'}", "spec.image"},
+		{"nvidia.com/v1alpha1", "DynamoGraphDeployment", "spec: {services: {Worker: {extraPodSpec: {initContainers: [{image: 'registry.example/app:1'}]}}}}", "spec.services.Worker.extraPodSpec.initContainers[0].image"},
+		{"run.googleapis.com/v1", "Job", "spec: {template: {spec: {template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}}", "spec.template.spec.template.spec.containers[0].image"},
+		{"run.googleapis.com/v1", "WorkerPool", "spec: {template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}", "spec.template.spec.containers[0].image"},
+		{"gateway.traefik.io/v1alpha1", "TraefikProxy", "spec: {deployment: {image: 'registry.example/app:1'}}", "spec.deployment.image"},
+		{"milvus.io/v1alpha1", "MilvusCluster", "spec: {components: {image: 'registry.example/app:1'}}", "spec.components.image"},
+		{"tailscale.com/v1alpha1", "ProxyClass", "spec: {statefulSet: {pod: {tailscaleContainer: {image: 'registry.example/app:1'}}}}", "spec.statefulSet.pod.tailscaleContainer.image"},
+		{"tailscale.com/v1alpha1", "ProxyClass", "spec: {statefulSet: {pod: {tailscaleInitContainer: {image: 'registry.example/app:1'}}}}", "spec.statefulSet.pod.tailscaleInitContainer.image"},
+		{"infinispan.org/v1", "Infinispan", "spec: {image: 'registry.example/app:1'}", "spec.image"},
+		{"batch.volcano.sh/v1alpha1", "Job", "spec: {tasks: [{template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}]}", "spec.tasks[0].template.spec.containers[0].image"},
+		{"argoproj.io/v1alpha1", "AnalysisRun", "spec: {metrics: [{provider: {job: {spec: {template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}}}]}", "spec.metrics[0].provider.job.spec.template.spec.containers[0].image"},
+		{"sandbox.fast.io/v1alpha2", "SandboxPool", "spec: {fastletTemplate: {spec: {containers: [{image: 'registry.example/app:1'}]}}}", "spec.fastletTemplate.spec.containers[0].image"},
+		{"ax.io/v1alpha1", "Workspace", "spec: {profile: {image: 'registry.example/app:1'}}", "spec.profile.image"},
+		{"serving.kserve.io/v1beta1", "InferenceService", "spec: {predictor: {sklearn: {image: 'registry.example/app:1'}}}", "spec.predictor.sklearn.image"},
+		{"kubeflow.org/v1", "TFJob", "spec: {tfReplicaSpecs: {Worker: {template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}}", "spec.tfReplicaSpecs.Worker.template.spec.containers[0].image"},
+		{"frameworkcontroller.microsoft.com/v1", "Framework", "spec: {taskRoles: [{task: {pod: {spec: {initContainers: [{image: 'registry.example/app:1'}]}}}}]}", "spec.taskRoles[0].task.pod.spec.initContainers[0].image"},
+		{"frameworkcontroller.microsoft.com/v1", "Framework", "spec: {taskRoles: [{task: {pod: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}]}", "spec.taskRoles[0].task.pod.spec.containers[0].image"},
+		{"pkg.crossplane.io/v1beta1", "DeploymentRuntimeConfig", "spec: {deploymentTemplate: {spec: {template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}}", "spec.deploymentTemplate.spec.template.spec.containers[0].image"},
+		{"leaderworkerset.x-k8s.io/v1", "LeaderWorkerSet", "spec: {leaderWorkerTemplate: {leaderTemplate: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}", "spec.leaderWorkerTemplate.leaderTemplate.spec.containers[0].image"},
+		{"leaderworkerset.x-k8s.io/v1", "LeaderWorkerSet", "spec: {leaderWorkerTemplate: {workerTemplate: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}", "spec.leaderWorkerTemplate.workerTemplate.spec.containers[0].image"},
+		{"agentgateway.dev/v1alpha1", "AgentgatewayParameters", "spec: {deployment: {spec: {template: {spec: {initContainers: [{image: 'registry.example/app:1'}]}}}}}", "spec.deployment.spec.template.spec.initContainers[0].image"},
+		{"agentgateway.dev/v1alpha1", "AgentgatewayParameters", "spec: {deployment: {spec: {template: {spec: {containers: [{image: 'registry.example/app:1'}]}}}}}", "spec.deployment.spec.template.spec.containers[0].image"},
+		{"mesh.agentmesh.ai/v1", "GovernedAgent", "spec: {sidecar: {image: 'registry.example/app:1'}}", "spec.sidecar.image"},
+		{"actions.summerwind.dev/v1alpha1", "RunnerDeployment", "spec: {template: {spec: {image: 'registry.example/app:1'}}}", "spec.template.spec.image"},
+		{"databases.spotahome.com/v1", "RedisFailover", "spec: {redis: {exporter: {image: 'registry.example/app:1'}}}", "spec.redis.exporter.image"},
+		{"runway/v1", "RunwayService", "spec: {sidecars: [{image: 'registry.example/app:1'}]}", "spec.sidecars[0].image"},
+		{"other.io/v1", "PodList", "items: [{spec: {containers: [{image: wrong}]}}]", ""},
+	} {
+		got, err := (kubernetesParser{}).Analyze("resource.yaml", []byte("apiVersion: "+tc.api+"\nkind: "+tc.kind+"\n"+tc.fields+"\nstatus: {image: ignored}"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.path == "" && len(got.Dependencies) == 0 {
+			continue
+		}
+		if len(got.Dependencies) != 1 || got.Dependencies[0].SourceGroup != tc.path || got.Dependencies[0].Name != "registry.example/app" {
+			t.Fatalf("%s: %+v", tc.kind, got)
+		}
+	}
+}

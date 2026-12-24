@@ -1,0 +1,4 @@
+apiVersion: extensions.higress.io/v1alpha1
+kind: WasmPlugin
+spec:
+  url: oci://registry.example/plugins/filter:2

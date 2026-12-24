@@ -243,3 +243,75 @@ func TestKubernetesDynamicTemplateScan(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+func TestKubernetesProviderScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "provider.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 || s.Analysis.Extraction != ExtractionComplete {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "xpkg.example.org/team/provider" || d.Version != "1.2" || d.SourceGroup != "spec.package" || d.Scope != ScopeRuntime {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestKubernetesTraitScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "traits.yaml")
+	want := map[string]string{
+		"example/metrics": "spec.components[0].traits[0].properties.image",
+		"example/setup":   "spec.components[0].traits[1].properties.image",
+	}
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != len(want) {
+		t.Fatalf("%+v", s)
+	}
+	for _, d := range s.Dependencies {
+		if d.SourceGroup != want[d.Name] || d.Scope != ScopeRuntime || d.Version == "" {
+			t.Fatalf("%+v", d)
+		}
+		delete(want, d.Name)
+	}
+}
+
+func TestKubernetesOCIPluginScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "oci-plugin.yaml")
+	if s.Detector != "kubernetes-images" || len(s.Dependencies) != 1 {
+		t.Fatalf("%+v", s)
+	}
+	d := s.Dependencies[0]
+	if d.Name != "registry.example/plugins/filter" || d.Version != "2" || d.SourceGroup != "spec.url" || d.Scope != ScopeRuntime {
+		t.Fatalf("%+v", d)
+	}
+}
+
+func TestKubernetesOperatorTemplatesScan(t *testing.T) {
+	result, err := Scan(filepath.Join("..", "..", "testdata", "kubernetes"), nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "operators.yaml")
+	want := map[string]string{
+		"spec.template.containers[0].image":                             "example.org/model:2",
+		"spec.roles[0].template.spec.template.spec.containers[0].image": "example.org/worker:1",
+	}
+	for _, d := range s.Dependencies {
+		if d.Raw != want[d.SourceGroup] || d.Scope != ScopeRuntime || d.Version == "" {
+			t.Fatal(d)
+		}
+		delete(want, d.SourceGroup)
+	}
+	if len(want) != 0 {
+		t.Fatal(want)
+	}
+}
