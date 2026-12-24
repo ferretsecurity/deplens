@@ -171,3 +171,38 @@ val more = "g" % "other" % "3"
 		t.Fatal(r, err)
 	}
 }
+
+func TestSBTPlugins(t *testing.T) {
+	result, err := Scan("../../testdata/scala/sbt-plugin-versions", nil, mustLoadDefaultRules(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := sourceForPath(t, result, "project/plugins.sbt")
+	if len(s.Dependencies) != 2 || s.Analysis.Extraction != ExtractionPartial || len(s.Diagnostics) != 1 {
+		t.Fatal(s)
+	}
+	for _, d := range s.Dependencies {
+		if d.PackageType != "maven" || d.Scope != ScopeBuild || d.SourceGroup != "addSbtPlugin" {
+			t.Fatal(d)
+		}
+	}
+	check := dependencyByName(t, s.Dependencies, "org.example:sbt-check")
+	tool := dependencyByName(t, s.Dependencies, "org.example:sbt-tool")
+	if check.VersionConstraint != "2.0" || tool.VersionConstraint != "" || tool.Version != "" || tool.VERS != "" {
+		t.Fatal(s)
+	}
+}
+func TestSBTPluginBoundaries(t *testing.T) {
+	const body = `// addSbtPlugin("g" % "comment" % "1")
+val unused = "g" % "unused" % "1"
+libraryDependencies += "g" % "library" % "1"
+addSbtPlugin(other("g" % "wrapped" % "1"))
+addSbtPlugin(
+ "g" % "explicit" % "1"
+)
+`
+	r, err := (scalaSBTBuildParser{plugins: true}).Analyze("plugins.sbt", []byte(body))
+	if err != nil || len(r.Dependencies) != 1 || r.Dependencies[0].Name != "g:explicit" {
+		t.Fatal(r, err)
+	}
+}

@@ -524,9 +524,12 @@ rules:
     analyzer:
       type: scala-sbt-build
   - id: scala-sbt-plugins
+    package-type: maven
     form: build-definition
     roles: [declaration, constraint, configuration]
     path-glob: '**/project/plugins.sbt'
+    analyzer:
+      type: scala-sbt-plugins
   - id: scala-sbt-dependencies
     form: build-definition
     roles: [declaration, constraint, configuration]

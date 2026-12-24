@@ -145,7 +145,7 @@ To report them, scan the Unity project folder itself.
 | `java-maven-extensions` | `manifest` | `declaration, constraint` | `maven-extensions` | select, recognize, extract, normalize |
 | `scalafmt` | `tool-config` | `configuration, constraint` | `scalafmt` | select, recognize, extract, normalize, relate |
 | `scala-sbt-build` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-build` | select, recognize, extract, normalize, relate |
-| `scala-sbt-plugins` | `build-definition` | `declaration, constraint, configuration` | none | select |
+| `scala-sbt-plugins` | `build-definition` | `declaration, constraint, configuration` | `scala-sbt-plugins` | select, recognize, extract, normalize, relate |
 | `scala-sbt-dependencies` | `build-definition` | `declaration, constraint, configuration` | none | select |
 | `scala-sbt-build-props` | `tool-config` | `configuration` | none | select |
 | `scala-mill` | `build-definition` | `declaration, constraint, configuration` | `scala-mill` | select, recognize, extract, normalize, relate |

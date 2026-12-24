@@ -227,6 +227,8 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newScalafmtParser)
 	case "java-ant":
 		return decodeAndCreate(raw.Analyzer, newAntParser)
+	case "scala-sbt-plugins":
+		return decodeAndCreate(raw.Analyzer, newScalaSBTPluginParser)
 	case "scala-sbt-build":
 		return decodeAndCreate(raw.Analyzer, newScalaSBTBuildParser)
 	case "gemfile":
