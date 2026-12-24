@@ -8,7 +8,7 @@ import (
 
 type scalaSBTBuildMatcherConfig struct{}
 
-type scalaSBTBuildParser struct{}
+type scalaSBTBuildParser struct{ plugins bool }
 
 var (
 	scalaSBTDependencyDeclaration = regexp.MustCompile(`"([^"\r\n]+)"\s*(%%%|%%|%)\s*"([^"\r\n]+)"\s*%\s*((?:"[^"\r\n]*"|\([^)\r\n]*\)|[^%\r\n,;)])+)(?:\s*%\s*(?:"([^"\r\n]+)"|(Test)\b))?`)
@@ -22,7 +22,13 @@ func newScalaSBTBuildParser(scalaSBTBuildMatcherConfig) (sourceAnalyzer, error) 
 	return scalaSBTBuildParser{}, nil
 }
 
-func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+func newScalaSBTPluginParser(scalaSBTBuildMatcherConfig) (sourceAnalyzer, error) {
+	return scalaSBTBuildParser{plugins: true}, nil
+}
+
+var sbtPluginStart = regexp.MustCompile(`(?m)^[ \t]*addSbtPlugin\s*\(\s*`)
+
+func (p scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	cleaned, err := stripExecutableDSLComments(path, string(content))
 	if err != nil {
 		return sourceAnalyzerResult{}, err
@@ -53,8 +59,28 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 	incomplete := make([]string, 0)
 	dependencies := make([]DependencyReference, 0)
 	seen := make(map[string]struct{})
-	expressions := sbtLibraryExpressions(cleaned, masked, counts)
-	for _, match := range scalaSBTDependencyDeclaration.FindAllStringSubmatch(expressions, -1) {
+	var matches [][]string
+	if p.plugins {
+		for _, loc := range sbtPluginStart.FindAllStringIndex(masked, -1) {
+			start := loc[1]
+			end := sbtExpressionEnd(masked, start, true)
+			if end >= len(masked) || masked[end] != ')' {
+				incomplete = append(incomplete, "addSbtPlugin: unsupported argument")
+				continue
+			}
+			arg := strings.TrimSpace(cleaned[start:end])
+			match := scalaSBTDependencyDeclaration.FindStringSubmatch(arg)
+			if match == nil || match[0] != arg {
+				incomplete = append(incomplete, "addSbtPlugin: unsupported coordinate")
+				continue
+			}
+			matches = append(matches, match)
+		}
+	} else {
+		expressions := sbtLibraryExpressions(cleaned, masked, counts)
+		matches = scalaSBTDependencyDeclaration.FindAllStringSubmatch(expressions, -1)
+	}
+	for _, match := range matches {
 		configuration := cmp.Or(match[5], match[6])
 		expression := strings.TrimSpace(match[4])
 		if modifier := scalaSBTDependencyModifier.FindStringIndex(expression); modifier != nil {
@@ -65,9 +91,13 @@ func (scalaSBTBuildParser) Analyze(path string, content []byte) (sourceAnalyzerR
 			version = strings.Trim(expression, `"`)
 		}
 		dependency := scalaSBTDependency(match[1], match[2], match[3], version, configuration)
+		if p.plugins {
+			dependency.Scope = ScopeBuild
+			dependency.SourceGroup = "addSbtPlugin"
+		}
 		if version == "" {
 			dependency.Raw = match[1] + match[2] + match[3] + "@" + expression
-			incomplete = append(incomplete, "libraryDependencies: cannot resolve version expression "+expression)
+			incomplete = append(incomplete, dependency.SourceGroup+": cannot resolve version expression "+expression)
 		}
 		key := dependency.Raw + "\x00" + string(dependency.Scope)
 		dependencies = appendUniqueDependency(dependencies, seen, key, dependency)
@@ -107,7 +137,7 @@ func sbtLibraryExpressions(source, masked string, counts map[string]int) string 
 	used := map[string]bool{}
 	for _, loc := range sbtLibrarySetting.FindAllStringIndex(masked, -1) {
 		start := loc[1]
-		end := sbtExpressionEnd(masked, start)
+		end := sbtExpressionEnd(masked, start, false)
 		selected.WriteString(source[start:end])
 		selected.WriteString(";\n")
 		expr := masked[start:end]
@@ -129,14 +159,14 @@ func sbtLibraryExpressions(source, masked string, counts map[string]int) string 
 		}
 		name := source[loc[2]:loc[3]]
 		if depth == 0 && used[name] && counts[name] == 1 {
-			selected.WriteString(source[loc[1]:sbtExpressionEnd(masked, loc[1])])
+			selected.WriteString(source[loc[1]:sbtExpressionEnd(masked, loc[1], false)])
 			selected.WriteString(";\n")
 		}
 	}
 	return selected.String()
 }
 
-func sbtExpressionEnd(masked string, start int) int {
+func sbtExpressionEnd(masked string, start int, insideCall bool) int {
 	depth := 0
 	for i := start; i < len(masked); i++ {
 		switch masked[i] {
@@ -148,7 +178,7 @@ func sbtExpressionEnd(masked string, start int) int {
 			}
 			depth--
 		case ',', ';', '\n':
-			if depth == 0 {
+			if depth == 0 && !(insideCall && masked[i] == '\n') {
 				return i
 			}
 		}

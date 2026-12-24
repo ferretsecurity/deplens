@@ -15,7 +15,8 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `gradle/wrapper/gradle-wrapper.properties` | `java-gradle-wrapper` | The Gradle version from a literal HTTP or HTTPS `distributionUrl` ending in `gradle-<version>-bin.zip` or `gradle-<version>-all.zip`. |
 | `.scalafmt.conf` | `scalafmt` | `scalameta/scalafmt` as a build dependency for a single top-level `version` such as `3.8.6`. |
 | `build.sbt` | `scala-sbt-build` | Direct coordinates and module values referenced by `libraryDependencies`, including `%%` and `%%%` cross-built ones. A version can be a string or the name of a top-level `val` or `lazy val` with a literal string value. Both `% Test` and `% "test"` set the test scope. |
-| `project/plugins.sbt`, `project/Dependencies.scala`, and `project/build.properties` | `scala-sbt-plugins`, `scala-sbt-dependencies`, and `scala-sbt-build-props` | The file only, as `identified only`. |
+| `project/plugins.sbt` | `scala-sbt-plugins` | Explicit `addSbtPlugin` calls with build scope. If the version is dynamic, deplens keeps the plugin name and reports a warning. |
+| `project/Dependencies.scala` and `project/build.properties` | `scala-sbt-dependencies` and `scala-sbt-build-props` | The file only, as `identified only`. |
 | `build.sc` | `scala-mill` | Each dependency, including `import $ivy` build plugins. |
 | `build.mill.yaml` | `scala-mill` | Literal Maven coordinates in `mvnDeps` lists. |
 | `ivy.xml` | `java-ivy` | Each dependency. |
