@@ -25,6 +25,9 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `bb.edn` | `clojure-deps-edn` | Babashka dependencies from `:deps` and each task's `:extra-deps`. |
 | `deps.edn`, `project.clj`, and `build.boot` | `clojure-deps-edn`, `clojure-project-clj`, and `clojure-boot` | Each dependency, with a scope from its alias or profile. |
 
+For sbt, the CLI shows `group:artifact:version` or `group:artifact` when deplens cannot resolve the version.
+The JSON `raw` field keeps the sbt operator (`%`, `%%`, or `%%%`).
+
 For Clojure, deplens reads dependency maps and profiles with metadata.
 In `deps.edn`, the `:override-deps` and `:default-deps` maps in an alias can change a dependency without adding it to the project.
 deplens reports these entries with the alias scope and `relationship: "inconclusive"`.
