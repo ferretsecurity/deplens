@@ -5,6 +5,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
+| Go binaries | `go-build-info` | Module dependencies in [embedded build information](#embedded-build-information). |
 | `go.mod` | `go-mod` | Module requirements, the minimum Go version, and the suggested toolchain. See [go.mod](#gomod). |
 | `go.sum` | `go-sum` | Each module version that has a checksum. See [go.sum](#gosum). |
 | `Gopkg.toml` | `go-gopkg-toml` | Each `[[constraint]]` and `[[override]]`, with its version constraint. |
@@ -15,6 +16,17 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `Godeps/Godeps.json` | `go-godep` | The file only, as `identified only`. |
 
 `identified only` means that deplens found the file but does not read it.
+
+## Embedded build information
+
+deplens checks extensionless files, `.exe` and `.bin` files, and platform suffixes such as `-linux-amd64`.
+It reads the build information without running the program.
+A Go release recorded in `GoVersion` gives the runtime dependency `stdlib`, even when the binary has no external modules.
+For example, `go1.24.4` gives version `1.24.4`.
+
+Each external dependency has its module path in `name`, the recorded version in `version`, and `deps` in `source_group`.
+The relationship is `inconclusive` because the binary does not distinguish direct and indirect requirements.
+deplens skips the main module and keeps replacements in the same attributes as for `go.mod`.
 
 ## go.mod
 
