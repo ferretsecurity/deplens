@@ -12,6 +12,10 @@ func newToolVersionParser(struct{}) (sourceAnalyzer, error) { return toolVersion
 
 var numericToolVersion = regexp.MustCompile(`^[0-9]+(\.[0-9]+){0,2}$`)
 
+var rubyPatchlevel = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+-p[0-9]+$`)
+var rubyGemset = regexp.MustCompile(`^[A-Za-z0-9_][\w.-]*$`)
+var bazelMajorSeries = regexp.MustCompile(`^[0-9]+\.x$`)
+
 func (toolVersionParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	file := filepath.Base(path)
 	var name string
@@ -43,10 +47,21 @@ func (toolVersionParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 		raw = line
 	}
 	version := strings.TrimPrefix(raw, "v")
-	if name == "ruby" {
-		version = strings.TrimPrefix(raw, "ruby-")
+	valid := numericToolVersion.MatchString(version)
+	switch name {
+	case "ruby":
+		selector, gemset, attached := strings.Cut(strings.TrimPrefix(raw, "ruby-"), "@")
+		if attached && !rubyGemset.MatchString(gemset) {
+			return sourceAnalyzerResult{}, nil
+		}
+		version = selector
+		valid = numericToolVersion.MatchString(version) || rubyPatchlevel.MatchString(version) || githubJRuby.MatchString(version)
+	case "node":
+		valid = valid || nodeToolSelector(raw)
+	case "bazelbuild/bazel":
+		valid = valid || bazelMajorSeries.MatchString(raw)
 	}
-	if !numericToolVersion.MatchString(version) {
+	if !valid {
 		return sourceAnalyzerResult{}, nil
 	}
 	dep := DependencyReference{
@@ -54,4 +69,9 @@ func (toolVersionParser) Analyze(path string, content []byte) (sourceAnalyzerRes
 		SourceGroup: file, Scope: ScopeBuild, Relationship: RelationshipDirect,
 	}
 	return semanticAnalyzerResult([]DependencyReference{dep}, nil), nil
+}
+
+func nodeToolSelector(raw string) bool {
+	return raw == "node" || raw == "stable" || githubNodeLTS.MatchString(raw) ||
+		githubToolWildcard.MatchString(raw) || packageLockExactVersion(raw)
 }
