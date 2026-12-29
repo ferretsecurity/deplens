@@ -7,13 +7,23 @@ import (
 	"time"
 )
 
-type bicepParser struct{}
+type bicepConfig struct {
+	ResourceAPIs bool `yaml:"resource-apis"`
+}
 
-func newBicepParser(struct{}) (sourceAnalyzer, error) { return bicepParser{}, nil }
+type bicepParser struct{ resourceAPIs bool }
 
-var bicepResource = regexp.MustCompile(`^[ \t]*resource[ \t]+([a-zA-Z_]\w*)[ \t]+'((?i:Microsoft)\.[\w.]+(?:/[\w.-]+)+)@(\d{4}-\d{2}-\d{2}(?:-preview)?)'[ \t]*(?:existing[ \t]*)?=\s*(?:\{|\[|if[ \t]*\()`)
+func newBicepParser(config bicepConfig) (sourceAnalyzer, error) {
+	return bicepParser{resourceAPIs: config.ResourceAPIs}, nil
+}
 
-func (bicepParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
+// A nested resource can use a relative type. Only a qualified provider
+// and type identify an API without resolving the parent resource.
+var bicepResource = regexp.MustCompile(`^[ \t]*resource[ \t]+([a-zA-Z_]\w*)[ \t]+'` +
+	`([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)+(?:/[a-zA-Z][\w.-]*)+)@` +
+	`(\d{4}-\d{2}-\d{2}(?:-preview)?|v\d+\.\d+)'(?:[ \t]+existing)?[ \t]*=\s*(?:\{|\[|if[ \t]*\()`)
+
+func (p bicepParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, error) {
 	var deps []DependencyReference
 
 	var end string
@@ -22,8 +32,20 @@ func (bicepParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, erro
 		text := strings.TrimSpace(line)
 		if end == "" && (strings.HasPrefix(text, "resource ") || strings.HasPrefix(text, "resource\t")) {
 			match := bicepResource.FindStringSubmatch(rest)
-			if match != nil && validBicepAPIVersion(match[3]) {
-				deps = append(deps, bicepImages(rest, match[1], match[2])...)
+			if match != nil {
+				symbol, kind, version := match[1], match[2], match[3]
+				dated := validBicepAPIDate(version)
+				if p.resourceAPIs && (dated || strings.HasPrefix(version, "v")) {
+					deps = append(deps, DependencyReference{
+						PackageType: "generic", Raw: kind + "@" + version,
+						Name: kind, VersionConstraint: version,
+						SourceGroup:  "resource." + symbol,
+						Relationship: RelationshipDirect, Scope: ScopeBuild,
+					})
+				}
+				if dated {
+					deps = append(deps, bicepImages(rest, symbol, kind)...)
+				}
 			}
 		}
 		end = bicepBlockEnd(text, end)
@@ -36,7 +58,7 @@ func (bicepParser) Analyze(_ string, content []byte) (sourceAnalyzerResult, erro
 	return semanticAnalyzerResult(deps, nil), nil
 }
 
-func validBicepAPIVersion(version string) bool {
+func validBicepAPIDate(version string) bool {
 	_, err := time.Parse(time.DateOnly, strings.TrimSuffix(version, "-preview"))
 	return err == nil
 }

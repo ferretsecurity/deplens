@@ -1337,10 +1337,11 @@ rules:
   - id: bicep-images
     package-type: docker
     form: deployment-definition
-    roles: [declaration, configuration]
+    roles: [declaration, constraint, configuration]
     filename-regex: '(?i)\.bicep$'
     analyzer:
       type: bicep-images
+      resource-apis: true
   - id: kubernetes-images
     package-type: docker
     form: deployment-definition
