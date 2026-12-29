@@ -76,7 +76,11 @@ The scope is `runtime` for `pyproject.toml` and `build` for `.python-version`.
 
 deplens reads one numeric selector from `.node-version`, `.nvmrc`, `.ruby-version`, `.bun-version`, `.terraform-version`, or `.bazelversion`.
 It ignores blank lines and lines that start with `#`.
-It skips files with aliases, expressions, or multiple selectors.
+For Node.js, it also accepts `node`, `stable`, LTS channels such as `lts/*`, wildcards such as `20.x`, and prereleases.
+For Ruby, it accepts patch levels, JRuby versions and gemsets such as `2.3.1@project_gems`.
+The gemset appears only in `raw`.
+For Bazel, it accepts a major series such as `9.x`.
+It skips expressions and files with multiple selectors.
 
 Each file supplies a direct build dependency with package type `generic` and the file name as `source_group`.
 The `raw` field keeps the selector.

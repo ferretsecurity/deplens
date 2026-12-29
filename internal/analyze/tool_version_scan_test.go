@@ -7,7 +7,7 @@ func TestScanToolVersionFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Sources) != 6 {
+	if len(result.Sources) != 7 {
 		t.Fatalf("%+v", result.Sources)
 	}
 	for _, s := range result.Sources {
