@@ -3,6 +3,7 @@ package analyze
 import (
 	"fmt"
 	"go/version"
+	"regexp"
 	"strings"
 
 	"golang.org/x/mod/modfile"
@@ -19,6 +20,13 @@ func newGoModMatcher(raw goModMatcherConfig) (sourceAnalyzer, error) {
 
 func (m goModMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
 	parsed, err := modfile.Parse(path, content, nil)
+	var incomplete []string
+	if err != nil {
+		if body := goTemplateBody(path, content); body != nil {
+			incomplete = append(incomplete, fmt.Sprintf("partial go.mod extraction: %v", err))
+			parsed, err = body, nil
+		}
+	}
 	if err != nil {
 		if header := goModHeader(path, content); header != nil {
 			if deps := goBuildRequirements(header); len(deps) > 0 {
@@ -50,11 +58,34 @@ func (m goModMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult
 	}
 
 	dependencies = append(dependencies, goBuildRequirements(parsed)...)
-	return semanticAnalyzerResult(dependencies, nil), nil
+	return semanticAnalyzerResult(dependencies, incomplete), nil
 }
 
-// A template module path or invalid requirement can invalidate the whole
-// file. Only trust literal directives in the header, never block contents.
+// Ignore only a templated module path. The whole remaining file must parse
+// without supplying a placeholder value or evaluating template expressions.
+var goTemplatePath = regexp.MustCompile(`^module[ \t]+[\w./-]*(?:\{\{[\w. |\t-]+\}\}|\$\{[\w.]+\})[\w./-]*$`)
+
+func goTemplateBody(path string, content []byte) *modfile.File {
+	for line := range strings.Lines(string(content)) {
+		content = content[len(line):]
+		line, _, _ = strings.Cut(line, "//")
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if !goTemplatePath.MatchString(line) {
+			return nil
+		}
+		body, err := modfile.Parse(path, content, nil)
+		if err == nil && body.Module == nil && len(body.Require) != 0 {
+			return body
+		}
+		break
+	}
+	return nil
+}
+
+// For other parse errors, only trust literal directives in the header.
 func goModHeader(path string, content []byte) *modfile.File {
 	var goLine, toolchainLine string
 	moduleSeen, body := false, false

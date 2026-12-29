@@ -36,7 +36,12 @@ The `source_group` field identifies the directive.
 - `go 1.23` sets the minimum Go version. Its `version_constraint` is `>= 1.23`.
 - `toolchain go1.23.4` suggests a toolchain. Its `version` is `1.23.4`. `toolchain default` adds no dependency.
 
-If parsing fails, deplens checks for literal directives immediately after an unquoted, single-line `module` declaration.
+A placeholder such as `{{project}}` or `${PROJECT}` in the module path can prevent Go from parsing the file.
+In that case, deplens skips the module line and tries to parse the rest of the file.
+If the rest parses and contains a `require` entry, deplens reports the requirements with `partial` extraction and the original parse error.
+The `go-sum-missing` check still needs a valid module file.
+
+For other parse errors, deplens checks for literal directives immediately after an unquoted, single-line `module` declaration.
 When it recovers a build requirement, deplens reports partial extraction and includes the parse error in a warning.
 It skips all module requirements in that file.
 

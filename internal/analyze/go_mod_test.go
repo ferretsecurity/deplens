@@ -213,7 +213,7 @@ func TestGoToolchainSuggestion(t *testing.T) {
 
 func TestGoModHeaderRecovery(t *testing.T) {
 	for _, text := range []string{
-		"module {{project}}/app\ngo 1.22\ntoolchain go1.22.3\nrequire example.org/lib v1.0.0",
+		"module {{project}}/app\ngo 1.22\ntoolchain go1.22.3\nrequire example.org/lib {{version}}",
 		"// comment\nmodule example.org/app\ngo 1.22 // minimum\ntoolchain go1.22.3\nrequire example.org/lib v9.0.0",
 	} {
 		result, err := (goModMatcher{}).Analyze("go.mod", []byte(text))
@@ -253,7 +253,25 @@ func TestScanPartialGoModHeader(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := sourceForPath(t, result, "go.mod")
-	if s.Analysis.Extraction != ExtractionPartial || len(s.Diagnostics) != 1 || len(s.Dependencies) != 1 || s.Dependencies[0].PackageType != "generic" || s.Dependencies[0].Scope != ScopeBuild {
+	if s.Analysis.Extraction != ExtractionPartial || len(s.Diagnostics) != 1 || len(s.Dependencies) != 2 || dependencyByName(t, s.Dependencies, "go").Scope != ScopeBuild || dependencyByName(t, s.Dependencies, "example.org/lib").Version != "v1.0.0" {
 		t.Fatalf("unexpected source %+v", s)
+	}
+}
+
+func TestTemplatedGoModuleRequiresValidBody(t *testing.T) {
+	const header = "// comment\nmodule github.com/{{project | snake_case}}\n"
+	const req = "require example.org/lib v1.0.0 // indirect\nreplace example.org/lib => ../lib\n"
+	got, err := (goModMatcher{}).Analyze("go.mod", []byte(header+req))
+	if err != nil || got.Analysis.Extraction != ExtractionPartial || len(got.Dependencies) != 1 {
+		t.Fatal(got, err)
+	}
+	d := got.Dependencies[0]
+	if d.Name != "example.org/lib" || d.SourceGroup != "indirect" || d.Attributes["replacement_path"] != "../lib" {
+		t.Fatal(d)
+	}
+	for _, body := range []string{"module example.org/other\n" + req, req + "garbage\n", req + "require (\n"} {
+		if r, err := (goModMatcher{}).Analyze("go.mod", []byte(header+body)); err == nil || len(r.Dependencies) != 0 {
+			t.Error(r, err)
+		}
 	}
 }
