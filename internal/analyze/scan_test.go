@@ -4310,6 +4310,7 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("gitlab-ci-directory"),
 		DetectorID("gitlab-ci-hidden-directory"),
 		DetectorID("gitlab-ci-parts"),
+		DetectorID("go-build-info"),
 	}
 	got := ruleset.DetectorIDs()
 	if !slices.Equal(got, want) {

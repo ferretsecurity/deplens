@@ -494,7 +494,10 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 		if filePath == "" {
 			continue
 		}
-		if !contentLoaded {
+		// The build info reader seeks directly to metadata in large binaries.
+		// Reuse existing bytes when a preceding detector already read the file.
+		_, binary := d.Analyzer.(goBuildInfoParser)
+		if !contentLoaded && !binary {
 			data, err := os.ReadFile(filePath)
 			if err != nil {
 				if matcher, ok := d.Analyzer.(pyRequirementsMatcher); ok && matcher.requireCompiledLock {

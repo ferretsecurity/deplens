@@ -1751,6 +1751,13 @@ rules:
     filename-regex: '\.ya?ml$'
     analyzer:
       type: gitlab-ci
+  - id: go-build-info
+    package-type: golang
+    form: vendored-file
+    roles: [inventory, resolution]
+    filename-regex: '(?i)^([^.]+|.+\.(bin|exe)|.+[-_](linux|darwin|windows)[-_](amd64|arm64|386|arm))$'
+    analyzer:
+      type: go-build-info
 
 checks:
   - id: javascript-npm-lockfile-missing

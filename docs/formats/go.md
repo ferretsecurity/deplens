@@ -5,6 +5,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 | File | Detector | What deplens reports |
 |------|----------|----------------------|
+| Go binaries | `go-build-info` | Module dependencies in [embedded build information](#embedded-build-information). |
 | `go.mod` | `go-mod` | Module requirements, the minimum Go version, and the suggested toolchain. See [go.mod](#gomod). |
 | `go.sum` | `go-sum` | Each module version that has a checksum. See [go.sum](#gosum). |
 | `Gopkg.toml` | `go-gopkg-toml` | Each `[[constraint]]` and `[[override]]`, with its version constraint. |
@@ -16,6 +17,17 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 
 `identified only` means that deplens found the file but does not read it.
 
+## Embedded build information
+
+deplens checks extensionless files, `.exe` and `.bin` files, and platform suffixes such as `-linux-amd64`.
+It reads the build information without running the program.
+A Go release recorded in `GoVersion` gives the runtime dependency `stdlib`, even when the binary has no external modules.
+For example, `go1.24.4` gives version `1.24.4`.
+
+Each external dependency has its module path in `name`, the recorded version in `version`, and `deps` in `source_group`.
+The relationship is `inconclusive` because the binary does not distinguish direct and indirect requirements.
+deplens skips the main module and keeps replacements in the same attributes as for `go.mod`.
+
 ## go.mod
 
 deplens reports Go build requirements as `generic` dependencies named `go` with `scope: "build"`.
@@ -24,7 +36,12 @@ The `source_group` field identifies the directive.
 - `go 1.23` sets the minimum Go version. Its `version_constraint` is `>= 1.23`.
 - `toolchain go1.23.4` suggests a toolchain. Its `version` is `1.23.4`. `toolchain default` adds no dependency.
 
-If parsing fails, deplens checks for literal directives immediately after an unquoted, single-line `module` declaration.
+A placeholder such as `{{project}}` or `${PROJECT}` in the module path can prevent Go from parsing the file.
+In that case, deplens skips the module line and tries to parse the rest of the file.
+If the rest parses and contains a `require` entry, deplens reports the requirements with `partial` extraction and the original parse error.
+The `go-sum-missing` check still needs a valid module file.
+
+For other parse errors, deplens checks for literal directives immediately after an unquoted, single-line `module` declaration.
 When it recovers a build requirement, deplens reports partial extraction and includes the parse error in a warning.
 It skips all module requirements in that file.
 

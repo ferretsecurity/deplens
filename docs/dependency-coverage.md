@@ -192,6 +192,7 @@ To report them, scan the Unity project folder itself.
 | `dotnet-paket-references` | `requirements` | `declaration, constraint` | `dotnet-paket-references` | select, recognize, extract, normalize, relate |
 | `dotnet-global-json` | `tool-config` | `configuration, constraint` | `dotnet-global-json` | select, recognize, extract, normalize, relate |
 | `dotnet-tools-manifest` | `manifest` | `declaration, constraint` | `dotnet-tools-manifest` | select, recognize, extract, normalize, relate |
+| `go-build-info` | `vendored-file` | `inventory, resolution` | `go-build-info` | select, recognize, extract, normalize, relate |
 | `go-mod` | `manifest` | `declaration, constraint, resolution` | `go-mod` | select, recognize, extract, normalize |
 | `go-sum` | `checksum-file` | `integrity` | `go-sum` | select, recognize, extract, normalize |
 | `go-work` | `workspace-definition` | `workspace, configuration` | none | select |
