@@ -57,6 +57,10 @@ func compileSourceAnalyzer(raw ruleConfig) (sourceAnalyzer, error) {
 		return decodeAndCreate(raw.Analyzer, newNixFlakeParser)
 	case "nix-flake-lock":
 		return decodeAndCreate(raw.Analyzer, newNixFlakeLockParser)
+	case "azure-pipelines":
+		return decodeAndCreate(raw.Analyzer, newAzurePipelinesParser)
+	case "bitbucket-pipelines":
+		return decodeAndCreate(raw.Analyzer, newBitbucketPipelinesParser)
 	case "circleci":
 		return decodeAndCreate(raw.Analyzer, newCircleCIParser)
 	case "google-cloud-build":

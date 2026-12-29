@@ -51,6 +51,19 @@ rules:
     path-glob: '**/.github/workflows/actions.lock'
     analyzer:
       type: github-actions-lock
+  - id: bitbucket-pipelines
+    form: automation-definition
+    roles: [configuration, usage]
+    filename-regex: '^(.*\.)?bitbucket-pipelines\.ya?ml$'
+    analyzer:
+      type: bitbucket-pipelines
+  - id: azure-pipelines
+    package-type: docker
+    form: automation-definition
+    roles: [configuration, usage]
+    filename-regex: '^azure-pipelines\.ya?ml$'
+    analyzer:
+      type: azure-pipelines
   - id: circleci
     form: automation-definition
     roles: [configuration, usage]

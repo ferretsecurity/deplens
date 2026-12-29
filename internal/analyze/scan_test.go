@@ -4060,6 +4060,8 @@ func TestLoadDefaultRulesProvidesSupportedTypeOrder(t *testing.T) {
 		DetectorID("forgejo-actions-workflow"),
 		DetectorID("gitea-actions-workflow"),
 		DetectorID("github-actions-lock"),
+		DetectorID("bitbucket-pipelines"),
+		DetectorID("azure-pipelines"),
 		DetectorID("circleci"),
 		DetectorID("gitlab-ci"),
 		DetectorID("gitlab-ci-fragment"),
