@@ -69,7 +69,14 @@ deplens appends the suffix to the plugin's `source_group`.
 | Maven Dependency | Artifacts to copy or unpack | `.artifactItems` |
 | Animal Sniffer | Signature artifact | `.signature` |
 | Maven Site | Report plugins | `.reportPlugins` |
+| Maven Javadoc | Doclets and extra dependencies | `.docletArtifacts` and `.additionalDependencies` |
+| Go Offline | Dynamic dependencies | `.dynamicDependencies` |
+| ModiTect | Module artifacts | `.modules` |
+| Protobuf (`org.xolstice.maven.plugins`) | Compiler plugins | `.protocPlugins` |
+| Protobuf (`io.github.ascopes`) | Binary plugins | `.binaryMavenPlugins` |
 | Spring Boot | Builder image, run image, and external buildpacks | `.image.builder`, `.image.runImage`, and `.image.buildpacks` |
+
+deplens also reads Javadoc inputs in reporting plugins and report sets.
 
 Spring Boot images use `package_type: docker`.
 For buildpacks, deplens recognizes images with a `docker://` prefix, a tag, or a digest.
@@ -78,6 +85,7 @@ Local paths and ambiguous names such as `example/java` produce a warning and `pa
 Use `docker://` to distinguish an untagged image from a buildpack ID.
 
 An unresolved version or coordinate keeps its expression, such as `${revision}`, and gives an extraction warning.
+deplens reads UTF-8 POMs and those that declare `ISO-8859-1` in the XML header.
 POMs can use the HTML 4 named entities that Maven accepts, such as `&ndash;` and `&copy;`. An unknown entity is a parse error.
 
 ## Maven managed versions

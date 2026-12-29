@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"encoding/xml"
 	"fmt"
+	"io"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+
+	"golang.org/x/text/encoding/charmap"
 )
 
 type mavenPOMParser struct {
@@ -70,19 +73,26 @@ type mavenProcessorPaths struct {
 	AnnotationProcessorPaths []mavenDependency `xml:"annotationProcessorPath"`
 }
 
+type mavenPluginInputs struct {
+	Signatures             []mavenDependency     `xml:"signature"`
+	ReportPlugins          []mavenDependency     `xml:"reportPlugins>plugin"`
+	Images                 []mavenBootImage      `xml:"image"`
+	ArtifactItems          []mavenDependency     `xml:"artifactItems>artifactItem"`
+	Processors             []mavenProcessorPaths `xml:"annotationProcessorPaths"`
+	DynamicDependencies    []mavenDependency     `xml:"dynamicDependencies>DynamicDependency"`
+	ModuleArtifacts        []mavenDependency     `xml:"modules>module>artifact"`
+	Doclets                []mavenDependency     `xml:"docletArtifacts>docletArtifact"`
+	AdditionalDependencies []mavenDependency     `xml:"additionalDependencies>additionalDependency"`
+	ProtocPlugins          []mavenDependency     `xml:"protocPlugins>protocPlugin"`
+	BinaryMavenPlugins     []mavenDependency     `xml:"binaryMavenPlugins>binaryMavenPlugin"`
+}
+
 type mavenBuildDeclaration struct {
-	Signatures             []mavenDependency     `xml:"configuration>signature"`
-	ExecutionSignatures    []mavenDependency     `xml:"executions>execution>configuration>signature"`
-	ReportPlugins          []mavenDependency     `xml:"configuration>reportPlugins>plugin"`
-	ExecutionReportPlugins []mavenDependency     `xml:"executions>execution>configuration>reportPlugins>plugin"`
-	Images                 []mavenBootImage      `xml:"configuration>image"`
-	ExecutionImages        []mavenBootImage      `xml:"executions>execution>configuration>image"`
-	ArtifactItems          []mavenDependency     `xml:"configuration>artifactItems>artifactItem"`
-	ExecutionArtifactItems []mavenDependency     `xml:"executions>execution>configuration>artifactItems>artifactItem"`
-	Processors             []mavenProcessorPaths `xml:"configuration>annotationProcessorPaths"`
-	ExecutionProcessors    []mavenProcessorPaths `xml:"executions>execution>configuration>annotationProcessorPaths"`
 	mavenCoordinate
-	Dependencies []mavenDependency `xml:"dependencies>dependency"`
+	Dependencies   []mavenDependency   `xml:"dependencies>dependency"`
+	Configurations []mavenPluginInputs `xml:"configuration"`
+	Executions     []mavenPluginInputs `xml:"executions>execution>configuration"`
+	ReportSets     []mavenPluginInputs `xml:"reportSets>reportSet>configuration"`
 }
 
 type mavenDependency struct {
@@ -128,6 +138,12 @@ func unmarshalMavenPOM(content []byte, target any) error {
 	decoder := xml.NewDecoder(bytes.NewReader(content))
 	// Maven's model reader recognizes the HTML 4 named entities by default.
 	decoder.Entity = xml.HTMLEntity
+	decoder.CharsetReader = func(label string, input io.Reader) (io.Reader, error) {
+		if !strings.EqualFold(label, "ISO-8859-1") {
+			return nil, fmt.Errorf("unsupported Maven POM encoding %q", label)
+		}
+		return charmap.ISO8859_1.NewDecoder().Reader(input), nil
+	}
 	return decoder.Decode(target)
 }
 
@@ -481,33 +497,54 @@ func appendMavenBuildReferences(dependencies []DependencyReference, incomplete [
 		}
 		start := len(dependencies)
 		dependencies, incomplete = appendMavenReference(dependencies, incomplete, value.mavenCoordinate, dependency, properties)
-		if !includeDependencies || len(dependencies) == start {
+		if len(dependencies) == start {
 			continue
 		}
 		plugin := dependencies[start].Name
-		dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, value.Dependencies, group+".dependencies", relationship, plugin, properties, nil)
-		switch plugin {
-		case "org.springframework.boot:spring-boot-maven-plugin":
-			for _, image := range slices.Concat(value.Images, value.ExecutionImages) {
-				dependencies, incomplete = appendMavenBootImage(dependencies, incomplete, image, group, relationship, plugin, properties)
-			}
-		case "org.apache.maven.plugins:maven-dependency-plugin":
-			items := slices.Concat(value.ArtifactItems, value.ExecutionArtifactItems)
-			if len(items) == 0 {
-				continue
-			}
-			artifactVersions := mavenArtifactItemVersions(items, properties, versions)
-			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, items, group+".artifactItems", relationship, plugin, properties, artifactVersions)
-		case "org.codehaus.mojo:animal-sniffer-maven-plugin":
-			signatures := slices.Concat(value.Signatures, value.ExecutionSignatures)
-			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, signatures, group+".signature", relationship, plugin, properties, nil)
-		case "org.apache.maven.plugins:maven-site-plugin":
-			reports := slices.Concat(value.ReportPlugins, value.ExecutionReportPlugins)
-			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, reports, group+".reportPlugins", relationship, plugin, properties, nil)
-		case "org.apache.maven.plugins:maven-compiler-plugin":
-			for _, paths := range slices.Concat(value.Processors, value.ExecutionProcessors) {
-				processors := slices.Concat(paths.Paths, paths.ProcessorPaths, paths.AnnotationProcessorPaths)
-				dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, processors, group+".annotationProcessorPaths", relationship, plugin, properties, versions.managed)
+		var configs []mavenPluginInputs
+		switch {
+		case includeDependencies:
+			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, value.Dependencies, group+".dependencies", relationship, plugin, properties, nil)
+			configs = slices.Concat(value.Configurations, value.Executions)
+		case strings.HasSuffix(group, "reporting.plugins") && plugin == "org.apache.maven.plugins:maven-javadoc-plugin":
+			configs = slices.Concat(value.Configurations, value.ReportSets)
+		default:
+			continue
+		}
+		add := func(suffix string, entries []mavenDependency) {
+			dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, entries, group+"."+suffix, relationship, plugin, properties, nil)
+		}
+		for _, cfg := range configs {
+			switch plugin {
+			case "org.springframework.boot:spring-boot-maven-plugin":
+				for _, image := range cfg.Images {
+					dependencies, incomplete = appendMavenBootImage(dependencies, incomplete, image, group, relationship, plugin, properties)
+				}
+			case "org.apache.maven.plugins:maven-dependency-plugin":
+				if len(cfg.ArtifactItems) != 0 {
+					artifactVersions := mavenArtifactItemVersions(cfg.ArtifactItems, properties, versions)
+					dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, cfg.ArtifactItems, group+".artifactItems", relationship, plugin, properties, artifactVersions)
+				}
+			case "org.codehaus.mojo:animal-sniffer-maven-plugin":
+				add("signature", cfg.Signatures)
+			case "org.apache.maven.plugins:maven-site-plugin":
+				add("reportPlugins", cfg.ReportPlugins)
+			case "org.apache.maven.plugins:maven-compiler-plugin":
+				for _, paths := range cfg.Processors {
+					processors := slices.Concat(paths.Paths, paths.ProcessorPaths, paths.AnnotationProcessorPaths)
+					dependencies, incomplete = appendMavenDependencies(dependencies, incomplete, processors, group+".annotationProcessorPaths", relationship, plugin, properties, versions.managed)
+				}
+			case "org.apache.maven.plugins:maven-javadoc-plugin":
+				add("docletArtifacts", cfg.Doclets)
+				add("additionalDependencies", cfg.AdditionalDependencies)
+			case "de.qaware.maven:go-offline-maven-plugin":
+				add("dynamicDependencies", cfg.DynamicDependencies)
+			case "org.moditect:moditect-maven-plugin":
+				add("modules", cfg.ModuleArtifacts)
+			case "org.xolstice.maven.plugins:protobuf-maven-plugin":
+				add("protocPlugins", cfg.ProtocPlugins)
+			case "io.github.ascopes:protobuf-maven-plugin":
+				add("binaryMavenPlugins", cfg.BinaryMavenPlugins)
 			}
 		}
 	}
