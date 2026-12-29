@@ -85,6 +85,7 @@ Local paths and ambiguous names such as `example/java` produce a warning and `pa
 Use `docker://` to distinguish an untagged image from a buildpack ID.
 
 An unresolved version or coordinate keeps its expression, such as `${revision}`, and gives an extraction warning.
+deplens reads UTF-8 POMs and those that declare `ISO-8859-1` in the XML header.
 POMs can use the HTML 4 named entities that Maven accepts, such as `&ndash;` and `&copy;`. An unknown entity is a parse error.
 
 ## Maven managed versions

@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"encoding/xml"
 	"fmt"
+	"io"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+
+	"golang.org/x/text/encoding/charmap"
 )
 
 type mavenPOMParser struct {
@@ -135,6 +138,12 @@ func unmarshalMavenPOM(content []byte, target any) error {
 	decoder := xml.NewDecoder(bytes.NewReader(content))
 	// Maven's model reader recognizes the HTML 4 named entities by default.
 	decoder.Entity = xml.HTMLEntity
+	decoder.CharsetReader = func(label string, input io.Reader) (io.Reader, error) {
+		if !strings.EqualFold(label, "ISO-8859-1") {
+			return nil, fmt.Errorf("unsupported Maven POM encoding %q", label)
+		}
+		return charmap.ISO8859_1.NewDecoder().Reader(input), nil
+	}
 	return decoder.Decode(target)
 }
 
