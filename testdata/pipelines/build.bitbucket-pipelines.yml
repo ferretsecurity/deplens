@@ -1,0 +1,5 @@
+pipelines:
+  default:
+    - step:
+        image: node:22
+        script: [npm install]

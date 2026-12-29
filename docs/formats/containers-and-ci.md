@@ -33,6 +33,8 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | YAML files in `.gitea/workflows/` | `gitea-actions-workflow` | Actions, tools, images, and packages in Gitea jobs. |
 | `action.yml`, `action.yaml` | `github-actions-action` | Composite action steps and Docker registry images in `runs.image`. |
 | `.github/workflows/actions.lock` | `github-actions-lock` | Each pinned action, with its commit hash. See [GitHub Actions lockfile](#github-actions-lockfile). |
+| `azure-pipelines.yml`, `azure-pipelines.yaml` | `azure-pipelines` | Job container images and container resources. deplens skips resource aliases and agent pools. |
+| `bitbucket-pipelines.yml`, `bitbucket-pipelines.yaml` and variants with a dotted prefix | `bitbucket-pipelines` | Pipeline, step and service images, Docker pipes and versioned Bitbucket pipes. |
 | YAML files under `.circleci/` | `circleci` | Docker images and external orbs. See [CircleCI](#circleci). |
 | YAML files under `ci/` | `gitlab-ci-components` | GitLab CI dependencies if the file includes a component. |
 | YAML files under `gitlab-ci-config/` | `gitlab-ci-config` | GitLab CI dependencies if the file includes a component. |

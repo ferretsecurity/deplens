@@ -276,6 +276,8 @@ To report them, scan the Unity project folder itself.
 | `forgejo-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |
 | `gitea-actions-workflow` | `automation-definition` | `configuration, usage` | `github-actions-workflow` | select, recognize, extract, normalize, relate |
 | `github-actions-lock` | `lockfile` | `resolution, integrity` | `github-actions-lock` | select, recognize, extract, normalize |
+| `bitbucket-pipelines` | `automation-definition` | `configuration, usage` | `bitbucket-pipelines` | select, recognize, extract, normalize, relate |
+| `azure-pipelines` | `automation-definition` | `configuration, usage` | `azure-pipelines` | select, recognize, extract, normalize, relate |
 | `circleci` | `automation-definition` | `configuration, usage` | `circleci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
 | `gitlab-ci-fragment` | `automation-definition` | `configuration, usage` | `gitlab-ci` | select, recognize, extract, normalize, relate |
