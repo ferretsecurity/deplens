@@ -13,6 +13,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | Kubernetes YAML and JSON manifests | `kubernetes-images` | [Workload images](#kubernetes-workload-images) and their field paths. |
 | `Pulumi.yaml`, `Pulumi.yml` | `pulumi-project` | Project files with a name and runtime. For the YAML runtime, deplens reads [inline providers](../dependency-reference.md#pulumi-projects). |
 | Skaffold Config YAML | `skaffold-images` | [Build, test, and deployment inputs](#skaffold-images). |
+| `*.bicep` | `bicep-images` | Resource API versions and literal images. See [Azure Bicep](#cloudformation-and-azure-bicep). |
 | `Chart.yaml` | `helm-chart` | Each chart dependency, with its version constraint. See [Helm](#helm). |
 | `Chart.lock` | `helm-chart-lock` | Each chart dependency, with its locked version. |
 | `*.tf`, `*.tofu` | `terraform-providers` | Providers, modules, tool requirements, images, and Helm charts. See [Terraform and OpenTofu](#terraform-and-opentofu). |
@@ -309,7 +310,13 @@ deplens reads literal container image fields in Terraform, CloudFormation and Az
 
 In CloudFormation YAML and JSON, deplens checks known resource properties such as `ContainerDefinitions[].Image` in an ECS task.
 In Bicep, it reads literal image strings in multiline container app and container group declarations.
-It skips interpolated image names and does not report API versions as dependencies.
+It skips interpolated image names.
+
+For a [Bicep resource](../../testdata/bicep-images/resources.bicep), deplens also reports the qualified type and API version as a build constraint.
+For example, `Microsoft.Network/virtualNetworks@2024-01-01` gives the name `Microsoft.Network/virtualNetworks` and the `version_constraint` value `2024-01-01`.
+The package type is `generic` and the source group is `resource.<symbol>`.
+deplens accepts dates, dates with `-preview`, and versions such as `v1.0`.
+It skips relative child types and computed versions.
 
 ## Terraform and OpenTofu
 

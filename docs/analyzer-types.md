@@ -26,6 +26,7 @@ Every other type in the Analyzer column of [Dependency coverage](dependency-cove
 | [`ini`](#ini) | `queries` | Dependency references |
 | [`banner-regex`](#banner-regex) | `pattern` | One dependency reference at most |
 | [`py-requirements`](#py-requirements) | `require-compiled-lock: true` | Dependency references, only from files that look like a compiled requirements lock |
+| [`bicep-images`](formats/containers-and-ci.md#cloudformation-and-azure-bicep) | `resource-apis: true` | Resource API versions and container images. Custom rules default to images alone. |
 | [`python`](#python) | Exactly one of `call` or `cdk_construct` | Dependency references from a function call or a construct call |
 | [`typescript`](#typescript) | `cdk_construct` | Dependency references from a construct call |
 | [`terraform`](#terraform) | `resource_type` and `conditions` | Presence `unknown` and extraction `unsupported` for a matching resource |

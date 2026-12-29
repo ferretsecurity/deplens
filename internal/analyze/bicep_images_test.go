@@ -48,7 +48,19 @@ func TestScanBicepImages(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := sourceForPath(t, result, "main.bicep")
-	if src.Detector != "bicep-images" || len(src.Dependencies) != 1 || src.Dependencies[0].Name != "example/api" {
+	if src.Detector != "bicep-images" || len(src.Dependencies) != 2 || src.Analysis.Extraction != ExtractionComplete {
 		t.Fatal(src)
+	}
+	image := dependencyByName(t, src.Dependencies, "example/api")
+	if image.PackageType != "docker" || image.Version != "2" || image.Scope != ScopeRuntime {
+		t.Fatal(image)
+	}
+	api := dependencyByName(t, src.Dependencies, "Microsoft.App/containerApps")
+	if api.PackageType != "generic" || api.VersionConstraint != "2024-03-01" || api.SourceGroup != "resource.svc" {
+		t.Fatal(api)
+	}
+	only := sourceForPath(t, result, "resources.bicep")
+	if only.Detector != "bicep-images" || len(only.Dependencies) != 1 || only.Dependencies[0].Name != "Microsoft.Network/virtualNetworks/subnets" {
+		t.Fatal(only)
 	}
 }
