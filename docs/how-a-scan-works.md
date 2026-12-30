@@ -96,7 +96,7 @@ Generated 1 requirements file:
   setup.cfg (options.install_requires) -> setup.cfg-options.install_requires.generated-requirements.txt
 ```
 
-The new file contains `flask>=3.0`. For details, see [Generate dependency sources](generation.md).
+The new file contains `flask>=3.0`. For details, see [Dependency source generation](generation.md).
 
 ## Related topics
 

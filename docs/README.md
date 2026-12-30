@@ -16,7 +16,7 @@ Find every deplens doc here, grouped by what you want to do.
 ## Use deplens with other tools
 
 - [Coverage presets](coverage-presets.md): hide the files that your software composition analysis (SCA) scanner already covers, to see the gaps
-- [Generate dependency sources](generation.md): write the dependencies that deplens finds into files that your scanner reads
+- [Dependency source generation](generation.md): write the dependencies that deplens finds into files that your scanner reads
 - [Run deplens in CI](ci.md): scan every change, keep the JSON report, and fail the job on findings
 
 ## Change what deplens reports

@@ -92,7 +92,7 @@ The last command exits with `1` when the scan has findings. Save `deplens.json` 
 - To fix a finding, look up its check ID in [Built-in checks](checks.md#built-in-checks).
 - To change the deplens version, change the tag in the `go install` command. Use a release tag, not `@latest`, so that a new release does not change your results without a commit.
 
-To also write files for your software composition analysis (SCA) scanner in the same job, see [Generate dependency sources](generation.md).
+To also write files for your software composition analysis (SCA) scanner in the same job, see [Dependency source generation](generation.md).
 
 ## Related topics
 

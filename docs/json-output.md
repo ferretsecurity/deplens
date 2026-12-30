@@ -227,7 +227,7 @@ With `--generate`, the `generation` object reports what deplens wrote:
 | `failed` | Generation failed for the source or group. Read the messages in the `diagnostics` array to find the cause. |
 
 If validation fails for a source, deplens omits its unwritten `ready` groups from `outcomes`.
-For how generation works, see [Generate dependency sources](generation.md).
+For how generation works, see [Dependency source generation](generation.md).
 
 ## Exit status
 
@@ -256,7 +256,7 @@ deplens --json . | jq -e '.findings | length == 0'
 
 - [Dependency reference](dependency-reference.md), for the fields of each dependency
 - [Checks](checks.md), for check runs and findings
-- [Generate dependency sources](generation.md)
+- [Dependency source generation](generation.md)
 
 ## Troubleshooting
 

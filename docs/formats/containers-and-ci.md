@@ -527,6 +527,6 @@ deplens does not report other YAML files that do not parse, such as Helm templat
 ## Related topics
 
 - [Dependency reference](../dependency-reference.md), for the fields of each dependency
-- [Generate dependency sources](../generation.md), to write a requirements file from Glue jobs and Databricks bundles
+- [Dependency source generation](../generation.md), to write a requirements file from Glue jobs and Databricks bundles
 - [Custom rules](../custom-rules.md), to read GitLab CI files in other locations
 - [Dependency coverage](../dependency-coverage.md), for every built-in detector

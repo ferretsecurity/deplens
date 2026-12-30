@@ -25,7 +25,7 @@ For the fields of each dependency, see [Dependency reference](../dependency-refe
 | `environment.yml` and `environment.yaml` | `python-conda-environment` | Each Conda dependency, and each entry under `pip:`. |
 | `conda.yml` and `conda.yaml` | `python-conda-env-alt` | The same as `environment.yml`. |
 | `conda-lock.yml` | `python-conda-lock` | Only whether the file has packages, as `references present, not extracted`. |
-| Python CDK files with AWS Glue jobs | `python.cdk.aws_glue_job.python` | The Python modules of each job. See [Generate dependency sources](../generation.md). |
+| Python CDK files with AWS Glue jobs | `python.cdk.aws_glue_job.python` | The Python modules of each job. See [Dependency source generation](../generation.md). |
 
 In a `Pipfile`, `[packages]` sets the scope to `runtime` and `[dev-packages]` sets it to `development`.
 For a custom category such as `[docs]`, deplens keeps the category in `source_group` and omits `scope`.
@@ -178,7 +178,7 @@ deplens reads `install_requires` and `setup_requires` in `[options]`, and each k
 - `raw` keeps the requirement text, and deplens fills `name`, `version_constraint`, and `extras` from it.
 
 deplens skips these without a warning: a one-line value that separates requirements with commas, `file:` directives, and `%(...)` interpolation.
-For writing one requirements file per key, see [Generate dependency sources](../generation.md#setupcfg).
+For writing one requirements file per key, see [Dependency source generation](../generation.md#setupcfg).
 
 ## Pixi manifests
 
@@ -250,6 +250,6 @@ In custom rules, the [`require-compiled-lock`](../analyzer-types.md#py-requireme
 
 - [Dependency reference](../dependency-reference.md), for the fields of each dependency
 - [Checks](../checks.md), for `python-uv-lockfile-missing`
-- [Generate dependency sources](../generation.md), to write `setup.cfg` groups into requirements files
+- [Dependency source generation](../generation.md), to write `setup.cfg` groups into requirements files
 - [Lockfile version compatibility](../lockfile-version-compatibility.md), for the lockfile versions that deplens reads
 - [Dependency coverage](../dependency-coverage.md), for every built-in detector
