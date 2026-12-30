@@ -57,7 +57,7 @@ A file in the report is a candidate, not a proven gap.
 When it is unclear whether a scanner reads a file type, the preset keeps that type in the report.
 A hidden file type can still need setup in your scanner, for example a flag or a build step. See [Scanner notes](#scanner-notes).
 
-To close a gap for Python dependencies in `setup.cfg`, AWS Glue jobs, or Databricks bundles, see [Generate dependency sources](generation.md).
+To close a gap for Python dependencies in `setup.cfg`, AWS Glue jobs, or Databricks bundles, see [Dependency source generation](generation.md).
 
 A preset also turns off detectors that checks need.
 Those checks skip, and the report lists each skip with reason `detector-disabled`.
@@ -119,7 +119,7 @@ Trivy:
 ## Related topics
 
 - [Dependency coverage](dependency-coverage.md), for the files that each detector matches
-- [Generate dependency sources](generation.md), to close gaps for Python dependencies
+- [Dependency source generation](generation.md), to close gaps for Python dependencies
 - [Check runs](checks.md#check-runs), for the `detector-disabled` skips
 - [Custom rules](custom-rules.md), to turn off more detectors with `--disable-rule`
 

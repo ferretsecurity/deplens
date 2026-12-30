@@ -1,4 +1,4 @@
-# Generate dependency sources
+# Dependency source generation
 
 deplens finds dependencies, but it does not check them for known vulnerabilities.
 For that, teams run a software composition analysis (SCA) scanner, such as Snyk or Socket.

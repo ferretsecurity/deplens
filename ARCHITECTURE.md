@@ -86,7 +86,7 @@ Generation is an optional phase after scanning and checks. A source is eligible 
 The Databricks bundle rule lists both `python-requirements` and `maven-pom`.
 The analyzer marks each group with its format so the generator validates only the selected groups.
 If parsing fails before the analyzer returns groups, generation fails for either format.
-For which sources can generate and what each file holds, see [Generate dependency sources](docs/generation.md).
+For which sources can generate and what each file holds, see [Dependency source generation](docs/generation.md).
 
 The generator checks each source independently before writing any of its files.
 If validation fails, it reports the errors in `generation.outcomes` and continues with other sources.

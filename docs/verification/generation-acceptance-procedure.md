@@ -1,6 +1,6 @@
 # Generated requirements acceptance procedure
 
-This procedure checks that Socket and Snyk read the requirements files that `deplens --generate python-requirements` writes. deplens only writes the files and the JSON metadata. The CI jobs call the scanners, install the packages, and resolve versions. For how generation works, see [Generate dependency sources](../generation.md). The results of the last run are in [Generated requirements acceptance](generation-acceptance.md).
+This procedure checks that Socket and Snyk read the requirements files that `deplens --generate python-requirements` writes. deplens only writes the files and the JSON metadata. The CI jobs call the scanners, install the packages, and resolve versions. For how generation works, see [Dependency source generation](../generation.md). The results of the last run are in [Generated requirements acceptance](generation-acceptance.md).
 
 The inputs in [`examples/vendor-ci`](../../examples/vendor-ci) cover custom YAML, TypeScript CDK Glue, and Python CDK Glue. Each source has independent groups with incompatible `urllib3` constraints. The YAML input also has empty and missing groups, which are valid zero-output cases.
 
@@ -139,4 +139,4 @@ Runtime, build, and each optional extra remain independent declaration sets. For
 ## Related topics
 
 - [Generated requirements acceptance](generation-acceptance.md), for the results of the last run
-- [Generate dependency sources](../generation.md), for how generation works
+- [Dependency source generation](../generation.md), for how generation works
