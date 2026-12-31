@@ -138,3 +138,32 @@ func TestScanSpecialFiles(t *testing.T) {
 		}
 	})
 }
+
+func TestScanRefusesRequirementsIncludeOfNamedPipe(t *testing.T) {
+	root := t.TempDir()
+	if err := syscall.Mkfifo(filepath.Join(root, "pipe"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mustWriteFile(t, filepath.Join(root, "requirements.txt"), "-r pipe\nrequests==2.32.3\n")
+	ruleset := mustLoadDefaultRules(t)
+
+	var result ScanResult
+	var err error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		result, err = Scan(root, nil, ruleset)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("scan did not finish")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := sourceForPath(t, result, "requirements.txt")
+	if source.Analysis.Extraction != ExtractionPartial || len(source.Diagnostics) != 1 || source.Diagnostics[0].Code != "included-requirement-unreadable" {
+		t.Fatalf("source = %+v", source)
+	}
+}

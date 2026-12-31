@@ -122,7 +122,7 @@ func collectCodeownersPolicyInputs(root string) map[string]policyInput {
 			}
 			continue
 		}
-		content, readErr := os.ReadFile(fullPath)
+		content, readErr := readInsideRoot(root, fullPath)
 		result[relative] = policyInput{path: relative, content: content, readError: readErr}
 	}
 	return result

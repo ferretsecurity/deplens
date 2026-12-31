@@ -458,20 +458,29 @@ func (r Ruleset) MatchSelectorOnlySource(name string) (DetectorID, bool) {
 }
 
 func (r Ruleset) AnalyzeDependencySource(path, name string) (DependencySourceResult, bool, error) {
-	result, recognized, _, err := r.analyzeDependencySource(path, name, normalizeRelativePath(name))
+	result, recognized, _, err := r.analyzeDependencySource(filepath.Dir(path), path, name, normalizeRelativePath(name))
 	return result, recognized, err
 }
 
 func (r Ruleset) AnalyzeDependencySourceAtRelativePath(path, name, relPath string) (DependencySourceResult, bool, error) {
-	result, recognized, _, err := r.analyzeDependencySource(path, name, normalizeRelativePath(relPath))
+	relPath = normalizeRelativePath(relPath)
+	root := filepath.Dir(path)
+	if relative := filepath.FromSlash(relPath); filepath.IsLocal(relative) {
+		for _, segment := range strings.Split(filepath.Dir(relative), string(filepath.Separator)) {
+			if segment != "." {
+				root = filepath.Dir(root)
+			}
+		}
+	}
+	result, recognized, _, err := r.analyzeDependencySource(root, path, name, relPath)
 	return result, recognized, err
 }
 
-func (r Ruleset) analyzeDependencySource(filePath, name, relPath string) (DependencySourceResult, bool, []byte, error) {
-	return r.analyzeDependencySourceWithContent(filePath, name, relPath, nil, false)
+func (r Ruleset) analyzeDependencySource(root, filePath, name, relPath string) (DependencySourceResult, bool, []byte, error) {
+	return r.analyzeDependencySourceWithContent(root, filePath, name, relPath, nil, false)
 }
 
-func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath string, content []byte, contentLoaded bool) (DependencySourceResult, bool, []byte, error) {
+func (r Ruleset) analyzeDependencySourceWithContent(root, filePath, name, relPath string, content []byte, contentLoaded bool) (DependencySourceResult, bool, []byte, error) {
 
 	for _, d := range r.detectors {
 		if !d.matches(name, relPath) {
@@ -481,7 +490,7 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 		if d.Analyzer == nil {
 			base.Analysis = identifiedAnalysis()
 			if needsPolicyContent(d.ID) && filePath != "" {
-				data, err := os.ReadFile(filePath)
+				data, err := readInsideRoot(root, filePath)
 				if err != nil {
 					base.Analysis = failedAnalysis()
 					base.Diagnostics = []Diagnostic{{Severity: DiagnosticError, Code: "source-read-failed", Message: fmt.Sprintf("read candidate file %q: %v", filePath, err)}}
@@ -495,7 +504,7 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 			continue
 		}
 		if !contentLoaded {
-			data, err := os.ReadFile(filePath)
+			data, err := readInsideRoot(root, filePath)
 			if err != nil {
 				if matcher, ok := d.Analyzer.(pyRequirementsMatcher); ok && matcher.requireCompiledLock {
 					continue
@@ -510,14 +519,6 @@ func (r Ruleset) analyzeDependencySourceWithContent(filePath, name, relPath stri
 		var result sourceAnalyzerResult
 		var err error
 		if analyzer, ok := d.Analyzer.(rootSourceAnalyzer); ok {
-			root := filepath.Dir(filePath)
-			if relative := filepath.FromSlash(relPath); filepath.IsLocal(relative) {
-				for _, segment := range strings.Split(filepath.Dir(relative), string(filepath.Separator)) {
-					if segment != "." {
-						root = filepath.Dir(root)
-					}
-				}
-			}
 			result, err = analyzer.AnalyzeInRoot(root, filePath, content)
 		} else {
 			result, err = d.Analyzer.Analyze(filePath, content)
