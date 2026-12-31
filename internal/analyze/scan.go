@@ -250,12 +250,14 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	result := ScanResult{SchemaVersion: 1, Root: absRoot, Sources: make([]DependencySourceResult, 0), CheckRuns: make([]CheckRun, 0), Findings: make([]Finding, 0)}
 	discoveredPaths := make(map[string]struct{})
 	policyInputs := make([]policyInput, 0)
-	err = filepath.WalkDir(absRoot, func(path string, d fs.DirEntry, walkErr error) error {
+	// The trailing separator makes WalkDir enter a root that is a symlink.
+	walkRoot := absRoot + string(filepath.Separator)
+	err = filepath.WalkDir(walkRoot, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
 		if d.IsDir() {
-			if path != absRoot {
+			if path != walkRoot {
 				if _, ignored := ignoreSet[d.Name()]; ignored {
 					return filepath.SkipDir
 				}

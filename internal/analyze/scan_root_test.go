@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -183,6 +184,48 @@ func TestScanFollowsCodeownersDirectoryLinkInsideRoot(t *testing.T) {
 
 	if run.Status != CheckCompleted {
 		t.Errorf("expected a completed check run, got %#v", run)
+	}
+}
+
+func TestScanThroughLinkedRootFindsSameSources(t *testing.T) {
+	root, _ := scanRootFixture(t)
+	mustWriteFile(t, filepath.Join(root, "shared", "deps"), "requests==2.32.3\n")
+	mustWriteFile(t, filepath.Join(root, "app", "requirements.txt"), "requests==2.32.3\n")
+	link := filepath.Join(filepath.Dir(root), "link")
+	mustSymlink(t, root, link)
+
+	direct, linked := scanSources(t, root), scanSources(t, link)
+
+	if len(linked) != 1 || !reflect.DeepEqual(linked, direct) {
+		t.Errorf("scan through a link: got %#v, want %#v", linked, direct)
+	}
+}
+
+func TestScanThroughLinkedRootFollowsAbsoluteLinkInside(t *testing.T) {
+	root, _ := scanRootFixture(t)
+	target := filepath.Join(root, "shared", "deps")
+	mustWriteFile(t, target, "requests==2.32.3\n")
+	mustSymlink(t, target, filepath.Join(root, "app", "requirements.txt"))
+	link := filepath.Join(filepath.Dir(root), "link")
+	mustSymlink(t, root, link)
+
+	assertOnlyDependency(t, scanSources(t, link)["app/requirements.txt"], "requests")
+}
+
+func TestScanKeepsRootWithIgnoredName(t *testing.T) {
+	root, _ := scanRootFixture(t)
+	mustWriteFile(t, filepath.Join(root, "requirements.txt"), "requests==2.32.3\n")
+	link := filepath.Join(filepath.Dir(root), "link")
+	mustSymlink(t, root, link)
+
+	for _, scanned := range []string{root, link} {
+		result, err := Scan(scanned, []string{filepath.Base(scanned)}, mustLoadDefaultRules(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(result.Sources) != 1 || result.Root != scanned {
+			t.Errorf("scan of %q: got root %q and sources %#v", scanned, result.Root, result.Sources)
+		}
 	}
 }
 
