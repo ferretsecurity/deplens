@@ -186,9 +186,15 @@ Some conversions:
 | `maven` | `1.2.3` | `vers:maven/1.2.3` |
 | `maven` | `[1.2.3]` | `vers:maven/1.2.3` |
 | `maven` | `[1.2.3,)` | `vers:maven/>=1.2.3` |
+| `npm` | `10` | `vers:npm/>=10.0.0\|<11.0.0` |
+| `npm` | `6.19` | `vers:npm/>=6.19.0\|<6.20.0` |
+| `npm` | `6.19.0` | `vers:npm/6.19.0` |
 | `pypi` | `==1.2.3` | `vers:pypi/1.2.3` |
 | `pypi` | `==1.2.*` | `vers:pypi/>=1.2.dev0\|<1.3.dev0` |
 | `cargo` | `>=1.0,<2.0` | `vers:cargo/>=1.0.0\|<2.0.0-0` |
+
+For npm, a partial version such as `6.19` allows stable releases such as `6.19.1`.
+If a union combines a partial version with an explicit prerelease, deplens omits `vers`.
 
 For Maven dependencies, deplens treats a bare version as exact in `vers`.
 Maven treats a bare version in `pom.xml` as a preference, so it can select a different version.

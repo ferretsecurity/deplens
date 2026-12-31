@@ -80,6 +80,16 @@ func TestDependencyVERSRoundTripsRepresentativeRanges(t *testing.T) {
 		{"pypi", "==1.2.*", "1.2.9", "1.3.0.dev1"},
 		{"golang", "v1.2.3", "v1.2.3", "v2.0.0"},
 		{"npm", "^1.2.3", "1.5.0", "2.0.0"},
+		{"npm", "6.19", "6.19.1", "6.20.0"},
+		{"npm", "6.19", "6.19.0", "6.20.0-alpha"},
+		{"npm", "6.19.x", "6.19.1", "6.19.2-beta"},
+		{"npm", "6.19.*", "6.19.1", "6.20.0-alpha"},
+		{"npm", "6.19.0", "6.19.0", "6.19.1"},
+		{"npm", "10", "10.1.0", "11.0.0"},
+		{"npm", "6.19 || 8", "6.19.1", "7.0.0"},
+		{"npm", ">6.x", "7.0.0", "6.1.0"},
+		{"npm", "6.x >=6.19.0", "6.19.1", "6.18.0"},
+		{"npm", "<=6.19", "6.19.1", "6.20.0"},
 		{"maven", "[1.0,2.0)", "1.5", "2.0"},
 		{"gem", "~> 1.2.3", "1.2.9", "1.3.0"},
 		{"cargo", "1.2.3", "1.5.0", "2.0.0"},
@@ -108,6 +118,8 @@ func TestDependencyVERSOmitsUnsupportedAndInvalidConstraints(t *testing.T) {
 		packageType       PackageType
 		versionConstraint string
 	}{
+		{packageType: "npm", versionConstraint: "6.19 <6.0.0"},
+		{packageType: "npm", versionConstraint: "6.19 || 6.19.1-beta.1"},
 		{packageType: "npm", versionConstraint: "^"},
 		{packageType: "npm", versionConstraint: " ~> "},
 		{packageType: "npm", versionConstraint: "^ || ~"},
