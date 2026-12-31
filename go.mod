@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/BurntSushi/toml v1.6.0
-	github.com/bmatcuk/doublestar/v4 v4.10.7
+	github.com/bmatcuk/doublestar/v4 v4.10.9
 	github.com/distribution/reference v0.6.0
 	github.com/git-pkgs/vers v0.7.2
 	github.com/github/actions-lockfile/go v0.0.6
