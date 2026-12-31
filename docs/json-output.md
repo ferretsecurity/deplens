@@ -172,7 +172,7 @@ For example, a `requirements.txt` that includes a missing file gives `present`/`
     {
       "severity": "warning",
       "code": "included-requirement-unreadable",
-      "message": "could not read included requirements file \"missing.txt\": open /home/user/project/missing.txt: no such file or directory"
+      "message": "could not read included requirements file \"missing.txt\": no such file or directory"
     }
   ]
 }
@@ -194,10 +194,10 @@ Codes marked "warning or error" are `warning` when the analyzer extracted some r
 
 | Code | Severity | Cause | What to do |
 |------|----------|-------|------------|
-| `source-read-failed` | error | deplens cannot open the file, for example because of a missing permission or a link to a missing file. | Fix the permission or the link, then scan again. |
+| `source-read-failed` | error | deplens cannot open the file, for example because of a missing permission, or a link to a missing file or to outside the scanned folder. | Fix the permission or the link, then scan again. |
 | `source-analysis-failed` | error | The analyzer cannot parse the file, for example malformed JSON. | Fix the syntax error that the message names. |
 | `dependency-extraction-incomplete` | warning | The analyzer skipped part of the file. Examples: a variable or unknown option in an install command, an unresolved Gradle catalog alias, a missing local parent POM. See the format page of the file in the [docs index](README.md#check-what-deplens-reads-from-your-files). | Read the part of the file that the message names. Add the missing file, if any. |
-| `included-requirement-unreadable` | warning or error | A file that a requirements file includes with `-r` cannot be read, or the includes form a loop. | Add the included file, fix its path, or remove the loop. |
+| `included-requirement-unreadable` | warning or error | A file that a requirements file includes with `-r` cannot be read or is outside the scanned folder, or the includes form a loop. | Add the included file, fix its path, scan a folder that holds it, or remove the loop. |
 | `unsupported-python-requirement` | warning | A requirements line has a syntax that deplens cannot classify. The reference keeps only `raw`. | Read the `raw` text of the reference. |
 | `unsupported-lockfile-version` | warning | A lockfile declares a format version that deplens does not support. See [Lockfile version compatibility](lockfile-version-compatibility.md). | Use a lockfile version from that page, or read the lockfile with another tool. |
 | `unsupported-manifest-version` | warning | A `buf.yaml` declares a version other than `v1beta1`, `v1`, or `v2`. | Use one of those versions. |
