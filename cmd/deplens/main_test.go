@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -243,6 +244,23 @@ func TestRunHelpPrintsUsageToStdout(t *testing.T) {
 	}
 	if !strings.Contains(output, "-show-without-dependencies") {
 		t.Fatalf("expected help output to list flags, got %q", output)
+	}
+}
+
+func TestRunVersionPrintsVersionInsteadOfScanning(t *testing.T) {
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+
+	exitCode := run([]string{"--version"}, &stdout, &stderr)
+	if exitCode != 0 {
+		t.Fatalf("expected exit code 0, got %d, stderr=%q", exitCode, stderr.String())
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("expected no stderr output, got %q", stderr.String())
+	}
+	// Test binaries carry no release version, so "(devel)" is valid here.
+	if !regexp.MustCompile(`^deplens (v\d+\.\d+\.\d+\S*|\(devel\))\n$`).MatchString(stdout.String()) {
+		t.Fatalf("expected only the version line in stdout, got %q", stdout.String())
 	}
 }
 
