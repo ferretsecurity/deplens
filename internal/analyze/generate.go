@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"crypto/rand"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -26,10 +27,15 @@ func Generate(result *ScanResult, format GenerationFormat, overwrite bool) error
 	if format != GenerationPythonRequirements && format != GenerationMavenPOM {
 		return fmt.Errorf("unsupported generation format %q", format)
 	}
+	root, err := os.OpenRoot(result.Root)
+	if err != nil {
+		return fmt.Errorf("open scan root: %w", err)
+	}
+	defer root.Close()
 	generation := &GenerationResult{Format: format, Paths: []string{}, Outcomes: []GenerationOutcome{}}
 	var failures []error
 	for _, source := range result.Sources {
-		if err := generation.generateSource(result.Root, source, overwrite); err != nil {
+		if err := generation.generateSource(root, source, overwrite); err != nil {
 			failures = append(failures, err)
 		}
 	}
@@ -44,7 +50,7 @@ func Generate(result *ScanResult, format GenerationFormat, overwrite bool) error
 	return errors.Join(failures...)
 }
 
-func (generation *GenerationResult) generateSource(root string, source DependencySourceResult, overwrite bool) error {
+func (generation *GenerationResult) generateSource(root *os.Root, source DependencySourceResult, overwrite bool) error {
 	format := generation.Format
 	if !slices.Contains(source.Generate, format) {
 		return nil
@@ -112,7 +118,7 @@ func (generation *GenerationResult) generateSource(root string, source Dependenc
 			errs = append(errs, fmt.Errorf("generated destination collision for %s groups at %s and %s", source.Path, previous, group.Location))
 		}
 		usedRelative[rel] = group.Location
-		destination := filepath.Join(root, filepath.FromSlash(rel))
+		destination := filepath.FromSlash(rel)
 		plan := generationPlan{destination: destination, directory: directory, relative: rel, outcome: outcome}
 		if err := plan.validateDestination(root, overwrite); err != nil {
 			errs = append(errs, err)
@@ -136,7 +142,7 @@ func (generation *GenerationResult) generateSource(root string, source Dependenc
 		return errors.Join(failures...)
 	}
 	for _, plan := range plans {
-		if err := writeGeneratedFile(plan, overwrite); err != nil {
+		if err := writeGeneratedFile(root, plan, overwrite); err != nil {
 			recordFailure(plan.outcome, err)
 			continue
 		}
@@ -147,17 +153,13 @@ func (generation *GenerationResult) generateSource(root string, source Dependenc
 	return errors.Join(failures...)
 }
 
-func (plan generationPlan) validateDestination(root string, overwrite bool) error {
-	cleanRoot := filepath.Clean(root) + string(filepath.Separator)
-	if !strings.HasPrefix(filepath.Clean(plan.destination)+string(filepath.Separator), cleanRoot) {
-		return fmt.Errorf("generated destination for %s group %q escapes scan root", plan.outcome.Source, plan.outcome.Group)
-	}
+func (plan generationPlan) validateDestination(root *os.Root, overwrite bool) error {
 	if plan.directory != "" {
 		if err := validateGeneratedMavenDirectory(root, plan.directory, overwrite); err != nil {
 			return err
 		}
 	}
-	info, err := os.Lstat(plan.destination)
+	info, err := root.Lstat(plan.destination)
 	switch {
 	case os.IsNotExist(err):
 		return nil
@@ -216,9 +218,9 @@ func mavenPOMContent(dependencies []DependencyReference) ([]byte, error) {
 	return append([]byte(xml.Header), append(body, '\n')...), nil
 }
 
-func validateGeneratedMavenDirectory(root, relative string, overwrite bool) error {
-	path := filepath.Join(root, filepath.FromSlash(relative))
-	info, err := os.Lstat(path)
+func validateGeneratedMavenDirectory(root *os.Root, relative string, overwrite bool) error {
+	path := filepath.FromSlash(relative)
+	info, err := root.Lstat(path)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -231,10 +233,17 @@ func validateGeneratedMavenDirectory(root, relative string, overwrite bool) erro
 	if !info.IsDir() {
 		return fmt.Errorf("generated destination is not a directory: %s", relative)
 	}
-	entries, err := os.ReadDir(path)
+	directory, err := root.Open(path)
 	if err != nil {
 		return fmt.Errorf("inspect generated directory %s: %w", relative, err)
 	}
+	defer directory.Close()
+	entries, err := directory.ReadDir(-1)
+	if err != nil {
+		return fmt.Errorf("inspect generated directory %s: %w", relative, err)
+	}
+	// File.ReadDir does not sort, and the error must name the same entry on each run.
+	slices.SortFunc(entries, func(a, b os.DirEntry) int { return strings.Compare(a.Name(), b.Name()) })
 	for _, entry := range entries {
 		if entry.Name() != "pom.xml" {
 			return fmt.Errorf("generated directory contains unmanaged entry: %s/%s", relative, entry.Name())
@@ -305,14 +314,14 @@ func locationFilenameComponent(location string) string {
 	return component
 }
 
-func writeGeneratedFile(plan generationPlan, overwrite bool) error {
+func writeGeneratedFile(root *os.Root, plan generationPlan, overwrite bool) error {
 	if plan.directory != "" {
-		if err := os.MkdirAll(filepath.Dir(plan.destination), 0o755); err != nil {
+		if err := root.MkdirAll(filepath.Dir(plan.destination), 0o755); err != nil {
 			return fmt.Errorf("create generated directory %s: %w", plan.directory, err)
 		}
 	}
 	if !overwrite {
-		file, err := os.OpenFile(plan.destination, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		file, err := root.OpenFile(plan.destination, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if err != nil {
 			return fmt.Errorf("create generated file %s: %w", plan.relative, err)
 		}
@@ -326,12 +335,12 @@ func writeGeneratedFile(plan generationPlan, overwrite bool) error {
 		return nil
 	}
 
-	temporary, err := os.CreateTemp(filepath.Dir(plan.destination), ".deplens-generated-*")
+	temporaryName := filepath.Join(filepath.Dir(plan.destination), ".deplens-generated-"+rand.Text())
+	temporary, err := root.OpenFile(temporaryName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return fmt.Errorf("create temporary generated file for %s: %w", plan.relative, err)
 	}
-	temporaryName := temporary.Name()
-	defer os.Remove(temporaryName)
+	defer root.Remove(temporaryName)
 	if err := temporary.Chmod(0o644); err != nil {
 		temporary.Close()
 		return fmt.Errorf("set permissions on temporary generated file for %s: %w", plan.relative, err)
@@ -343,7 +352,7 @@ func writeGeneratedFile(plan generationPlan, overwrite bool) error {
 	if err := temporary.Close(); err != nil {
 		return fmt.Errorf("close temporary generated file for %s: %w", plan.relative, err)
 	}
-	if err := os.Rename(temporaryName, plan.destination); err != nil {
+	if err := root.Rename(temporaryName, plan.destination); err != nil {
 		return fmt.Errorf("replace generated file %s: %w", plan.relative, err)
 	}
 	return nil
