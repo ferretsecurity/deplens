@@ -91,6 +91,9 @@ deplens changes characters that are not safe in file names to `-`.
 When a group has no name, or two names are the same after that change, deplens adds the group's location, for example `job.py-duplicate-at-line-32-column-8.generated-requirements.txt`.
 The reports keep the original group name.
 
+deplens writes only inside the scanned folder.
+If a symbolic link leads a generated file outside that folder, deplens reports an error and writes no files for that source.
+
 ## Generate files again
 
 If a destination already exists, deplens reports an error and writes no files for that source.
