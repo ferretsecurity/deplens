@@ -8,6 +8,7 @@ deplens [flags] [path]
 
 deplens scans `path`, or the current folder when you give no path.
 It takes at most one path, and all flags must come before it.
+Give the repository root as `path`, because deplens [does not read files outside](dependency-coverage.md#files-that-deplens-does-not-read) `path`.
 
 deplens accepts each flag with one or two dashes.
 `deplens --help` prints one dash, and these docs use two.

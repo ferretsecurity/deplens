@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"iter"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -34,6 +33,10 @@ func newPyRequirementsMatcher(raw pyRequirementsMatcherConfig) (sourceAnalyzer, 
 }
 
 func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
+	return m.AnalyzeInRoot(filepath.Dir(path), path, content)
+}
+
+func (m pyRequirementsMatcher) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
 	if m.requireCompiledLock {
 		decoded, err := decodePyRequirementsContent(content)
 		if err != nil || !isCompiledPyRequirementsLock(decoded) {
@@ -41,7 +44,7 @@ func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnaly
 		}
 		content = decoded
 	}
-	deps, diagnosticMessages := m.collectDependencies(path, content, map[string]bool{})
+	deps, diagnosticMessages := m.collectDependencies(root, path, content, map[string]bool{})
 	if len(deps) > 0 {
 		diagnostics := diagnosticsFromMessages(DiagnosticWarning, "included-requirement-unreadable", diagnosticMessages)
 		for _, dep := range deps {
@@ -88,7 +91,7 @@ func decodePyRequirementsContent(content []byte) ([]byte, error) {
 	return content, nil
 }
 
-func (m pyRequirementsMatcher) collectDependencies(path string, content []byte, active map[string]bool) ([]DependencyReference, []string) {
+func (m pyRequirementsMatcher) collectDependencies(root, path string, content []byte, active map[string]bool) ([]DependencyReference, []string) {
 	content, err := decodePyRequirementsContent(content)
 	if err != nil {
 		return nil, []string{fmt.Sprintf("could not decode requirements file %q: %v", path, err)}
@@ -113,13 +116,13 @@ func (m pyRequirementsMatcher) collectDependencies(path string, content []byte, 
 				continue
 			}
 
-			includedContent, err := os.ReadFile(includedPath)
+			includedContent, err := readInsideRoot(root, includedPath)
 			if err != nil {
 				diagnosticMessages = append(diagnosticMessages, fmt.Sprintf("could not read included requirements file %q: %v", includeTarget, err))
 				continue
 			}
 
-			includedDependencies, includedDiagnostics := m.collectDependencies(includedPath, includedContent, active)
+			includedDependencies, includedDiagnostics := m.collectDependencies(root, includedPath, includedContent, active)
 			dependencies = append(dependencies, includedDependencies...)
 			diagnosticMessages = append(diagnosticMessages, includedDiagnostics...)
 			continue

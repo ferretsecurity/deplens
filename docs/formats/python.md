@@ -56,6 +56,7 @@ The `raw` field keeps the joined text, including any spaces around the line brea
 deplens does not guess a name or a version for a local path or a URL without a name.
 Repeated `--hash` values join in `hashes`, separated by commas.
 deplens reads local files that a `-r` or `--requirement` line includes, with paths relative to the file that includes them.
+It reads an included file only when it is [inside the scanned folder](../dependency-coverage.md#files-that-deplens-does-not-read).
 Both `-r base.in` and `-rbase.in` include `base.in`.
 If files include each other in a loop, deplens reads each file once and adds an `included-requirement-unreadable` warning, so the source shows `partial`.
 Pip options, such as `--index-url`, are not dependencies.

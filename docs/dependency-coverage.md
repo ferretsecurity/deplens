@@ -57,14 +57,20 @@ To keep a default, repeat it in the list.
 `--ignore` matches folder names, not paths. For example, `--ignore sub/foo` skips nothing.
 
 deplens reads regular files, and symbolic links to regular files.
+It reads a file only when the real location of the file is inside the scanned folder.
+This rule applies to symbolic links and to `-r` includes in requirements files.
+A link that a detector matches, or a file that a `-r` line includes, can be a full-path link that ends inside the scanned folder.
+A refused file gives `source-read-failed`, and a refused include gives `included-requirement-unreadable`.
+For what to do, see [Diagnostic codes](json-output.md#diagnostic-codes).
 
 - It skips named pipes, sockets, and devices, and symbolic links to them.
-- It does not follow a symbolic link to a directory.
+- It does not look for files in a symbolic link to a directory. The scanned folder itself can be a link.
 - It reports a symbolic link to a regular file at the path of the link.
 - A broken symbolic link that a detector matches gives a `source-read-failed` error when deplens reads the file.
-  A detector without an analyzer does not read the file, so the broken link shows as `identified only`.
+  A detector without an analyzer does not read the file, so a broken or refused link shows as `identified only`.
   The exceptions are `.yarnrc.yml` and `pnpm-workspace.yaml`, which deplens reads for checks.
 - A `CODEOWNERS` file must be a regular file. A symbolic link gives `codeowners-read-failed` in the `dependency-source-codeowners-missing` check.
+  A folder that holds it, such as `.github`, can be a link to a folder inside the scanned folder.
 
 ## Capabilities
 

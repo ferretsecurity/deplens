@@ -22,7 +22,7 @@ Dockerfile [deployment-definition · 1 dependency]
 requirements.txt [requirements · 2 dependencies · partial]
   - requests ==2.31.0
   - flask >=3.0
-  warning [included-requirement-unreadable]: could not read included requirements file "missing.txt": open /work/example/missing.txt: no such file or directory
+  warning [included-requirement-unreadable]: could not read included requirements file "missing.txt": no such file or directory
 
 web/package.json [manifest · 2 dependencies]
   dependencies:

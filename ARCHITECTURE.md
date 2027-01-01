@@ -116,6 +116,7 @@ Integration fixtures, one folder per ecosystem. `testdata/findings/` holds the f
 ## Invariants
 
 - `internal/analyze` imports neither `internal/render` nor `cmd/deplens`. `internal/render` imports only `internal/analyze` from this module.
+- Every read of a scanned file goes through the scan root and requires a regular file.
 - Scanning does not access the network. Code outside tests imports no network package and no `os/exec`; `net/url` only parses URLs. The evaluator layer remains offline and does not invoke package managers.
 - All result collections are initialized as empty slices so JSON emits `[]`, not `null`, for an empty scan.
 - All selected groups in a source must pass validation before the generator writes any of its files. See [Generation](#generation).

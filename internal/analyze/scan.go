@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -249,12 +250,14 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	result := ScanResult{SchemaVersion: 1, Root: absRoot, Sources: make([]DependencySourceResult, 0), CheckRuns: make([]CheckRun, 0), Findings: make([]Finding, 0)}
 	discoveredPaths := make(map[string]struct{})
 	policyInputs := make([]policyInput, 0)
-	err = filepath.WalkDir(absRoot, func(path string, d fs.DirEntry, walkErr error) error {
+	// The trailing separator makes WalkDir enter a root that is a symlink.
+	walkRoot := absRoot + string(filepath.Separator)
+	err = filepath.WalkDir(walkRoot, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
 		if d.IsDir() {
-			if path != absRoot {
+			if path != walkRoot {
 				if _, ignored := ignoreSet[d.Name()]; ignored {
 					return filepath.SkipDir
 				}
@@ -287,15 +290,15 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		var content []byte
 		var ok bool
 		if d.Name() == "pyproject.toml" {
-			content, readErr := os.ReadFile(path)
+			content, readErr := readInsideRoot(absRoot, path)
 			policyInputs = append(policyInputs, policyInput{path: relPath, content: content, readError: readErr})
 			if readErr == nil {
-				source, ok, _, err = ruleset.analyzeDependencySourceWithContent(path, d.Name(), relPath, content, true)
+				source, ok, _, err = ruleset.analyzeDependencySourceWithContent(absRoot, path, d.Name(), relPath, content, true)
 			} else {
-				source, ok, _, err = ruleset.analyzeDependencySource(path, d.Name(), relPath)
+				source, ok, _, err = ruleset.analyzeDependencySource(absRoot, path, d.Name(), relPath)
 			}
 		} else {
-			source, ok, content, err = ruleset.analyzeDependencySource(path, d.Name(), relPath)
+			source, ok, content, err = ruleset.analyzeDependencySource(absRoot, path, d.Name(), relPath)
 		}
 		if err != nil {
 			return err
@@ -309,7 +312,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 			result.Sources = append(result.Sources, source)
 		}
 		if extraRules, selected := supplementalRules[source.Detector]; ok && selected && source.Analysis.Extraction != ExtractionFailed {
-			extra, found, _, err := extraRules.analyzeDependencySourceWithContent(path, d.Name(), relPath, content, true)
+			extra, found, _, err := extraRules.analyzeDependencySourceWithContent(absRoot, path, d.Name(), relPath, content, true)
 			if err != nil {
 				return err
 			}
@@ -445,4 +448,44 @@ func readRegularFile(root *os.Root, path string) ([]byte, error) {
 		return nil, fmt.Errorf("not a regular file")
 	}
 	return root.ReadFile(path)
+}
+
+// readInsideRoot reads a regular file only when its real location is inside
+// scanRoot. os.Root refuses every absolute symlink, so a refused path is
+// resolved first and then read through the root again.
+func readInsideRoot(scanRoot, path string) (content []byte, err error) {
+	// Callers name the file in their messages, so return only the reason.
+	defer func() {
+		var pathErr *fs.PathError
+		if errors.As(err, &pathErr) {
+			err = pathErr.Err
+		}
+	}()
+	root, err := os.OpenRoot(scanRoot)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	relative, err := filepath.Rel(scanRoot, path)
+	if err != nil {
+		return nil, err
+	}
+	content, err = readRegularFile(root, relative)
+	if err == nil || os.IsNotExist(err) {
+		return content, err
+	}
+	realRoot, rootErr := filepath.EvalSymlinks(scanRoot)
+	realPath, pathErr := filepath.EvalSymlinks(path)
+	if rootErr != nil || pathErr != nil && !os.IsNotExist(pathErr) {
+		return nil, err
+	}
+	if pathErr == nil {
+		relative, err = filepath.Rel(realRoot, realPath)
+		if err == nil && filepath.IsLocal(relative) {
+			return readRegularFile(root, relative)
+		}
+	}
+	// One message for both cases, so it does not tell whether a file outside
+	// the root exists.
+	return nil, fmt.Errorf("file is outside the scan root or does not exist")
 }

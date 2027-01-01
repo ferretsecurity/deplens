@@ -8,7 +8,7 @@ import (
 
 func TestScanRegularAndBrokenSymlinks(t *testing.T) {
 	root := t.TempDir()
-	target := filepath.Join(t.TempDir(), "dependencies")
+	target := filepath.Join(root, "dependencies")
 	mustWriteFile(t, target, "requests==2.32.3\n")
 	for _, fixture := range []struct{ name, target string }{
 		{"requirements.txt", target},
@@ -57,7 +57,7 @@ func TestScanDoesNotTraverseSymlinkDirectories(t *testing.T) {
 func TestScanRegularSymlinkProvidesProjectEvidence(t *testing.T) {
 	root := t.TempDir()
 	mustWriteFile(t, filepath.Join(root, "Cargo.toml"), "[package]\nname = 'example'\nversion = '0.1.0'\n[dependencies]\nserde = '1'\n")
-	target := filepath.Join(t.TempDir(), "main")
+	target := filepath.Join(root, "main")
 	mustWriteFile(t, target, "fn main() {}\n")
 	if err := os.Mkdir(filepath.Join(root, "src"), 0o755); err != nil {
 		t.Fatal(err)
