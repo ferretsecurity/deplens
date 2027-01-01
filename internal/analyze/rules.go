@@ -264,7 +264,7 @@ type sourceAnalyzer interface {
 }
 
 type rootSourceAnalyzer interface {
-	AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error)
+	AnalyzeInRoot(root scanRoot, path string, content []byte) (sourceAnalyzerResult, error)
 }
 
 type sourceAnalyzerResult struct {
@@ -458,7 +458,7 @@ func (r Ruleset) MatchSelectorOnlySource(name string) (DetectorID, bool) {
 }
 
 func (r Ruleset) AnalyzeDependencySource(path, name string) (DependencySourceResult, bool, error) {
-	result, recognized, _, err := r.analyzeDependencySource(filepath.Dir(path), path, name, normalizeRelativePath(name))
+	result, recognized, _, err := r.analyzeDependencySource(scanRoot{path: filepath.Dir(path)}, path, name, normalizeRelativePath(name))
 	return result, recognized, err
 }
 
@@ -472,15 +472,15 @@ func (r Ruleset) AnalyzeDependencySourceAtRelativePath(path, name, relPath strin
 			}
 		}
 	}
-	result, recognized, _, err := r.analyzeDependencySource(root, path, name, relPath)
+	result, recognized, _, err := r.analyzeDependencySource(scanRoot{path: root}, path, name, relPath)
 	return result, recognized, err
 }
 
-func (r Ruleset) analyzeDependencySource(root, filePath, name, relPath string) (DependencySourceResult, bool, []byte, error) {
+func (r Ruleset) analyzeDependencySource(root scanRoot, filePath, name, relPath string) (DependencySourceResult, bool, []byte, error) {
 	return r.analyzeDependencySourceWithContent(root, filePath, name, relPath, nil, false)
 }
 
-func (r Ruleset) analyzeDependencySourceWithContent(root, filePath, name, relPath string, content []byte, contentLoaded bool) (DependencySourceResult, bool, []byte, error) {
+func (r Ruleset) analyzeDependencySourceWithContent(root scanRoot, filePath, name, relPath string, content []byte, contentLoaded bool) (DependencySourceResult, bool, []byte, error) {
 
 	for _, d := range r.detectors {
 		if !d.matches(name, relPath) {
@@ -490,7 +490,7 @@ func (r Ruleset) analyzeDependencySourceWithContent(root, filePath, name, relPat
 		if d.Analyzer == nil {
 			base.Analysis = identifiedAnalysis()
 			if needsPolicyContent(d.ID) && filePath != "" {
-				data, err := readInsideRoot(root, filePath)
+				data, err := root.readFile(filePath)
 				if err != nil {
 					base.Analysis = failedAnalysis()
 					base.Diagnostics = []Diagnostic{{Severity: DiagnosticError, Code: "source-read-failed", Message: fmt.Sprintf("read candidate file %q: %v", filePath, err)}}
@@ -504,7 +504,7 @@ func (r Ruleset) analyzeDependencySourceWithContent(root, filePath, name, relPat
 			continue
 		}
 		if !contentLoaded {
-			data, err := readInsideRoot(root, filePath)
+			data, err := root.readFile(filePath)
 			if err != nil {
 				if matcher, ok := d.Analyzer.(pyRequirementsMatcher); ok && matcher.requireCompiledLock {
 					continue

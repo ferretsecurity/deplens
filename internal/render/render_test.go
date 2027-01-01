@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -625,5 +626,25 @@ func TestDisplayToolConstraints(t *testing.T) {
 		if got := displayDependency(d); got != d.Name+"@"+d.VersionConstraint {
 			t.Errorf("displayed %q for %+v", got, d)
 		}
+	}
+}
+
+func TestHumanAndJSONShowLinkPathOnlyForLinkedSources(t *testing.T) {
+	result := analyze.ScanResult{Root: "/repo", Sources: []analyze.DependencySourceResult{
+		{Path: "ci/reqs/dev.txt", LinkPath: "requirements/dev.txt", Projects: []analyze.ProjectIdentity{{Name: "app", Version: "1"}}},
+		{Path: "requirements.txt"},
+	}}
+
+	human := Human(result, HumanOptions{ShowWithoutDependencies: true})
+	if !regexp.MustCompile(`\nci/reqs/dev\.txt [^\n]*\n  linked as: requirements/dev\.txt\n  project: app@1\n`).MatchString(human) || strings.Count(human, "linked as:") != 1 {
+		t.Errorf("unexpected text output:\n%s", human)
+	}
+
+	output, err := JSON(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(output), `"path": "ci/reqs/dev.txt",`) || !strings.Contains(string(output), `"link_path": "requirements/dev.txt"`) || strings.Count(string(output), "link_path") != 1 {
+		t.Errorf("unexpected JSON output:\n%s", output)
 	}
 }

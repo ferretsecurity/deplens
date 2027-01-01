@@ -39,10 +39,10 @@ func newHelmChartParser(helmChartMatcherConfig) (sourceAnalyzer, error) {
 }
 
 func (p helmChartParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	return p.AnalyzeInRoot(filepath.Dir(path), path, content)
+	return p.AnalyzeInRoot(scanRoot{path: filepath.Dir(path)}, path, content)
 }
 
-func (helmChartParser) AnalyzeInRoot(scanRoot, path string, content []byte) (sourceAnalyzerResult, error) {
+func (helmChartParser) AnalyzeInRoot(scan scanRoot, path string, content []byte) (sourceAnalyzerResult, error) {
 	var chart helmChartFile
 	if err := yaml.Unmarshal(content, &chart); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse Helm chart %q: %w", path, err)
@@ -54,7 +54,7 @@ func (helmChartParser) AnalyzeInRoot(scanRoot, path string, content []byte) (sou
 	var requirements *helmChartRequirements
 	if apiVersion == "v1" || apiVersion == "" {
 		var err error
-		requirements, err = readHelmChartRequirements(scanRoot, path)
+		requirements, err = readHelmChartRequirements(scan, path)
 		if err != nil {
 			if apiVersion == "" {
 				return sourceAnalyzerResult{}, nil
@@ -121,18 +121,18 @@ func helmChartDependencies(entries []helmChartDependency) sourceAnalyzerResult {
 	return semanticAnalyzerResult(dependencies, incomplete)
 }
 
-func readHelmChartRequirements(scanRoot, chartPath string) (*helmChartRequirements, error) {
-	root, err := os.OpenRoot(scanRoot)
+func readHelmChartRequirements(scan scanRoot, chartPath string) (*helmChartRequirements, error) {
+	root, err := os.OpenRoot(scan.path)
 	if err != nil {
 		return nil, fmt.Errorf("open Helm chart scan root: %w", err)
 	}
 	defer root.Close()
-	chartDir, err := filepath.Rel(scanRoot, filepath.Dir(chartPath))
+	chartDir, err := filepath.Rel(scan.path, filepath.Dir(chartPath))
 	if err != nil {
 		return nil, fmt.Errorf("locate Helm chart in scan root: %w", err)
 	}
 	requirementsPath := filepath.Join(chartDir, "requirements.yaml")
-	content, err := readRegularFile(root, requirementsPath)
+	content, err := scan.read(root, requirementsPath)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}

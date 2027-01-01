@@ -56,9 +56,19 @@ When deplens finds no sources and no findings, it prints `No dependency sources 
 Each source entry has these lines:
 
 - `<path> [<form> · <label>]`. The label tells you how much deplens read from the file. For each label, see [Analysis states](json-output.md#analysis-states).
+- `linked as: <path>`, when deplens found the source through a [linked folder](dependency-coverage.md#linked-folders). The first line then shows the real path.
 - `project: <name>@<version>`, once for each [project](dependency-reference.md#project-identities) that the source declares.
 - One `- <dependency>` line per dependency. When the file splits its dependencies into groups, for example `dependencies` and `devDependencies`, each group has a heading. A dependency without a group goes under `[default group]`.
 - One `<severity> [<code>]: <message>` line per diagnostic. For each code, see [Diagnostic codes](json-output.md#diagnostic-codes).
+
+For example, with the link `.github -> ci/github`:
+
+```plaintext
+ci/github/workflows/build.yml [automation-definition · 1 dependency]
+  linked as: .github/workflows/build.yml
+  jobs.a.steps:
+    - actions/checkout@v4
+```
 
 The report hides sources with label `no dependency references`, unless they declare a project. To show them, add `--show-without-dependencies`.
 

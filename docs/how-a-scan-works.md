@@ -53,6 +53,7 @@ package.json [medium] npm project has dependencies but no npm lockfile
 
 deplens visits every file below `example/`.
 It skips `node_modules` and a few other folders by default, so it never reads `node_modules/left-pad/package.json`.
+It lists files in real folders only, and can also match a file by its path [through a linked folder](dependency-coverage.md#linked-folders).
 For details, see [Files that deplens does not read](dependency-coverage.md#files-that-deplens-does-not-read).
 
 ## Detect dependency sources

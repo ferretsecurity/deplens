@@ -71,7 +71,7 @@ func TestSkaffoldModuleBoundaries(t *testing.T) {
 	}
 	for _, path := range []string{"../outside.yaml", "link.yaml", "missing.yaml", "https://example.com/remote.yaml"} {
 		data := []byte("apiVersion: skaffold/v4\nkind: Config\nrequires:\n  - path: " + path + "\nbuild: {artifacts: [{image: app, requires: [{image: base}]}]}")
-		got, err := (skaffoldParser{}).AnalyzeInRoot(root, filepath.Join(root, "skaffold.yaml"), data)
+		got, err := (skaffoldParser{}).AnalyzeInRoot(scanRoot{path: root}, filepath.Join(root, "skaffold.yaml"), data)
 		if err != nil || len(got.Dependencies) != 0 || got.Analysis.Extraction != ExtractionUnsupported {
 			t.Fatalf("%s: %+v %v", path, got, err)
 		}

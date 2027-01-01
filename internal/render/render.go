@@ -106,6 +106,9 @@ func Human(result analyze.ScanResult, opts HumanOptions) string {
 	for _, source := range visibleSources {
 		b.WriteString("\n")
 		b.WriteString(fmt.Sprintf("%s %s\n", source.Path, sourceStatusLabel(source)))
+		if source.LinkPath != "" {
+			fmt.Fprintf(&b, "  linked as: %s\n", source.LinkPath)
+		}
 		for _, project := range source.Projects {
 			fmt.Fprintf(&b, "  project: %s@%s\n", project.Name, project.Version)
 		}

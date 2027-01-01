@@ -56,7 +56,7 @@ The `raw` field keeps the joined text, including any spaces around the line brea
 deplens does not guess a name or a version for a local path or a URL without a name.
 Repeated `--hash` values join in `hashes`, separated by commas.
 deplens reads local files that a `-r` or `--requirement` line includes, with paths relative to the file that includes them.
-It reads an included file only when it is [inside the scanned folder](../dependency-coverage.md#files-that-deplens-does-not-read).
+It reads an included file only when it is [inside the scanned folder and not in a skipped folder](../dependency-coverage.md#files-that-deplens-does-not-read).
 Both `-r base.in` and `-rbase.in` include `base.in`.
 If files include each other in a loop, deplens reads each file once and adds an `included-requirement-unreadable` warning, so the source shows `partial`.
 Pip options, such as `--index-url`, are not dependencies.
@@ -92,7 +92,8 @@ See the [development groups example](../../testdata/python-tool-groups/pyproject
 
 When `project.dynamic` lists `dependencies` or `optional-dependencies`, deplens reads the files that `[tool.setuptools.dynamic]` names.
 A `file` value can be one path or a list of paths, and each optional group can have its own file.
-Paths are relative to `pyproject.toml`. Each file must be a regular file inside the scan root, and a link cannot point outside the root.
+Paths are relative to `pyproject.toml`. Each file must be a regular file inside the scan root and outside skipped folders.
+This also applies to the target of a link.
 See the [dynamic fixture](../../testdata/python/pyproject-dynamic-files/pyproject.toml) for an example.
 
 These files can have package names, extras, version constraints, environment markers, comments, and blank lines.

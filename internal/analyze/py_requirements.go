@@ -33,10 +33,10 @@ func newPyRequirementsMatcher(raw pyRequirementsMatcherConfig) (sourceAnalyzer, 
 }
 
 func (m pyRequirementsMatcher) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	return m.AnalyzeInRoot(filepath.Dir(path), path, content)
+	return m.AnalyzeInRoot(scanRoot{path: filepath.Dir(path)}, path, content)
 }
 
-func (m pyRequirementsMatcher) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
+func (m pyRequirementsMatcher) AnalyzeInRoot(root scanRoot, path string, content []byte) (sourceAnalyzerResult, error) {
 	if m.requireCompiledLock {
 		decoded, err := decodePyRequirementsContent(content)
 		if err != nil || !isCompiledPyRequirementsLock(decoded) {
@@ -91,7 +91,7 @@ func decodePyRequirementsContent(content []byte) ([]byte, error) {
 	return content, nil
 }
 
-func (m pyRequirementsMatcher) collectDependencies(root, path string, content []byte, active map[string]bool) ([]DependencyReference, []string) {
+func (m pyRequirementsMatcher) collectDependencies(root scanRoot, path string, content []byte, active map[string]bool) ([]DependencyReference, []string) {
 	content, err := decodePyRequirementsContent(content)
 	if err != nil {
 		return nil, []string{fmt.Sprintf("could not decode requirements file %q: %v", path, err)}
@@ -116,7 +116,7 @@ func (m pyRequirementsMatcher) collectDependencies(root, path string, content []
 				continue
 			}
 
-			includedContent, err := readInsideRoot(root, includedPath)
+			includedContent, err := root.readFile(includedPath)
 			if err != nil {
 				diagnosticMessages = append(diagnosticMessages, fmt.Sprintf("could not read included requirements file %q: %v", includeTarget, err))
 				continue

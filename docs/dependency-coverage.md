@@ -64,13 +64,50 @@ A refused file gives `source-read-failed`, and a refused include gives `included
 For what to do, see [Diagnostic codes](json-output.md#diagnostic-codes).
 
 - It skips named pipes, sockets, and devices, and symbolic links to them.
-- It does not look for files in a symbolic link to a directory. The scanned folder itself can be a link.
+- It does not enter a symbolic link to a directory, but it can still find the files in that directory. See [Linked folders](#linked-folders). The scanned folder itself can be a link.
 - It reports a symbolic link to a regular file at the path of the link.
 - A broken symbolic link that a detector matches gives a `source-read-failed` error when deplens reads the file.
   A detector without an analyzer does not read the file, so a broken or refused link shows as `identified only`.
   The exceptions are `.yarnrc.yml` and `pnpm-workspace.yaml`, which deplens reads for checks.
 - A `CODEOWNERS` file must be a regular file. A symbolic link gives `codeowners-read-failed` in the `dependency-source-codeowners-missing` check.
   A folder that holds it, such as `.github`, can be a link to a folder inside the scanned folder.
+  deplens reads it even in a skipped folder, for example with `--ignore docs`.
+
+deplens also does not read a file whose real location is in a skipped folder, when another file leads to it.
+The message then says `file is in a skipped folder`.
+This rule applies to:
+
+- symbolic links
+- `-r` includes in requirements files
+- Gradle version catalogs, Helm `requirements.yaml` files, and `pyproject.toml` file lists
+- Skaffold modules, which deplens leaves out without this message
+- Maven parent POMs, which give an `unavailable local parent` warning instead
+
+To read such a file in `vendor`, pass `--ignore` with a list that does not name `vendor`.
+
+### Linked folders
+
+A linked folder is a symbolic link to a directory.
+deplens lists the files in each real folder once, and does not list them again through a link.
+So a loop of links cannot make a scan endless, and a linked folder does not cause duplicates.
+deplens finds the files behind a link at their real paths, when they are in the scanned folder and not in a skipped folder.
+
+Some detectors select a file by its folder names, with a `path-glob`, for example `.github/workflows/`.
+For these detectors, deplens also tries the path through the link. For example, with the link `.github -> ci/github`:
+
+1. deplens finds `ci/github/workflows/build.yml`. No detector reports it, because the path does not contain `.github`.
+1. deplens replaces `ci/github` with `.github`, and tries these detectors with `.github/workflows/build.yml`.
+1. A detector matches. deplens reports `ci/github/workflows/build.yml`, and shows `.github/workflows/build.yml` as the [link path](human-output.md#source-entries).
+
+A link such as `lib -> shared/lib` needs no second try for `requirements.txt`, because its detector uses only the file name.
+When several link paths match, deplens uses the first one in alphabetical order that gives a source.
+
+Linked folders have these limits:
+
+- deplens does not use a link that leads outside the scanned folder or into a skipped folder.
+- deplens does not use a link that has the name of a skipped folder, or a `\` in its path.
+- deplens does not find a file that needs two linked folders in one path.
+- When `.github` is a link, deplens finds the workflows, but not the tool versions that [local actions](formats/containers-and-ci.md#github-actions) forward.
 
 ## Capabilities
 
