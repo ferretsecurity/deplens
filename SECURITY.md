@@ -9,7 +9,8 @@ Public issues are visible to everyone, so use the private channel.
 
 Include:
 
-- The deplens version. To print it, run `go version -m "$(command -v deplens)"` and read the `mod` line.
+- The deplens version. To print it, run `deplens --version`.
+  If your version does not have this flag, run `go version -m "$(command -v deplens)"` and read the `mod` line.
 - Steps to reproduce the issue
 - The impact you observed
 
