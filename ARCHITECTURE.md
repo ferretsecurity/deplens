@@ -37,8 +37,13 @@ After Kubernetes workloads, it checks for GitOps sources, and vice versa.
 The second detector must be enabled and match the path.
 The CODEOWNERS check counts each path once.
 
+The walk does not enter links to directories.
+It records each link that leads to a directory inside the root, and each file that gave no source.
+
 After the walk:
 
+1. For each recorded file, match the `path-glob` detectors against its paths through one recorded link.
+   `linked_folders.go` first drops the links that cannot change a result.
 1. Sort source results by path, then detector ID.
 1. Build ecosystem-specific project and workspace ownership from the sorted sources and their paths.
    Resolve used JavaScript catalog references through their owning workspace or project configuration before policy evaluation, including scans without checks.
@@ -117,6 +122,7 @@ Integration fixtures, one folder per ecosystem. `testdata/findings/` holds the f
 
 - `internal/analyze` imports neither `internal/render` nor `cmd/deplens`. `internal/render` imports only `internal/analyze` from this module.
 - Every read of a scanned file goes through the scan root and requires a regular file.
+- The scanner does not read a file whose real location is in an ignored directory, even when another file leads to it. CODEOWNERS files are the exception.
 - Scanning does not access the network. Code outside tests imports no network package and no `os/exec`; `net/url` only parses URLs. The evaluator layer remains offline and does not invoke package managers.
 - All result collections are initialized as empty slices so JSON emits `[]`, not `null`, for an empty scan.
 - All selected groups in a source must pass validation before the generator writes any of its files. See [Generation](#generation).

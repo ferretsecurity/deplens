@@ -97,6 +97,7 @@ The `package_type` values are listed in [Package types](dependency-reference.md#
 |-------|------|-------------|
 | `detector` | string | The ID of the detector that matched the file. |
 | `path` | string | The file path, relative to `root`, with `/` separators. |
+| `link_path` | string | The path through a [linked folder](dependency-coverage.md#linked-folders) that the detector matched, for example `.github/workflows/build.yml`. Omitted for other sources. |
 | `lockfiles` | array or `null` | Paths of candidate lockfiles for this source in the same scan. |
 | `form` | string | The source form, for example `manifest` or `lockfile`. |
 | `roles` | array | The source roles, for example `declaration` or `resolution`. |
@@ -194,10 +195,10 @@ Codes marked "warning or error" are `warning` when the analyzer extracted some r
 
 | Code | Severity | Cause | What to do |
 |------|----------|-------|------------|
-| `source-read-failed` | error | deplens cannot open the file, for example because of a missing permission, or a link to a missing file or to outside the scanned folder. | Fix the permission or the link, then scan again. |
+| `source-read-failed` | error | deplens cannot open the file, for example because of a missing permission. A link to a missing file, outside the scanned folder, or into a skipped folder also gives this code. | Fix the permission or the link, then scan again. For skipped folders, see [Files that deplens does not read](dependency-coverage.md#files-that-deplens-does-not-read). |
 | `source-analysis-failed` | error | The analyzer cannot parse the file, for example malformed JSON. | Fix the syntax error that the message names. |
 | `dependency-extraction-incomplete` | warning | The analyzer skipped part of the file. Examples: a variable or unknown option in an install command, an unresolved Gradle catalog alias, a missing local parent POM. See the format page of the file in the [docs index](README.md#check-what-deplens-reads-from-your-files). | Read the part of the file that the message names. Add the missing file, if any. |
-| `included-requirement-unreadable` | warning or error | A file that a requirements file includes with `-r` cannot be read or is outside the scanned folder, or the includes form a loop. | Add the included file, fix its path, scan a folder that holds it, or remove the loop. |
+| `included-requirement-unreadable` | warning or error | deplens cannot read a file that a `-r` line includes. The file can be outside the scanned folder or in a skipped folder. A loop of includes also gives this code. | Add the included file, fix its path, scan a folder that holds it, change `--ignore`, or remove the loop. |
 | `unsupported-python-requirement` | warning | A requirements line has a syntax that deplens cannot classify. The reference keeps only `raw`. | Read the `raw` text of the reference. |
 | `unsupported-lockfile-version` | warning | A lockfile declares a format version that deplens does not support. See [Lockfile version compatibility](lockfile-version-compatibility.md). | Use a lockfile version from that page, or read the lockfile with another tool. |
 | `unsupported-manifest-version` | warning | A `buf.yaml` declares a version other than `v1beta1`, `v1`, or `v2`. | Use one of those versions. |

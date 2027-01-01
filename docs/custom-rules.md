@@ -218,6 +218,7 @@ A rule file is one YAML document with a `rules` list of detectors, a `checks` li
 When a detector has both selectors, a file must match both.
 
 In `path-glob`, separate directories with `/`. A `**` segment matches zero or more directories. Other segments use the Go `path.Match` syntax: `*` matches any characters except `/`, and `?` matches one character.
+When no detector reports a file, deplens also matches `path-glob` against its path through a [linked folder](dependency-coverage.md#linked-folders).
 
 ### Check keys
 

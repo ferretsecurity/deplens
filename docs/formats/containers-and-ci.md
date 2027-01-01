@@ -151,7 +151,7 @@ diagnostic. An output name alone does not declare a dependency.
 
 An exact match to a base or current profile artifact has workspace origin.
 The detector also checks directly required local YAML files or a directory's
-`skaffold.yaml` within the scan root. It skips requirements with config
+`skaffold.yaml` within the scan root and outside skipped folders. It skips requirements with config
 selectors and does not apply patches, activate imported profiles, follow
 transitive requirements, or fetch remote modules. In v4, custom action
 containers use build scope and verification containers use test scope.
@@ -301,8 +301,8 @@ deplens reads a `Chart.yaml` without `apiVersion` only when it has a `requiremen
 
 deplens does not report that `requirements.yaml` as an Ansible file, unless the file also has `roles` or `collections`.
 
-deplens reads `requirements.yaml` only inside the scan root.
-A symbolic link that points outside gives a `source-analysis-failed` error.
+deplens reads `requirements.yaml` only inside the scan root and outside skipped folders.
+A symbolic link that points outside the root or into a skipped folder gives a `source-analysis-failed` error.
 
 ## CloudFormation and Azure Bicep
 
@@ -410,6 +410,7 @@ For example, `actions/setup-node@v4` with `node-version: 22.x` adds `node@22.x` 
 The tool reference points to the input, such as `jobs.build.steps[0].with.node-version`.
 A local composite action under `.github/actions/` can forward a declared Node.js, Go, Python, or Java version input to its setup action.
 deplens checks local action metadata from the same scan.
+When `.github` is a [linked folder](../dependency-coverage.md#linked-folders), deplens does not add these forwarded versions.
 See [GitHub Actions scan results](../verification/github-actions.md) for examples.
 
 deplens reports a local reusable workflow only when it is directly under `./.github/workflows/`.
