@@ -26,6 +26,7 @@ deplens accepts each flag with one or two dashes.
 | `--exclude-preset <name>` | Hides the files that your scanner already reads. Repeatable. | [Find the files your scanner misses](coverage-presets.md#find-the-files-your-scanner-misses) |
 | `--generate <format>` | Writes dependency files that scanners read. | [Generate files](generation.md#generate-files) |
 | `--overwrite-generated` | With `--generate`, replaces generated files that already exist. | [Generate files again](generation.md#generate-files-again) |
+| `--version` | Prints the deplens version instead of scanning. | |
 | `--help` | Prints the usage and the flags. | |
 
 ## Related topics

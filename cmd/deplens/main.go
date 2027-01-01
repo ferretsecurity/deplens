@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"github.com/ferretsecurity/deplens/internal/analyze"
@@ -46,6 +47,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 			}
 		}
 		return 1
+	}
+	if cfg.version {
+		if _, err := fmt.Fprintf(stdout, "deplens %s\n", buildVersion()); err != nil {
+			fmt.Fprintf(stderr, "error: writing output: %v\n", err)
+			return 1
+		}
+		return 0
 	}
 
 	ruleset, err := analyze.ComposeRules(cfg.rulesPath, cfg.extendRulesPaths)
@@ -102,6 +110,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return exitCode
 }
 
+// buildVersion returns the module version that Go derives from the Git tag at build time.
+func buildVersion() string {
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "(devel)"
+}
+
 type config struct {
 	excludePresets          []string
 	disableRules            []string
@@ -114,6 +130,7 @@ type config struct {
 	extendRulesPaths        []string
 	generate                string
 	overwriteGenerated      bool
+	version                 bool
 }
 
 func parseArgs(args []string) (config, string, error) {
@@ -142,6 +159,7 @@ func parseArgs(args []string) (config, string, error) {
 	fs.BoolVar(&cfg.showWithoutDependencies, "show-without-dependencies", false, "include dependency sources confirmed to have no dependency references")
 	fs.StringVar(&cfg.generate, "generate", "", "generate dependency files (supported: python-requirements, maven-pom)")
 	fs.BoolVar(&cfg.overwriteGenerated, "overwrite-generated", false, "replace existing generated files after preflight succeeds")
+	fs.BoolVar(&cfg.version, "version", false, "print the deplens version")
 
 	var ignore string
 	fs.StringVar(&ignore, "ignore", "", "comma-separated directory names to skip")
