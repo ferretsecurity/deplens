@@ -50,10 +50,10 @@ func newGradleVersionCatalogParser(gradleVersionCatalogMatcherConfig) (sourceAna
 }
 
 func (p gradleBuildParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	return p.AnalyzeInRoot(filepath.Dir(path), path, content)
+	return p.AnalyzeInRoot(scanRoot{path: filepath.Dir(path)}, path, content)
 }
 
-func (gradleBuildParser) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
+func (gradleBuildParser) AnalyzeInRoot(root scanRoot, path string, content []byte) (sourceAnalyzerResult, error) {
 	loadCatalog := sync.OnceValues(func() (gradleLibraryCatalog, error) {
 		return loadGradleLibraryCatalog(root, path)
 	})
@@ -668,14 +668,14 @@ func (catalog gradleLibraryCatalog) resolve(accessor string) (DependencyReferenc
 	return catalog.file.reference("libraries", alias, catalog.file.Libraries[alias])
 }
 
-func loadGradleLibraryCatalog(scanRoot, buildFile string) (gradleLibraryCatalog, error) {
+func loadGradleLibraryCatalog(scan scanRoot, buildFile string) (gradleLibraryCatalog, error) {
 	var catalog gradleLibraryCatalog
-	root, err := os.OpenRoot(scanRoot)
+	root, err := os.OpenRoot(scan.path)
 	if err != nil {
 		return catalog, err
 	}
 	defer root.Close()
-	dir, err := filepath.Rel(scanRoot, filepath.Dir(buildFile))
+	dir, err := filepath.Rel(scan.path, filepath.Dir(buildFile))
 	if err != nil || !filepath.IsLocal(dir) {
 		return catalog, fmt.Errorf("build file outside scan root")
 	}
@@ -684,7 +684,7 @@ func loadGradleLibraryCatalog(scanRoot, buildFile string) (gradleLibraryCatalog,
 		return catalog, err
 	}
 	path := filepath.Join(owner, "gradle", "libs.versions.toml")
-	content, err := readRegularFile(root, path)
+	content, err := scan.read(root, path)
 	if os.IsNotExist(err) {
 		return catalog, nil
 	}

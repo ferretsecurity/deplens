@@ -216,6 +216,11 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 			ignoreSet[dir] = struct{}{}
 		}
 	}
+	realRoot, err := filepath.EvalSymlinks(absRoot)
+	if err != nil {
+		return ScanResult{}, fmt.Errorf("resolve root: %w", err)
+	}
+	files := scanRoot{path: absRoot, skipped: ignoreSet, realPath: realRoot}
 	parentRoot, err := os.OpenRoot(absRoot)
 	if err != nil {
 		return ScanResult{}, fmt.Errorf("open root: %w", err)
@@ -290,15 +295,15 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		var content []byte
 		var ok bool
 		if d.Name() == "pyproject.toml" {
-			content, readErr := readInsideRoot(absRoot, path)
+			content, readErr := files.readFile(path)
 			policyInputs = append(policyInputs, policyInput{path: relPath, content: content, readError: readErr})
 			if readErr == nil {
-				source, ok, _, err = ruleset.analyzeDependencySourceWithContent(absRoot, path, d.Name(), relPath, content, true)
+				source, ok, _, err = ruleset.analyzeDependencySourceWithContent(files, path, d.Name(), relPath, content, true)
 			} else {
-				source, ok, _, err = ruleset.analyzeDependencySource(absRoot, path, d.Name(), relPath)
+				source, ok, _, err = ruleset.analyzeDependencySource(files, path, d.Name(), relPath)
 			}
 		} else {
-			source, ok, content, err = ruleset.analyzeDependencySource(absRoot, path, d.Name(), relPath)
+			source, ok, content, err = ruleset.analyzeDependencySource(files, path, d.Name(), relPath)
 		}
 		if err != nil {
 			return err
@@ -312,7 +317,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 			result.Sources = append(result.Sources, source)
 		}
 		if extraRules, selected := supplementalRules[source.Detector]; ok && selected && source.Analysis.Extraction != ExtractionFailed {
-			extra, found, _, err := extraRules.analyzeDependencySourceWithContent(absRoot, path, d.Name(), relPath, content, true)
+			extra, found, _, err := extraRules.analyzeDependencySourceWithContent(files, path, d.Name(), relPath, content, true)
 			if err != nil {
 				return err
 			}
@@ -450,10 +455,47 @@ func readRegularFile(root *os.Root, path string) ([]byte, error) {
 	return root.ReadFile(path)
 }
 
-// readInsideRoot reads a regular file only when its real location is inside
-// scanRoot. os.Root refuses every absolute symlink, so a refused path is
-// resolved first and then read through the root again.
-func readInsideRoot(scanRoot, path string) (content []byte, err error) {
+// scanRoot is the folder being scanned, with the names of the folders the scan
+// skips. A file in a skipped folder stays unread even when another file leads
+// to it.
+type scanRoot struct {
+	path    string
+	skipped map[string]struct{}
+	// realPath is path with symlinks resolved. Only the skipped check uses it.
+	realPath string
+}
+
+var errSkippedFolder = errors.New("file is in a skipped folder")
+
+// read reads a regular file through root, which is opened on r.path.
+func (r scanRoot) read(root *os.Root, relative string) ([]byte, error) {
+	content, err := readRegularFile(root, relative)
+	// Checked after the read, so missing and outside files keep their reasons
+	// and cost no extra lookup.
+	if err != nil || len(r.skipped) == 0 {
+		return content, err
+	}
+	// Not filepath.Join: it would apply ".." before resolving symlinks.
+	resolved, err := filepath.EvalSymlinks(r.path + string(filepath.Separator) + relative)
+	if err != nil {
+		return nil, err
+	}
+	inside, err := filepath.Rel(r.realPath, resolved)
+	if err != nil {
+		return nil, err
+	}
+	for dir := filepath.Dir(inside); dir != "."; dir = filepath.Dir(dir) {
+		if _, skipped := r.skipped[filepath.Base(dir)]; skipped {
+			return nil, errSkippedFolder
+		}
+	}
+	return content, nil
+}
+
+// readFile reads a regular file only when its real location is inside the scan
+// root. os.Root refuses every absolute symlink, so a refused path is resolved
+// first and then read through the root again.
+func (r scanRoot) readFile(path string) (content []byte, err error) {
 	// Callers name the file in their messages, so return only the reason.
 	defer func() {
 		var pathErr *fs.PathError
@@ -461,20 +503,20 @@ func readInsideRoot(scanRoot, path string) (content []byte, err error) {
 			err = pathErr.Err
 		}
 	}()
-	root, err := os.OpenRoot(scanRoot)
+	root, err := os.OpenRoot(r.path)
 	if err != nil {
 		return nil, err
 	}
 	defer root.Close()
-	relative, err := filepath.Rel(scanRoot, path)
+	relative, err := filepath.Rel(r.path, path)
 	if err != nil {
 		return nil, err
 	}
-	content, err = readRegularFile(root, relative)
-	if err == nil || os.IsNotExist(err) {
+	content, err = r.read(root, relative)
+	if err == nil || os.IsNotExist(err) || errors.Is(err, errSkippedFolder) {
 		return content, err
 	}
-	realRoot, rootErr := filepath.EvalSymlinks(scanRoot)
+	realRoot, rootErr := filepath.EvalSymlinks(r.path)
 	realPath, pathErr := filepath.EvalSymlinks(path)
 	if rootErr != nil || pathErr != nil && !os.IsNotExist(pathErr) {
 		return nil, err
@@ -482,7 +524,7 @@ func readInsideRoot(scanRoot, path string) (content []byte, err error) {
 	if pathErr == nil {
 		relative, err = filepath.Rel(realRoot, realPath)
 		if err == nil && filepath.IsLocal(relative) {
-			return readRegularFile(root, relative)
+			return r.read(root, relative)
 		}
 	}
 	// One message for both cases, so it does not tell whether a file outside

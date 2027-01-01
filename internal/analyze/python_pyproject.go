@@ -57,10 +57,10 @@ func newPythonPyprojectParser(pythonPyprojectParserConfig) (sourceAnalyzer, erro
 }
 
 func (p pythonPyprojectParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	return p.AnalyzeInRoot(filepath.Dir(path), path, content)
+	return p.AnalyzeInRoot(scanRoot{path: filepath.Dir(path)}, path, content)
 }
 
-func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []byte) (sourceAnalyzerResult, error) {
+func (p pythonPyprojectParser) AnalyzeInRoot(scan scanRoot, path string, content []byte) (sourceAnalyzerResult, error) {
 	var document map[string]any
 	if err := toml.Unmarshal(content, &document); err != nil {
 		return sourceAnalyzerResult{}, fmt.Errorf("parse toml file %q: %w", path, err)
@@ -148,7 +148,7 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 		}
 		directive := pyprojectValue(document, "tool", "setuptools", "dynamic", field)
 		if field == "dependencies" {
-			dependencies, messages := readSetuptoolsDependencyFiles(scanRoot, path, directive, "project.dependencies")
+			dependencies, messages := readSetuptoolsDependencyFiles(scan, path, directive, "project.dependencies")
 			result.Dependencies = append(result.Dependencies, dependencies...)
 			incomplete = append(incomplete, messages...)
 			continue
@@ -164,7 +164,7 @@ func (p pythonPyprojectParser) AnalyzeInRoot(scanRoot, path string, content []by
 		}
 		slices.Sort(names)
 		for _, name := range names {
-			dependencies, messages := readSetuptoolsDependencyFiles(scanRoot, path, extras[name], "project.optional-dependencies."+name)
+			dependencies, messages := readSetuptoolsDependencyFiles(scan, path, extras[name], "project.optional-dependencies."+name)
 			result.Dependencies = append(result.Dependencies, dependencies...)
 			incomplete = append(incomplete, messages...)
 		}
@@ -231,7 +231,7 @@ func pyprojectValue(document map[string]any, path ...string) any {
 	return value
 }
 
-func readSetuptoolsDependencyFiles(scanRoot, manifest string, directive any, group string) ([]DependencyReference, []string) {
+func readSetuptoolsDependencyFiles(scan scanRoot, manifest string, directive any, group string) ([]DependencyReference, []string) {
 	table, ok := directive.(map[string]any)
 	if !ok || len(table) != 1 {
 		return nil, []string{group + " is dynamic without a supported setuptools file declaration"}
@@ -252,12 +252,12 @@ func readSetuptoolsDependencyFiles(scanRoot, manifest string, directive any, gro
 	if len(files) == 0 {
 		return nil, []string{group + " requires a non-empty setuptools file declaration"}
 	}
-	root, err := os.OpenRoot(scanRoot)
+	root, err := os.OpenRoot(scan.path)
 	if err != nil {
 		return nil, []string{fmt.Sprintf("%s cannot open scan root: %v", group, err)}
 	}
 	defer root.Close()
-	manifestDir, err := filepath.Rel(scanRoot, filepath.Dir(manifest))
+	manifestDir, err := filepath.Rel(scan.path, filepath.Dir(manifest))
 	if err != nil {
 		return nil, []string{fmt.Sprintf("%s cannot locate manifest in scan root: %v", group, err)}
 	}
@@ -269,7 +269,7 @@ func readSetuptoolsDependencyFiles(scanRoot, manifest string, directive any, gro
 			continue
 		}
 		relative := manifestDir + string(filepath.Separator) + file
-		content, err := readRegularFile(root, relative)
+		content, err := scan.read(root, relative)
 		if err != nil {
 			incomplete = append(incomplete, fmt.Sprintf("%s cannot read setuptools file %q within scan root: %v", group, file, err))
 			continue

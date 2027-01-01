@@ -61,10 +61,10 @@ type skaffoldPipeline struct {
 }
 
 func (p skaffoldParser) Analyze(path string, content []byte) (sourceAnalyzerResult, error) {
-	return p.AnalyzeInRoot("", path, content)
+	return p.AnalyzeInRoot(scanRoot{}, path, content)
 }
 
-func (skaffoldParser) AnalyzeInRoot(root, path string, content []byte) (sourceAnalyzerResult, error) {
+func (skaffoldParser) AnalyzeInRoot(root scanRoot, path string, content []byte) (sourceAnalyzerResult, error) {
 	if !bytes.Contains(content, []byte("skaffold/v")) || !bytes.Contains(content, []byte("image")) {
 		return sourceAnalyzerResult{}, nil
 	}
@@ -102,16 +102,16 @@ func (skaffoldParser) AnalyzeInRoot(root, path string, content []byte) (sourceAn
 
 // Read only explicitly required local modules. Their profiles and transitive
 // requirements are not active declarations in the importing configuration.
-func (doc skaffoldDocument) moduleOutputs(root, path string) map[string]bool {
+func (doc skaffoldDocument) moduleOutputs(root scanRoot, path string) map[string]bool {
 	outputs := map[string]bool{}
-	if root == "" || len(doc.Requires) == 0 {
+	if root.path == "" || len(doc.Requires) == 0 {
 		return outputs
 	}
-	dir, err := filepath.Rel(root, filepath.Dir(path))
+	dir, err := filepath.Rel(root.path, filepath.Dir(path))
 	if err != nil || !filepath.IsLocal(dir) {
 		return outputs
 	}
-	fs, err := os.OpenRoot(root)
+	fs, err := os.OpenRoot(root.path)
 	if err != nil {
 		return outputs
 	}
@@ -133,7 +133,7 @@ func (doc skaffoldDocument) moduleOutputs(root, path string) map[string]bool {
 			continue
 		}
 		seen[file] = true
-		raw, err := readRegularFile(fs, file)
+		raw, err := root.read(fs, file)
 		if err != nil {
 			continue
 		}

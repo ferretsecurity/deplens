@@ -67,7 +67,7 @@ func TestHelmChartLegacyRequirementsAnalysis(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			root := t.TempDir()
 			mustWriteFile(t, filepath.Join(root, "requirements.yaml"), test.requirements)
-			result, err := (helmChartParser{}).AnalyzeInRoot(root, filepath.Join(root, "Chart.yaml"), []byte("apiVersion: v1\nname: demo\nversion: 1.0.0\n"))
+			result, err := (helmChartParser{}).AnalyzeInRoot(scanRoot{path: root}, filepath.Join(root, "Chart.yaml"), []byte("apiVersion: v1\nname: demo\nversion: 1.0.0\n"))
 			if test.wantError {
 				if err == nil {
 					t.Fatal("expected requirements parse failure")
