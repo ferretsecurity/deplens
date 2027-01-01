@@ -127,6 +127,7 @@ type ProjectIdentity struct {
 type DependencySourceResult struct {
 	Detector     DetectorID            `json:"detector"`
 	Path         string                `json:"path"`
+	LinkPath     string                `json:"link_path,omitempty"`
 	Lockfiles    []string              `json:"lockfiles"`
 	Form         SourceForm            `json:"form"`
 	Roles        []SourceRole          `json:"roles"`
@@ -255,6 +256,7 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	result := ScanResult{SchemaVersion: 1, Root: absRoot, Sources: make([]DependencySourceResult, 0), CheckRuns: make([]CheckRun, 0), Findings: make([]Finding, 0)}
 	discoveredPaths := make(map[string]struct{})
 	policyInputs := make([]policyInput, 0)
+	linked := newLinkedFolders()
 	// The trailing separator makes WalkDir enter a root that is a symlink.
 	walkRoot := absRoot + string(filepath.Separator)
 	err = filepath.WalkDir(walkRoot, func(path string, d fs.DirEntry, walkErr error) error {
@@ -275,6 +277,9 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		if d.Type()&fs.ModeSymlink != 0 {
 			target, statErr := os.Stat(path)
 			if statErr == nil && !target.Mode().IsRegular() {
+				if target.IsDir() {
+					linked.addLink(files, path)
+				}
 				return nil
 			}
 			// Keep failed lookups eligible for the existing read diagnostics.
@@ -310,11 +315,11 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 		}
 		if ok {
 			if !regularPath {
-				source.localSetup = nil
-				source.packageLockLinks = nil
-				source.packageJSON = false
+				source.dropPathEvidence()
 			}
 			result.Sources = append(result.Sources, source)
+		} else {
+			linked.addUnmatched(slashPath, d)
 		}
 		if extraRules, selected := supplementalRules[source.Detector]; ok && selected && source.Analysis.Extraction != ExtractionFailed {
 			extra, found, _, err := extraRules.analyzeDependencySourceWithContent(files, path, d.Name(), relPath, content, true)
@@ -330,6 +335,11 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	if err != nil {
 		return ScanResult{}, fmt.Errorf("walk root: %w", err)
 	}
+	throughLinks, err := linked.sources(files, ruleset)
+	if err != nil {
+		return ScanResult{}, fmt.Errorf("follow linked folders: %w", err)
+	}
+	result.Sources = append(result.Sources, throughLinks...)
 
 	helmRequirements := make(map[string]bool)
 	for _, source := range result.Sources {
@@ -366,6 +376,14 @@ func Scan(root string, ignoreDirs []string, ruleset Ruleset) (ScanResult, error)
 	}
 
 	return result, nil
+}
+
+// dropPathEvidence removes what is only safe to relate to other files when the
+// source's path is a regular file under that exact name.
+func (source *DependencySourceResult) dropPathEvidence() {
+	source.localSetup = nil
+	source.packageLockLinks = nil
+	source.packageJSON = false
 }
 
 func validFindingSeverity(severity FindingSeverity) bool {
