@@ -197,6 +197,44 @@ Each pull request must be approved by one maintainer listed in [MAINTAINERS.md](
 After approval, the author can merge the pull request.
 The `test` workflow must pass before merge.
 
+## Make a release
+
+The Git tag is the version, for example `v0.13.0`. No file in the repository holds the version.
+Go reads the tag when it builds deplens, and `deplens --version` prints it.
+
+Tags follow [Semantic Versioning](https://semver.org). Before `v1.0.0`, choose the next version from the changes since the last tag:
+
+| Changes | Next version after `v0.13.0` |
+| --- | --- |
+| New behavior, or a breaking change | `v0.14.0` |
+| Only fixes | `v0.13.1` |
+| Only tests, CI, or contributor docs | No release |
+
+Prerequisites:
+
+- You are a maintainer listed in [MAINTAINERS.md](MAINTAINERS.md).
+- The `test` workflow passed on the `main` commit that you release.
+
+To make a release:
+
+1. In a file outside the repository, for example `../notes.md`, write the release notes.
+   Group the changes under `Added`, `Changed`, and `Fixed`, and end each line with its pull request number.
+1. On that commit, create an annotated tag and push it:
+
+   ```shell
+   git tag -a v0.14.0 -m "Release v0.14.0"
+   git push origin v0.14.0
+   ```
+
+   Do not move or delete a pushed tag, because `go install` can already serve it. To correct a bad release, make a new one.
+1. Publish the GitHub release:
+
+   ```shell
+   gh release create v0.14.0 --verify-tag --title v0.14.0 --notes-file ../notes.md
+   ```
+
+The `release` skill from the `git-workflow` plugin, described in [Use the agent skills](#use-the-agent-skills), does these steps with you.
+
 ## Get help
 
 - For questions and bug reports, open an issue: <https://github.com/ferretsecurity/deplens/issues>.
